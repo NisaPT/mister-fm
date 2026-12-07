@@ -2559,6 +2559,25 @@ var G = (function () {
       else msg(h, T.n + ': ' + YT_RND[r], 'Vitória sobre o ' + oc.name + ' (' + g.gf + '-' + g.ga + (g.pen ? ', nos penáltis' : '') + '). Seguem para ' + YT_RND[r + 1].toLowerCase() + '. +' + pts + ' pontos.');
     });
   }
+  // torneio de espera: joga-se enquanto outro treinador está na sua vez; os pontos aplicam-se no início da vez
+  function waitMatch(slot) {
+    var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || youthOf(c.id).length < 5) return null;
+    var pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && Math.abs(x.rep - c.rep) < 14 && youthOf(x.id).length >= 5; }); if (!pool.length) pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && youthOf(x.id).length >= 5; });
+    if (!pool.length) return null;
+    var oc = pick(pool), g = ygame(c, oc, true), perf = {};
+    g.ys.forEach(function (p) { perf[p.id] = p.ylast || 0; });
+    return { opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
+  }
+  function waitApply(slot, pts, info) {
+    var h = S.humans[slot]; var n = 0; if (!h) return 0;
+    Object.keys(pts).forEach(function (id) { var p = S.players[id]; if (p && p.yth && p.club === h.club) {
+        if (!p.wts || p.wts.s !== S.season) p.wts = { s: S.season, v: 0 };
+        var add = Math.min(pts[id], 12, 40 - p.wts.v); if (add <= 0) return;
+        p.wts.v += add; p.ypt = Math.round(((p.ypt || 0) + add) * 10) / 10; n++;
+      } });
+    msg(h, 'Torneio de espera: pontos de evolução', info + ' Aplicados a <b>' + n + '</b> jovens (máx. 12 pontos por jovem de cada vez e 40 por época).');
+    return n;
+  }
   function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 25 : 45) * (1 + 0.25 * (p.ytr || 0)) * (p.age >= 18 ? 1.2 : 1)); }
   function youthTrain(hIdx, pid, kind) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid]; ensureBoard(h);
@@ -3551,7 +3570,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
@@ -3922,8 +3941,23 @@ if (typeof module !== 'undefined') module.exports = G;
         try { saveGame(); } catch (e) {}
         if (U.live) { try { stopLoop(U.live); } catch (e) {} U.live = null; }
         U.screen = 'handover'; U.tab = 'home'; U.msgSel = null; render();
-        if (S().turn === ON.slot) toast('É a tua vez, ' + H().name + '!');
+        if (S().turn === ON.slot) { toast('É a tua vez, ' + H().name + '!'); ON.applyWait(); }
       }).catch(function () { U.onErr = true; });
+    },
+    wref: function () { return ON.ref().collection('w').doc(String(ON.slot)); },
+    wtSave: function () { if (!ON.code || !CLD.ok || !U.wt) return Promise.resolve(); return ON.wref().set(U.wt).catch(function () {}); },
+    applyWait: function () {
+      if (!ON.code || !CLD.ok || ON.slot < 0 || S().turn !== ON.slot) return;
+      ON.wref().get().then(function (d) {
+        U.wt = null; if (!d.exists) return;
+        var t = d.data(), keys = Object.keys(t.pts || {});
+        if (keys.length) {
+          var tot = 0; keys.forEach(function (k) { tot += t.pts[k]; });
+          G.waitApply(ON.slot, t.pts, 'Enquanto esperavas, a equipa jovem jogou ' + (t.ed || 0) + ' torneio(s)' + (t.champ ? ' e foi campeã ' + t.champ + ' vez(es)' : '') + '.');
+          toast('🏆 Torneio de espera: +' + Math.round(tot) + ' pontos de evolução para os teus jovens.'); ON.dirty = true;
+        }
+        return ON.wref().delete().then(function () { render(); });
+      }).catch(function () {});
     },
     tick: function () {
       if (!ON.code || !CLD.ok || ON.busy) return;
@@ -4131,12 +4165,43 @@ if (typeof module !== 'undefined') module.exports = G;
       return '<div class="row" style="margin:4px 0;justify-content:center"><span class="chip ' + (i === turn ? 'win' : '') + '">' + (i === turn ? '⏳ ' : '') + esc(x.name) + '</span><span class="dim">' + esc(x.cn || '') + '</span>' + (i === meSlot ? '<span class="chip">tu</span>' : !x.uid ? '<span class="chip loss">livre</span>' : '<span class="chip">ligado</span>') + '</div>';
     }).join('');
   }
+  var WT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'], WT_MULT = [1, 0.7, 0.5];
+  function wtPanel() {
+    var t = U.wt;
+    if (t === undefined || (t && t.loading)) {
+      if (t === undefined && CLD.ok) { U.wt = { loading: true }; ON.wref().get().then(function (d) { U.wt = d.exists ? d.data() : { ed: 0, stage: 0, alive: false, log: [], pts: {}, champ: 0 }; render(); }).catch(function () { U.wt = { ed: 0, stage: 0, alive: false, log: [], pts: {}, champ: 0 }; render(); }); }
+      return '';
+    }
+    if (!t) { U.wt = { ed: 0, stage: 0, alive: false, log: [], pts: {}, champ: 0 }; t = U.wt; }
+    var tot = 0; Object.keys(t.pts || {}).forEach(function (k) { tot += t.pts[k]; });
+    var my = club(S().humans[ON.slot].club), ny = G.youthOf ? G.youthOf(my.id).length : 0;
+    var can = t.alive || (t.ed || 0) < 3, lab = t.alive ? 'Jogar ' + WT_RND[t.stage] : ((t.ed || 0) >= 3 ? 'Já jogaste as 3 edições' : (t.ed ? 'Nova edição' : 'Começar o torneio'));
+    return '<div class="panel" style="max-width:430px;margin:14px auto;text-align:left"><h3>🏆 Torneio de espera · juvenis</h3>' +
+      '<p class="dim">Sem tempo: joga quando quiseres enquanto esperas. Os pontos de evolução vão para os teus jovens assim que for a tua vez.</p>' +
+      '<p>Edição ' + Math.max(1, t.ed || 0) + '/3' + (t.champ ? ' · 🏅 ' + t.champ + ' título(s)' : '') + ' · <b>' + Math.round(tot) + '</b> pontos acumulados</p>' +
+      (t.log && t.log.length ? '<div class="dim" style="font-size:12px;margin-bottom:6px">' + t.log.slice(-5).reverse().map(function (l) { return esc(l); }).join('<br>') + '</div>' : '') +
+      '<div class="row"><button class="pri" data-act="wtplay" ' + (can ? '' : 'disabled') + '>' + lab + '</button></div></div>';
+  }
+  function wtPlay() {
+    var t = U.wt; if (!t || t.loading) return;
+    if (!t.alive) { if ((t.ed || 0) >= 3) return; t.ed = (t.ed || 0) + 1; t.stage = 0; t.alive = true; t.edLog = 1; }
+    var r = G.waitMatch(ON.slot); if (!r) { toast('Precisas de pelo menos 5 jogadores na equipa jovem.', true); return; }
+    var m = WT_MULT[t.ed - 1], base = Math.round((8 + (r.win ? 12 : 0)) / 2.5 * m * 10) / 10, rd = WT_RND[t.stage];
+    Object.keys(r.perf).forEach(function (id) { t.pts[id] = Math.round(((t.pts[id] || 0) + base + r.perf[id] * 0.6 * m) * 10) / 10; });
+    var res = r.gf + '-' + r.ga + (r.pen === true ? ' (pen.)' : r.pen === false ? ' (pen.)' : '');
+    t.log = t.log || [];
+    if (!r.win) { t.alive = false; t.log.push('Ed. ' + t.ed + ' · ' + rd + ': derrota com o ' + r.opp + ' ' + res); }
+    else if (t.stage === 2) { t.alive = false; t.champ = (t.champ || 0) + 1; Object.keys(r.perf).forEach(function (id) { t.pts[id] = Math.round((t.pts[id] + 16 * m) * 10) / 10; }); t.log.push('Ed. ' + t.ed + ' · Final: campeões! ' + res + ' ao ' + r.opp + ' 🏅'); }
+    else { t.log.push('Ed. ' + t.ed + ' · ' + rd + ': vitória ' + res + ' ao ' + r.opp); t.stage++; }
+    ON.wtSave(); render();
+  }
   function waitScreen(app) {
     var st = S(), d = ON.meta || { slots: st.humans.map(function (h) { return { name: h.name, cn: club(h.club).name, uid: 1 }; }) }, w = st.humans[st.turn];
     var host = d.host && d.host === CLD.uid;
     app.innerHTML = '<div class="handover"><div><div class="dim">🌐 Sala <b class="acc" style="letter-spacing:.15em">' + esc(ON.code) + '</b> · ' + G.weekDate(st.season, st.week) + ' · Semana ' + st.week + '</div>' +
       '<div class="big">A aguardar por ' + esc(w.name) + '…</div><div style="font-size:18px;margin:6px 0">' + esc(club(w.club).name) + '</div>' +
       '<p class="dim">Assim que acabar a vez, o jogo atualiza aqui e é a tua vez.' + (U.onErr ? ' <span class="loss">Ligação instável, a tentar de novo…</span>' : '') + '</p>' + slotList(d, ON.slot, st.turn) +
+      wtPanel() +
       '<p class="dim">Diz o código <b>' + esc(ON.code) + '</b> aos amigos: no ecrã inicial escolhem "Entrar numa sala online".</p>' +
       '<div class="row" style="justify-content:center">' + (host ? '<button class="sm" data-act="onskip">Saltar a vez de ' + esc(w.name) + ' (equipa automática)</button>' : '') + '<button class="sm" data-act="onhome">Menu inicial</button><button class="sm bad" data-act="onleave">Sair da sala</button></div></div></div>';
   }
@@ -5858,6 +5923,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'onhome': if (ON.timer) { clearInterval(ON.timer); ON.timer = null; } U.screen = 'title'; U.join = null; render(); break;
       case 'oncreate': (function () { var sl = +($('#onslot') || {}).value || 0; toast('A criar a sala…'); ON.create(sl).then(function (ok) { if (!ok) return toast('Não consegui criar a sala. Confirma que estás com a tua conta Claude.', true); toast('Sala criada: ' + ON.code); render(); }); })(); break;
       case 'onleave': ask('Sair da sala online? O jogo continua gravado neste dispositivo, mas deixas de sincronizar com os outros.', 'Sair', function () { ON.leave(); U.screen = 'title'; render(); }); break;
+      case 'wtplay': wtPlay(); break;
       case 'onskip': ask('Saltar a vez de ' + H().name + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; var save = ON.slot; endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
       case 'import': $('#impf').click(); break;
       case 'load': toast('A carregar o jogo…'); loadSave(d.n, +d.cw > +d.lw + 60000).then(function () { if (!S().saveId) S().saveId = d.n; afterLoad(); }).catch(function (err) { console.error(err); toast('Não consegui abrir este jogo: ' + (err && err.message ? err.message : err), true); }); break;
