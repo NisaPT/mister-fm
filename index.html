@@ -501,6 +501,8 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
 }
 
 .logoimg{font:inherit;letter-spacing:0;text-shadow:none}.logoimg img{display:block;margin:0 auto;width:min(230px,60vw);height:auto;border-radius:18px;box-shadow:0 6px 24px #000a}.logoimg small{margin-top:10px}
+
+.avt{display:block;border-radius:12px}.avw{flex:none;line-height:0}.avw .avt{box-shadow:0 2px 10px #0008;border:1px solid #ffffff22}.avr{display:inline-block;vertical-align:middle;margin-right:7px;line-height:0}.avr .avt{border-radius:6px}@media(max-width:600px){.avw .avt{width:52px;height:52px}}
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -3511,6 +3513,83 @@ if (typeof module !== 'undefined') module.exports = G;
       '<text x="20" y="' + (pat === 0 ? 29 : 27) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + fs + '" fill="' + tc + '" stroke="' + sc + '" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">' + esc(txt) + '</text></svg>';
     return (CRC[key] = svg);
   }
+  // ---------- avatares (retratos semi-realistas gerados por código) ----------
+  var AVC = {};
+  var DARK = ' NGA GHA SEN CIV MLI CMR COD GUI GNB CPV ANG MOZ GAM SLE LBR BFA TOG BEN GAB CGO ZAM ZIM KEN TAN UGA ETH SSD ',
+    MED = ' BRA COL URU ARG ESP POR ITA GRE TUR MAR ALG TUN EGY MEX CHI PER ECU VEN PAR BOL CRC PAN HON JAM HAI DOM CUB USA ISR GEO ARM ALB MKD BIH SRB MNE KOS ROU BUL CRO CYP MLT FRA LBY ',
+    ASIA = ' JPN KOR CHN THA PHI IDN VIE ';
+  function avatar(p, px, kit) {
+    px = px || 40;
+    var key = p.id + '|' + px + '|' + (kit ? kit.join() : '');
+    if (AVC[key]) return AVC[key];
+    var h = (p.id * 2654435761) >>> 0, r = function (n) { h = (h * 1664525 + 1013904223) >>> 0; return (h >>> 8) % n; };
+    var nt = ' ' + p.nat + ' ', tone;
+    var SK = {
+      dark: ['#4a2e22', '#5c3a2a', '#6f4733', '#855a40'],
+      med: ['#a3704f', '#b98259', '#c99468', '#d8a678'],
+      lt: ['#d9a98a', '#e3b896', '#ebc6a8', '#f1d3ba'],
+      asia: ['#d8b088', '#e2bd96', '#ecca a6'.replace(' ', '')]
+    };
+    if (DARK.indexOf(nt) >= 0) tone = SK.dark[r(4)];
+    else if (ASIA.indexOf(nt) >= 0) tone = SK.asia[r(3)];
+    else if (MED.indexOf(nt) >= 0) tone = rr(r(100)) ? SK.med[r(4)] : SK.lt[r(4)];
+    else tone = SK.lt[r(4)];
+    function rr(v) { return v < 62; }
+    var dk = shade(tone, -0.22), lt = shade(tone, 0.12), dkc = DARK.indexOf(nt) >= 0;
+    var hairCols = dkc ? ['#0d0a09', '#15100d', '#1c1511'] : ['#14100d', '#2a1b12', '#3d2918', '#5a3b1f', '#7a5230', '#a7794a', '#c9a45f', '#d7d0c4'];
+    var age = p.age, hc = hairCols[r(hairCols.length)];
+    if (age > 33 && r(100) < 40) hc = '#9a9690';
+    var hs = dkc ? [0, 1, 2, 2, 3, 6] [r(6)] : r(8);          // estilo de cabelo
+    var beard = r(100) < (age > 21 ? 45 : 12), stub = !beard && r(100) < 40;
+    var k = kit || ['#444', '#fff'], k1 = k[0], k2 = k[1];
+    var id = 'av' + p.id + '_' + px;
+    var hair = '', front = '';
+    var hl = shade(hc, 0.18);
+    if (hs === 0) hair = '<path d="M30 40q-1-20 20-21q21 1 20 21q-4-9-10-11q-10-3-20 0q-7 2-10 11z" fill="url(#' + id + 'h)"/>';          // rapado curto
+    else if (hs === 1) hair = '<path d="M29 42q-3-24 21-24q24 0 21 24q-2-8-6-12q-14-6-30 0q-4 4-6 12z" fill="url(#' + id + 'h)"/>';
+    else if (hs === 2) hair = '<path d="M28 44q-5-28 22-28q27 0 22 28q-3-10-8-14q-5 3-14 2q-9 1-14-2q-5 4-8 14z" fill="url(#' + id + 'h)"/>';
+    else if (hs === 3) hair = '<path d="M27 46q-6-32 23-31q29-1 23 31q-2-12-7-17q-16-5-32 0q-5 5-7 17z" fill="url(#' + id + 'h)"/><path d="M36 22q14-6 28 0" stroke="' + hl + '" stroke-width="1.6" fill="none" opacity=".5"/>';
+    else if (hs === 4) hair = '<path d="M29 44q-4-26 21-26q25 0 21 26q-1-9-5-13q10 -9 -3 -13q-14-5-27 1q-8 6-7 25z" fill="url(#' + id + 'h)"/><path d="M31 30q19-12 38 0" stroke="' + hl + '" stroke-width="1.5" fill="none" opacity=".45"/>';
+    else if (hs === 5) hair = '<path d="M27 48q-6-34 23-33q29-1 23 33q0-14-5-19q-18-9-36 0q-5 5-5 19z" fill="url(#' + id + 'h)"/><path d="M25 50q-2 8 1 14M75 50q2 8-1 14" stroke="' + hc + '" stroke-width="5" stroke-linecap="round" fill="none"/>';
+    else if (hs === 6) hair = '<g fill="url(#' + id + 'h)"><circle cx="33" cy="31" r="7"/><circle cx="42" cy="24" r="8"/><circle cx="52" cy="22" r="8"/><circle cx="62" cy="25" r="8"/><circle cx="68" cy="34" r="6"/><circle cx="31" cy="40" r="5"/><circle cx="70" cy="42" r="5"/></g>';
+    else hair = '<path d="M30 40q0-17 20-18q20 1 20 18q-3-6-8-8q-12-4-24 0q-6 2-8 8z" fill="url(#' + id + 'h)"/>';
+    if (age > 36 && r(100) < 60) hair = '<path d="M30 42q-1-14 6-18q-4 8-2 18z M70 42q1-14-6-18q4 8 2 18z" fill="' + hc + '"/>';
+    var fb = 0.9 + r(5) / 50, bw = 2.2 + r(3) * .5, eyeC = ['#2b1d12', '#3b2a1a', '#4a5a3a', '#4b6a8a', '#2a2a2a'][r(5)];
+    var beardSvg = '';
+    if (beard) beardSvg = '<path d="M31 56q1 22 19 25q18-3 19-25q-3 9-8 11q-11 5-22 0q-5-2-8-11z" fill="' + hc + '" opacity="' + (age > 33 ? .85 : .78) + '"/><path d="M42 66q8 4 16 0" stroke="' + shade(hc, -.3) + '" stroke-width="1.2" fill="none"/>';
+    else if (stub) beardSvg = '<path d="M32 58q1 20 18 23q17-3 18-23q-3 8-8 10q-10 5-20 0q-5-2-8-10z" fill="' + hc + '" opacity=".22"/>';
+    var mouth = beard ? '<path d="M44.5 70.5q5.5 2.4 11 0" stroke="#5b2a28" stroke-width="1.6" fill="none" stroke-linecap="round"/>' :
+      '<path d="M43.5 69.5q6.5 3.2 13 0q-6.5 5-13 0z" fill="#8a3b3a" opacity=".85"/><path d="M43.5 69.5q6.5 1.6 13 0" stroke="#5b2a28" stroke-width=".9" fill="none"/>';
+    var svg = '<svg class="avt" viewBox="0 0 100 100" width="' + px + '" height="' + px + '" aria-hidden="true"><defs>' +
+      '<radialGradient id="' + id + 'f" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="' + lt + '"/><stop offset=".6" stop-color="' + tone + '"/><stop offset="1" stop-color="' + dk + '"/></radialGradient>' +
+      '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hl + '"/><stop offset="1" stop-color="' + hc + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a4a"/><stop offset="1" stop-color="#121a24"/></linearGradient>' +
+      '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + shade(k1, .15) + '"/><stop offset="1" stop-color="' + shade(k1, -.25) + '"/></linearGradient>' +
+      '<clipPath id="' + id + 'c"><rect width="100" height="100" rx="14"/></clipPath></defs>' +
+      '<g clip-path="url(#' + id + 'c)"><rect width="100" height="100" fill="url(#' + id + 'b)"/>' +
+      '<path d="M8 100q2-20 22-24l12-4h16l12 4q20 4 22 24z" fill="url(#' + id + 'k)"/>' +
+      '<path d="M40 72l10 9l10-9" fill="' + k2 + '" opacity=".95"/>' +
+      '<path d="M41 62h18v12q-9 7-18 0z" fill="' + dk + '"/>' +
+      '<ellipse cx="29.5" cy="52" rx="4" ry="6" fill="' + tone + '"/><ellipse cx="70.5" cy="52" rx="4" ry="6" fill="' + tone + '"/>' +
+      '<ellipse cx="29.5" cy="52" rx="2" ry="3.6" fill="' + dk + '" opacity=".35"/><ellipse cx="70.5" cy="52" rx="2" ry="3.6" fill="' + dk + '" opacity=".35"/>' +
+      '<path d="M31 42q0-24 19-24q19 0 19 24v10q0 18-19 24q-19-6-19-24z" fill="url(#' + id + 'f)"/>' +
+      '<path d="M31 44q-1 14 6 24q4 5 13 8q-14-3-18-14q-3-8-1-18z" fill="' + dk + '" opacity=".25"/>' +
+      hair +
+      '<path d="M36.5 43.5q5-' + (3 * fb).toFixed(1) + ' 10.5-.6" stroke="' + shade(hc, -.1) + '" stroke-width="' + bw + '" fill="none" stroke-linecap="round"/><path d="M53 42.9q5.5-' + (2.4 * fb).toFixed(1) + ' 10.5.6" stroke="' + shade(hc, -.1) + '" stroke-width="' + bw + '" fill="none" stroke-linecap="round"/>' +
+      '<g><ellipse cx="41.8" cy="49" rx="3.9" ry="2.3" fill="#f3efe9"/><ellipse cx="58.2" cy="49" rx="3.9" ry="2.3" fill="#f3efe9"/>' +
+      '<circle cx="42" cy="49" r="1.9" fill="' + eyeC + '"/><circle cx="58" cy="49" r="1.9" fill="' + eyeC + '"/><circle cx="42" cy="49" r=".8" fill="#050505"/><circle cx="58" cy="49" r=".8" fill="#050505"/>' +
+      '<circle cx="42.6" cy="48.3" r=".5" fill="#fff"/><circle cx="58.6" cy="48.3" r=".5" fill="#fff"/>' +
+      '<path d="M37.8 47.6q4-2.8 8 0M54.2 47.6q4-2.8 8 0" stroke="' + dk + '" stroke-width=".9" fill="none"/><path d="M38 50.8q3.8 1.6 7.6 0M54.4 50.8q3.8 1.6 7.6 0" stroke="' + dk + '" stroke-width=".6" fill="none" opacity=".5"/></g>' +
+      '<path d="M50 49v9q-3 2.5-1 3.6q1 .6 4 0" stroke="' + dk + '" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/><ellipse cx="46.8" cy="62" rx="1.1" ry=".7" fill="' + dk + '" opacity=".6"/><ellipse cx="53.2" cy="62" rx="1.1" ry=".7" fill="' + dk + '" opacity=".6"/>' +
+      beardSvg + mouth +
+      '</g></svg>';
+    return (AVC[key] = svg);
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); });
+    return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+  }
+  function avFor(p, px) { var c = p.club >= 0 ? S().clubs[p.club] : null; return avatar(p, px, c ? clubColors(c) : null); }
   function cnC(c, px) { return crest(c, px || 16) + '<span class="cnm">' + esc(c.name) + '</span>'; }
   function flag(n) { return '<span class="dim" style="font-size:11px">' + n + '</span>'; }
 
@@ -3996,7 +4075,7 @@ if (typeof module !== 'undefined') module.exports = G;
     m.innerHTML = '<div class="panel"><div class="row">' + crest(c, 30) + '<select id="brlg">' + leagueOpts(lg) + '</select><select id="brcl">' + cl.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
       '<span class="dim">' + esc(L.name) + ' · ' + posIn(cid) + 'º · estádio ' + c.cap.toLocaleString('pt-PT') + ' · saldo ' + money(c.bal) + (c.human >= 0 ? ' · treinador: ' + esc(S().humans[c.human].name) : '') + '</span></div></div>' +
       '<div class="panel"><div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Valor</th></tr>' +
-      sq.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td>' + esc(G.fullName(p)) + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td><td class="n">' + money(p.val) + '</td></tr>'; }).join('') + '</table></div></div>';
+      sq.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + esc(G.fullName(p)) + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td><td class="n">' + money(p.val) + '</td></tr>'; }).join('') + '</table></div></div>';
     $('#brlg').onchange = function () { U.brLg = this.value; U.brClub = null; render(); };
     $('#brcl').onchange = function () { U.brClub = +this.value; render(); };
   }
@@ -4096,7 +4175,7 @@ if (typeof module !== 'undefined') module.exports = G;
     opts = opts || {};
     var st = (p.sus > 0 ? ' <span class="susb" title="' + esc(p.susWhy || 'Suspenso') + ': falta(m) ' + p.sus + ' jogo(s)">🟥 ' + p.sus + '</span>' : '') + (p.inj ? ' <span title="' + esc(p.injT || 'Lesionado') + ' (' + p.inj + ' sem.)">🚑</span>' : '') + (p.rust > 0 ? ' <span title="A recuperar o ritmo (' + p.rust + ' sem.)">🐢</span>' : '') + (p.call === S().week ? ' <span title="Convocado pela seleção">🌍</span>' : '') + (p.sus ? ' <span title="Castigado">🟥</span>' : '') + (p.trial ? ' <span class="chip" title="À experiência">🧪</span>' : '') + (p.listed ? ' <span title="Na lista de transferências" class="acc">✱</span>' : '') + (p.cy <= S().season ? ' <span title="Contrato a terminar" class="loss">✎</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (H().watch && H().watch.indexOf(p.id) >= 0 ? ' <span class="acc" title="Observado">👁</span>' : '');
     var mine = p.club === H().club;
-    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><b>' + esc(G.fullName(p)) + '</b>' + st + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td>' +
+    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b>' + st + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td>' +
       (opts.club ? '<td>' + cname(p.club) + '</td>' : '') +
       '<td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td>' +
       (opts.club ? '' : '<td class="n">' + Math.round(p.fit) + '%</td><td class="n">' + Math.round(p.mor) + '</td><td class="n">' + p.ap + '</td><td class="n">' + p.g + '</td><td class="n">' + (p.ap ? (p.rt / p.ap).toFixed(1) : '-') + '</td>') +
@@ -4131,7 +4210,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var rep = h.sreports[0], items = rep ? rep.items.filter(function (x) { var p = S().players[x.pid]; return p && p.club < 0 && p.pros; }) : [];
     var list = rep ? (items.length ? '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Cidade</th><th>Vem de</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Luvas</th><th></th></tr>' + items.map(function (x) {
       var p = S().players[x.pid];
-      return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(x.city) + '</td><td class="dim">' + esc(x.src) + '</td><td class="n">' + p.ca + '</td><td>' + starStr(G.stars(p.pros.est)) + '</td><td class="n">' + money(G.prospectFee(p)) + '</td><td class="nw"><button class="pri sm" data-act="prosign" data-p="' + p.id + '">Contratar</button> <button class="sm" data-act="prodis" data-p="' + p.id + '">Dispensar</button></td></tr>';
+      return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(x.city) + '</td><td class="dim">' + esc(x.src) + '</td><td class="n">' + p.ca + '</td><td>' + starStr(G.stars(p.pros.est)) + '</td><td class="n">' + money(G.prospectFee(p)) + '</td><td class="nw"><button class="pri sm" data-act="prosign" data-p="' + p.id + '">Contratar</button> <button class="sm" data-act="prodis" data-p="' + p.id + '">Dispensar</button></td></tr>';
     }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista mensal (a cada 4 semanas).</p>';
     return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros de juvenis · ' + n + ' disponível(eis)</h2><span class="dim">Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
       '<div class="panel"><div class="row"><h2 class="grow">Lista mensal' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
@@ -4238,7 +4317,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="panel"><div class="row"><h2 class="grow">Equipa jovem · ' + ys.length + '/24</h2><span class="dim">' + (ready ? '<span class="win">' + ready + ' perto do nível da equipa principal</span>' : 'Nenhum pronto para subir ainda') + '</span></div>' +
       (ys.length ? '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th class="n" title="Jogos">J</th><th class="n" title="Golos">G</th><th class="n" title="Assistências">A</th><th class="n" title="Nota média">Nota</th><th class="n" title="Pontos de evolução deste jovem">Pts</th><th class="n">Salário</th><th></th></tr>' + ys.map(function (p) {
         var rd = p.age >= 17 && p.ca >= bar;
-        return '<tr class="click ' + (rd ? 'me' : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><b>' + esc(G.fullName(p)) + '</b>' + (p.own >= 0 ? ' <span class="chip">E</span>' : '') + (p.age >= 19 ? ' <span class="loss" title="Tem de subir ou sair">!</span>' : '') + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, c.id)) + '</td><td class="n">' + (p.ya || 0) + '</td><td class="n">' + (p.yg || 0) + '</td><td class="n">' + (p.yas || 0) + '</td><td class="n">' + (p.ya ? (p.yrt / p.ya).toFixed(1) : '—') + '</td><td class="n" data-v="' + (p.ypt || 0) + '"><b class="acc">' + Math.floor(p.ypt || 0) + '</b>' + (p.ylast ? ' <span class="dim">+' + p.ylast + '</span>' : '') + '</td><td class="n">' + money(p.wage) + '</td><td><button class="ok sm" data-act="ypromote" data-p="' + p.id + '">Subir</button></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem juvenis. Contrata talentos livres ou melhora a academia.</p>') + '</div>';
+        return '<tr class="click ' + (rd ? 'me' : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b>' + (p.own >= 0 ? ' <span class="chip">E</span>' : '') + (p.age >= 19 ? ' <span class="loss" title="Tem de subir ou sair">!</span>' : '') + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, c.id)) + '</td><td class="n">' + (p.ya || 0) + '</td><td class="n">' + (p.yg || 0) + '</td><td class="n">' + (p.yas || 0) + '</td><td class="n">' + (p.ya ? (p.yrt / p.ya).toFixed(1) : '—') + '</td><td class="n" data-v="' + (p.ypt || 0) + '"><b class="acc">' + Math.floor(p.ypt || 0) + '</b>' + (p.ylast ? ' <span class="dim">+' + p.ylast + '</span>' : '') + '</td><td class="n">' + money(p.wage) + '</td><td><button class="ok sm" data-act="ypromote" data-p="' + p.id + '">Subir</button></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem juvenis. Contrata talentos livres ou melhora a academia.</p>') + '</div>';
   }
 
   // ---------- ficha do jogador ----------
@@ -4271,7 +4350,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var chips = (p.sus > 0 ? '<span class="st bad">🟥 ' + esc(p.susWhy || 'Suspenso') + ' · ainda falha ' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + '</span>' : '') + (p.inj ? '<span class="st bad">🚑 ' + esc(p.injT || 'Lesionado') + ' · ' + p.inj + ' sem.</span>' : '') + (p.rust > 0 ? '<span class="st">🐢 Sem ritmo ' + p.rust + ' sem.</span>' : '') + (p.call === S().week ? '<span class="st">🌍 Seleção</span>' : '') + (p.unrest ? '<span class="st bad">😠 Descontente</span>' : '') + (function () { var ag = G.agentOf(p); return '<span class="st" title="Agente">🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível') + '</span>'; })() + (p.sus ? '<span class="st bad">🟥 Castigado</span>' : '') + (p.trial ? '<span class="st">🧪 À experiência</span>' : '') + (p.listed ? '<span class="st">✱ Na lista</span>' : '') + (p.yth ? '<span class="st">Juvenil</span>' : '') + (p.own >= 0 && p.own !== p.club ? '<span class="st">Emprestado</span>' : '');
     var hist = (p.hist || []).slice(-5).reverse();
     var html = '<div class="ov" data-act="closeov"><div class="modal pc3" data-tab="' + tab + '" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
-      '<header class="pch">' + ovrRing(ql, ringCol) + '<div class="pid"><div class="pnm">' + esc(G.fullName(p)) + '</div><div class="psub">' + posTag(p.pos) + ' <span>' + p.age + ' anos</span><span>' + flag(p.nat) + '</span>' + (cl ? '<span class="pcl">' + cnC(cl, 16) + '</span>' : '<span class="st">Sem clube</span>') + '</div><div class="chs">' + chips + '</div></div>' +
+      '<header class="pch"><span class="avw">' + avFor(p, 72) + '</span>' + ovrRing(ql, ringCol) + '<div class="pid"><div class="pnm">' + esc(G.fullName(p)) + '</div><div class="psub">' + posTag(p.pos) + ' <span>' + p.age + ' anos</span><span>' + flag(p.nat) + '</span>' + (cl ? '<span class="pcl">' + cnC(cl, 16) + '</span>' : '<span class="st">Sem clube</span>') + '</div><div class="chs">' + chips + '</div></div>' +
       '<div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + money(p.val) + '</b></div></div></div></header>' + tabs +
       '<div class="pbody">' +
       '<section class="s1"><h4>Perfil de jogo</h4>' + radarSVG(at, labels) +
@@ -4672,7 +4751,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var c = myClub(), h = H(), open = G.WINDOW(S().week), inn = [], out = [];
     for (var k in S().players) { var p = S().players[k]; if (p.own < 0) continue; if (p.club === c.id) inn.push(p); else if (p.own === c.id) out.push(p); }
     var cands = open ? G.searchPlayers({ sort: 'pa', exclude: c.id, limit: 400 }).filter(function (p) { return p.club >= 0 && !G.loanCheck(h, p); }).slice(0, 25) : [];
-    var tb = function (L, ow) { return L.length ? '<table>' + L.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(ow ? cname(p.club) : cname(p.own)) + '</td><td class="n q">' + q(p) + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ninguém.</p>'; };
+    var tb = function (L, ow) { return L.length ? '<table>' + L.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(ow ? cname(p.club) : cname(p.own)) + '</td><td class="n q">' + q(p) + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ninguém.</p>'; };
     var lreq = (h.loanReqs || []).filter(function (r) { return r.st === 'open' && S().players[r.pid]; }), lreqHtml = lreq.length ? '<div class="panel"><h3>Propostas de empréstimo recebidas</h3><table>' + lreq.map(function (r) { var p = S().players[r.pid]; return '<tr><td>' + posTag(p.pos) + '</td><td class="click" data-act="player" data-p="' + p.id + '"><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td class="n q">' + q(p) + '</td><td>quer-te: <b>' + esc(cname(r.cid)) + '</b></td><td><button class="ok sm" data-act="loanacc" data-i="' + r.id + '">Aceitar</button> <button class="sm" data-act="loanrej" data-i="' + r.id + '">Recusar</button></td></tr>'; }).join('') + '</table><p class="dim">O clube que recebe paga o salário todo. O jogador regressa no fim da época.</p></div>' : '';
     m.innerHTML = lreqHtml + '<div class="grid2"><div class="panel"><h3>Emprestados por mim</h3>' + tb(out, true) + '<p class="dim">Para emprestar um jogador teu, abre a ficha e escolhe Emprestar. Jovens a jogar evoluem mais depressa.</p></div><div class="panel"><h3>Emprestados a mim</h3>' + tb(inn, false) + '</div></div>' +
       '<div class="panel"><h3>Disponíveis por empréstimo</h3>' + (open ? '<p class="dim">Reservas e jovens que os clubes aceitam emprestar. Pagas o salário até ao fim da época.</p><div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th>Clube</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Valor</th></tr>' + cands.map(function (p) { return playerRow(p, { club: true }); }).join('') + '</table></div>' : '<p class="dim">O mercado está fechado.</p>') + '</div>';
