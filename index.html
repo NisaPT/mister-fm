@@ -5262,7 +5262,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (U.live) stopLoop(U.live);
     var f = U.queue.shift();
     if (!f) return finishWeek();
-    U.live = { m: new G.LiveMatch(f), speed: (U.speed >= 80 ? U.speed : 1000), paused: true, started: false };
+    U.live = { m: new G.LiveMatch(f), speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false };
     U.screen = 'match'; render();
   }
   function finishWeek() {
@@ -5294,7 +5294,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="mxt" id="sb"><div class="mt h"><span class="nm">' + hdot(M.side[0]) + esc(M.side[0].name) + '</span>' + crest(M.side[0], 30) + '</div>' +
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
-      '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido'], [80, 'Turbo']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
       '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Continuar ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
       '<div class="prog"><i id="prog"></i></div></div>' +
       '<div class="mxb"><div class="mxl">' +
