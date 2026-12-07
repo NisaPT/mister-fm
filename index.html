@@ -548,7 +548,7 @@ var DATA = {
       ['Amora', 'Alcochetense', 'Lajense', 'Portel', 'Vitória de Setúbal|15497|26', 'Mineiro Aljustrelense', 'Real SC', 'Imortal', '1.º Dezembro',
         'Santa Clara B', 'Lagoa', 'Serpa', 'Sintrense', 'Juventude de Évora']] },
 
-    { id: 'POR5', c: 'POR', tier: 5, name: 'Campeonatos Distritais', up: 25, groupNames: ['Viana do Castelo', 'Braga', 'Porto', 'Vila Real', 'Bragança', 'Viseu', 'Guarda', 'Castelo Branco', 'Coimbra', 'Aveiro', 'Leiria', 'Santarém', 'Lisboa', 'Setúbal', 'Portalegre', 'Évora', 'Beja', 'Algarve', 'Madeira', 'Açores'], groups: [
+    { id: 'POR5', c: 'POR', tier: 5, name: 'Campeonatos Distritais', up: 25, down: 2, downG: { 15: 2 }, groupNames: ['Viana do Castelo', 'Braga', 'Porto', 'Vila Real', 'Bragança', 'Viseu', 'Guarda', 'Castelo Branco', 'Coimbra', 'Aveiro', 'Leiria', 'Santarém', 'Lisboa', 'Setúbal', 'Portalegre', 'Évora', 'Beja', 'Algarve', 'Madeira', 'Açores'], groups: [
       ['Valenciano', 'Vila Praia de Âncora', 'Neiva', 'Darque', 'Monção', 'Melgaço', 'Paredes de Coura', 'Caminha', 'Cerveira', 'Arcozelo', 'Lanheses', 'Moreira de Geraz do Lima'],
       ['Esposende', 'Pevidém', 'Ruilhe', 'Vilaverdense', 'Fraião', 'Caldelas', 'Prado', 'Santa Eulália', 'Forjães', 'Lousado', 'Merelinense', 'Dumiense', 'Cabeceirense'],
       ['Granja', 'Gueifães', 'Académica de Leça', 'Alfenense', 'Pedras Rubras', 'Avintes', 'Padroense', 'Candal', 'Lousada', 'Valadares Gaia', 'Gondomar', 'Rio Tinto', 'Custóias'],
@@ -563,12 +563,15 @@ var DATA = {
       ['Rio Maior', 'Salvaterrense', 'Pernes', 'Ouriquense', 'Torres Novas', 'Tomar', 'Alcanenense', 'Almeirim', 'Samora Correia', 'Benfica do Ribatejo', 'Cartaxo', 'Alpiarça', 'Sardoal', 'Coruchense'],
       ['Oriental', 'Sacavenense', 'Odivelas', 'Linda-a-Velha', 'Pêro Pinheiro', 'Ericeirense', 'Alhandra', 'Loures', 'Caneças', 'Vialonga', 'Olivais e Moscavide', 'Ajuda', 'Campo de Ourique'],
       ['Barreirense', 'Fabril', 'Pinhalnovense', 'Palmelense', 'Moitense', 'Seixal', 'Sesimbra', 'Grândola', 'Sines', 'Comércio e Indústria', 'Santiago do Cacém', 'Alcácer'],
-      ['Mosteirense', 'Campomaiorense', 'Estrela de Portalegre', 'Ponte de Sor', 'Alter do Chão', 'Nisa', 'Crato', 'Avis'],
+      ['Mosteirense', 'Campomaiorense', 'Estrela de Portalegre', 'Elétrico', 'Alter do Chão', 'Nisa', 'Crato', 'Avis'],
       ['Atlético de Reguengos', 'Cabrela', 'Lavre', 'Estremoz', 'Monte Trigo', 'Os Oriolenses', 'Calipolense', 'Redondense', 'Perolivense', 'Sporting de Viana do Alentejo', 'Arraiolos', 'Montemor'],
       ['Moura', 'Castrense', 'Ferreirense', 'Messejanense', 'Almodôvar', 'Ourique', 'Desportivo de Beja', 'Vidigueira', 'Cuba', 'Salvada', 'Mértola', 'Albernoa'],
       ['Olhanense', 'Armacenenses', 'Esperança de Lagos', 'Ferreiras', 'Messinense', 'Silves', 'Quarteirense', 'Moncarapachense', 'Lusitano VRSA', 'Pechão', 'Castromarim', 'Almancilense', 'Bensafrim'],
       ['Camacha', 'Câmara de Lobos', 'Santacruzense', 'Santanense', 'União da Madeira', 'Ribeira Brava', 'Caniçal', 'Ponta do Sol', 'Campanário', 'Porto Moniz', 'Bom Sucesso', 'Madalena'],
       ['Operário', 'Fontinhas', 'Rabo de Peixe', 'Ideal', 'Angrense', 'Praiense', 'Fayal', 'Mira-Mar']] },
+
+    { id: 'POR6', c: 'POR', tier: 6, name: 'Évora · 2.ª Divisão Distrital', up: 2, groupNames: ['Évora'], groups: [
+      ['Alandroal', 'Borba', 'Vila Viçosa', 'Mourão', 'Vendas Novas', 'Evoramonte', 'São Manços', 'Bacelo', 'Canaviais', 'Torre de Coelheiros', 'Ciborro', 'São Bento do Mato']] },
 
     { id: 'ENG1', c: 'ENG', tier: 1, name: 'Premier League', down: 3, groups: [[
       'Arsenal|60704|94', 'Aston Villa|42640|83', 'Brentford|17250|73', 'Bournemouth|11307|73', 'Brighton|31876|77', 'Chelsea|40343|88',
@@ -927,13 +930,13 @@ var G = (function () {
     S = { v: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
-      S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, groupNames: L.groupNames || null, groups: [] };
+      S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
       L.groups.forEach(function (g, gi) {
         var ids = [];
         g.forEach(function (str) {
           var parts = str.split('|');
-          var cap = parts[1] ? +parts[1] : Math.round((L.tier === 1 ? 20000 : L.tier === 2 ? 12000 : L.tier === 3 ? 5000 : L.tier === 4 ? 2000 : 900) * (0.6 + rnd() * 0.8));
-          var rep = parts[2] ? +parts[2] : Math.round((L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
+          var cap = parts[1] ? +parts[1] : Math.round((L.tier === 1 ? 20000 : L.tier === 2 ? 12000 : L.tier === 3 ? 5000 : L.tier === 4 ? 2000 : L.tier >= 6 ? 600 : 900) * (0.6 + rnd() * 0.8));
+          var rep = parts[2] ? +parts[2] : Math.round((L.tier >= 6 ? 9 : L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
           var club = { id: S.clubs.length, name: parts[0], c: L.c, lg: L.id, grp: gi, tier: L.tier, rep: rep, cap: cap, human: -1, parent: -1, isB: false,
             tac: { form: '4-4-2', ment: 'bal', ins: { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }, xi: [], subs: [], auto: true }, tv: 0, bal: 0, hist: [] };
           club.ac = clamp(Math.round(rep / 6) + 1, 1, 20); club.sc = clamp(Math.round(rep / 7) + 1, 1, 20);
@@ -1875,7 +1878,7 @@ var G = (function () {
     S.eu = {}; var euq = S._euq || euQualifiers(first); delete S._euq; makeEU('EL', euq.EL); makeEU('ECL', euq.ECL);
     if (!first) { makeSuperCup(prevCL, prevEL); makeSupers(); }
     S.clubs.forEach(function (c) {
-      ensureFac(c); c.tv = Math.round(wageBill(c.id) * (0.7 + c.rep / 1000) + (c.tier === 1 ? 40000 * DATA_.countries[c.c].coef : c.tier === 5 ? 3500 * DATA_.countries[c.c].coef : 0));
+      ensureFac(c); c.tv = Math.round(wageBill(c.id) * (0.7 + c.rep / 1000) + (c.tier === 1 ? 40000 * DATA_.countries[c.c].coef : c.tier >= 5 ? (c.tier >= 6 ? 2200 : 3500) * DATA_.countries[c.c].coef : 0));
     });
     S.players && Object.keys(S.players).forEach(function (k) { var p = S.players[k]; p.g = 0; p.as = 0; p.ap = 0; p.rt = 0; p.ylw = 0; p.yg = 0; p.ya = 0; p.yas = 0; p.yrt = 0; p.yc = 0; p.rd = 0; p.mv = 0; p.cs = 0; });
   }
@@ -1997,7 +2000,7 @@ var G = (function () {
     });
     // prémios de classificação
     Object.keys(S.leagues).forEach(function (k) {
-      var L = S.leagues[k], base = [15e6, 3e6, 0.6e6, 0.15e6, 0.03e6][L.tier - 1] * DATA_.countries[L.c].coef;
+      var L = S.leagues[k], base = ([15e6, 3e6, 0.6e6, 0.15e6, 0.03e6, 0.015e6][L.tier - 1] || 0.015e6) * DATA_.countries[L.c].coef;
       L.groups.forEach(function (g, gi) { standings(k, gi).forEach(function (r, i, arr) { var pz = Math.round(base * (arr.length - i) / arr.length); S.clubs[r.id].bal += pz; led(S.clubs[r.id], 'prize', pz); }); });
     });
     updateReps();
@@ -2026,7 +2029,7 @@ var G = (function () {
       for (var i = 0; i < tiers.length - 1; i++) {
         var up = tiers[i], lo = tiers[i + 1];
         var down = [], dper = Math.floor(up.down / up.groups.length), dex = up.down - dper * up.groups.length;
-        up.groups.forEach(function (g, gi) { var n = dper + (gi < dex ? 1 : 0); if (n > 0) down = down.concat(standings(up.id, gi).slice(-n).map(function (r) { return r.id; })); });
+        up.groups.forEach(function (g, gi) { var n = up.downG ? (up.downG[gi] || 0) : dper + (gi < dex ? 1 : 0); if (n > 0) down = down.concat(standings(up.id, gi).slice(-n).map(function (r) { return r.id; })); });
         // promovidos: os melhores elegíveis
         var cands = [];
         var per = Math.floor(lo.up / lo.groups.length), extra = lo.up - per * lo.groups.length;
@@ -4516,7 +4519,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function tableHTML(comp, g, L) {
     var t = G.standings(comp, g), n = t.length;
     var upN = 0, dnN = 0, clN = 0;
-    if (L) { upN = L.up ? Math.ceil(L.up / L.groups.length) : 0; dnN = L.down || 0; if (L.tier === 1) clN = G.CL_ALLOC[L.c] || 0; }
+    if (L) { upN = L.up ? Math.ceil(L.up / L.groups.length) : 0; dnN = L.downG ? (L.downG[g] || 0) : (L.down || 0); if (L.tier === 1) clN = G.CL_ALLOC[L.c] || 0; }
     if (comp === 'CL' || comp === 'EL' || comp === 'ECL') upN = 2;
     var hum = {}; S().humans.forEach(function (h) { hum[h.club] = h; });
     return '<div class="tbl-wrap"><table><tr><th>#</th><th>Clube</th><th class="n">J</th><th class="n">V</th><th class="n">E</th><th class="n">D</th><th class="n">GM</th><th class="n">GS</th><th class="n">DG</th><th class="n">Pts</th><th>Forma</th></tr>' +
