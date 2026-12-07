@@ -3321,8 +3321,19 @@ var G = (function () {
   function avgWage(cid) { var sq = squad(cid).filter(function (x) { return !x.yth && x.wage > 0; }); if (!sq.length) return 500; return Math.max(50, Math.round(sq.reduce(function (a, x) { return a + x.wage; }, 0) / sq.length / 50) * 50); }
   function repOf(c) { return Math.round(c.rep); }
   function repLabel(r) { return r >= 85 ? 'Mundial' : r >= 70 ? 'Continental' : r >= 50 ? 'Nacional' : r >= 30 ? 'Regional' : r >= 18 ? 'Local' : 'Distrital'; }
-  function appealGap(p, club) { return p.ca - teamLevel(club.rep); }
-  function trialOdds(p, club) { var d = appealGap(p, club), o = 0.92 - (d > 6 ? (d - 6) * 0.05 : 0); if (p.age <= 20 && p.pa > teamLevel(club.rep) + 15) o -= 0.1; if (d < -10) o += 0.04; return clamp(o, 0.02, 0.95); }
+  // nível de atração do clube: a reputação define o mínimo, mas um plantel forte também atrai (senão o clube nunca evoluía)
+  function appealLevel(club) {
+    var key = S.season * 100 + S.week, c = S._al || (S._al = {});
+    if (c.k !== key) { c = S._al = { k: key }; }
+    if (c[club.id] == null) {
+      var cas = squad(club.id).filter(function (x) { return !x.yth; }).map(function (x) { return x.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11);
+      var avg = cas.length >= 8 ? cas.reduce(function (t, v) { return t + v; }, 0) / cas.length : 0;
+      c[club.id] = Math.max(teamLevel(club.rep), avg + 4);
+    }
+    return c[club.id];
+  }
+  function appealGap(p, club) { return p.ca - appealLevel(club); }
+  function trialOdds(p, club) { var d = appealGap(p, club), o = 0.92 - (d > 6 ? (d - 6) * 0.05 : 0); if (p.age <= 20 && p.pa > appealLevel(club) + 15) o -= 0.1; if (d < -10) o += 0.04; return clamp(o, 0.02, 0.95); }
   function trialInfo(hIdx, pid) { var p = S.players[pid], club = S.clubs[S.humans[hIdx].club]; return { wage: avgWage(club.id), odds: trialOdds(p, club), weeks: TRIAL_WEEKS }; }
   function trialSign(hIdx, pid) {
     var club = S.clubs[S.humans[hIdx].club], p = S.players[pid], key = negKey(hIdx, pid) + 'trial';
@@ -3495,7 +3506,7 @@ var G = (function () {
   }
 
   // ---------- gravação ----------
-  function serialize() { var c = S._sq, y = S._yq; delete S._sq; delete S._yq; var str = JSON.stringify(S); S._sq = c; S._yq = y; return str; }
+  function serialize() { var c = S._sq, y = S._yq, al = S._al; delete S._sq; delete S._yq; delete S._al; var str = JSON.stringify(S); S._sq = c; S._yq = y; if (al) S._al = al; return str; }
   function load(str) {
     S = JSON.parse(str); S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
