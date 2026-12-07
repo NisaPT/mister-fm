@@ -4011,7 +4011,7 @@ if (typeof module !== 'undefined') module.exports = G;
       return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.when - a.when; });
     });
   }
-  function saveLabel() { var s = S(); return s.humans.map(function (h) { return h.name + ' (' + club(h.club).name + ')'; }).join(', ') + ' · ' + G.weekDate(s.season, s.week); }
+  function saveLabel() { var s = S(); if (!s.humans.length) return 'Mundo editado (sem treinadores) · ' + G.weekDate(s.season, s.week); return s.humans.map(function (h) { return h.name + ' (' + club(h.club).name + ')'; }).join(', ') + ' · ' + G.weekDate(s.season, s.week); }
   function cloudChip() {
     var el = $('#cldchip'); if (!el) return;
     var st = U.cloudSt;
@@ -4039,7 +4039,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var s = S();
     if (!s.saveId) s.saveId = 'g' + Date.now().toString(36);
     if (title) s.saveTitle = title;
-    if (!s.saveTitle) s.saveTitle = 'Jogo de ' + s.humans.map(function (h) { return h.name; }).join(', ');
+    if (!s.saveTitle) s.saveTitle = s.humans.length ? 'Jogo de ' + s.humans.map(function (h) { return h.name; }).join(', ') : 'Mundo editado';
     var str = G.serialize(), label = saveLabel();
     cloudPush(s.saveId, s.saveTitle, label, str, !!title);
     return DB.put(s.saveId, label, str, s.saveTitle).then(function (ok) { if (!ok && !CLD.ok) toast('Não foi possível gravar neste browser. Usa "Exportar ficheiro" no menu.', true); return ok; });
@@ -4107,7 +4107,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var r = new FileReader(); r.onload = function () { try { G.load(r.result); afterLoad(); } catch (err) { toast('Ficheiro inválido.', true); } }; r.readAsText(f);
     };
   }
-  function afterLoad() { U.screen = 'handover'; U.tab = 'home'; render(); }
+  function afterLoad() { if (!S().humans || !S().humans.length) { U.world = true; U.screen = 'editor'; render(); return; } U.screen = 'handover'; U.tab = 'home'; render(); }
 
   // ---------- configuração ----------
   var setup = null;
