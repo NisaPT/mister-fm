@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // gravações pessoais: só o próprio
+    match /data/users/{uid}/{rest=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    // salas online: qualquer pessoa com sessão (anónima ou Google) que saiba o código
+    match /rooms/{code} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
+    match /rooms/{code}/c/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
+  }
+}
