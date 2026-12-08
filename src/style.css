@@ -733,3 +733,35 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .modal.pc3.fire .pch::after { content: '🔥'; position: absolute; right: 44px; top: 10px; font-size: 22px; }
 @media (prefers-reduced-motion: reduce) { .pcard.fire, .modal.pc3.fire { animation: none; } }
 .modal.pc3.fire .pch { position: relative; }
+
+/* ---- cartas por raridade (v39) ---- */
+.rr0 { --r1: #e4e8ef; --r2: #9aa4b5; --r3: #2b313d; }
+.rr1 { --r1: #bfe0ff; --r2: #3f93ee; --r3: #0b2448; }
+.rr2 { --r1: #e7d0ff; --r2: #a05ef2; --r3: #26103f; }
+.rr3 { --r1: #fff1bf; --r2: #e9a62a; --r3: #3a2405; }
+.rr4 { --r1: #ffd0c2; --r2: #e8352c; --r3: #3d0707; }
+.pcard.rr0, .pcard.rr1, .pcard.rr2, .pcard.rr3, .pcard.rr4 { background: linear-gradient(165deg, color-mix(in srgb, var(--r2) 34%, #0c1119) 0%, #0c1119f0 52%, color-mix(in srgb, var(--r3) 85%, #000) 100%); border-color: color-mix(in srgb, var(--r2) 55%, #000); overflow: hidden; }
+.pcard.rr0::before, .pcard.rr1::before, .pcard.rr2::before, .pcard.rr3::before, .pcard.rr4::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--r1), transparent); opacity: .7; pointer-events: none; }
+.pcard.rr2::after, .pcard.rr3::after, .pcard.rr4::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .13) 48%, transparent 60%); }
+.pcard.rr3 .pn, .pcard.rr4 .pn { color: var(--r1); }
+.pc3.rr0 .pch, .pc3.rr1 .pch, .pc3.rr2 .pch, .pc3.rr3 .pch, .pc3.rr4 .pch { position: relative; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--r2) 30%, transparent) 0%, color-mix(in srgb, var(--r3) 55%, transparent) 48%, transparent 85%); border-bottom: 1px solid color-mix(in srgb, var(--r2) 50%, transparent); }
+.pc3.rr0 .pch::before, .pc3.rr1 .pch::before, .pc3.rr2 .pch::before, .pc3.rr3 .pch::before, .pc3.rr4 .pch::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, var(--r1), transparent 70%); opacity: .8; pointer-events: none; }
+.pc3.rr2 .pch > *, .pc3.rr3 .pch > *, .pc3.rr4 .pch > * { position: relative; z-index: 1; }
+.pc3.rr2 .pch::after, .pc3.rr3 .pch::after, .pc3.rr4 .pch::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; pointer-events: none; background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .09) 45%, rgba(255, 255, 255, .16) 50%, rgba(255, 255, 255, .09) 55%, transparent); animation: sheen 7s ease-in-out infinite; }
+@keyframes sheen { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(380%); } }
+.pc3.rr0 .avw .avt, .pc3.rr1 .avw .avt, .pc3.rr2 .avw .avt, .pc3.rr3 .avw .avt, .pc3.rr4 .avw .avt { border: 2px solid var(--r2); box-shadow: 0 0 0 1px #000, 0 0 14px color-mix(in srgb, var(--r2) 55%, transparent); }
+.pc3.rr3 .pnm, .pc3.rr4 .pnm { color: var(--r1); text-shadow: 0 0 12px color-mix(in srgb, var(--r2) 60%, transparent); }
+.pc3.rr0::before, .pc3.rr0::after, .pc3.rr1::before, .pc3.rr1::after, .pc3.rr2::before, .pc3.rr2::after, .pc3.rr3::before, .pc3.rr3::after, .pc3.rr4::before, .pc3.rr4::after { border-color: var(--r2); }
+.rarb.r0, .rarb.r1, .rarb.r2, .rarb.r3, .rarb.r4 { background: linear-gradient(135deg, color-mix(in srgb, var(--r2) 45%, #0c1119), color-mix(in srgb, var(--r3) 80%, #000)); color: var(--r1); border-color: color-mix(in srgb, var(--r2) 70%, #000); letter-spacing: .03em; }
+.rarb.r0 { --r1: #e4e8ef; --r2: #9aa4b5; --r3: #2b313d; } .rarb.r1 { --r1: #bfe0ff; --r2: #3f93ee; --r3: #0b2448; } .rarb.r2 { --r1: #e7d0ff; --r2: #a05ef2; --r3: #26103f; } .rarb.r3 { --r1: #fff1bf; --r2: #e9a62a; --r3: #3a2405; } .rarb.r4 { --r1: #ffd0c2; --r2: #e8352c; --r3: #3d0707; }
+.modal.pc3.fire .pch::after { content: '🔥'; position: absolute; left: auto; right: 44px; top: 10px; bottom: auto; width: auto; background: none; animation: none; font-size: 22px; }
+/* talentos */
+.tals { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+.talc { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #18202e; border: 1px solid #2e3a52; color: #cdd6e6; white-space: nowrap; }
+.talc b { color: #d9b865; font-weight: 700; margin-left: 1px; }
+.talc.l2 { border-color: #5a6c90; } .talc.l3 { border-color: #d9b865; box-shadow: 0 0 8px #d9b86533; }
+.talc.rare { background: linear-gradient(135deg, #2a1d3f, #14202f); border-color: #a05ef2; color: #ecdcff; }
+.talc.hid { border-style: dashed; color: #9fb0cc; }
+.tali { font-style: normal; font-size: 11px; margin-left: 4px; opacity: .9; } .tali.rare { filter: drop-shadow(0 0 3px #a05ef2); } .tali.hid { opacity: .6; }
+@media (max-width: 700px), (max-height: 500px) { .talc { font-size: 10px; padding: 1px 6px; } }
+@media (prefers-reduced-motion: reduce) { .pc3 .pch::after { animation: none !important; } }
