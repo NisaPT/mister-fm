@@ -147,6 +147,43 @@ var G = (function () {
     if (vc && scoutLvl(vc) >= 15 && p.club !== viewerClub) return true;
     return false;
   }
+  // ---------- talentos ----------
+  var TAL = {
+    fin: { n: 'Finalizador', i: '⚽', d: 'Aparece mais vezes para finalizar.' },
+    vis: { n: 'Visão de jogo', i: '🎯', d: 'Faz mais assistências.' },
+    mur: { n: 'Muralha', i: '🧱', d: 'Dá mais solidez à defesa.' },
+    vel: { n: 'Velocista', i: '⚡', d: 'Dá mais perigo ao ataque.' },
+    pul: { n: 'Pulmão', i: '🫁', d: 'Cansa-se menos nos jogos.' },
+    fer: { n: 'Físico de ferro', i: '🛡️', d: 'Lesiona-se menos.' },
+    dis: { n: 'Disciplinado', i: '🧘', d: 'Vê menos cartões.' },
+    gen: { n: 'Génio', i: '✨', r: 1, d: 'Talento raro: melhora o meio-campo e o ataque.' },
+    lid: { n: 'Líder nato', i: '👑', r: 1, d: 'Talento raro: puxa por toda a equipa quando joga.' },
+    dec: { n: 'Decisivo', i: '💥', r: 1, d: 'Talento raro: cresce nos jogos a eliminar.' },
+    gel: { n: 'Gelo nas veias', i: '🧊', r: 1, d: 'Talento raro: marca mais penáltis e ajuda nos desempates.' }
+  };
+  var TAL_POS = { fin: 'ST AM WL WR ML MR', vis: 'MC AM ML MR WL WR HM', mur: 'DC DL DR HM GK', vel: 'WL WR ML MR DL DR ST AM', pul: 'DL DR ML MR MC HM WL WR AM ST DC', fer: '*', dis: '*' };
+  var TAL_R = ['gen', 'lid', 'dec', 'gel'], TAL_XP = [0, 0, 30, 80];
+  function tl(p, k) { return p && p.tal ? p.tal[k] || 0 : 0; }
+  function genTal(p, academy) {
+    var n = wpick([0, 1, 2, 3], [45, 35, 15, 5]), pool = Object.keys(TAL_POS).filter(function (k) { return TAL_POS[k] === '*' || TAL_POS[k].split(' ').indexOf(p.pos) >= 0; }), t = {};
+    if (academy && rnd() < 0.1 + (((S.clubs && S.clubs[p.club]) || {}).ac || 5) * 0.008) { var rk = pick(TAL_R); t[rk] = 1; p.thid = [rk]; n = Math.max(0, n - 1); }
+    for (var i = 0; i < n && pool.length; i++) { var k = pool.splice(ri(0, pool.length - 1), 1)[0]; t[k] = p.age >= 28 && rnd() < 0.3 ? 3 : p.age >= 23 && rnd() < 0.4 ? 2 : 1; }
+    if (Object.keys(t).length) p.tal = t; else delete p.tal;
+  }
+  function talUse(p, k, xp) {
+    if (!tl(p, k)) return; p.txp = p.txp || {}; p.txp[k] = (p.txp[k] || 0) + xp;
+    var lv = p.tal[k]; if (lv < 3 && p.txp[k] >= TAL_XP[lv + 1]) { p.tal[k] = lv + 1; var c = S.clubs[p.club]; if (c && c.human >= 0 && !(p.thid && p.thid.indexOf(k) >= 0)) msg(S.humans[c.human], TAL[k].i + ' ' + pname(p) + ': ' + TAL[k].n + ' ' + ['', 'I', 'II', 'III'][lv + 1], fullName(p) + ' evoluiu o talento <b>' + TAL[k].n + '</b> para o nível <b>' + ['', 'I', 'II', 'III'][lv + 1] + '</b>. ' + TAL[k].d); }
+  }
+  function talMatch(p, o) {
+    // o: {g, a, cs, ko}; chamado por cada jogo disputado
+    if (!p.tal) return;
+    for (var k in p.tal) talUse(p, k, 1);
+    if (o.g) { talUse(p, 'fin', 2 * o.g); if (o.ko) talUse(p, 'dec', 3 * o.g); }
+    if (o.a) talUse(p, 'vis', 2 * o.a);
+    if (o.cs && /DC|DL|DR|GK|HM/.test(p.pos)) talUse(p, 'mur', 2);
+    if (p.thid && p.thid.length && rnd() < 0.08) { var k2 = p.thid.shift(); if (!p.thid.length) delete p.thid; var c = S.clubs[p.club]; if (c && c.human >= 0) msg(S.humans[c.human], '💎 Talento raro descoberto: ' + pname(p), 'Nos jogos, ' + fullName(p) + ' revelou um talento raro: <b>' + TAL[k2].i + ' ' + TAL[k2].n + '</b>. ' + TAL[k2].d + ' Vai evoluir à medida que joga.'); }
+  }
+  var KO_ = false;
   function newPlayer(o) {
     // o: {pos, ca, age, pa?, origin, club}
     if (!o.keepPos) { var rr = rnd(); if (o.pos === 'ML' && rr < 0.5) o.pos = 'WL'; else if (o.pos === 'MR' && rr < 0.5) o.pos = 'WR'; else if (o.pos === 'MC' && rr < 0.28) o.pos = 'HM'; else if (o.pos === 'AM' && rr < 0.15) o.pos = rnd() < 0.5 ? 'WL' : 'WR'; }
@@ -160,6 +197,7 @@ var G = (function () {
     };
     if (p.pa < p.ca) p.pa = Math.ceil(p.ca);
     p.rar = rarFromPa(p.pa);
+    genTal(p, o.yth && o.club >= 0);
     p.wage = wageFor(p.ca, p.age);
     p.val = valueOf(p);
     S.players[p.id] = p;
@@ -263,7 +301,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -405,10 +443,12 @@ var G = (function () {
   var ROLE = { HM: [.7, 1, .25], WL: [.2, .6, .9], WR: [.2, .6, .9], GK: [1.6, 0, 0], DL: [1, .3, .15], DR: [1, .3, .15], DC: [1.15, .25, .05], MC: [.45, 1, .4], ML: [.3, .75, .75], MR: [.3, .75, .75], AM: [.15, .8, .95], ST: [.05, .3, 1.15] };
   function teamStrength(lineup, form, ment, ins) {
     // lineup: array de {p, slot}
-    var d = 0, m = 0, a = 0;
+    var d = 0, m = 0, a = 0, lid = 0;
     var pcl = null; lineup.forEach(function (x) { if (!x.p) return; var e = eff(x.p, x.slot), r = ROLE[x.slot], ri_ = 1, ra = 1; pcl = pcl || S.clubs[x.p.club];
       var pi = pcl && pcl.tac.pi && pcl.tac.pi[x.p.id]; if (pi === 'att') { ra = 1.1; ri_ = 0.9; } else if (pi === 'def') { ra = 0.9; ri_ = 1.1; }
-      d += e * r[0] * ri_; m += e * r[1]; a += e * r[2] * ra; });
+      var P = x.p, dk = KO_ ? 0.03 * tl(P, 'dec') : 0, lv = tl(P, 'lid'); if (lv > lid) lid = lv;
+      d += e * r[0] * ri_ * (1 + 0.025 * tl(P, 'mur') + dk); m += e * r[1] * (1 + 0.03 * tl(P, 'gen') + dk); a += e * r[2] * ra * (1 + 0.025 * tl(P, 'vel') + 0.03 * tl(P, 'gen') + dk); });
+    var lf = 1 + 0.012 * lid; d *= lf; m *= lf; a *= lf;
     var anaF = pcl && pcl.human >= 0 ? 1 + (stfAb(pcl, 'ana') - 8) * 0.0025 : 1; d *= anaF; a *= anaF;
     var M = MENT[ment] || MENT.bal;
     var im = 1, id = 1, ia = 1; ins = ins || INS_DEF; Object.keys(INS).forEach(function (k) { var v = ins[k] == null ? 1 : ins[k]; im *= INS[k].m[v]; id *= INS[k].d[v]; ia *= INS[k].a[v]; });
@@ -429,19 +469,19 @@ var G = (function () {
 
   // ---------- jogo rápido ----------
   function pickScorer(lineup, exclude) {
-    var w = lineup.map(function (x) { if (!x.p || x.p === exclude) return 0; var f = { GK: 0.01, DC: .3, DL: .3, DR: .3, HM: .4, MC: .65, ML: .95, MR: .95, WL: 1.25, WR: 1.25, AM: 1.2, ST: 1.75 }[x.slot]; return f * attrs(x.p)[0]; });
+    var w = lineup.map(function (x) { if (!x.p || x.p === exclude) return 0; var f = { GK: 0.01, DC: .3, DL: .3, DR: .3, HM: .4, MC: .65, ML: .95, MR: .95, WL: 1.25, WR: 1.25, AM: 1.2, ST: 1.75 }[x.slot]; return f * attrs(x.p)[0] * (1 + 0.15 * tl(x.p, 'fin') + (KO_ ? 0.15 * tl(x.p, 'dec') : 0)); });
     return wpick(lineup, w).p;
   }
   function pickAssist(lineup, scorer) {
     if (rnd() < 0.25) return null;
-    var w = lineup.map(function (x) { if (!x.p || x.p === scorer) return 0; var f = { GK: 0.02, DC: .2, DL: .6, DR: .6, HM: .7, MC: 1, ML: 1.3, MR: 1.3, WL: 1.7, WR: 1.7, AM: 1.6, ST: 1 }[x.slot]; return f * Math.pow(attrs(x.p)[1], 1.4); });
+    var w = lineup.map(function (x) { if (!x.p || x.p === scorer) return 0; var f = { GK: 0.02, DC: .2, DL: .6, DR: .6, HM: .7, MC: 1, ML: 1.3, MR: 1.3, WL: 1.7, WR: 1.7, AM: 1.6, ST: 1 }[x.slot]; return f * Math.pow(attrs(x.p)[1], 1.4) * (1 + 0.18 * tl(x.p, 'vis')); });
     return wpick(lineup, w).p;
   }
   function quickSim(f) {
     var H = S.clubs[f.h], A = S.clubs[f.a];
     if (H.human < 0 || !H.tac.xi.length) autoLineup(H); else validateLineup(H);
     if (A.human < 0 || !A.tac.xi.length) autoLineup(A); else validateLineup(A);
-    var lh = lineupOf(H), la = lineupOf(A);
+    var lh = lineupOf(H), la = lineupOf(A); KO_ = !!f.ko;
     var xg = xgPair(teamStrength(lh, H.tac.form, H.tac.ment, H.tac.ins), teamStrength(la, A.tac.form, A.tac.ment, A.tac.ins), f.n);
     var gh = poisson(xg[0]), ga = poisson(xg[1]);
     var ev = [];
@@ -450,10 +490,10 @@ var G = (function () {
     [lh, la].forEach(function (L, side) {
       L.forEach(function (x) {
         if (!x.p) return;
-        var r = rnd();
-        if (r < 0.11) ev.push({ t: 'y', side: side, min: ri(5, 90), p: x.p.id });
-        else if (r < 0.118) ev.push({ t: 'r', side: side, min: ri(20, 90), p: x.p.id });
-        if (rnd() < 0.012) ev.push({ t: 'i', side: side, min: ri(1, 90), p: x.p.id });
+        var r = rnd(), cf = 1 - 0.25 * tl(x.p, 'dis');
+        if (r < 0.11 * cf) ev.push({ t: 'y', side: side, min: ri(5, 90), p: x.p.id });
+        else if (r < 0.118 * cf) ev.push({ t: 'r', side: side, min: ri(20, 90), p: x.p.id });
+        if (rnd() < 0.012 * (1 - 0.22 * tl(x.p, 'fer'))) ev.push({ t: 'i', side: side, min: ri(1, 90), p: x.p.id });
       });
     });
     ev.sort(function (a, b) { return a.min - b.min; });
@@ -496,7 +536,7 @@ var G = (function () {
     this.say(0, 'Apita o árbitro! Começa o ' + H.name + ' – ' + A.name + '.', 'k');
   }
   LiveMatch.prototype.recalc = function () {
-    var sh = teamStrength(this.on[0], this.form[0], this.ment[0], this.ins[0]), sa = teamStrength(this.on[1], this.form[1], this.ment[1], this.ins[1]);
+    KO_ = !!(this.f && this.f.ko); var sh = teamStrength(this.on[0], this.form[0], this.ment[0], this.ins[0]), sa = teamStrength(this.on[1], this.form[1], this.ment[1], this.ins[1]);
     // jogadores a menos
     var n0 = this.on[0].filter(function (x) { return x.p; }).length, n1 = this.on[1].filter(function (x) { return x.p; }).length;
     var z0 = FORMATIONS[this.form[0]].length, z1 = FORMATIONS[this.form[1]].length; n0 /= z0; n1 /= z1;
@@ -524,8 +564,8 @@ var G = (function () {
       var pChance = x / 90 * 3.1;
       if (rnd() < pChance) this.chance(s, dm);
     }
-    if (rnd() < 0.028) { var s2 = rnd() < 0.5 ? 0 : 1, L = this.on[s2].filter(function (x) { return x.p; }); var pl = wpick(L, L.map(function (x) { return Math.pow(dv(x.p, 'agg'), 1.5); })).p; this.card(s2, pl, dm); }
-    if (rnd() < 0.0022) { s2 = rnd() < 0.5 ? 0 : 1; L = this.on[s2].filter(function (x) { return x.p; }); var pj = wpick(L, L.map(function (x) { return 4 + dv(x.p, 'inj'); })).p; this.injury(s2, pj, dm); }
+    if (rnd() < 0.028) { var s2 = rnd() < 0.5 ? 0 : 1, L = this.on[s2].filter(function (x) { return x.p; }); var pl = wpick(L, L.map(function (x) { return Math.pow(dv(x.p, 'agg'), 1.5) * (1 - 0.25 * tl(x.p, 'dis')); })).p; this.card(s2, pl, dm); }
+    if (rnd() < 0.0022) { s2 = rnd() < 0.5 ? 0 : 1; L = this.on[s2].filter(function (x) { return x.p; }); var pj = wpick(L, L.map(function (x) { return (4 + dv(x.p, 'inj')) * (1 - 0.22 * tl(x.p, 'fer')); })).p; this.injury(s2, pj, dm); }
     if (rnd() < 0.09) { var fs = rnd() < ps ? 0 : 1; this.say(dm, tpl(pick(C_.filler), { t: this.side[fs].name }), '', fs, 'fl'); }
     // IA faz substituições
     for (s = 0; s < 2; s++) if (this.side[s].human < 0 || (this.aiS && this.aiS[s])) this.aiSubs(s, dm);
@@ -550,7 +590,7 @@ var G = (function () {
     this.stats.sh[s]++;
     this.say(m, KT ? KT.pre.replace('{p}', pname(att)).replace('{t}', tn) : tpl(pick(C_.chanceH), { p: pname(att) }), '', s, 'ch', att.id);
     var fin = attrs(att)[0], kp = k ? attrs(k)[0] : 8, pGoal;
-    if (kind === 'pen') pGoal = clamp(0.74 + (dv(att, 'pen') - (k ? dv(k, 'one') : 10)) * 0.012, 0.45, 0.92);
+    if (kind === 'pen') pGoal = clamp(0.74 + (dv(att, 'pen') - (k ? dv(k, 'one') : 10)) * 0.012 + 0.04 * tl(att, 'gel'), 0.45, 0.95);
     else if (kind === 'fk') pGoal = clamp(0.1 + (dv(att, 'fk') - (k ? dv(k, 'ref') : 10)) * 0.011, 0.03, 0.35);
     else if (kind === 'hd') pGoal = clamp(0.27 + (dv(att, 'hed') - (k ? dv(k, 'aer') : 10)) * 0.012, 0.08, 0.5);
     else if (kind === 'lg') pGoal = clamp(0.13 + (dv(att, 'lng') - (k ? dv(k, 'ref') : 10)) * 0.011, 0.04, 0.32);
@@ -685,8 +725,9 @@ var G = (function () {
   };
   function penalties(H, A) {
     var a = 0, b = 0, i;
-    for (i = 0; i < 5; i++) { if (rnd() < 0.76) a++; if (rnd() < 0.76) b++; }
-    while (a === b) { if (rnd() < 0.75) a++; if (rnd() < 0.75) b++; }
+    var gb = function (C) { var t = 0; ((C.tac && C.tac.xi) || []).forEach(function (id) { t += tl(S.players[id], 'gel'); }); return Math.min(0.06, t * 0.015); }, pa = 0.76 + gb(H), pb = 0.76 + gb(A);
+    for (i = 0; i < 5; i++) { if (rnd() < pa) a++; if (rnd() < pb) b++; }
+    while (a === b) { if (rnd() < pa - 0.01) a++; if (rnd() < pb - 0.01) b++; }
     return { w: a > b ? H.id : A.id, txt: a + '-' + b };
   }
 
@@ -795,7 +836,8 @@ var G = (function () {
         var sc_ = clamp(rating, 4, 9.5) + (gb[id] || 0) + rnd() * 0.01 + (gf > ga ? 0.15 : 0);
         if (!best || sc_ > best.sc) best = { id: id, sc: sc_, s: s, rt: clamp(rating + (gb[id] || 0), 4, 10) };
         if (p.pos === 'GK' && ga === 0) p.cs = (p.cs || 0) + 1;
-        p.fit = Math.max(30, p.fit - ri(12, 22));
+        p.fit = Math.max(30, p.fit - Math.round(ri(12, 22) * (1 - 0.15 * tl(p, 'pul'))));
+        if (p.tal) talMatch(p, { g: r.ev.filter(function (e) { return e.t === 'g' && e.p === id; }).length, a: r.ev.filter(function (e) { return e.t === 'g' && e.as === id; }).length, cs: ga === 0, ko: f.ko });
         var res = gf > ga ? 6 : gf === ga ? 0 : -6;
         p.mor = clamp(p.mor + res, 10, 100);
       });
@@ -1580,7 +1622,7 @@ var G = (function () {
     ys.forEach(function (p) {
       var g = sc.filter(function (x) { return x === p; }).length, a = as.filter(function (x) { return x === p; }).length;
       var rt = clamp(6.1 + (gf - ga) * 0.18 + g * 0.9 + a * 0.55 + (rnd() - 0.5) * 1.3 + (p.pos === 'GK' && ga === 0 ? 0.6 : 0) + (p.pos === 'DC' && ga === 0 ? 0.3 : 0), 4.5, 10);
-      p.ya = (p.ya || 0) + 1; p.yrt = (p.yrt || 0) + rt;
+      p.ya = (p.ya || 0) + 1; p.yrt = (p.yrt || 0) + rt; if (p.tal) talMatch(p, { g: g, a: a, cs: ga === 0, ko: ko });
       var pts = (1 + (win ? 1 : draw ? 0.5 : 0) + g * 2 + a + (rt >= 7.5 ? 2 : rt >= 6.8 ? 1 : 0) + (p.pos === 'GK' && ga === 0 ? 1.5 : 0)) * (ptsMult || 1);
       p.ypt = Math.round(((p.ypt || 0) + pts) * 10) / 10; p.ylast = Math.round(pts * 10) / 10;
     });
@@ -2816,6 +2858,7 @@ var G = (function () {
     S = JSON.parse(str); S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
+    if (!S.tv) { for (var tk in S.players) { var tp = S.players[tk]; if (tp && tp.tal === undefined) genTal(tp, tp.yth && tp.club >= 0); } S.tv = 1; }
     S.humans.forEach(function (h) { h.watch = h.watch || []; h.ws = h.ws || {}; h.seen = h.seen || []; h.scout = h.scout || { cn: '', pos: '', maxAge: 0 }; h.yres = h.yres || []; });
     buildIndex();
     S.humans.forEach(function (h) { ensureBoard(h); });
@@ -2888,7 +2931,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
