@@ -441,10 +441,12 @@ var G = (function () {
     inj: ['{p} está no chão, parece lesionado...', '{p} sai a coxear.']
   };
   function tpl(s, o) { return s.replace('{p}', o.p || '').replace('{k}', o.k || '').replace('{t}', o.t || ''); }
-  function LiveMatch(f) {
-    var H = S.clubs[f.h], A = S.clubs[f.a];
-    if (H.human < 0) autoLineup(H); else validateLineup(H);
-    if (A.human < 0) autoLineup(A); else validateLineup(A);
+  function LiveMatch(f, sides) {
+    var H = sides ? sides[0] : S.clubs[f.h], A = sides ? sides[1] : S.clubs[f.a];
+    if (!sides) {
+      if (H.human < 0) autoLineup(H); else validateLineup(H);
+      if (A.human < 0) autoLineup(A); else validateLineup(A);
+    }
     this.f = f; this.min = 0; this.score = [0, 0]; this.ev = []; this.log = [];
     this.side = [H, A];
     this.on = [lineupOf(H), lineupOf(A)];
@@ -490,7 +492,7 @@ var G = (function () {
     if (rnd() < 0.0022) { s2 = rnd() < 0.5 ? 0 : 1; L = this.on[s2].filter(function (x) { return x.p; }); var pj = wpick(L, L.map(function (x) { return 4 + dv(x.p, 'inj'); })).p; this.injury(s2, pj, dm); }
     if (rnd() < 0.09) { var fs = rnd() < ps ? 0 : 1; this.say(dm, tpl(pick(C_.filler), { t: this.side[fs].name }), '', fs, 'fl'); }
     // IA faz substituições
-    for (s = 0; s < 2; s++) if (this.side[s].human < 0) this.aiSubs(s, dm);
+    for (s = 0; s < 2; s++) if (this.side[s].human < 0 || (this.aiS && this.aiS[s])) this.aiSubs(s, dm);
   };
   var KIND_TXT = {
     pen: { pre: 'Penálti para o {t}! {p} dirige-se à marca...', goal: 'GOLO! {p} não falha da marca de penálti!', save: 'Penálti defendido por {k}!', miss: 'Penálti falhado por {p}!' },
@@ -542,7 +544,7 @@ var G = (function () {
   LiveMatch.prototype.injury = function (s, p, m) {
     this.ev.push({ t: 'i', side: s, min: m, p: p.id });
     this.say(m, tpl(pick(C_.inj), { p: pname(p) }), 'i', s, 'i', p.id);
-    if (this.side[s].human >= 0) { this.pauseReq = 'inj'; this.injSide = s; this.injP = p; }
+    if (this.side[s].human >= 0 && !(this.aiS && this.aiS[s])) { this.pauseReq = 'inj'; this.injSide = s; this.injP = p; }
     else this.forceSub(s, p, m);
   };
   LiveMatch.prototype.forceSub = function (s, p, m) {
@@ -637,7 +639,7 @@ var G = (function () {
     if (f.ko && this.score[0] === this.score[1]) {
       var pw = penalties(this.side[0], this.side[1]);
       this.pens = pw;
-      this.say(this.min, 'Desempate por penáltis: ' + pw.txt + '. Passa o ' + S.clubs[pw.w].name + '!', 'g');
+      this.say(this.min, 'Desempate por penáltis: ' + pw.txt + '. Passa o ' + (pw.w === this.side[0].id ? this.side[0] : this.side[1]).name + '!', 'g');
     }
   };
   LiveMatch.prototype.result = function () {
@@ -1726,6 +1728,37 @@ var G = (function () {
     g.ys.forEach(function (p) { perf[p.id] = p.ylast || 0; });
     return { opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
   }
+  // equipa jovem como "clube" para um jogo ao vivo do torneio de espera
+  function ySide(c, human, form, starters) {
+    var ys = youthOf(c.id).filter(function (p) { return !(p.inj > 0); });
+    form = FORMATIONS[form] ? form : '4-4-2';
+    var F = FORMATIONS[form], chosen = !!(starters && starters.length), pool = chosen ? ys.filter(function (p) { return starters.indexOf(p.id) >= 0; }) : ys, used = {};
+    var order = F.map(function (sl, i) { return i; }).sort(function (a, b) { return (F[a] === 'GK' ? 0 : 1) - (F[b] === 'GK' ? 0 : 1); });
+    var xi = F.map(function () { return -1; }), fill = [];
+    var place = function (cands, minSu, mark) { order.forEach(function (i) { if (xi[i] >= 0) return; var sl = F[i], best = null, bv = -1; cands.forEach(function (p) { if (used[p.id]) return; var su = suit(p.pos, sl); if (su < minSu) return; var v = p.ca * Math.pow(Math.max(su, 0.05), 4); if (v > bv) { bv = v; best = p; } }); if (best) { used[best.id] = 1; xi[i] = best.id; if (mark) fill.push(best.id); } }); };
+    // faltam juvenis: completamos com os jogadores mais fracos do plantel principal
+    var sen = squad(c.id).filter(function (p) { return !(p.inj > 0) && !(p.sus > 0); }).sort(function (a, b) { return a.ca - b.ca; });
+    place(pool, 0.85);
+    if (chosen) { place(pool, 0); place(sen, 0.85, true); }
+    else { place(sen, 0.85, true); place(pool, 0); }
+    place(sen, 0, true);
+    var subs = ys.filter(function (p) { return !used[p.id]; }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, 9).map(function (p) { return p.id; });
+    if (subs.length < 5) sen.forEach(function (p) { if (!used[p.id] && subs.length < 5) { subs.push(p.id); fill.push(p.id); } });
+    return Object.assign({}, c, { name: c.name + ' Sub-19', human: human, fill: fill, tac: { form: form, ment: 'bal', ins: {}, xi: xi, subs: subs, auto: false, sp: { pen: -1, fk: -1, cor: -1 } } });
+  }
+  function waitOpp(slot) {
+    var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || youthOf(c.id).length < 5) return -1;
+    var ok = function (x, n) { return !x.isB && x.id !== c.id && youthOf(x.id).length >= n; };
+    var pool = S.clubs.filter(function (x) { return ok(x, 11) && Math.abs(x.rep - c.rep) < 14; });
+    if (!pool.length) pool = S.clubs.filter(function (x) { return ok(x, 11); });
+    if (!pool.length) pool = S.clubs.filter(function (x) { return ok(x, 5); });
+    return pool.length ? pick(pool).id : -1;
+  }
+  function waitLive(slot, oc, form, starters) {
+    var c = S.clubs[S.humans[slot].club], o = S.clubs[oc];
+    var f = { h: c.id, a: o.id, comp: 'YT', w: S.week, ko: true, n: true, yt: true };
+    return new LiveMatch(f, [ySide(c, slot, form, starters), ySide(o, -1)]);
+  }
   function waitApply(slot, pts, info) {
     var h = S.humans[slot]; var n = 0; if (!h) return 0;
     Object.keys(pts).forEach(function (id) { var p = S.players[id]; if (p && p.yth && p.club === h.club) {
@@ -2679,6 +2712,7 @@ var G = (function () {
     return f;
   }
   function compName(f) {
+    if (f.comp === 'YT') return 'Torneio de espera · juvenis' + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'CL') return 'Liga dos Campeões' + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'SUC') return 'Supertaça Europeia';
     if (f.comp.indexOf('SUP_') === 0) return SUP_NAME[f.comp.slice(4)];
@@ -2739,7 +2773,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
