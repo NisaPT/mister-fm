@@ -21,7 +21,7 @@ async function endTurn(pg,tag){
  for(const i of [0,1]){ await A.selectOption(`[data-i="${i}"][data-f="lg"]`,'POR1'); await sleep(150); const cl=await A.$eval(`[data-i="${i}"][data-f="club"]`,e=>[...e.options].map(o=>o.text)); await A.selectOption(`[data-i="${i}"][data-f="club"]`,{label:cl[3+i*2]}); }
  await A.click('[data-act=start]'); await A.waitForSelector('.roomcode',{timeout:40000}); const code=await A.$eval('.roomcode',e=>e.textContent); console.log('code',code);
  await A.evaluate(()=>document.querySelector('.ov [data-act=closeov].pri').click()); await sleep(300);
- await A.click('[data-act=beginturn]'); await sleep(500);
+ await sleep(500);
  console.log('A end:', (await endTurn(A)).slice(0,80).replace(/\n/g,' / '));
  await sleep(1000); await A.screenshot({path:'/tmp/shots/w_A_wait.png'});
  // B entra
@@ -48,9 +48,9 @@ async function endTurn(pg,tag){
  for(let k=0;k<10;k++){ const t=await btns(B); if(/⏭/.test(t)){ await B.evaluate(()=>{const s=document.querySelector('[data-act=skip]'); s&&s.click()}); } if(/Continuar/.test(t)){ await B.evaluate(()=>{const s=[...document.querySelectorAll('button')].find(x=>/Continuar/.test(x.textContent)&&x.offsetParent); s&&s.click()}); } await sleep(1500); if(/A aguardar/.test(await B.evaluate(()=>document.body.innerText))) break; }
  console.log('B agora:', (await B.evaluate(()=>document.body.innerText.slice(0,80))).replace(/\n/g,' / '));
  // A deve receber a vez e manter a tática
- for(let k=0;k<12;k++){ await sleep(1500); const t=await A.evaluate(()=>document.body.innerText); if(/É a vez de/.test(t)) break; }
+ for(let k=0;k<12;k++){ await sleep(1500); const t=await A.evaluate(()=>document.body.innerText); if(/Concluir a minha vez|Jogar jornada|Avançar semana/.test(t)) break; }
  console.log('A agora:', (await A.evaluate(()=>document.body.innerText.slice(0,80))).replace(/\n/g,' / '));
- await A.click('[data-act=beginturn]').catch(()=>console.log('A sem beginturn')); await sleep(500);
+ await sleep(300);
  await A.evaluate(()=>{const e=document.querySelector('[data-t="tactics"]');e&&e.click()}); await sleep(400);
  console.log('A form final', await A.evaluate(()=>{const h=document.querySelector('[data-act=form].on'); return h?h.dataset.f:null}), 'ment', await A.evaluate(()=>{const h=document.querySelector('[data-act=ment].on'); return h?h.dataset.m:null}));
  await A.screenshot({path:'/tmp/shots/w_A_turn.png'});

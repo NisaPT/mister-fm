@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v29 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v30 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v30: online mostra sempre só o treinador deste aparelho; abrir um jogo gravado de uma sala volta à sala e pergunta quem és.
 v29: escolher qual treinador és ao criar a sala; botão "Trocar de treinador" na sala.
 v28: modo espera online (preparar a equipa enquanto outro joga; alterações aplicadas na nossa vez).
 v27: botão "Criar sala nova" no ecrã inicial (cria jogo com 2-4 treinadores e a sala de uma vez, mostra o código).
