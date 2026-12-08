@@ -1,0 +1,357 @@
+# Clubes ainda sem cores reais (v26)
+# Formato a acrescentar em CRESTDEF (src/ui.js): Nome:cor1 cor2 s
+
+[POR2] 2
+Felgueiras
+Lusitânia Lourosa
+
+[POR3] 9
+Fafe
+Marco 09
+Caldas
+Louletano
+São João de Ver
+Vianense
+Trofense
+Santarém
+Paredes
+
+[POR4] 46
+Vila Meã
+Maia Lidador
+Os Limianos
+Bragança
+Rebordosa
+Montalegre
+Vinhais
+Maria da Fonte
+Celoricense
+Tirsense
+Brito
+Ponte da Barca
+Castro Daire
+Florgrade
+Ovarense
+Guarda FC
+Sousense
+Carnacha
+Estrela da Calheta
+Machico
+Cinfães
+Alpendorada
+Lamas
+Os Marialvas
+Naval 1893
+Fátima
+Nazarenos
+Nogueirense
+Sertanense
+Mortágua
+Fazendense
+O Elvas
+União da Serra
+Oliveira do Hospital
+Amora
+Alcochetense
+Lajense
+Portel
+Mineiro Aljustrelense
+Real SC
+Imortal
+1.º Dezembro
+Lagoa
+Serpa
+Sintrense
+Juventude de Évora
+
+[POR5] 226
+Valenciano
+Vila Praia de Âncora
+Neiva
+Darque
+Monção
+Melgaço
+Paredes de Coura
+Caminha
+Cerveira
+Arcozelo
+Lanheses
+Moreira de Geraz do Lima
+Esposende
+Pevidém
+Ruilhe
+Vilaverdense
+Fraião
+Caldelas
+Prado
+Santa Eulália
+Forjães
+Lousado
+Merelinense
+Dumiense
+Cabeceirense
+Granja
+Gueifães
+Alfenense
+Pedras Rubras
+Avintes
+Padroense
+Candal
+Lousada
+Valadares Gaia
+Gondomar
+Rio Tinto
+Custóias
+Vila Pouca de Aguiar
+Mondinense
+Pedras Salgadas
+Abambres
+Boticas
+Valpaços
+Alijó
+Peso da Régua
+Sabrosa
+Murça
+Ribeira de Pena
+Vilar de Perdizes
+Mirandela
+Macedo de Cavaleiros
+Torre de Moncorvo
+Mogadouro
+Miranda do Douro
+Carrazeda de Ansiães
+Izeda
+Vimioso
+Alfândega da Fé
+Sendim
+Oliveira de Frades
+Vouzela
+Sátão
+Tarouca
+Moimenta da Beira
+São Pedro do Sul
+Penalva do Castelo
+Lamego
+Nelas
+Mangualde
+Santa Comba Dão
+Paivense
+Aguiar da Beira
+Vila Cortês do Mondego
+Os Vilanovenses
+Gouveia
+Figueirense
+Trancoso
+Foz Côa
+Paços da Serra
+Sabugal
+Vilar Formoso
+Pinhelenses
+Alcains
+Fundão
+Idanha-a-Nova
+Oleiros
+Proença-a-Nova
+Penamacor
+Vila Velha de Ródão
+Sarzedas
+Teixoso
+Pedrógão
+Tortosendo
+Unhais da Serra
+Tourizense
+Pampilhosa
+Penacova
+Ançã
+Cantanhede
+Febres
+Lousã
+Condeixa
+Miranda do Corvo
+Arganil
+Tábua
+Fontainhas
+Alba
+Fiães
+Mamarrosa
+Valecambrense
+Vista Alegre
+Paços de Brandão
+Cesarense
+Esmoriz
+Pessegueirense
+Macieira de Cambra
+Arrifanense
+Oliveira de Azeméis
+Peniche
+Marinhense
+Alvaiázere
+Pombal
+Batalha
+Benedita
+Sourense
+Ourém
+Atouguiense
+Mirense
+Maceirinha
+Juventude de Vila Verde
+Rio Maior
+Salvaterrense
+Pernes
+Ouriquense
+Torres Novas
+Tomar
+Alcanenense
+Almeirim
+Samora Correia
+Cartaxo
+Alpiarça
+Coruchense
+Oriental
+Sacavenense
+Odivelas
+Linda-a-Velha
+Pêro Pinheiro
+Ericeirense
+Alhandra
+Loures
+Caneças
+Vialonga
+Olivais e Moscavide
+Ajuda
+Campo de Ourique
+Barreirense
+Fabril
+Pinhalnovense
+Palmelense
+Moitense
+Seixal
+Sesimbra
+Grândola
+Sines
+Comércio e Indústria
+Santiago do Cacém
+Alcácer
+Mosteirense
+Campomaiorense
+Estrela de Portalegre
+Alter do Chão
+Nisa
+Crato
+Avis
+Arcoense
+Arraiolense
+Borbense
+Estrela de Vendas Novas
+Canaviais
+Grupo União Sport
+Juventude de Évora B
+Monte Trigo
+Redondense
+Moura
+Castrense
+Ferreirense
+Messejanense
+Almodôvar
+Ourique
+Desportivo de Beja
+Vidigueira
+Cuba
+Salvada
+Mértola
+Albernoa
+Armacenenses
+Esperança de Lagos
+Ferreiras
+Messinense
+Silves
+Quarteirense
+Moncarapachense
+Lusitano VRSA
+Pechão
+Castromarim
+Almancilense
+Bensafrim
+Camacha
+Câmara de Lobos
+Santacruzense
+Santanense
+União da Madeira
+Ribeira Brava
+Caniçal
+Ponta do Sol
+Campanário
+Bom Sucesso
+Madalena
+Operário
+Fontinhas
+Rabo de Peixe
+Ideal
+Angrense
+Praiense
+Fayal
+Mira-Mar
+
+[POR6] 21
+Bencatelense
+CF Estremoz
+S. Bartolomeu Outeiro
+Calipolense
+Oriolenses
+São Manços
+Corval
+AD Vera Cruz
+Escouralense
+GD Aguiar
+Santana do Campo
+Alcaçovense
+Fazendas do Cortiço
+São Pedrense
+Cabrela
+Foros Vale Figueira
+Cortiçadas de Lavre
+Tourega
+Valenças
+Terena
+Salesianos de Évora
+
+[ESP3] 7
+Arenas
+Coria
+Extremadura
+Águilas
+Juventud Torremolinos
+Rayo Majadahonda
+Teruel
+
+[ITA3] 13
+Alcione Milano
+Arzignano Valchiampo
+Desenzano
+Dolomiti Bellunesi
+Folgore Caratese
+Giana Erminio
+Ospitaletto
+Guidonia
+Ostiamare
+Pianese
+Pineto
+Giugliano
+Sorrento
+
+[GER3] 2
+Sonnenhof Großaspach
+TSV Havelse
+
+[FRA3] 11
+Fleury 91
+Versailles
+Orléans
+Le Puy
+Concarneau
+Aubagne
+Villefranche
+Paris 13 Atletico
+Bourg-en-Bresse
+La Roche-sur-Yon
+Thionville Lusitanos

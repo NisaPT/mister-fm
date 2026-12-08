@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v25 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v26 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
-Pendente: cores de ~413 clubes (aleatórias), grupos reais AF Santarém/Évora, modo "mês partilhado" online, colunas das tabelas na horizontal, Firebase real por testar.
+Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v26: tabelas ajustam colunas ao ecrã, painel com cartão de jogo, ecrã inicial e Novo jogo redesenhados, filtros do Mercado com rótulos, letra de títulos condensada, jogo ao vivo sem jogadores sobrepostos.
 
 ## Estrutura do repositório
 - raiz: jogo compilado (index.html, sw.js, manifest, ícones) — é o que o GitHub Pages serve

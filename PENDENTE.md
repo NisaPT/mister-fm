@@ -1,12 +1,12 @@
 # Mister – o que falta fazer
 
-Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v25).
+Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v26).
 
 ## Checklist
 
-- [ ] 1. Cores reais dos clubes (~413 clubes ainda com cores ao acaso)
+- [ ] 1. Cores reais dos clubes (v26 acrescentou 22; faltam 337, lista em `tools/clubes-sem-cor.txt`)
 - [ ] 2. Grupos reais dos distritais AF Santarém e AF Évora
-- [ ] 3. Colunas das tabelas na horizontal (e na vertical)
+- [x] 3. Colunas das tabelas na horizontal (e na vertical) — feito na v26
 - [ ] 4. Modo "mês partilhado" no jogo online
 - [ ] 5. Testar o Firebase a sério (login Google, salas online, gravação na nuvem)
 
@@ -14,7 +14,9 @@ Checklist do trabalho pendente, com indicações para retomar mais tarde. Atuali
 
 ## 1. Cores reais dos clubes
 
-**Situação:** os clubes sem cores definidas recebem um par de cores tirado de uma paleta fixa, pelo nome (função `clubColors` em `src/ui.js`). Isso dá emblemas e equipamentos com cores erradas.
+**Situação (v26):** 337 clubes ainda sem cores, quase todos dos distritais (POR5: 227), Liga AFE (21) e Campeonato de Portugal (POR4: 45). A lista completa está em `tools/clubes-sem-cor.txt` (gerada por `node` com a mesma lógica de `clubColors`).
+
+Os clubes sem cores definidas recebem um par de cores tirado de uma paleta fixa, pelo nome (função `clubColors` em `src/ui.js`). Isso dá emblemas e equipamentos com cores erradas.
 
 **Onde mexer (`src/ui.js`, logo no início):**
 - `CPAL`: paleta de códigos curtos (`r` vermelho, `b` azul, `nb` azul-escuro, `w` branco, `k` preto, `g` verde, `y` amarelo, etc.).
@@ -38,9 +40,11 @@ Checklist do trabalho pendente, com indicações para retomar mais tarde. Atuali
 3. Acrescentar cidade e estádio de cada clube novo nas tabelas do início de `data.js` (cidades e estádios), e as cores (ponto 1).
 4. Confirmar que `up`/`down` das ligas continuam a bater certo com o número de grupos (subidas e descidas), e correr `node tools/stress2.js` com várias épocas.
 
-## 3. Colunas das tabelas
+## 3. Colunas das tabelas (feito na v26)
 
-**Situação vista nas capturas:**
+Na v26 as tabelas escondem sozinhas as colunas secundárias quando não cabem (lista de prioridades `COLP` em `src/ui.js`, junto a `fitAll`), com um botão "Mais colunas ▸" para ver tudo. No Calendário, quando a coluna Competição sai, a competição aparece por baixo do adversário. Se for preciso afinar, mexer nas prioridades em `COLP` (número maior = sai primeiro).
+
+**Situação antes da v26:**
 - Na vertical, a Classificação corta as colunas da direita (DG, Pts e Forma deixam de se ver); o Calendário corta o Resultado; a lista do Mercado corta o Clube.
 - Na horizontal há espaço sobrante mas as colunas ficam espalhadas e a coluna "Pts" não se destaca.
 
