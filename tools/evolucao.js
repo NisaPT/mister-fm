@@ -1,0 +1,17 @@
+const {chromium}=require('playwright'); const {execSync}=require('child_process');
+(async()=>{ for (const v of (process.argv[2]||'390x844,844x390,1280x800').split(',')){ const [W,H]=v.split('x').map(Number); const mob=W<900||H<500;
+ execSync(`rm -rf /tmp/pv && cp -r /tmp/prof0 /tmp/pv`);
+ const ctx=await chromium.launchPersistentContext('/tmp/pv',{viewport:{width:W,height:H},hasTouch:mob,isMobile:mob}); const pg=ctx.pages()[0]; const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));
+ await pg.goto('file:///home/claude/fm/index.html'); await pg.waitForTimeout(800); await pg.click('[data-act=load]'); await pg.waitForTimeout(1500);
+ await pg.click('[data-act=beginturn]').catch(()=>{}); await pg.waitForTimeout(300);
+ const pid=await pg.evaluate(()=>{ const S=G.S,c=S.clubs[S.humans[S.turn].club]; const p=G.squad(c.id).filter(p=>p.age<=23).sort((a,b)=>b.ca-a.ca)[0]; p.ypt=200; p.rar=4; p.ca=192; p.pa=196; window.__p=p.id; return p.id; });
+ await pg.evaluate(id=>document.querySelector('[data-t="squad"]').click()); await pg.waitForTimeout(400);
+ await pg.evaluate(id=>{ const r=document.querySelector('tr[data-act=player][data-p="'+id+'"]'); r.click(); },pid); await pg.waitForTimeout(500);
+ await pg.screenshot({path:`/tmp/shots/ev_pc_${v}.png`});
+ const t=await pg.evaluate(()=>{const b=document.querySelector('[data-act=ytrain][data-k=q]'); return b?b.parentElement.innerText:'NO';}); console.log(v,t);
+ await pg.evaluate(()=>document.querySelector('[data-act=ytrain][data-k=q]').click()); await pg.waitForTimeout(400);
+ console.log(await pg.evaluate(()=>{const p=G.S.players[window.__p]; return [p.ca,p.pa,p.ypt].join('/')}));
+ await pg.evaluate(()=>{const x=document.querySelector('.pc3 .x'); x&&x.click()}); await pg.waitForTimeout(200);
+ await pg.evaluate(()=>document.querySelector('[data-t="tactics"]').click()); await pg.waitForTimeout(400);
+ await pg.screenshot({path:`/tmp/shots/ev_tac_${v}.png`});
+ console.log('errs',errs); await ctx.close(); } })();
