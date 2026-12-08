@@ -797,3 +797,14 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .fpr { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 2px 0; }
 .fpr .dim { font-size: 11px; }
 @media (max-height: 500px) { .fpl { max-height: 90px; } }
+/* v45: ficha do jogador e popups com um só scroll */
+.modal.pc3 { display: block; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal.pc3 .pbody { overflow: visible !important; min-height: 0; }
+.modal.pc3 .pbody section { overflow: visible !important; height: auto; }
+.modal.pc3 .pact { max-height: none !important; overflow: visible; }
+.modal.pc3 .ptabs3 { position: sticky; top: 0; z-index: 4; }
+.fpl { max-height: none; overflow: visible; }
+@media (max-width: 899px), (max-height: 500px) {
+  .modal .plist, .modal .wtlist { max-height: none; overflow: visible; }
+  .ov { padding: 0; } .modal.pc3::before, .modal.pc3::after { display: none; }
+}
