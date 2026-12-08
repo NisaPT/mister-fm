@@ -671,3 +671,6 @@ table.lt td.n:nth-last-child(2) b { color: var(--acc); font-size: 1.08em; }
 }
 @media (max-width: 760px) and (orientation: portrait) { .mcard .fclub { grid-column: 1 / -1; } }
 .roomcode { font: 700 44px/1.1 var(--fd); letter-spacing: .18em; color: var(--acc); margin: 10px 0; user-select: all; }
+/* modo espera online */
+body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=save] { display: none !important; }
+.wchip { background: linear-gradient(#3a4560, #263049); color: var(--acc); border-color: #55658a; white-space: nowrap; }
