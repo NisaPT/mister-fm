@@ -770,3 +770,17 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .lnl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .lno { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #2b3550; border-radius: 10px; background: #121927; }
 .lno .chip.r0 { background: #173524; color: #7fe39a; border-color: #2f6b47; } .lno .chip.r1 { background: #2d2a14; color: #e8cf6a; border-color: #6b5f2a; } .lno .chip.r2, .lno .chip.r3 { background: #331a1a; color: #f09a8a; border-color: #6b2f2f; }
+
+/* brilho à volta da carta (v41) */
+.modal.pc3.rr0 { border-color: #9aa4b5; box-shadow: 0 0 0 1px #000, 0 0 26px rgba(170, 180, 198, .28), 0 0 70px rgba(170, 180, 198, .10), 0 18px 60px #000; }
+.modal.pc3.rr1 { border-color: #3f93ee; box-shadow: 0 0 0 1px #000, 0 0 30px rgba(63, 147, 238, .45), 0 0 80px rgba(63, 147, 238, .18), 0 18px 60px #000; }
+.modal.pc3.rr2 { border-color: #a05ef2; box-shadow: 0 0 0 1px #000, 0 0 32px rgba(160, 94, 242, .5), 0 0 90px rgba(160, 94, 242, .2), 0 18px 60px #000; }
+.modal.pc3.rr3 { border-color: #e9a62a; box-shadow: 0 0 0 1px #000, 0 0 36px rgba(233, 166, 42, .55), 0 0 100px rgba(233, 166, 42, .22), 0 18px 60px #000; }
+.modal.pc3.rr4 { border-color: #e8352c; box-shadow: 0 0 0 1px #000, 0 0 40px rgba(232, 53, 44, .6), 0 0 110px rgba(232, 53, 44, .25), 0 18px 60px #000; }
+.pcard.rr0 { box-shadow: 0 0 0 1.5px #9aa4b5, 0 0 10px rgba(170, 180, 198, .35), 0 2px 8px #0008; }
+.pcard.rr1 { box-shadow: 0 0 0 2px #3f93ee, 0 0 14px rgba(63, 147, 238, .6), 0 2px 8px #0008; }
+.pcard.rr2 { box-shadow: 0 0 0 2px #a05ef2, 0 0 16px rgba(160, 94, 242, .65), 0 2px 8px #0008; }
+.pcard.rr3 { box-shadow: 0 0 0 2px #e9a62a, 0 0 18px rgba(233, 166, 42, .7), 0 2px 8px #0008; }
+.pcard.rr4 { box-shadow: 0 0 0 2px #e8352c, 0 0 20px rgba(232, 53, 44, .75), 0 2px 8px #0008; }
+.pcard.sel { box-shadow: 0 0 0 2px #d9b865, 0 0 18px #d9b865aa !important; }
+.pc3.rr0 .avw .avt, .pc3.rr1 .avw .avt, .pc3.rr2 .avw .avt, .pc3.rr3 .avw .avt, .pc3.rr4 .avw .avt { box-shadow: 0 0 0 1px #000, 0 0 18px color-mix(in srgb, var(--r2) 70%, transparent), 0 0 36px color-mix(in srgb, var(--r2) 30%, transparent); }
