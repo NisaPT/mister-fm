@@ -31,7 +31,7 @@ async function endTurn(pg,tag){
  await A.evaluate(()=>document.querySelector('.wtp.on').click()); await sleep(300);
  console.log('after toggle', await A.evaluate(()=>document.querySelectorAll('.wtp.on').length));
  await A.evaluate(()=>document.querySelector('[data-act=wtauto]').click()); await sleep(300);
- await A.selectOption('#wtform','4-3-3'); await sleep(300);
+ await A.selectOption('#wtform','Fut5 2-2'); await sleep(300);
  console.log('form', await A.$eval('#wtform',e=>e.value), 'on', await A.evaluate(()=>document.querySelectorAll('.wtp.on').length));
  await A.evaluate(()=>document.querySelector('[data-act=wtgo]').click()); await sleep(800);
  await A.evaluate(()=>{const b=document.querySelector('#playbtn'); b&&b.click()}); await sleep(4000);
@@ -42,6 +42,12 @@ async function endTurn(pg,tag){
  console.log('ctl:', await A.evaluate(()=>document.querySelectorAll('[data-act=dosub], [data-lform], [data-act=lment]').length));
  for(let k=0;k<12;k++){ const r=await A.evaluate(()=>{const s=document.querySelector('[data-act=skip]'); if(s){s.click(); return 'skip'} const pb=document.querySelector('#playbtn'); if(pb&&/Continuar/.test(pb.textContent)){pb.click(); return 'pb'} const c=[...document.querySelectorAll('.ov button')].find(x=>/Retomar|Continuar|OK/.test(x.textContent)); if(c){c.click(); return 'ov'} return ''}); await sleep(1000); if(await A.evaluate(()=>!!document.querySelector('[data-act=wtplay]'))) break; }
  await sleep(500); await A.screenshot({path:`/tmp/shots/yt_after_${tag}.png`});
+ console.log('popup:', (await A.evaluate(()=>document.querySelector('.ov .wtm')?.innerText.slice(0,300)||'nenhum')).replace(/\n/g,' / '));
+ await A.evaluate(()=>{const b=document.querySelector('.ov [data-act=closeov].pri'); b&&b.click()}); await sleep(300);
+ // rápido
+ await A.evaluate(()=>document.querySelector('[data-act=wtplay]')?.click()); await sleep(400); await A.evaluate(()=>document.querySelector('[data-act=wtquick]')?.click()); await sleep(500);
+ console.log('popup rápido:', (await A.evaluate(()=>document.querySelector('.ov .wtm')?.innerText.slice(0,200)||'nenhum')).replace(/\n/g,' / '));
+ await A.screenshot({path:`/tmp/shots/yt_pts_${tag}.png`});
  console.log('after:', (await A.evaluate(()=>(document.querySelector('.panel h3')?.parentElement||document.body).innerText.slice(0,300))).replace(/\n/g,' / '));
  console.log('errs',errs); await b.close();
 })();
