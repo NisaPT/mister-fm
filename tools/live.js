@@ -50,11 +50,13 @@ async function endTurn(pg,tag){
   const ctlA=await A.evaluate(()=>document.querySelectorAll('.mctl, [data-act=subsel], .ctl').length); console.log('A controls', ctlA);
   if(ok) console.log('A:', await playOut(A));
   await sleep(500); console.log('A depois:', (await txt(A)).slice(0,90).replace(/\n/g,' / '));
+  console.log('A botão:', (await btns(A)).match(/Passar a vez[^|]*/)?.[0]); await A.evaluate(()=>{const b=document.querySelector('[data-act=endturn]'); b&&/Passar/.test(b.textContent)&&b.click()}); await sleep(800); console.log('A após passar:', (await txt(A)).slice(0,90).replace(/\n/g,' / '));
   ok=false; for(let k=0;k<10;k++){ await sleep(1500); if(await live(B)){ok=true;break;} }
   console.log('B ao vivo?', ok); await B.screenshot({path:`/tmp/shots/l_B_live_${round}.png`});
   if(ok) console.log('B:', await playOut(B));
   await sleep(800); console.log('B depois:', (await txt(B)).slice(0,120).replace(/\n/g,' / '));
   await B.evaluate(()=>{const s=document.querySelector('[data-act=aftres]'); s&&s.click()}); await sleep(1500);
+  console.log('B após continuar:', (await txt(B)).slice(0,70).replace(/\n/g,' / '), '|', (await btns(B)).match(/Passar a vez[^|]*/)?.[0]); await B.evaluate(()=>{const b=document.querySelector('[data-act=endturn]'); b&&/Passar/.test(b.textContent)&&b.click()}); await sleep(1000);
   for(let k=0;k<8;k++){ await sleep(1500); if(/Concluir a minha vez|Jogar jornada|Avançar semana/.test(await btns(A))) break; }
   console.log('A vez?', /Concluir a minha vez|Jogar jornada|Avançar semana/.test(await btns(A)));
   console.log('A end:', (await endTurn(A)).slice(0,60).replace(/\n/g,' / '));
