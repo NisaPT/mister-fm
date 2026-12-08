@@ -676,3 +676,4 @@ body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=
 .wchip { background: linear-gradient(#3a4560, #263049); color: var(--acc); border-color: #55658a; white-space: nowrap; }
 .meme { margin: 4px 0 8px; gap: 8px 10px !important; } .meme .seg button { display: inline-flex; align-items: center; gap: 6px; } .meme .dot { width: 10px; height: 10px; }
 .handover .row { flex-wrap: wrap; gap: 6px; }
+.wline { font-size: 17px; margin: 6px 0; }
