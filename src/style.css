@@ -677,3 +677,19 @@ body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=
 .meme { margin: 4px 0 8px; gap: 8px 10px !important; } .meme .seg button { display: inline-flex; align-items: center; gap: 6px; } .meme .dot { width: 10px; height: 10px; }
 .handover .row { flex-wrap: wrap; gap: 6px; }
 .wline { font-size: 17px; margin: 6px 0; }
+
+/* v31: ficha do jogador sempre com scroll */
+.pbody section { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+@media (max-width: 899px), (max-height: 500px) {
+  .pbody { overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: start; }
+  .pbody section { overflow: visible; align-self: start; height: auto; min-height: 0; }
+}
+/* v31: onze do torneio de juvenis */
+.wtm h3 { margin: 0 30px 4px 0; }
+.wtlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.wtp { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; min-height: 38px; background: #121826; border: 1px solid #2b3550; border-radius: 6px; }
+.wtp.on { border-color: #d9b865; background: linear-gradient(90deg, rgba(217, 184, 101, .16), #121826); }
+.wtp .wtk { font-size: 11px; color: var(--dim); min-width: 52px; text-align: right; } .wtp.on .wtk { color: #f0d98f; }
+.wtp .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wtgo { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+@media (max-height: 500px) { .wtlist { max-height: 46vh; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .wtp { min-height: 30px; padding: 3px 6px; } .wtm p.dim { display: none; } }
