@@ -480,6 +480,7 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
   .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .seg::-webkit-scrollbar { display: none; }
   .seg button { flex: 0 0 auto; white-space: nowrap; padding: 6px 12px; }
   .panel { overflow-x: auto; } .panel .row { flex-wrap: wrap; gap: 6px; }
+  .ov { padding: 0; } .panel.fin td:first-child { white-space: normal; }
   .modal, .modal.wide { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .modal.pc3 { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
   .toast, #toast { bottom: calc(66px + env(safe-area-inset-bottom)); }
@@ -789,3 +790,10 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .ptst { margin-top: 6px; } .ptst td, .ptst th { padding: 2px 8px; }
 .ypl td { padding: 2px 6px; font-size: 12px; }
 .epl { margin-top: 6px; font-size: 12.5px; color: #cdd6e6; line-height: 1.6; }
+
+.finpts { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #2e3a52; }
+.finpts .fph { font-weight: 700; color: #d9b865; font-size: 12.5px; margin-bottom: 4px; }
+.fpl { max-height: 150px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; }
+.fpr { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 2px 0; }
+.fpr .dim { font-size: 11px; }
+@media (max-height: 500px) { .fpl { max-height: 90px; } }
