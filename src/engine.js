@@ -127,9 +127,18 @@ var G = (function () {
   function idxAdd(p) { var I = p.yth ? S._yq : S._sq; (I[p.club] = I[p.club] || []).push(p); }
   function idxDel(p) { if (p.club < 0) return; var I = p.yth ? S._yq : S._sq, a = I && I[p.club]; if (a) { var i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } }
   // ---------- raridade (pelo potencial) ----------
-  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }];
-  function rarFromPa(pa) { return pa >= 170 ? 3 : pa >= 130 ? 2 : pa >= 95 ? 1 : 0; }
+  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mítico', c: '#ff3b3b' }];
+  function rarFromPa(pa) { return pa >= 161 ? 3 : pa >= 121 ? 2 : pa >= 101 ? 1 : 0; }
   function rarOf(p) { return Math.max(p.rar || 0, rarFromPa(p.pa)); }
+  var RCAP = [100, 120, 160, 180, 198];
+  function rarCap(p) { return RCAP[rarOf(p)]; }
+  function rarUp(p, why) {
+    var r = rarOf(p); if (r >= 4 || p.rus === S.season) return false;
+    p.rar = r + 1; p.rus = S.season; p.pa = Math.min(RCAP[p.rar], Math.max(p.pa, [101, 121, 161, 181][r]) + ri(2, 8)); p.val = valueOf(p);
+    var c = p.club >= 0 ? S.clubs[p.club] : null;
+    if (c && c.human >= 0) msg(S.humans[c.human], '◆ ' + pname(p) + ' subiu a ' + RAR[p.rar].n, fullName(p) + ' passou de <b>' + RAR[r].n + '</b> a <b>' + RAR[p.rar].n + '</b> (' + why + '). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[p.rar] / 2) + '</b>.');
+    return true;
+  }
   function rarKnown(p, viewerClub) {
     if (p.age >= 21 || (p.tap || 0) >= 15) return true;
     var vc = viewerClub >= 0 ? S.clubs[viewerClub] : null;
@@ -782,6 +791,7 @@ var G = (function () {
         p.ap++; p.tap++; p.xa = (p.xa || 0) + 1; if (p.ab > 0 && S.clubs[p.club]) S.clubs[p.club].bal -= p.ab;
         var rating = r.rt && r.rt[id] != null ? r.rt[id] : 6.3 + (gf - ga) * 0.25 + (p.pos === 'GK' || p.pos === 'DC' ? (ga === 0 ? 0.6 : -ga * 0.15) : 0) + gauss() * 0.45;
         p.rt += clamp(rating, 4, 9.5);
+        if (p.age <= 23 && !p.yth && S.clubs[p.club] && S.clubs[p.club].human >= 0 && !(p.own >= 0 && p.own !== p.club)) { var ep = 0.5 + (gf > ga ? 0.5 : gf === ga ? 0.25 : 0) + (rating >= 7.5 ? 1.5 : rating >= 6.8 ? 0.75 : 0); p.ypt = Math.round(((p.ypt || 0) + ep) * 10) / 10; p.ylast = ep; }
         var sc_ = clamp(rating, 4, 9.5) + (gb[id] || 0) + rnd() * 0.01 + (gf > ga ? 0.15 : 0);
         if (!best || sc_ > best.sc) best = { id: id, sc: sc_, s: s, rt: clamp(rating + (gb[id] || 0), 4, 10) };
         if (p.pos === 'GK' && ga === 0) p.cs = (p.cs || 0) + 1;
@@ -794,7 +804,7 @@ var G = (function () {
     });
     r.ev.forEach(function (e) {
       var p = S.players[e.p]; if (!p) return;
-      if (e.t === 'g') { p.g++; p.tg++; p.xg = (p.xg || 0) + 1; if (p.gb > 0 && S.clubs[p.club]) S.clubs[p.club].bal -= p.gb; p.rt += 0.6; var a = S.players[e.as]; if (a) { a.as++; a.rt += 0.3; } }
+      if (e.t === 'g') { if (p.age <= 23 && !p.yth && S.clubs[p.club] && S.clubs[p.club].human >= 0) { p.ypt = Math.round(((p.ypt || 0) + 1) * 10) / 10; var a0 = S.players[e.as]; if (a0 && a0.age <= 23 && !a0.yth) a0.ypt = Math.round(((a0.ypt || 0) + 0.5) * 10) / 10; } p.g++; p.tg++; p.xg = (p.xg || 0) + 1; if (p.gb > 0 && S.clubs[p.club]) S.clubs[p.club].bal -= p.gb; p.rt += 0.6; var a = S.players[e.as]; if (a) { a.as++; a.rt += 0.3; } }
       else if (e.t === 'y') { p.yc = (p.yc || 0) + 1; p.ylw++; if (p.ylw >= 5) { p.sus = p.yc >= 10 ? 2 : 1; p.susWhy = '5 amarelos'; p.ylw = 0; msgClub(p.club, pname(p) + ' suspenso', pname(p) + ' chegou aos 5 amarelos e falha o próximo jogo.'); } }
       else if (e.t === 'r') { p.rd = (p.rd || 0) + 1; p.sus = e.n || ri(1, 3); p.susWhy = e.second ? 'Dois amarelos' : 'Expulso'; msgClub(p.club, pname(p) + ' expulso', pname(p) + ' foi expulso e está suspenso por <b>' + p.sus + ' jogo(s)</b>. Falha os próximos ' + p.sus + ' jogo(s) da equipa e volta a poder jogar depois disso.'); }
       else if (e.t === 'i') { p.inj = wpick([1, 2, 3, 4, 6, 8, 12, 20, 32, 44], [28, 22, 14, 9, 9, 6, 4, 3, 1.5, 0.5]); if (S.clubs[p.club] && S.clubs[p.club].md) p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (S.clubs[p.club].md - facBase(S.clubs[p.club], 'md')) * 0.04, 0.55, 1.3))); p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (stfAb(S.clubs[p.club], 'phy') - 8) * 0.03, 0.7, 1.25))); p.injMax = p.inj; p.injT = injType(p.inj); if (p.inj >= 20 && rnd() < 0.4) { p.ca = Math.max(20, p.ca - ri(1, 3)); p.injPerm = 1; } msgClub(p.club, pname(p) + ' lesionado: ' + p.injT, pname(p) + ' sofreu <b>' + p.injT.toLowerCase() + '</b> e vai parar cerca de ' + p.inj + ' semana(s).' + (p.inj >= 20 ? ' É uma lesão grave: depois de voltar vai precisar de tempo para recuperar o ritmo' + (p.injPerm ? ' e pode ter perdido qualidade' : '') + '.' : '')); }
@@ -1291,27 +1301,37 @@ var G = (function () {
 
   // ---------- desenvolvimento ----------
   function develop(mult) {
-    for (var k in S.players) {
-      var p = S.players[k], g = 0;
-      var playF = p.tap > 10 ? 1.15 : p.tap > 3 ? 1 : 0.8;
+    var mx = {}, k, p;
+    for (k in S.players) { p = S.players[k]; if (p.club >= 0 && !p.yth && (p.ap || 0) > (mx[p.club] || 0)) mx[p.club] = p.ap; }
+    for (k in S.players) {
+      p = S.players[k]; var g = 0, cap = Math.min(p.pa, rarCap(p));
+      // minutos: quem joga mais cresce mais (0,75 a 1,25)
+      var playF = p.club < 0 ? 0.75 : 0.75 + 0.5 * clamp((p.ap || 0) / Math.max(6, mx[p.club] || 0), 0, 1);
       if (p.yth && p.club >= 0) playF = (0.85 + (S.clubs[p.club].ac || 5) * 0.025) * (1 + (stfAb(S.clubs[p.club], 'yth') - 8) * 0.03);
       if (p.pos === 'GK' && p.club >= 0) playF *= 1 + (stfAb(S.clubs[p.club], 'gk') - 8) * 0.03;
       else if (p.club >= 0 && S.clubs[p.club].tr) playF *= 1 + (S.clubs[p.club].tr - facBase(S.clubs[p.club], 'tr')) * 0.012;
-      else if (p.own >= 0 && p.ap > 8) playF = Math.max(playF, 1.2);
-      if (p.age <= 20) g = (p.pa - p.ca) * (0.22 + rnd() * 0.22) * playF;
-      else if (p.age <= 23) g = (p.pa - p.ca) * (0.15 + rnd() * 0.2) * playF;
-      else if (p.age <= 27) g = (p.pa - p.ca) * (0.05 + rnd() * 0.15) * playF + gauss();
+      if (p.own >= 0 && p.ap > 8) playF = Math.max(playF, 1.2);
+      if (p.age <= 21) g = (cap - p.ca) * (0.22 + rnd() * 0.22) * playF;
+      else if (p.age <= 24) g = (cap - p.ca) * (0.12 + rnd() * 0.18) * playF;
+      else if (p.age <= 27) g = (cap - p.ca) * (0.04 + rnd() * 0.12) * playF + gauss() * 0.8;
       else if (p.age <= 30) g = gauss() * 2 - 1;
       else if (p.age <= 32) g = -ri(2, 6);
       else g = -ri(4, 11);
-      p.ca = clamp(Math.round(p.ca + g * mult), 20, Math.max(p.pa, p.ca));
+      p.ca = clamp(Math.round(p.ca + g * mult), 20, Math.max(cap, p.ca));
+    }
+  }
+  // marcos de fim de época que sobem a raridade (até 23 anos)
+  function rarMilestones() {
+    for (var k in S.players) {
+      var p = S.players[k]; if (p.club < 0 || p.age > 23 || (p.ap || 0) < 15) continue;
+      if (p.rt / p.ap >= 7.2) rarUp(p, 'grande época: nota média ' + (p.rt / p.ap).toFixed(2) + ' em ' + p.ap + ' jogos');
     }
   }
 
   // ---------- fim de época ----------
   function endSeason() {
     var season = S.season;
-    seasonAwards(); bigAwards();
+    seasonAwards(); bigAwards(); rarMilestones();
     var summary = [];
     // campeões
     Object.keys(S.leagues).forEach(function (k) {
@@ -1790,13 +1810,15 @@ var G = (function () {
     msg(h, 'Torneio de espera: pontos de evolução', info + ' Aplicados a <b>' + n + '</b> jovens (máx. 12 pontos por jovem de cada vez e 40 por época).');
     return n;
   }
-  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 21 : 38) * (1 + 0.2 * (p.ytr || 0)) * (p.age >= 18 ? 1.15 : 1)); }
+  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 21 : 38) * (1 + 0.2 * (p.ytr || 0)) * (p.age >= 21 ? 1.3 : p.age >= 18 ? 1.15 : 1)); }
+  function canTrain(p, cid) { return p && p.club === cid && (p.yth || p.age <= 23) && !(p.own >= 0 && p.own !== cid) && !p.trial; }
   function youthTrain(hIdx, pid, kind) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid]; ensureBoard(h);
-    if (!p || p.club !== c.id || !p.yth) return { ok: false, txt: 'Só podes evoluir jovens da tua equipa jovem.' };
+    if (!canTrain(p, c.id)) return { ok: false, txt: 'Só podes treinar jogadores teus até aos 23 anos.' };
     var cost = ytrainCost(p, kind); if ((p.ypt || 0) < cost) return { ok: false, txt: pname(p) + ' precisa de ' + cost + ' pontos (tem ' + Math.floor(p.ypt || 0) + '). Os pontos vêm das exibições dele nos jogos e torneios.' };
-    if (kind === 'q') { if (p.ca >= p.pa) return { ok: false, txt: 'Já atingiu o potencial atual. Aumenta primeiro o potencial.' }; p.ca = Math.min(p.pa, Math.round((p.ca + 3) * 100) / 100); }
-    else { if (p.pa >= 195) return { ok: false, txt: 'O potencial já é o máximo.' }; p.pa = Math.min(195, p.pa + 5); }
+    var cap = rarCap(p), rn = RAR[rarOf(p)].n;
+    if (kind === 'q') { if (p.ca >= Math.min(p.pa, cap)) return { ok: false, txt: p.ca >= cap ? 'Chegou ao teto da raridade ' + rn + ' (qualidade ' + Math.round(cap / 2) + ').' : 'Já atingiu o potencial atual. Aumenta primeiro o potencial.' }; p.ca = Math.min(p.pa, cap, Math.round((p.ca + 3) * 100) / 100); }
+    else { if (p.pa >= cap) return { ok: false, txt: 'O potencial já está no teto da raridade ' + rn + '. Para subir de raridade precisa de um marco: prémio de melhor jovem ou uma grande época (nota média 7,2+ em 15+ jogos, até aos 23 anos).' }; p.pa = Math.min(cap, p.pa + 5); }
     p.ypt = Math.round((p.ypt - cost) * 10) / 10; p.ytr = (p.ytr || 0) + 1; p.val = valueOf(p);
     return { ok: true, txt: fullName(p) + (kind === 'q' ? ' melhorou a qualidade (+3).' : ' tem mais potencial (+5).') + ' Gastou ' + cost + ' pontos dele.' };
   }
@@ -2741,7 +2763,7 @@ var G = (function () {
     var won = {};
     var give = function (r, scope, k, lbl) {
       var e = r[k] && r[k][0]; if (!e) return; var p = S.players[e.pid], c = S.clubs[e.cid]; if (!p || !c) return;
-      p.aw = p.aw || []; p.aw.push({ s: S.season, k: k, t: lbl }); p.mor = Math.min(100, (p.mor || 70) + (scope === 'w' ? 10 : 5));
+      p.aw = p.aw || []; p.aw.push({ s: S.season, k: k, t: lbl }); if (p.age <= 23 && (k === 'young' || scope === 'w')) rarUp(p, 'prémio ' + lbl); p.mor = Math.min(100, (p.mor || 70) + (scope === 'w' ? 10 : 5));
       var amt = Math.round(prizeUnit(c) * (scope === 'w' ? 60 : 20) * (k === 'ball' ? 1.5 : 1) / 50) * 50; c.bal += amt; led(c, 'prize', amt);
       (won[c.id] = won[c.id] || []).push({ t: lbl, p: fullName(p), amt: amt });
     };
@@ -2793,7 +2815,7 @@ var G = (function () {
   function load(str) {
     S = JSON.parse(str); S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
-    for (var pk in S.players) { var pp = S.players[pk]; if (pp && pp.rar == null) pp.rar = rarFromPa(pp.pa); }
+    for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
     S.humans.forEach(function (h) { h.watch = h.watch || []; h.ws = h.ws || {}; h.seen = h.seen || []; h.scout = h.scout || { cn: '', pos: '', maxAge: 0 }; h.yres = h.yres || []; });
     buildIndex();
     S.humans.forEach(function (h) { ensureBoard(h); });
@@ -2866,7 +2888,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, RAR: RAR, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
