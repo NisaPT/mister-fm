@@ -1,6 +1,6 @@
 # Mister – o que falta fazer
 
-Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v31).
+Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v32).
 
 ## Checklist
 
@@ -85,3 +85,6 @@ Na v26 as tabelas escondem sozinhas as colunas secundárias quando não cabem (l
 4. `python3 mkweb.py`.
 5. Subir a versão em `ui.js` (ecrã inicial, ex. `v25` → `v26`) e a cache em `sw.js` (`mister-v25` → `mister-v26`).
 6. Copiar `web/*` para a raiz do repositório e os ficheiros editados de volta para `src/`, commit e push.
+
+## Avisos push completos (opcional, plano Blaze)
+Ver `AVISOS.md`: gerar chave Web Push, colar em `firebase-config.js` (vapidKey), passar a Blaze e fazer `firebase deploy --only functions`.

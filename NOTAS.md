@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v31 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v32 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v32: avisos no telemóvel quando é a tua vez (Notification + push FCM opcional, ver AVISOS.md e functions/); prémios por país e mundiais (Bola de Ouro, Jovem, Marcador, Assistente, Luva de Ouro, MVP) com gala e histórico em Liga → Prémios; jogadores à experiência mais difíceis (máx. 2 ao mesmo tempo e 4 por época, recusa se for 10+ acima do clube, para ficar pede salário de mercado e luvas e pode recusar); atração do clube pelo plantel limitada a +10 acima da reputação; regras do Firestore incluem w/ e tok/.
 v31: online cada treinador joga o seu jogo ao vivo no seu aparelho (um de cada vez; jogo entre dois treinadores é jogado pelo da casa); ficha do jogador com scroll em PC/vertical/horizontal; torneio de juvenis com escolha do onze, jogo ao vivo e substituições (completa com os mais fracos do plantel se faltarem juvenis).
 v30: online mostra sempre só o treinador deste aparelho; abrir um jogo gravado de uma sala volta à sala e pergunta quem és.
 v29: escolher qual treinador és ao criar a sala; botão "Trocar de treinador" na sala.
