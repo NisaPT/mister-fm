@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v45 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v46 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v46: removidas as gemas (losangos) de raridade das listas e o ◆ do selo da ficha; a raridade vê-se pelas cores (fundo do avatar, carta, brilho). Legenda do plantel passa a etiquetas coloridas.
 v45: ficha do jogador com um só scroll (cabeçalho, separadores, conteúdo e botões do contrato rolam juntos; separadores fixos no topo). Em telemóvel, listas dentro de popups deixam de ter scroll próprio e os popups ocupam o ecrã todo sem margem.
 v44: o popup do fim do jogo mostra os pontos de evolução de cada jogador (finPts), com scroll em telemóvel; modais em telemóvel ocupam o ecrã inteiro sem cortar à direita.
 v43: pontos da equipa principal para todas as idades, só por grandes exibições (exhPts): nota 7,2/7,8/8,5 = 1/2/3; GR baliza a zero 2; defesas baliza a zero 2, golo 1,5, assist. 1; MC/MDC vitória com nota 6,8+ 1, golo 1,5, assist. 1,25 (MDC baliza a zero 0,75); avançado golo 1 (+1 bis), assist. 0,75; alas/MO golo e assist. 1,25; homem do jogo 1,5. Multiplicador por idade (ageMult): até 20 ×1, 21-23 ×0,75, 24-27 ×0,5, 28-30 ×0,35, 31+ ×0,2. Simulação: 0,45-0,64 pontos brutos por jogo em todas as posições. Treino intensivo para todas as idades (custo ×1,3 a partir dos 21, ×1,6 dos 24, ×2 dos 28); treino de potencial só até aos 23.

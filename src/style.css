@@ -808,3 +808,6 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
   .modal .plist, .modal .wtlist { max-height: none; overflow: visible; }
   .ov { padding: 0; } .modal.pc3::before, .modal.pc3::after { display: none; }
 }
+/* v46: sem gemas de raridade; legenda só com cores */
+.rlg { font-weight: 700; padding: 0 8px; border-radius: 8px; border: 1px solid currentColor; }
+.rlg.r0 { color: #b7c0cf; } .rlg.r1 { color: #6fb6ff; } .rlg.r2 { color: #c590ff; } .rlg.r3 { color: #ffc04d; } .rlg.r4 { color: #ff6a5c; } .rlg.rq { color: #8d99b3; border-style: dashed; }
