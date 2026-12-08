@@ -1791,20 +1791,44 @@ var G = (function () {
     });
   }
   // ---------- torneios de juvenis e pontos de evolução ----------
-  var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
+  var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'bai', n: 'Taça do Bairro', w: 20, b: 1 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
   var YT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'];
   function ygame(c, oc, ko, nPl) { var R = ySim(c, oc, ko, 1, nPl); return { gf: R.gf, ga: R.ga, sc: R.sc, as: R.as, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys }; }
+  function ytourEnd(h, T, t, oc, champ) {
+    var c = S.clubs[h.club], best = null, bv = -1;
+    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && t.st[id] > bv) { bv = t.st[id]; best = p; } });
+    var wc = champ ? c : (rnd() < 0.5 ? oc : pick(t.pool && t.pool.length ? t.pool.map(function (i) { return S.clubs[i]; }) : [oc]));
+    var mvp = null, mine = false;
+    if (best && (champ || t.log.length === 3)) { mvp = best; mine = true; }
+    else { var oy = youthOf(wc.id).slice().sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
+    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '' } : null;
+    S.ythist = S.ythist || [];
+    var rec = S.ythist.filter(function (x) { return x.s === S.season && x.k === T.k; })[0];
+    if (!rec) { rec = { s: S.season, k: T.k, n: T.n, cid: wc.id, cn: wc.name, hc: champ ? 1 : 0, mvp: mv, r: {} }; S.ythist.push(rec); if (S.ythist.length > 80) S.ythist.shift(); }
+    else if (champ) { if (rec.hc) { rec.cn += ' e ' + c.name; rec.co = rec.co || []; rec.co.push(c.id); } else { rec.cid = c.id; rec.cn = c.name; rec.hc = 1; if (mine) rec.mvp = mv; } }
+    else if (mine && !rec.hc) rec.mvp = mv;
+    rec.r[c.id] = res; wc = S.clubs[rec.cid];
+    t.champName = wc.name; t.mvp = rec.mvp;
+    var txt = '🏆 Campeão: <b>' + wc.name + '</b>' + (rec.mvp ? '<br>🌟 Melhor Jovem do Torneio: <b>' + rec.mvp.n + '</b> (' + rec.mvp.cn + ')' : '');
+    if (mine) {
+      mvp.aw = mvp.aw || []; mvp.aw.push({ s: S.season, k: 'ytm', t: 'Melhor Jovem · ' + T.n }); mvp.ypt = Math.round(((mvp.ypt || 0) + (T.b ? 12 : 6)) * 10) / 10; mvp.mor = Math.min(100, (mvp.mor || 70) + 6);
+      txt += '<br>O teu jovem ganha <b>+' + (T.b ? 12 : 6) + ' pontos</b> extra.';
+      if (T.b && rarUp(mvp, 'Melhor Jovem da ' + T.n)) txt += ' E subiu de raridade!';
+    }
+    msg(h, T.n + ': fim do torneio', txt);
+  }
   function ytourWeek(h) {
     var c = S.clubs[h.club]; ensureBoard(h);
     YT.forEach(function (T) {
       var r = S.week - T.w; if (r < 0 || r > 2) return;
-      if (r === 0) { if (youthOf(c.id).length < 5) { msg(h, T.n, 'Não tens jovens suficientes (5) para participar no torneio.'); h.ytour = null; return; } h.ytour = { k: T.k, n: T.n, s: S.season, alive: true, log: [], pts: 0 }; }
+      if (r === 0) { if (youthOf(c.id).length < 5) { msg(h, T.n, 'Não tens jovens suficientes (5) para participar no torneio.'); h.ytour = null; return; } h.ytour = { k: T.k, n: T.n, s: S.season, alive: true, log: [], pts: 0, st: {}, b: T.b ? 1 : 0 }; }
       var t = h.ytour; if (!t || t.k !== T.k || !t.alive || youthOf(c.id).length < 5) return;
-      var pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && Math.abs(x.rep - c.rep) < 14 && youthOf(x.id).length >= 5; }); if (!pool.length) pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id; });
-      var oc = pick(pool), g = ygame(c, oc, true), pts = 8 + (g.win ? 12 : 0);
-      t.log.push({ rd: YT_RND[r], opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win }); pts = Math.round(pts / 2.5); t.pts += pts; g.ys.forEach(function (p) { p.ypt = Math.round(((p.ypt || 0) + pts) * 10) / 10; });
-      if (!g.win) { t.alive = false; msg(h, T.n + ': eliminados', 'A equipa jovem perdeu com o ' + oc.name + ' (' + g.gf + '-' + g.ga + (g.pen === false ? ', nos penáltis' : '') + ') nos ' + YT_RND[r].toLowerCase() + '. Ganhaste <b>+' + pts + ' pontos de evolução para cada jogador</b> (mais os do jogo).'); return; }
-      if (r === 2) { t.alive = false; t.champ = true; t.pts += 16; g.ys.forEach(function (p) { p.ypt = Math.round(((p.ypt || 0) + 16) * 10) / 10; }); c.hist.push({ s: S.season, t: T.n }); msg(h, T.n + ': campeões!', 'Os teus jovens venceram o ' + oc.name + ' (' + g.gf + '-' + g.ga + ') na final! Ganhaste <b>+' + t.pts + ' pontos de evolução para cada jogador</b>. Gasta-os na ficha de cada jovem.'); }
+      var pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && (T.b ? x.c === c.c && Math.abs(x.rep - c.rep) < 22 : Math.abs(x.rep - c.rep) < 14) && youthOf(x.id).length >= 5; }); if (!pool.length) pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id; });
+      if (!t.pool) t.pool = pool.slice(0, 40).map(function (x) { return x.id; });
+      var oc = pick(pool), g = ygame(c, oc, true, T.b ? 5 : undefined), pts = (T.b ? 10 : 8) + (g.win ? (T.b ? 14 : 12) : 0);
+      t.log.push({ rd: YT_RND[r], opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win }); pts = Math.round(pts / 2.5); t.pts += pts; g.ys.forEach(function (p) { p.ypt = Math.round(((p.ypt || 0) + pts) * 10) / 10; t.st[p.id] = (t.st[p.id] || 0) + (p.ylast || 0); });
+      if (!g.win) { t.alive = false; msg(h, T.n + ': eliminados', 'A equipa jovem perdeu com o ' + oc.name + ' (' + g.gf + '-' + g.ga + (g.pen === false ? ', nos penáltis' : '') + ') nos ' + YT_RND[r].toLowerCase() + '. Ganhaste <b>+' + pts + ' pontos de evolução para cada jogador</b> (mais os do jogo).'); ytourEnd(h, T, t, oc, false); return; }
+      if (r === 2) { t.alive = false; t.champ = true; var bonus = T.b ? 20 : 16; t.pts += bonus; g.ys.forEach(function (p) { p.ypt = Math.round(((p.ypt || 0) + bonus) * 10) / 10; }); trophy(c.id, T.n); if (T.b) { var prize = Math.round(prizeUnit(c) * 4 / 50) * 50; c.bal += prize; led(c, 'prize', prize); } msg(h, T.n + ': campeões!', 'Os teus jovens venceram o ' + oc.name + ' (' + g.gf + '-' + g.ga + ') na final! Ganhaste <b>+' + t.pts + ' pontos de evolução para cada jogador</b>' + (T.b ? ' e um prémio de ' + money(prize) : '') + '. O troféu já está no museu do clube.'); ytourEnd(h, T, t, oc, true); }
       else msg(h, T.n + ': ' + YT_RND[r], 'Vitória sobre o ' + oc.name + ' (' + g.gf + '-' + g.ga + (g.pen ? ', nos penáltis' : '') + '). Seguem para ' + YT_RND[r + 1].toLowerCase() + '. +' + pts + ' pontos.');
     });
   }
@@ -1960,9 +1984,15 @@ var G = (function () {
     return { ok: true, txt: fullName(p) + ' regressou ao clube.' };
   }
   function loansOut(hIdx) { var me = S.humans[hIdx].club; return Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) { return p.own === me && p.club !== me && p.club >= 0; }); }
+  function loanLine(p) {
+    var L = p.lnr || { ca: p.ca, ap: 0, g: 0, as: 0, rt: 0, role: 2 }, ap = Math.max(0, (p.ap || 0) - L.ap), g = Math.max(0, (p.g || 0) - L.g), as = Math.max(0, (p.as || 0) - L.as), rt = ap ? ((p.rt || 0) - L.rt) / ap : 0, dq = Math.round((p.ca - L.ca) / 2 * 10) / 10;
+    var weeks = Math.max(1, (S.season - (L.s || S.season)) * 52 + S.week - (L.w || S.week)), exp = weeks * 0.75, share = Math.min(1, ap / Math.max(1, exp));
+    var v = weeks < 4 && ap < 2 ? ['dim', 'Acabou de chegar'] : share >= 0.6 && rt >= 6.8 ? ['win', 'A brilhar: joga sempre e com boas notas'] : share >= 0.6 ? ['acc', 'Titular, a ganhar rodagem'] : share >= 0.3 ? ['acc', 'Joga às vezes'] : ['loss', 'Joga pouco: considera chamá-lo de volta'];
+    return { ap: ap, g: g, as: as, rt: rt, dq: dq, share: share, v: v, role: LROLE[L.role || 0] };
+  }
   function loanReport() {
     if (S.week % 4 !== 2) return;
-    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, 'Relatório de empréstimos', L.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + S.clubs[p.club].name + '): ' + p.ap + ' jogo(s), ' + p.g + ' golo(s)' + (p.ap < 3 && S.week > 12 ? ' <b>— joga pouco, considera chamá-lo de volta</b>' : ''); }).join('<br>')); });
+    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, '📋 Relatório mensal de empréstimos', L.map(function (p) { var x = loanLine(p); return '<b><a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a></b> · ' + S.clubs[p.club].name + ' (prometido: ' + x.role.toLowerCase() + ')<br>' + x.ap + ' jogo(s), ' + x.g + ' golo(s), ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' · qualidade ' + (x.dq >= 0 ? '+' : '') + x.dq + ' desde que saiu<br><span class="' + x.v[0] + '">' + x.v[1] + '</span>'; }).join('<br><br>')); });
   }
   function youthWeek() {
     var kids = freeKids();
@@ -1982,7 +2012,24 @@ var G = (function () {
     if (S.mkt.length > 220) S.mkt.shift();
   }
   function cleanLineup(c, id) { c.tac.xi = c.tac.xi.map(function (x) { return x === id ? -1 : x; }); c.tac.subs = c.tac.subs.filter(function (x) { return x !== id; }); }
-  function loanOut(hIdx, pid) {
+  function loanRole(p, c) {
+    var same = squad(c.id).filter(function (q) { return q.id !== p.id && (q.pos === p.pos || (p.pos !== 'GK' && secPos(q).indexOf(p.pos) >= 0)) && !q.yth; });
+    var better = same.filter(function (q) { return q.ca > p.ca; }).length, need = p.pos === 'GK' ? 1 : /DC|MC|ST/.test(p.pos) ? 2 : 1;
+    return better < need ? 0 : better < need + 1 ? 1 : better < need + 3 ? 2 : 3;
+  }
+  var LROLE = ['Titular', 'Rotação', 'Suplente', 'Pouco utilizado'];
+  function loanOpts(hIdx, pid) {
+    var h = S.humans[hIdx], own = S.clubs[h.club], p = S.players[pid]; if (!p) return [];
+    var cands = S.clubs.filter(function (c) { return c.human < 0 && !c.isB && c.id !== own.id && squad(c.id).length < 32 && teamLevel(c.rep) - 26 <= p.ca && teamLevel(c.rep) + 18 >= p.ca; }); if (!cands.length) return [];
+    var o = cands.map(function (c) { return { c: c, role: loanRole(p, c), lvl: teamLevel(c.rep) }; });
+    var pickOne = function (f, srt) { var l = o.filter(f).sort(srt); return l[0]; }, out = [], seen = {};
+    [pickOne(function (x) { return x.role === 0; }, function (a, b) { return b.lvl - a.lvl; }),
+     pickOne(function (x) { return x.role <= 1; }, function (a, b) { return Math.abs(a.lvl - p.ca) - Math.abs(b.lvl - p.ca); }),
+     pickOne(function () { return true; }, function (a, b) { return b.lvl - a.lvl; }),
+     pickOne(function (x) { return x.role === 0; }, function (a, b) { return a.lvl - b.lvl; })].forEach(function (x) { if (x && !seen[x.c.id]) { seen[x.c.id] = 1; out.push(x); } });
+    return out.slice(0, 4).map(function (x) { return { cid: x.c.id, n: x.c.name, lg: S.leagues[x.c.lg] ? S.leagues[x.c.lg].name : '', lvl: Math.round(x.lvl / 2), role: x.role, rn: LROLE[x.role] }; });
+  }
+  function loanOut(hIdx, pid, cid) {
     var h = S.humans[hIdx], own = S.clubs[h.club], p = S.players[pid];
     if (!p || p.club !== own.id) return { ok: false, txt: 'Jogador inválido.' };
     if (p.own >= 0) return { ok: false, txt: 'Este jogador já está emprestado.' };
@@ -1990,8 +2037,10 @@ var G = (function () {
     var cands = S.clubs.filter(function (c) { return c.human < 0 && !c.isB && c.id !== own.id && squad(c.id).length < 32 && teamLevel(c.rep) - 26 <= p.ca && teamLevel(c.rep) + 18 >= p.ca; });
     if (!cands.length) return { ok: false, txt: 'Nenhum clube quer este jogador por empréstimo neste momento.' };
     cands.sort(function (a, b) { return Math.abs(teamLevel(a.rep) - p.ca) - Math.abs(teamLevel(b.rep) - p.ca); });
-    var b = pick(cands.slice(0, 12)), wy = p.yth;
+    var b = cid != null && cands.some(function (x) { return x.id === +cid; }) ? S.clubs[+cid] : pick(cands.slice(0, 12)), wy = p.yth;
+    var role = loanRole(p, b);
     cleanLineup(own, pid); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80;
+    p.lnr = { s: S.season, w: S.week, ca: p.ca, ap: p.ap || 0, g: p.g || 0, as: p.as || 0, rt: p.rt || 0, role: role };
     autoLineup(b); logMkt(p, own, b, 0, 'l');
     return { ok: true, txt: fullName(p) + ' foi emprestado ao ' + b.name + ' até ao fim da época. Ele paga o salário.' };
   }
@@ -2931,7 +2980,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
