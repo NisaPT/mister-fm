@@ -1,6 +1,6 @@
 # Mister – o que falta fazer
 
-Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v26).
+Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v27).
 
 ## Checklist
 
