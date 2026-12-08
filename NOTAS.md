@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v36 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v37 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v37: fase 1 da raridade: Comum/Raro/Épico/Lendário pelo potencial (pa ≥95/130/170, ~64/26/9/1%), guardada em p.rar (nunca desce; rarOf = máx. de p.rar e do pa); escondida em jovens <21 até jogar 5 jogos (no teu clube), 15 jogos na carreira, observar ou olheiros ≥15; gemas nas listas, cor da ficha e das cartas da tática.
 v36: só o botão de cima passa a vez: depois do jogo ao vivo (online) e dos resultados da semana, o "Continuar" volta ao ecrã de quem jogou e o botão de cima passa a "Passar a vez a X" (S.pass).
 v35: torneio de juvenis 5 contra 5 só com juvenis (formações Fut5, mínimo 5 aptos, sem reforços do plantel), popup de pontos no fim de cada jogo (ao vivo e rápido), treinos dos jovens ~15% mais baratos (21/38 pontos, +20% por treino).
 v34: aviso de vez aparece também com a app visível; botão "Testar aviso"; texto explica que com ecrã bloqueado só o push (Blaze) avisa.

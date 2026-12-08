@@ -711,3 +711,14 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .stl b { color: var(--text); font-weight: 600; } .stl .on b { color: #f0d98f; }
 .stl .stc { display: none; }
 @media (max-width: 899px), (max-height: 500px) { .sttab td.cn, .sttab th:nth-child(3) { display: none; } .stl .stc { display: inline; width: 100%; } }
+/* v37: raridade */
+.gem { display: inline-block; width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; margin: 0 6px 1px 2px; vertical-align: middle; font-style: normal; }
+.gem.r0 { background: #9aa4b5; } .gem.r1 { background: #4da3ff; box-shadow: 0 0 5px #4da3ff88; } .gem.r2 { background: #b46cff; box-shadow: 0 0 6px #b46cffaa; } .gem.r3 { background: linear-gradient(135deg, #ffe08a, #ffb02e); box-shadow: 0 0 8px #ffb02ecc; }
+.gem.rq { background: #2a3550; border: 1px dashed #6b7896; color: #aeb9d0; font-size: 8px; line-height: 9px; text-align: center; } 
+.rarb { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; border: 1px solid currentColor; }
+.rarb.r0 { color: #b7c0cf; } .rarb.r1 { color: #6fb6ff; } .rarb.r2 { color: #c590ff; } .rarb.r3 { color: #ffc04d; } .rarb.rq { color: #8d99b3; border-style: dashed; }
+.modal.pc3.rr1 { border-color: #4da3ff; box-shadow: 0 0 0 1px #000, 0 0 30px rgba(77, 163, 255, .25), 0 18px 60px #000; }
+.modal.pc3.rr2 { border-color: #b46cff; box-shadow: 0 0 0 1px #000, 0 0 34px rgba(180, 108, 255, .3), 0 18px 60px #000; }
+.modal.pc3.rr3 { border-color: #ffb02e; box-shadow: 0 0 0 1px #000, 0 0 40px rgba(255, 176, 46, .35), 0 18px 60px #000; }
+.pcard.rr1 { box-shadow: 0 0 0 2px #4da3ff, 0 2px 8px #0008; } .pcard.rr2 { box-shadow: 0 0 0 2px #b46cff, 0 0 10px #b46cff66; } .pcard.rr3 { box-shadow: 0 0 0 2px #ffb02e, 0 0 12px #ffb02e88; }
+.rlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--dim); margin: 4px 0; }

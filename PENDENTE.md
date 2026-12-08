@@ -1,6 +1,6 @@
 # Mister – o que falta fazer
 
-Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v36).
+Checklist do trabalho pendente, com indicações para retomar mais tarde. Atualizado a 8 Dez 2026 (versão em produção: v37).
 
 ## Checklist
 
@@ -88,3 +88,9 @@ Na v26 as tabelas escondem sozinhas as colunas secundárias quando não cabem (l
 
 ## Avisos push completos (opcional, plano Blaze)
 Ver `AVISOS.md`: gerar chave Web Push, colar em `firebase-config.js` (vapidKey), passar a Blaze e fazer `firebase deploy --only functions`.
+
+## Raridade, evolução, talentos e Taça do bairro (aprovado, por fases)
+- [x] Fase 1 (v37): raridade e cores.
+- [ ] Fase 2: evolução com tetos por raridade (Comum ~70, Raro ~80, Épico ~90, Lendário ~99), crescimento forte até 21, abranda depois, desce após ~30; pontos de evolução atuais integrados; subida de raridade por marcos.
+- [ ] Fase 3: talentos 0-3 (I-III), evoluem por uso; raros só da academia.
+- [ ] Fase 4: Taça do bairro (troféus, Melhor Jovem do Torneio, histórico) e cedências com relatórios mensais. Sem mentor.

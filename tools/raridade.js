@@ -1,0 +1,15 @@
+const {chromium}=require('playwright'); const {execSync}=require('child_process');
+(async()=>{ for (const v of (process.argv[2]||'390x844,844x390,1280x800').split(',')){ const [W,H]=v.split('x').map(Number); const mob=W<900||H<500;
+ execSync(`rm -rf /tmp/pv && cp -r /tmp/prof0 /tmp/pv`);
+ const ctx=await chromium.launchPersistentContext('/tmp/pv',{viewport:{width:W,height:H},hasTouch:mob,isMobile:mob}); const pg=ctx.pages()[0]; const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));
+ await pg.goto('file:///home/claude/fm/index.html'); await pg.waitForTimeout(800); await pg.click('[data-act=load]'); await pg.waitForTimeout(1500);
+ await pg.click('[data-act=beginturn]').catch(()=>{}); await pg.waitForTimeout(300);
+ console.log(v, await pg.evaluate(()=>{ const c={}; Object.values(G.S.players).forEach(p=>{const r=G.rarOf(p); c[r]=(c[r]||0)+1}); return JSON.stringify(c); }));
+ await pg.evaluate(()=>document.querySelector('[data-t="squad"]').click()); await pg.waitForTimeout(400);
+ await pg.screenshot({path:`/tmp/shots/rr_sq_${v}.png`});
+ await pg.evaluate(()=>{ const rows=[...document.querySelectorAll('tr[data-act=player]')]; const r=rows.find(x=>x.querySelector('.gem.r2,.gem.r3'))||rows[0]; r.click(); }); await pg.waitForTimeout(500);
+ await pg.screenshot({path:`/tmp/shots/rr_pc_${v}.png`});
+ await pg.evaluate(()=>document.querySelector('.pc3 .x').click()); await pg.waitForTimeout(200);
+ await pg.evaluate(()=>document.querySelector('[data-t="tactics"]').click()); await pg.waitForTimeout(400);
+ await pg.screenshot({path:`/tmp/shots/rr_tac_${v}.png`});
+ console.log('errs',errs); await ctx.close(); } })();
