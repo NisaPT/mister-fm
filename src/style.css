@@ -701,3 +701,13 @@ body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=
 .awr { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid #1f2840; cursor: pointer; font-size: 12.5px; } .awr:first-of-type { border-top: 0; }
 .awr.me b { color: #7fe39a; } .awn { width: 18px; text-align: center; font-weight: 800; color: var(--dim); } .awr:first-of-type .awn { color: #f0d98f; }
 @media (max-width: 520px) { .awg { grid-template-columns: 1fr; } }
+/* v33: popup da tática */
+.tpop { width: min(620px, 96vw); }
+.tpop .cands { max-height: none; overflow: visible; }
+.tpop .pcur { border-bottom: 0; }
+@media (max-width: 899px), (max-height: 500px) { .tpop .mini { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); } }
+td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
+.stl { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: 11px; color: var(--dim); font-weight: 400; }
+.stl b { color: var(--text); font-weight: 600; } .stl .on b { color: #f0d98f; }
+.stl .stc { display: none; }
+@media (max-width: 899px), (max-height: 500px) { .sttab td.cn, .sttab th:nth-child(3) { display: none; } .stl .stc { display: inline; width: 100%; } }

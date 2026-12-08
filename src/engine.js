@@ -326,16 +326,24 @@ var G = (function () {
   function avail(p) { return p.inj === 0 && p.sus === 0 && p.call !== S.week; }
   function injType(w) { return w <= 2 ? 'Pancada' : w <= 4 ? 'Entorse' : w <= 8 ? 'Rotura muscular' : w <= 12 ? 'Lesão no joelho' : w <= 24 ? 'Fratura' : 'Rotura de ligamentos'; }
   function eff(p, slot) { var su = suit(p.pos, slot); if (su < 0.94 && p.pos !== slot && p.pos !== 'GK' && slot !== 'GK' && secPos(p).indexOf(slot) >= 0) su = 0.94; return p.ca * su * (0.75 + 0.25 * p.fit / 100) * (0.95 + p.mor / 1000) * (p.rust > 0 ? 1 - p.rust * 0.012 : 1); }
+  function posFit(p, slot) { var su = suit(p.pos, slot); if (su < 0.94 && p.pos !== slot && p.pos !== 'GK' && slot !== 'GK' && secPos(p).indexOf(slot) >= 0) su = 0.94; return su; }
   function autoLineup(c) {
     var sq = squad(c.id).filter(avail);
     var slots = FORMATIONS[c.tac.form], used = {}, xi = [];
     // ordem de preenchimento: GR primeiro, depois por escassez
-    var order = slots.map(function (s, i) { return i; }).sort(function (a, b) { return (slots[a] === 'GK' ? -1 : 0) - (slots[b] === 'GK' ? -1 : 0); });
-    order.forEach(function (i) {
-      var best = null, bv = -1;
-      sq.forEach(function (p) { if (used[p.id]) return; var v = eff(p, slots[i]); if (v > bv) { bv = v; best = p; } });
-      if (best) { used[best.id] = 1; xi[i] = best.id; } else xi[i] = -1;
-    });
+    // escolha por posição: primeiro quem joga na sua posição (ou numa que também faz), o melhor para cada lugar;
+    // só depois se completa com jogadores adaptados
+    slots.forEach(function (s, i) { xi[i] = -1; });
+    var pairs = [];
+    slots.forEach(function (sl, i) { sq.forEach(function (p) { var su = posFit(p, sl); pairs.push({ i: i, p: p, su: su, v: eff(p, sl) }); }); });
+    var pass = function (min, key) {
+      pairs.filter(function (x) { return x.su >= min; }).sort(function (a, b) { return key(b) - key(a); }).forEach(function (x) {
+        if (xi[x.i] >= 0 || used[x.p.id]) return; used[x.p.id] = 1; xi[x.i] = x.p.id;
+      });
+    };
+    pass(0.94, function (x) { return x.v; });
+    pass(0.75, function (x) { return x.v * x.su * x.su; });
+    pass(0, function (x) { return x.v * Math.pow(x.su, 3); });
     var rest = sq.filter(function (p) { return !used[p.id]; }).sort(function (a, b) { return b.ca * (0.6 + 0.4 * b.fit / 100) - a.ca * (0.6 + 0.4 * a.fit / 100); });
     var subs = [], gk = rest.filter(function (p) { return p.pos === 'GK'; })[0];
     if (gk) subs.push(gk.id);
@@ -2844,7 +2852,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: w * 8 + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
