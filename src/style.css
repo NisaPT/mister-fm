@@ -765,3 +765,8 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .tali { font-style: normal; font-size: 11px; margin-left: 4px; opacity: .9; } .tali.rare { filter: drop-shadow(0 0 3px #a05ef2); } .tali.hid { opacity: .6; }
 @media (max-width: 700px), (max-height: 500px) { .talc { font-size: 10px; padding: 1px 6px; } }
 @media (prefers-reduced-motion: reduce) { .pc3 .pch::after { animation: none !important; } }
+
+/* empréstimos (v40) */
+.lnl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.lno { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #2b3550; border-radius: 10px; background: #121927; }
+.lno .chip.r0 { background: #173524; color: #7fe39a; border-color: #2f6b47; } .lno .chip.r1 { background: #2d2a14; color: #e8cf6a; border-color: #6b5f2a; } .lno .chip.r2, .lno .chip.r3 { background: #331a1a; color: #f09a8a; border-color: #6b2f2f; }
