@@ -1,0 +1,20 @@
+# Mister – notas do projeto
+Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PWA.
+- Fonte: style.css, data.js (clubes, plantéis reais, estádios), engine.js (simulação), ui.js (interface)
+- build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
+- Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
+- Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
+- Versão atual: v25 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Respostas em pt-PT, curtas (uso no telemóvel).
+Pendente: cores de ~413 clubes (aleatórias), grupos reais AF Santarém/Évora, modo "mês partilhado" online, colunas das tabelas na horizontal, Firebase real por testar.
+
+## Estrutura do repositório
+- raiz: jogo compilado (index.html, sw.js, manifest, ícones) — é o que o GitHub Pages serve
+- src/: código-fonte (style.css, data.js, engine.js, ui.js) + build.py (gera index.html) + mkweb.py (gera a versão PWA)
+- tools/: testes (stress2.js = simulação de várias épocas; land.py/lv.py/audit.py = capturas e verificação de layout)
+
+## Como publicar uma alteração
+1. Editar src/*; 2. python3 src/build.py; 3. node tools/stress2.js (esperar "bugs {}"); 4. python3 src/mkweb.py;
+5. subir versão em ui.js (ecrã inicial) e cache em sw.js; 6. copiar web/* para a raiz, commit e push.
+
+Nota: os scripts build.py/mkweb.py foram escritos para uma pasta de trabalho (/home/claude/fm) com os ficheiros de src/ lado a lado e uma subpasta web/ (cópia dos ficheiros da raiz: ícones, manifest, firebase-*.js, sw.js). Numa sessão nova, copiar src/* para essa pasta e a raiz para web/ antes de compilar.
