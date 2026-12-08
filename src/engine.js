@@ -29,6 +29,10 @@ var G = (function () {
     AM: [1.0, 1.15, 0.55, 1.25, 1.0, 0.8, 1.05], ST: [1.25, 0.8, 0.45, 1.05, 1.1, 1.05, 1.0]
   };
   var FORMATIONS = {
+    'Fut5 2-2': ['GK', 'DC', 'DC', 'ST', 'ST'],
+    'Fut5 1-2-1': ['GK', 'DC', 'ML', 'MR', 'ST'],
+    'Fut5 2-1-1': ['GK', 'DC', 'DC', 'MC', 'ST'],
+    'Fut5 1-1-2': ['GK', 'DC', 'MC', 'ST', 'ST'],
     '4-4-2': ['GK', 'DL', 'DC', 'DC', 'DR', 'ML', 'MC', 'MC', 'MR', 'ST', 'ST'],
     '4-3-3': ['GK', 'DL', 'DC', 'DC', 'DR', 'MC', 'MC', 'AM', 'ML', 'MR', 'ST'],
     '4-2-3-1': ['GK', 'DL', 'DC', 'DC', 'DR', 'MC', 'MC', 'ML', 'AM', 'MR', 'ST'],
@@ -473,8 +477,10 @@ var G = (function () {
     var sh = teamStrength(this.on[0], this.form[0], this.ment[0], this.ins[0]), sa = teamStrength(this.on[1], this.form[1], this.ment[1], this.ins[1]);
     // jogadores a menos
     var n0 = this.on[0].filter(function (x) { return x.p; }).length, n1 = this.on[1].filter(function (x) { return x.p; }).length;
-    sh.a *= n0 / 11; sh.d *= Math.pow(n0 / 11, 0.7); sh.m *= n0 / 11; sa.a *= n1 / 11; sa.d *= Math.pow(n1 / 11, 0.7); sa.m *= n1 / 11;
+    var z0 = FORMATIONS[this.form[0]].length, z1 = FORMATIONS[this.form[1]].length; n0 /= z0; n1 /= z1;
+    sh.a *= n0; sh.d *= Math.pow(n0, 0.7); sh.m *= n0; sa.a *= n1; sa.d *= Math.pow(n1, 0.7); sa.m *= n1;
     this.xg = xgPair(sh, sa, this.f.n); this.share = sh.m / (sh.m + sa.m);
+    if (this.f.yt) this.xg = [this.xg[0] * 1.8, this.xg[1] * 1.8]; // 5 contra 5: mais golos
   };
   LiveMatch.prototype.say = function (min, txt, cls, side, kind, p1, p2) { this.log.push({ m: min, t: txt, c: cls || '', s: side == null ? -1 : side, k: kind || 'x', p: p1, q: p2, h: this.curKind || undefined }); };
   LiveMatch.prototype.rate = function (p, d) { if (!p) return; var v = (this.rt[p.id] == null ? 6 : this.rt[p.id]) + d; this.rt[p.id] = Math.max(3, Math.min(10, v)); };
@@ -1527,10 +1533,10 @@ var G = (function () {
   }
   var Y_GW = { GK: 0, DC: 0.3, DL: 0.4, DR: 0.4, HM: 0.6, MC: 1.2, ML: 1.4, MR: 1.4, WL: 2, WR: 2, AM: 2, ST: 3.2 }, Y_AW = { GK: 0.05, DC: 0.4, DL: 1, DR: 1, HM: 0.8, MC: 1.6, ML: 1.8, MR: 1.8, WL: 2.2, WR: 2.2, AM: 2.4, ST: 1.2 };
   // simula um jogo de juvenis, atribui estatísticas e pontos de evolução a cada jogador
-  function ySim(c, oc, ko, ptsMult) {
-    var ys = youthOf(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }).slice(0, 11), oy = youthOf(oc.id).slice().sort(function (a, b) { return b.ca - a.ca; }).slice(0, 11);
+  function ySim(c, oc, ko, ptsMult, nPl) {
+    var N = nPl || 11, ys = youthOf(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }).slice(0, N), oy = youthOf(oc.id).slice().sort(function (a, b) { return b.ca - a.ca; }).slice(0, N);
     var avg = function (a) { return a.reduce(function (t, p) { return t + p.ca; }, 0) / a.length; }, mine = avg(ys);
-    var sa = mine + (c.ac || 5) * 0.8 + (stfAb(c, 'yth') - 8) * 0.4, sb = (oy.length >= 7 ? avg(oy) : mine * clamp(1 + (oc.rep - c.rep) / 120, 0.82, 1.22)) + (oc.ac || 5) * 0.8;
+    var sa = mine + (c.ac || 5) * 0.8 + (stfAb(c, 'yth') - 8) * 0.4, sb = (oy.length >= Math.min(7, N) ? avg(oy) : mine * clamp(1 + (oc.rep - c.rep) / 120, 0.82, 1.22)) + (oc.ac || 5) * 0.8;
     var r = clamp(sa / sb, 0.62, 1.5), gf = Math.min(7, poisson(1.35 * Math.pow(r, 1.7))), ga = Math.min(7, poisson(1.35 * Math.pow(1 / r, 1.7))), sc = [], as = [], pen = null;
     for (var i = 0; i < gf; i++) {
       var p = wpick(ys, ys.map(function (x) { return Y_GW[x.pos] || 1; })); p.yg = (p.yg || 0) + 1; sc.push(p);
@@ -1712,7 +1718,7 @@ var G = (function () {
   // ---------- torneios de juvenis e pontos de evolução ----------
   var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
   var YT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'];
-  function ygame(c, oc, ko) { var R = ySim(c, oc, ko, 1); return { gf: R.gf, ga: R.ga, sc: R.sc, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys }; }
+  function ygame(c, oc, ko, nPl) { var R = ySim(c, oc, ko, 1, nPl); return { gf: R.gf, ga: R.ga, sc: R.sc, as: R.as, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys }; }
   function ytourWeek(h) {
     var c = S.clubs[h.club]; ensureBoard(h);
     YT.forEach(function (T) {
@@ -1732,34 +1738,28 @@ var G = (function () {
     var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || youthOf(c.id).length < 5) return null;
     var pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && Math.abs(x.rep - c.rep) < 14 && youthOf(x.id).length >= 5; }); if (!pool.length) pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && youthOf(x.id).length >= 5; });
     if (!pool.length) return null;
-    var oc = pick(pool), g = ygame(c, oc, true), perf = {};
-    g.ys.forEach(function (p) { perf[p.id] = p.ylast || 0; });
-    return { opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
+    var oc = pick(pool), g = ygame(c, oc, true, 5), perf = {};
+    var det = {}; g.ys.forEach(function (p) { perf[p.id] = p.ylast || 0; det[p.id] = { g: g.sc.filter(function (x) { return x === p; }).length, a: (g.as || []).filter(function (x) { return x === p; }).length }; });
+    return { det: det, opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
   }
   // equipa jovem como "clube" para um jogo ao vivo do torneio de espera
   function ySide(c, human, form, starters) {
     var ys = youthOf(c.id).filter(function (p) { return !(p.inj > 0); });
-    form = FORMATIONS[form] ? form : '4-4-2';
+    form = FORMATIONS[form] && form.indexOf('Fut5') === 0 ? form : 'Fut5 2-1-1';
     var F = FORMATIONS[form], chosen = !!(starters && starters.length), pool = chosen ? ys.filter(function (p) { return starters.indexOf(p.id) >= 0; }) : ys, used = {};
     var order = F.map(function (sl, i) { return i; }).sort(function (a, b) { return (F[a] === 'GK' ? 0 : 1) - (F[b] === 'GK' ? 0 : 1); });
-    var xi = F.map(function () { return -1; }), fill = [];
-    var place = function (cands, minSu, mark) { order.forEach(function (i) { if (xi[i] >= 0) return; var sl = F[i], best = null, bv = -1; cands.forEach(function (p) { if (used[p.id]) return; var su = suit(p.pos, sl); if (su < minSu) return; var v = p.ca * Math.pow(Math.max(su, 0.05), 4); if (v > bv) { bv = v; best = p; } }); if (best) { used[best.id] = 1; xi[i] = best.id; if (mark) fill.push(best.id); } }); };
-    // faltam juvenis: completamos com os jogadores mais fracos do plantel principal
-    var sen = squad(c.id).filter(function (p) { return !(p.inj > 0) && !(p.sus > 0); }).sort(function (a, b) { return a.ca - b.ca; });
-    place(pool, 0.85);
-    if (chosen) { place(pool, 0); place(sen, 0.85, true); }
-    else { place(sen, 0.85, true); place(pool, 0); }
-    place(sen, 0, true);
-    var subs = ys.filter(function (p) { return !used[p.id]; }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, 9).map(function (p) { return p.id; });
-    if (subs.length < 5) sen.forEach(function (p) { if (!used[p.id] && subs.length < 5) { subs.push(p.id); fill.push(p.id); } });
-    return Object.assign({}, c, { name: c.name + ' Sub-19', human: human, fill: fill, tac: { form: form, ment: 'bal', ins: {}, xi: xi, subs: subs, auto: false, sp: { pen: -1, fk: -1, cor: -1 } } });
+    var xi = F.map(function () { return -1; });
+    var place = function (cands, minSu) { order.forEach(function (i) { if (xi[i] >= 0) return; var sl = F[i], best = null, bv = -1; cands.forEach(function (p) { if (used[p.id]) return; var su = posFit(p, sl); if (su < minSu) return; var v = p.ca * Math.pow(Math.max(su, 0.05), 4); if (v > bv) { bv = v; best = p; } }); if (best) { used[best.id] = 1; xi[i] = best.id; } }); };
+    place(pool, 0.85); place(pool, 0);
+    if (!chosen) place(ys, 0);
+    var subs = ys.filter(function (p) { return !used[p.id]; }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, 7).map(function (p) { return p.id; });
+    return Object.assign({}, c, { name: c.name + ' Sub-19', human: human, tac: { form: form, ment: 'bal', ins: {}, xi: xi, subs: subs, auto: false, sp: { pen: -1, fk: -1, cor: -1 } } });
   }
   function waitOpp(slot) {
     var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || youthOf(c.id).length < 5) return -1;
-    var ok = function (x, n) { return !x.isB && x.id !== c.id && youthOf(x.id).length >= n; };
-    var pool = S.clubs.filter(function (x) { return ok(x, 11) && Math.abs(x.rep - c.rep) < 14; });
-    if (!pool.length) pool = S.clubs.filter(function (x) { return ok(x, 11); });
-    if (!pool.length) pool = S.clubs.filter(function (x) { return ok(x, 5); });
+    var ok = function (x) { return !x.isB && x.id !== c.id && youthOf(x.id).filter(function (p) { return !(p.inj > 0); }).length >= 5; };
+    var pool = S.clubs.filter(function (x) { return ok(x) && Math.abs(x.rep - c.rep) < 14; });
+    if (!pool.length) pool = S.clubs.filter(ok);
     return pool.length ? pick(pool).id : -1;
   }
   function waitLive(slot, oc, form, starters) {
@@ -1777,7 +1777,7 @@ var G = (function () {
     msg(h, 'Torneio de espera: pontos de evolução', info + ' Aplicados a <b>' + n + '</b> jovens (máx. 12 pontos por jovem de cada vez e 40 por época).');
     return n;
   }
-  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 25 : 45) * (1 + 0.25 * (p.ytr || 0)) * (p.age >= 18 ? 1.2 : 1)); }
+  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 21 : 38) * (1 + 0.2 * (p.ytr || 0)) * (p.age >= 18 ? 1.15 : 1)); }
   function youthTrain(hIdx, pid, kind) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid]; ensureBoard(h);
     if (!p || p.club !== c.id || !p.yth) return { ok: false, txt: 'Só podes evoluir jovens da tua equipa jovem.' };

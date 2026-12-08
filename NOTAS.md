@@ -4,9 +4,10 @@ Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PW
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v34 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v35 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
+v35: torneio de juvenis 5 contra 5 só com juvenis (formações Fut5, mínimo 5 aptos, sem reforços do plantel), popup de pontos no fim de cada jogo (ao vivo e rápido), treinos dos jovens ~15% mais baratos (21/38 pontos, +20% por treino).
 v34: aviso de vez aparece também com a app visível; botão "Testar aviso"; texto explica que com ecrã bloqueado só o push (Blaze) avisa.
 v33: "Escolher melhor onze" escolhe por posição (primeiro os naturais, depois adaptados); na tática tocar num jogador abre popup com dados e botão para escolher outro para essa posição; Marcadores mostram jogos, golos, assistências, nota, homem do jogo e cartões em todas as listas.
 v32: avisos no telemóvel quando é a tua vez (Notification + push FCM opcional, ver AVISOS.md e functions/); prémios por país e mundiais (Bola de Ouro, Jovem, Marcador, Assistente, Luva de Ouro, MVP) com gala e histórico em Liga → Prémios; jogadores à experiência mais difíceis (máx. 2 ao mesmo tempo e 4 por época, recusa se for 10+ acima do clube, para ficar pede salário de mercado e luvas e pode recusar); atração do clube pelo plantel limitada a +10 acima da reputação; regras do Firestore incluem w/ e tok/.
