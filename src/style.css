@@ -693,3 +693,11 @@ body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=
 .wtp .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wtgo { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 @media (max-height: 500px) { .wtlist { max-height: 46vh; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .wtp { min-height: 30px; padding: 3px 6px; } .wtm p.dim { display: none; } }
+/* v32: prémios */
+.awg { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.awc { background: linear-gradient(#18203a, #101626); border: 1px solid #2b3550; border-radius: 8px; padding: 8px 10px; }
+.awc.big { border-color: #d9b865; box-shadow: 0 0 14px rgba(217, 184, 101, .15); }
+.awh { font: 700 13px var(--fd); color: #f0d98f; margin-bottom: 4px; }
+.awr { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid #1f2840; cursor: pointer; font-size: 12.5px; } .awr:first-of-type { border-top: 0; }
+.awr.me b { color: #7fe39a; } .awn { width: 18px; text-align: center; font-weight: 800; color: var(--dim); } .awr:first-of-type .awn { color: #f0d98f; }
+@media (max-width: 520px) { .awg { grid-template-columns: 1fr; } }

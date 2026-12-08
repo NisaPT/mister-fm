@@ -6,5 +6,8 @@ service cloud.firestore {
     // salas online: qualquer pessoa com sessão (anónima ou Google) que saiba o código
     match /rooms/{code} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
     match /rooms/{code}/c/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
+    // estado do torneio de juvenis de cada treinador e tokens dos avisos push
+    match /rooms/{code}/w/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
+    match /rooms/{code}/tok/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
   }
 }

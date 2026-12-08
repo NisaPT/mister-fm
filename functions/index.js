@@ -1,0 +1,25 @@
+// Mister – aviso push quando chega a vez de um treinador numa sala online.
+// Precisa do plano Blaze do Firebase. Ver AVISOS.md na raiz do projeto.
+const { onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
+initializeApp();
+
+exports.avisarVez = onDocumentUpdated({ document: 'rooms/{code}', region: 'europe-west1' }, async (ev) => {
+  const a = ev.data.before.data() || {}, b = ev.data.after.data() || {};
+  if (a.turn === b.turn && a.week === b.week) return; // só quando muda a vez
+  const slot = b.turn, s = (b.slots || [])[slot];
+  if (!s || !s.uid) return;
+  const tok = await getFirestore().doc(`rooms/${ev.params.code}/tok/${slot}`).get();
+  if (!tok.exists || tok.data().uid !== s.uid) return;
+  try {
+    await getMessaging().send({
+      token: tok.data().t,
+      data: { title: 'É a tua vez, ' + (s.name || 'treinador') + '!', body: 'Sala ' + ev.params.code + (s.cn ? ' · ' + s.cn : '') },
+      webpush: { headers: { Urgency: 'high', TTL: '86400' } }
+    });
+  } catch (e) {
+    if (e.code === 'messaging/registration-token-not-registered') await tok.ref.delete();
+  }
+});
