@@ -193,6 +193,18 @@ var G = (function () {
     return v;
   }
   var PSRC = 'Jogo dos juvenis', NOPTS = false;
+  // pontos da equipa principal: só grandes exibições, por posição
+  function ageMult(p) { return p.age <= 20 ? 1 : p.age <= 23 ? 0.75 : p.age <= 27 ? 0.5 : p.age <= 30 ? 0.35 : 0.2; }
+  function exhPts(p, rt, g, a, cs, win) {
+    var v = rt >= 8.5 ? 3 : rt >= 7.8 ? 2 : rt >= 7.2 ? 1 : 0, ps = p.pos;
+    if (ps === 'GK') v += cs ? 2 : 0;
+    else if (ps === 'DC' || ps === 'DL' || ps === 'DR') v += (cs ? 2 : 0) + g * 1.5 + a;
+    else if (ps === 'HM' || ps === 'MC') v += (cs && ps === 'HM' ? 0.75 : 0) + (win && rt >= 6.8 ? 1 : 0) + g * 1.5 + a * 1.25;
+    else if (ps === 'ST') v += g + (g >= 2 ? 1 : 0) + a * 0.75;
+    else v += g * 1.25 + a * 1.25;
+    return v;
+  }
+
   function newPlayer(o) {
     // o: {pos, ca, age, pa?, origin, club}
     if (!o.keepPos) { var rr = rnd(); if (o.pos === 'ML' && rr < 0.5) o.pos = 'WL'; else if (o.pos === 'MR' && rr < 0.5) o.pos = 'WR'; else if (o.pos === 'MC' && rr < 0.28) o.pos = 'HM'; else if (o.pos === 'AM' && rr < 0.15) o.pos = rnd() < 0.5 ? 'WL' : 'WR'; }
@@ -842,8 +854,8 @@ var G = (function () {
         var rating = r.rt && r.rt[id] != null ? r.rt[id] : 6.3 + (gf - ga) * 0.25 + (p.pos === 'GK' || p.pos === 'DC' ? (ga === 0 ? 0.6 : -ga * 0.15) : 0) + gauss() * 0.45;
         p.rt += clamp(rating, 4, 9.5);
         var hc = S.clubs[p.club] && S.clubs[p.club].human >= 0 && !(p.own >= 0 && p.own !== p.club), lo = p.own >= 0 && p.own !== p.club && S.clubs[p.own] && S.clubs[p.own].human >= 0;
-        if (p.age <= 23 && !p.yth && (hc || lo)) { var gN = r.ev.filter(function (e) { return e.t === 'g' && e.p === id; }).length, aN = r.ev.filter(function (e) { return e.t === 'g' && e.as === id; }).length;
-          var ep = addPts(p, 0.5 + (gf > ga ? 0.5 : gf === ga ? 0.25 : 0) + (rating >= 7.5 ? 1.5 : rating >= 6.8 ? 0.75 : 0) + gN + aN * 0.5, lo ? 'Emprestado (' + S.clubs[p.club].name + ')' : 'Equipa principal'); f.ep = f.ep || {}; f.ep[id] = ep; }
+        if (!p.yth && (hc || lo)) { var gN = r.ev.filter(function (e) { return e.t === 'g' && e.p === id; }).length, aN = r.ev.filter(function (e) { return e.t === 'g' && e.as === id; }).length;
+          var ep = addPts(p, exhPts(p, rating, gN, aN, ga === 0, gf > ga) * ageMult(p), lo ? 'Emprestado (' + S.clubs[p.club].name + ')' : 'Equipa principal'); if (ep) { f.ep = f.ep || {}; f.ep[id] = ep; } }
         var sc_ = clamp(rating, 4, 9.5) + (gb[id] || 0) + rnd() * 0.01 + (gf > ga ? 0.15 : 0);
         if (!best || sc_ > best.sc) best = { id: id, sc: sc_, s: s, rt: clamp(rating + (gb[id] || 0), 4, 10) };
         if (p.pos === 'GK' && ga === 0) p.cs = (p.cs || 0) + 1;
@@ -863,7 +875,8 @@ var G = (function () {
       else if (e.t === 'i') { p.inj = wpick([1, 2, 3, 4, 6, 8, 12, 20, 32, 44], [28, 22, 14, 9, 9, 6, 4, 3, 1.5, 0.5]); if (S.clubs[p.club] && S.clubs[p.club].md) p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (S.clubs[p.club].md - facBase(S.clubs[p.club], 'md')) * 0.04, 0.55, 1.3))); p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (stfAb(S.clubs[p.club], 'phy') - 8) * 0.03, 0.7, 1.25))); p.injMax = p.inj; p.injT = injType(p.inj); if (p.inj >= 20 && rnd() < 0.4) { p.ca = Math.max(20, p.ca - ri(1, 3)); p.injPerm = 1; } msgClub(p.club, pname(p) + ' lesionado: ' + p.injT, pname(p) + ' sofreu <b>' + p.injT.toLowerCase() + '</b> e vai parar cerca de ' + p.inj + ' semana(s).' + (p.inj >= 20 ? ' É uma lesão grave: depois de voltar vai precisar de tempo para recuperar o ritmo' + (p.injPerm ? ' e pode ter perdido qualidade' : '') + '.' : '')); }
     });
     // homem do jogo
-    if (best) { var mp = S.players[best.id]; if (mp) { mp.mv = (mp.mv || 0) + 1; r.mvp = f.mvp = { id: best.id, s: best.s, rt: Math.round(best.rt * 10) / 10 }; var mc = S.clubs[sides[best.s]]; if (mc && mc.human < 0) mc.bal += mvpPrize(mc.id); } }
+    if (best) { var mp = S.players[best.id]; if (mp && !mp.yth && ((S.clubs[mp.club] && S.clubs[mp.club].human >= 0) || (mp.own >= 0 && S.clubs[mp.own] && S.clubs[mp.own].human >= 0))) { var mvv = addPts(mp, 1.5 * ageMult(mp), mp.own >= 0 && mp.own !== mp.club ? 'Emprestado (' + S.clubs[mp.club].name + ')' : 'Equipa principal'); f.ep = f.ep || {}; f.ep[mp.id] = Math.round(((f.ep[mp.id] || 0) + mvv) * 10) / 10; }
+      if (mp) { mp.mv = (mp.mv || 0) + 1; r.mvp = f.mvp = { id: best.id, s: best.s, rt: Math.round(best.rt * 10) / 10 }; var mc = S.clubs[sides[best.s]]; if (mc && mc.human < 0) mc.bal += mvpPrize(mc.id); } }
     // receita de bilheteira
     var H = S.clubs[f.h], gate = gateOf(f, H, r);
     H.bal += gate.rev + gate.hosp + gate.merch; led(H, 'gate', gate.rev + gate.hosp + gate.merch);
@@ -1934,11 +1947,12 @@ var G = (function () {
     msg(h, 'Torneio de espera: pontos de evolução', info + ' Aplicados a <b>' + n + '</b> jovens (máx. 12 pontos por jovem de cada vez e 40 por época).');
     return n;
   }
-  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 21 : 38) * (1 + 0.2 * (p.ytr || 0)) * (p.age >= 21 ? 1.3 : p.age >= 18 ? 1.15 : 1)); }
-  function canTrain(p, cid) { return p && p.club === cid && (p.yth || p.age <= 23) && !(p.own >= 0 && p.own !== cid) && !p.trial; }
+  function ytrainCost(p, kind) { return Math.round((kind === 'q' ? 21 : 38) * (1 + 0.2 * (p.ytr || 0)) * (p.age >= 28 ? 2 : p.age >= 24 ? 1.6 : p.age >= 21 ? 1.3 : p.age >= 18 ? 1.15 : 1)); }
+  function canTrain(p, cid) { return p && p.club === cid && !(p.own >= 0 && p.own !== cid) && !p.trial; }
   function youthTrain(hIdx, pid, kind) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid]; ensureBoard(h);
-    if (!canTrain(p, c.id)) return { ok: false, txt: 'Só podes treinar jogadores teus até aos 23 anos.' };
+    if (!canTrain(p, c.id)) return { ok: false, txt: 'Só podes treinar jogadores do teu plantel.' };
+    if (kind !== 'q' && p.age > 23) return { ok: false, txt: 'O treino de potencial só funciona até aos 23 anos.' };
     var cost = ytrainCost(p, kind); if ((p.ypt || 0) < cost) return { ok: false, txt: pname(p) + ' precisa de ' + cost + ' pontos (tem ' + Math.floor(p.ypt || 0) + '). Os pontos vêm das exibições dele nos jogos e torneios.' };
     var cap = rarCap(p), rn = RAR[rarOf(p)].n;
     if (kind === 'q') { if (p.ca >= Math.min(p.pa, cap)) return { ok: false, txt: p.ca >= cap ? 'Chegou ao teto da raridade ' + rn + ' (qualidade ' + Math.round(cap / 2) + ').' : 'Já atingiu o potencial atual. Aumenta primeiro o potencial.' }; p.ca = Math.min(p.pa, cap, Math.round((p.ca + 3) * 100) / 100); }
