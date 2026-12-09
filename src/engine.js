@@ -2156,7 +2156,7 @@ var G = (function () {
     pts: { n: '3 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
     cash: { n: '50.000 €', ic: '💶', d: 'Entra logo no saldo do clube.' },
     lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha, na hora e sem custos.' },
-    gold: { n: 'Contrato Gold', ic: '🏅', d: 'Usado numa contratação, o jogador aceita de certeza (com o salário base que pede).' },
+    gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
     dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' }
   };
   var RW_KEYS = ['pts', 'cash', 'dbl', 'gold', 'lvl'], RW_W = [30, 28, 18, 12, 12], RW_N = 6, RW_PICK = 2, RW_RC = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3];
@@ -2814,7 +2814,8 @@ var G = (function () {
       msg(S.humans[seller.human], 'Proposta de ' + h.name + ' (' + buyer.name + ')', h.name + ' propõe ' + describeT(T) + ' por ' + fullName(p) + '.', { offer: o.id });
       return { ok: true, state: 'sent', oid: o.id, txt: 'Proposta enviada a ' + S.humans[seller.human].name + '. A resposta chega quando for a vez dele.' };
     }
-    var g0 = (gold || (o && o.gold)) && invOf(h).gold > 0;
+    if (gold && goldWhy(p, buyer)) return { ok: false, state: 'error', txt: goldWhy(p, buyer) };
+    var g0 = (gold || (o && o.gold)) && invOf(h).gold > 0 && !goldWhy(p, buyer);
     if (!g0 && !willJoin(p, buyer.id)) return { ok: false, state: 'nojoin', txt: fullName(p) + ' não quer mudar-se para o ' + buyer.name + '.' + (invOf(h).gold > 0 ? ' Com um Contrato Gold ele aceita de certeza.' : '') };
     if (!o) o = newOffer(buyer.id, seller.id, pid, T, 'from'); else setOfferT(o, T, 'from');
     if (g0) o.gold = 1;
@@ -2977,7 +2978,12 @@ var G = (function () {
     return out;
   }
   // Contrato Gold: o jogador aceita de certeza, mas pelo menos com o salário base que pediria (sem extras por o clube ser pequeno ou pelo estatuto)
-  function goldWage(p, club) { return Math.max(50, Math.round(wageDemand(p, club.id) * (1 - 0.07 * lvOfClub(club)) / 50) * 50); }
+  // v51: com o Gold o jogador recebe metade do salário que pediria, e só vale para jogadores até 20% acima da qualidade média da equipa
+  var GOLD_MAXQ = 1.2;
+  function goldWage(p, club) { return Math.max(50, Math.round(wageDemand(p, club.id) * (1 - 0.07 * lvOfClub(club)) / 2 / 50) * 50); }
+  function teamQ(club) { var a = squad(club.id).filter(function (x) { return !x.yth; }).map(function (x) { return x.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11); return a.length ? a.reduce(function (t, v) { return t + v; }, 0) / a.length : 40; }
+  function goldMax(club) { return Math.floor(teamQ(club) * GOLD_MAXQ / 2); } // em qualidade mostrada (ca/2)
+  function goldWhy(p, club) { var mx = goldMax(club), q = Math.round(p.ca / 2); return q > mx ? 'O Contrato Gold só serve para jogadores até 20% acima da qualidade média da tua equipa (média ' + Math.round(teamQ(club) / 2) + ', máximo ' + mx + '). ' + pname(p) + ' tem qualidade ' + q + '.' : ''; }
   function contractPreview(hIdx, pid, C0, mode) {
     var p = S.players[pid], club = S.clubs[S.humans[hIdx].club], ev = contractEval(p, club, C0, mode), C = ev.C;
     var week = C.wage + C.ab * 36 * shareOf(p, club) / 52 + C.gb * 36 * shareOf(p, club) * (GOALRATE[p.pos] || 0.05) / 52;
@@ -2995,13 +3001,14 @@ var G = (function () {
     else if (mode === 'free' && p.club >= 0) return { ok: false, state: 'dead', txt: 'Este jogador já não está livre.' };
     else if (mode === 'renew' && p.club !== club.id) return { ok: false, state: 'dead', txt: 'Este jogador já não é teu.' };
     if (mode === 'renew' && p.trial && p.trial.no) return { ok: false, state: 'dead', txt: fullName(p) + ' já decidiu sair no fim da experiência.' };
-    var useG = mode !== 'renew' && (gold || (o && o.gold)) && invOf(h).gold > 0;
+    if (gold && mode !== 'renew' && goldWhy(p, club)) return { ok: false, state: 'error', txt: goldWhy(p, club) };
+    var useG = mode !== 'renew' && (gold || (o && o.gold)) && invOf(h).gold > 0 && !goldWhy(p, club);
     var cool = useG ? 0 : coolOf(key); if (cool) return { ok: false, state: 'broken', txt: 'O agente cortou as negociações por mais ' + cool + ' semana(s).' };
     if (club.bal < C.sign + agentFee(C, mode, p)) return { ok: false, state: 'error', txt: 'Não tens dinheiro para as luvas e a comissão do agente (' + money(C.sign + agentFee(C, mode, p)) + ').' };
     if ((mode === 'free') && squad(club.id).length >= 40) return { ok: false, state: 'error', txt: 'O plantel está cheio (máx. 40).' };
     S.neg = S.neg || {}; var n = S.neg[key] = S.neg[key] || { pat: 3 };
     var ev = contractEval(p, club, C, mode === 'renew' ? 'renew' : 'sign');
-    if (useG && ev.U < 1) { C.wage = Math.max(C.wage, goldWage(p, club)); ev.U = 1; }
+    if (useG) { C.wage = goldWage(p, club); ev.U = 1; }
     if (ev.U >= 1) {
       if (useG) { invOf(h).gold--; if (o) o.gold = 0; }
       var res;
@@ -3363,7 +3370,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     nowT: nowT, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, invOf: invOf, invPts: invPts, invLvl: invLvl, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
