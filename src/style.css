@@ -691,7 +691,11 @@ body.wmode [data-act=endturn], body.wmode #autobtn, body.wmode .t-act [data-act=
 .wtp { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; min-height: 38px; background: #121826; border: 1px solid #2b3550; border-radius: 6px; }
 .wtp.on { border-color: #d9b865; background: linear-gradient(90deg, rgba(217, 184, 101, .16), #121826); }
 .wtp .wtk { font-size: 11px; color: var(--dim); min-width: 52px; text-align: right; } .wtp.on .wtk { color: #f0d98f; }
-.wtp .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wtp { cursor: pointer; }
+.wtp .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; line-height: 1.2; }
+.wtp .wtn { color: inherit; font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; overflow: hidden; text-overflow: ellipsis; }
+.wtp .wti { font-size: 11px; color: var(--dim); }
+.wtp .wtq { display: flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 50px; } .wtp .wtq small { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .03em; } .wtp .wtq b { font-size: 16px; }
 .wtgo { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 @media (max-height: 500px) { .wtlist { max-height: 46vh; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .wtp { min-height: 30px; padding: 3px 6px; } .wtm p.dim { display: none; } }
 /* v32: prémios */
