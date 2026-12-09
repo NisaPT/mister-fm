@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mister – Apagar conta e dados</title>
+<link rel="icon" href="favicon.png">
+<style>
+  body { margin: 0; font: 15px/1.5 "Segoe UI", Verdana, sans-serif; background: #0e121a; color: #e8ecf4; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { color: #d9b865; font-size: 26px; margin: 0 0 4px; } h2 { color: #d9b865; font-size: 18px; margin: 24px 0 6px; }
+  .card { background: #182030; border: 1px solid #3a4560; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+  button { font: inherit; font-weight: 600; border-radius: 5px; padding: 9px 16px; cursor: pointer; border: 1px solid #6a5120; background: linear-gradient(#f0d98f, #b8913f); color: #1a1400; }
+  button.bad { background: linear-gradient(#a9463f, #6e2a28); color: #fff; border-color: #5a1e1c; } button:disabled { opacity: .45; cursor: default; }
+  input { font: inherit; padding: 7px 9px; border-radius: 4px; border: 1px solid #343f56; background: #0b0f17; color: #fff; width: 100%; box-sizing: border-box; }
+  .dim { color: #8f9bb2; } .err { color: #ff6b5a; } .ok { color: #6dff8a; } a { color: #d9b865; }
+  label { display: block; margin: 10px 0; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script><script src="firebase-adapter.js"></script>
+</head><body><main>
+<h1>Mister – Futebol Manager</h1>
+<p class="dim">Pedido de eliminação da conta e dos dados</p>
+
+<h2>Como apagar a conta dentro do jogo</h2>
+<p>Abre o Mister, vai a <b>Opções → Conta → Apagar conta</b> (ou no ecrã inicial, <b>Apagar conta</b>), escreve APAGAR e confirma.</p>
+
+<h2>O que é apagado</h2>
+<ul>
+  <li>a conta de acesso ao Mister (identificador, email e nome da conta Google);</li>
+  <li>todos os jogos gravados na conta;</li>
+  <li>o lugar e os avisos nas salas online (as salas continuam para os outros treinadores, sem o teu nome de utilizador ligado);</li>
+  <li>os jogos gravados no aparelho onde apagas a conta.</li>
+</ul>
+<p class="dim">Os dados são apagados de imediato. O Firebase (Google) pode manter cópias de segurança e registos técnicos durante um período limitado (até 180 dias) antes de os eliminar definitivamente. Não guardamos mais nenhum dado.</p>
+
+<h2>Apagar aqui</h2>
+<div class="card" id="box"><p class="dim">A ligar…</p></div>
+</main>
+<script>
+(function () {
+  var A = window.MISTER_AUTH, box = document.getElementById('box');
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function show() {
+    if (!A || A.offline) { box.innerHTML = '<p class="err">Não foi possível ligar ao servidor. Confirma a ligação à internet e recarrega a página.</p>'; return; }
+    var u = A.user();
+    if (!u || u.anon) {
+      box.innerHTML = '<p>Entra com a conta que usas no Mister.</p><button id="g">Entrar com Google</button>';
+      document.getElementById('g').onclick = function () { A.login().then(show, function (e) { msg(e); }); };
+      return;
+    }
+    box.innerHTML = '<p>Conta: <b>' + esc(u.email || u.name) + '</b></p>' +
+      (u.prov === 'password' ? '<label>Palavra-passe<input id="pw" type="password"></label>' : '') +
+      '<label>Escreve <b>APAGAR</b> para confirmar<input id="ok" autocomplete="off"></label>' +
+      '<button class="bad" id="go" disabled>Apagar conta e dados para sempre</button> <button id="out" style="background:none;color:#d9b865;border:0">Usar outra conta</button><p id="m"></p>';
+    var ok = document.getElementById('ok'), go = document.getElementById('go');
+    ok.oninput = function () { go.disabled = ok.value.trim().toUpperCase() !== 'APAGAR'; };
+    document.getElementById('out').onclick = function () { A.logout().then(show); };
+    go.onclick = function () {
+      go.disabled = true; go.textContent = 'A apagar…';
+      var pw = (document.getElementById('pw') || {}).value, rooms = [];
+      try { var sv = JSON.parse(localStorage.getItem('mfm_online') || 'null'); if (sv && sv.code) rooms.push(sv.code); } catch (e) {}
+      A.reauth(pw).then(function () { return A.deleteAccount(rooms); }).then(function () {
+        try { indexedDB.deleteDatabase('mister-fm'); Object.keys(localStorage).filter(function (k) { return k.indexOf('mfm_') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+        box.innerHTML = '<p class="ok"><b>Conta apagada.</b> A tua conta e os teus dados do Mister foram eliminados.</p>';
+      }).catch(function (e) { go.disabled = false; go.textContent = 'Apagar conta e dados para sempre'; msg(e); });
+    };
+  }
+  function msg(e) { var m = document.getElementById('m') || box.appendChild(document.createElement('p')); m.className = 'err'; m.textContent = 'Não consegui: ' + ((e && (e.code || e.message)) || e); }
+  if (!A) return show();
+  A.ready.then(show);
+})();
+</script>
+</body></html>

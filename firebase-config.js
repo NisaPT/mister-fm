@@ -7,5 +7,7 @@ window.MISTER_FIREBASE = {
   messagingSenderId: "416865519455",
   // Avisos push completos: cola aqui a "chave do par de chaves Web Push" (Definições do projeto → Cloud Messaging).
   vapidKey: "",
-  appId: "1:416865519455:web:8dd78a2da33ede29dc18ea"
+  appId: "1:416865519455:web:8dd78a2da33ede29dc18ea",
+  // Entrar com email e palavra-passe (além do Google): ativa "Email/palavra-passe" na consola Firebase e muda para true.
+  emailLogin: false
 };
