@@ -1,30 +1,99 @@
 // Liga o jogo ao Firebase (Firestore + login). Se a configuração não estiver preenchida, o jogo funciona só neste dispositivo.
+// v48: entrar é obrigatório (Google preferencial; email opcional com MISTER_FIREBASE.emailLogin) e há "Apagar conta".
 (function () {
-  var cfg = window.MISTER_FIREBASE, ok = cfg && cfg.apiKey && cfg.apiKey.indexOf('COLA_') !== 0 && window.firebase;
-  if (!ok) return;
-  var app, auth, db, ready;
+  var cfg = window.MISTER_FIREBASE, conf = cfg && cfg.apiKey && cfg.apiKey.indexOf('COLA_') !== 0;
+  if (!conf) return;
+  // Firebase configurado mas sem bibliotecas (sem internet na primeira abertura): o jogo pede ligação para entrar
+  if (!window.firebase) { window.MISTER_AUTH = { offline: true, ready: Promise.resolve(null), user: function () { return null; }, email: !!cfg.emailLogin }; return; }
+  var app, auth, db, ready, redirErr = null;
   try {
     app = firebase.initializeApp(cfg); auth = firebase.auth(); db = firebase.firestore();
     try { db.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true }); } catch (e) {}
-    ready = new Promise(function (res) {
-      var off = auth.onAuthStateChanged(function (u) {
-        if (u) { off(); res(u); } else if (!ready._started) { ready._started = true; auth.signInAnonymously().catch(function () { res(null); }); }
-      });
+    // resultado de um login por redirecionamento (quando o browser bloqueia popups)
+    var redir = auth.getRedirectResult().catch(function (e) { redirErr = e; });
+    ready = redir.then(function () {
+      return new Promise(function (res) { var off = auth.onAuthStateChanged(function (u) { off(); if (u && !u.isAnonymous) mark(); res(u || null); }); });
     });
   } catch (e) { return; }
+  var G_PROV = function () { var p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+  var POPUP_FAIL = /popup-blocked|operation-not-supported-in-this-environment|popup-closed-by-user|cancelled-popup-request|web-storage-unsupported/;
+  function mark() { try { localStorage.setItem('mfm_login', '1'); } catch (e) {} }
+  function info(u) {
+    if (!u) return null;
+    var g = (u.providerData || []).filter(function (p) { return p.providerId === 'google.com'; })[0];
+    return { uid: u.uid, anon: !!u.isAnonymous, name: u.displayName || (g && g.displayName) || '', email: u.email || (g && g.email) || '', photo: u.photoURL || '', prov: g ? 'google' : (u.providerData || []).some(function (p) { return p.providerId === 'password'; }) ? 'password' : u.isAnonymous ? 'anon' : 'other' };
+  }
+  function popupOrRedirect(popup, redirect) {
+    return popup().catch(function (e) {
+      if (e && e.code === 'auth/popup-closed-by-user') throw e;
+      if (e && POPUP_FAIL.test(e.code || '')) return redirect().then(function () { return new Promise(function () {}); });
+      throw e;
+    });
+  }
+  // apaga todos os documentos de uma coleção (em lotes)
+  function wipe(col) {
+    return col.limit(300).get().then(function (q) {
+      if (q.empty) return;
+      var b = db.batch(); q.docs.forEach(function (d) { b.delete(d.ref); });
+      return b.commit().then(function () { return q.size >= 300 ? wipe(col) : null; });
+    });
+  }
   window.MISTER_AUTH = {
+    ready: ready,
+    email: !!cfg.emailLogin,
+    redirectError: function () { return redirErr; },
+    user: function () { return info(auth.currentUser); },
     anon: function () { return !!(auth.currentUser && auth.currentUser.isAnonymous); },
+    signedIn: function () { return !!(auth.currentUser && !auth.currentUser.isAnonymous); },
+    // Google: se havia sessão anónima (jogadores antigos), liga-a à conta Google para não perder os jogos na nuvem
     login: function () {
-      var pr = new firebase.auth.GoogleAuthProvider();
-      return auth.currentUser && auth.currentUser.isAnonymous
-        ? auth.currentUser.linkWithPopup(pr).catch(function (e) { if (e && e.code === 'auth/credential-already-in-use') return auth.signInWithPopup(pr); throw e; })
-        : auth.signInWithPopup(pr);
+      var u = auth.currentUser;
+      var p = u && u.isAnonymous
+        ? popupOrRedirect(function () { return u.linkWithPopup(G_PROV()); }, function () { return u.linkWithRedirect(G_PROV()); })
+          .catch(function (e) { if (e && e.code === 'auth/credential-already-in-use') return auth.signInWithPopup(G_PROV()); throw e; })
+        : popupOrRedirect(function () { return auth.signInWithPopup(G_PROV()); }, function () { return auth.signInWithRedirect(G_PROV()); });
+      return p.then(function (r) { mark(); return r; });
+    },
+    loginEmail: function (email, pass, create) {
+      var u = auth.currentUser, cred = firebase.auth.EmailAuthProvider.credential(email, pass);
+      var p = create ? (u && u.isAnonymous ? u.linkWithCredential(cred) : auth.createUserWithEmailAndPassword(email, pass)) : auth.signInWithEmailAndPassword(email, pass);
+      return p.then(function (r) { mark(); return r; });
+    },
+    resetPass: function (email) { return auth.sendPasswordResetEmail(email); },
+    logout: function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} return auth.signOut(); },
+    // confirmar a identidade antes de apagar (a Firebase exige um login recente)
+    reauth: function (pass) {
+      var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
+      var last = Date.parse(u.metadata && u.metadata.lastSignInTime || '') || 0;
+      if (Date.now() - last < 4 * 60 * 1000) return Promise.resolve();
+      if (info(u).prov === 'password') return u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass || ''));
+      return popupOrRedirect(function () { return u.reauthenticateWithPopup(G_PROV()); }, function () { return u.reauthenticateWithRedirect(G_PROV()); });
+    },
+    // apaga os dados da conta no servidor (jogos gravados, lugares e avisos nas salas) e depois a própria conta
+    deleteAccount: function (rooms) {
+      var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
+      var uid = u.uid, base = db.doc('data/users/' + uid + '/saves');
+      var chain = wipe(base.collection('m')).then(function () { return wipe(base.collection('c')); }).then(function () { return base.delete(); });
+      (rooms || []).forEach(function (code) {
+        chain = chain.then(function () {
+          var r = db.doc('rooms/' + code);
+          return r.get().then(function (d) {
+            if (!d.exists) return;
+            var x = d.data(), sl = (x.slots || []).map(function (s) { if (s && s.uid === uid) s.uid = null; return s; }), ops = [r.update({ slots: sl, host: x.host === uid ? null : x.host })];
+            sl.forEach(function (s, i) { ops.push(r.collection('tok').doc(String(i)).get().then(function (t) { if (t.exists && t.data().uid === uid) return t.ref.delete(); }).catch(function () {})); });
+            return Promise.all(ops);
+          }).catch(function () {});
+        });
+      });
+      return chain.then(function () { return u.delete(); }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} });
     }
   };
   var dbApi = { doc: function (p) { return db.doc(p); }, collection: function (p) { return db.collection(p); } };
+  // os dados na nuvem só ficam disponíveis com sessão iniciada (Google ou email); sessões anónimas antigas só servem para ligar à conta
   window.claude = { use: function (name) {
-    if (name === 'db') return ready.then(function (u) { return u ? dbApi : null; });
-    if (name === 'user') return ready.then(function (u) { return u ? { id: function () { return Promise.resolve(u.uid); } } : null; });
+    var ok = function (u) { return u && !u.isAnonymous ? u : null; };
+    if (name === 'db') return ready.then(function (u) { return ok(u) ? dbApi : null; });
+    if (name === 'user') return ready.then(function (u) { return ok(u) ? { id: function () { return Promise.resolve(u.uid); } } : null; });
     return Promise.resolve(null);
   } };
 })();

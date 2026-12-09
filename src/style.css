@@ -815,3 +815,24 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .escl { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
 .esc { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(217, 184, 101, .35); background: rgba(217, 184, 101, .07); }
 .esc.off { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .02); opacity: .7; }
+/* v48: nível de treinador, funções bloqueadas, tutoriais e conta */
+.lvlink { color: var(--acc); text-decoration: none; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.locked { opacity: .5; } .locked .ni { filter: grayscale(1); }
+.lkrow { opacity: .6; }
+.modal.tutm { width: min(560px, 96vw); }
+.tutm .lvup { display: flex; gap: 12px; align-items: center; margin: 0 26px 10px 0; padding: 10px 12px; border-radius: 8px; background: linear-gradient(90deg, rgba(217, 184, 101, .22), rgba(217, 184, 101, .04)); border: 1px solid #6a5120; }
+.tutm .lvup.lkd { background: #ffffff08; border-color: var(--edge); }
+.lvst { font-size: 34px; line-height: 1; filter: drop-shadow(0 0 10px rgba(217, 184, 101, .6)); }
+.tutl { margin: 4px 0 6px; padding-left: 18px; } .tutl li { margin: 5px 0; line-height: 1.45; }
+.tutip { background: #3d6bbd1f; border-left: 3px solid var(--steel); padding: 6px 9px; margin: 8px 0 0; border-radius: 3px; }
+.lvpan .lvbig { font: bold 30px/1 var(--fd); color: var(--acc); min-width: 64px; text-align: center; text-shadow: 0 0 14px rgba(217, 184, 101, .45); }
+.lvbar { height: 9px; border-radius: 5px; background: #0b0f17; border: 1px solid #2f394c; margin: 5px 0 3px; overflow: hidden; }
+.lvbar i { display: block; height: 100%; background: linear-gradient(90deg, #b8913f, #f0d98f); }
+.logincard .tc-r { display: flex; flex-direction: column; justify-content: center; }
+.gbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font-size: 16px; padding: 11px 16px; margin: 6px 0; }
+.gbtn .gg { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+.orl { display: flex; align-items: center; gap: 8px; color: var(--dim); margin: 12px 0 6px; font-size: 11px; } .orl:before, .orl:after { content: ''; flex: 1; border-top: 1px solid var(--edge2); }
+.logincard .fld { display: flex; flex-direction: column; gap: 3px; margin: 5px 0; } .logincard .fld input { padding: 7px 8px; }
+.modal.delm { width: min(500px, 96vw); } .delm .fld { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; } .delm .fld input { padding: 7px 8px; }
+.acrow { align-items: center; } .acrow .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgh .pglv { float: right; font-size: 12px; }
