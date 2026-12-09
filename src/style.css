@@ -836,3 +836,28 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 .modal.delm { width: min(500px, 96vw); } .delm .fld { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; } .delm .fld input { padding: 7px 8px; }
 .acrow { align-items: center; } .acrow .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pgh .pglv { float: right; font-size: 12px; }
+/* v49: menu Treinador */
+.coachhd .cstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.cstats span { background: #0b0f17; border: 1px solid #2f394c; border-radius: 8px; padding: 5px 8px; display: flex; flex-direction: column; }
+.cstats small { color: var(--dim); font-size: 11px; } .cstats b { font-size: 15px; color: var(--text); }
+.skrow { padding: 8px 2px 10px; border-bottom: 1px solid #ffffff10; } .skrow:last-child { border-bottom: 0; }
+.skhd { gap: 8px; align-items: baseline; } .skhd .dim { font-size: 12px; } .sm2 { font-size: 11px; white-space: nowrap; }
+.skbar { display: grid; grid-template-columns: minmax(84px, 150px) minmax(0, 1fr) minmax(84px, 150px); align-items: center; gap: 10px; margin-top: 6px; }
+.skbar > span { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; line-height: 1.2; } .skbar > span i { font-style: normal; font-size: 16px; }
+.skbar .skl { text-align: left; color: #8fd0ff; } .skbar .skr2 { text-align: right; align-items: flex-end; color: var(--acc); }
+.skbar small { font: bold 13px/1.2 var(--fd); opacity: .9; }
+input.skr { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 6px; margin: 0; cursor: pointer; border: 1px solid #2f394c;
+  padding: 0 !important; min-height: 0 !important; height: 10px !important; box-sizing: border-box; background: var(--bg, #0b0f17); }
+input.skr::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #e8ecf4; border: 3px solid #0b0f17; box-shadow: 0 0 0 2px var(--acc), 0 2px 6px #000; }
+input.skr::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #e8ecf4; border: 3px solid #0b0f17; box-shadow: 0 0 0 2px var(--acc); }
+input.skr:disabled { opacity: .45; cursor: not-allowed; }
+.skfx { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dim); margin-top: 5px; } .skfx span:last-child { text-align: right; }
+.lvrows .lvrow { display: flex; gap: 8px; align-items: center; padding: 4px 2px; border-bottom: 1px solid #ffffff0d; font-size: 13px; opacity: .6; }
+.lvrow b { min-width: 42px; color: var(--acc); font-family: var(--fd); } .lvrow.got { opacity: 1; } .lvrow.nxt { opacity: 1; background: #d9b86514; border-radius: 6px; }
+.ckv { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ffffff0d; font-size: 13px; } .ckv span { color: var(--dim); } .ckv b { text-align: right; }
+@media (max-width: 600px) {
+  .coachhd .cstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; } .skbar input.skr { grid-column: 1 / -1; grid-row: 2; }
+  .skfx { flex-direction: column; gap: 2px; } .skfx span:last-child { text-align: left; }
+  .skhd .dim.grow { display: none; }
+}
