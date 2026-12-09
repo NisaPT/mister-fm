@@ -810,12 +810,28 @@ var G = (function () {
     c.bal -= cost; var wk = facWeeks(c, k); c.proj.push({ k: k, to: c[k] + 1, wl: wk, cost: cost });
     return { ok: 1, cost: cost, wk: wk };
   }
+  // v52: o limite do estádio deixa de ser fixo em 2,4× a capacidade inicial. Cresce com a reputação do clube
+  // (um clube que sobe de divisão pode ter um estádio à altura) e com a compra de terreno e licenças (até 4 vezes, +25% cada).
+  var LIC_MAX = 4;
+  function stadMax(c) { ensureFac(c); var base = Math.max(c.cap0 * 2.4, 12 * c.rep * c.rep); return Math.round(base * (1 + 0.25 * (c.lic || 0)) / 100) * 100; }
+  function stadRoom(c) { return Math.max(0, stadMax(c) - c.cap); }
+  function expandPlan(c, pct) { var E = expandCost(c, pct), room = stadRoom(c); if (E.seats <= room) return E; if (room < 100) return null; var p = room / c.cap * 100; E = expandCost(c, p); E.seats = room; E.pct = p; E.last = 1; return E; }
+  function licCost(c) { ensureFac(c); return Math.max(50000, Math.round(c.tv * 40 * Math.pow(1.5, c.lic || 0) / 1000) * 1000); }
+  function licWeeks(c) { return 12 + 4 * (c.lic || 0); }
   function stadExpand(hIdx, pct) {
     var c = S.clubs[S.humans[hIdx].club]; ensureFac(c);
     if (busy(c, 'cap')) return { err: 'Já há uma obra no estádio.' };
-    if (c.cap + Math.round(c.cap * pct / 100) > c.cap0 * 2.4) return { err: 'O terreno e as licenças não permitem um estádio maior.' };
-    var E = expandCost(c, pct); if (c.bal < E.cost) return { err: 'O saldo não chega: custa ' + money(E.cost) + '.' };
+    var E = expandPlan(c, pct);
+    if (!E) return { err: 'O estádio já está no limite do terreno e das licenças (' + stadMax(c).toLocaleString('pt-PT') + ' lugares). Compra mais terreno e licenças ou sobe a reputação do clube.' };
+    if (c.bal < E.cost) return { err: 'O saldo não chega: custa ' + money(E.cost) + '.' };
     c.bal -= E.cost; c.proj.push({ k: 'cap', seats: E.seats, wl: E.wk, cost: E.cost }); return { ok: 1, cost: E.cost, wk: E.wk, seats: E.seats };
+  }
+  function buyLic(hIdx) {
+    var c = S.clubs[S.humans[hIdx].club]; ensureFac(c);
+    if ((c.lic || 0) >= LIC_MAX) return { err: 'Já não há mais terreno disponível à volta do estádio.' };
+    if (busy(c, 'lic')) return { err: 'O processo de licenciamento já está em curso.' };
+    var cost = licCost(c); if (c.bal < cost) return { err: 'O saldo não chega: custa ' + money(cost) + '.' };
+    c.bal -= cost; var wk = licWeeks(c); c.proj.push({ k: 'lic', to: (c.lic || 0) + 1, wl: wk, cost: cost }); return { ok: 1, cost: cost, wk: wk };
   }
   function setTix(hIdx, v) { var c = S.clubs[S.humans[hIdx].club]; ensureFac(c); c.tix = clamp(Math.round(v * 20) / 20, 0.5, 2.2); return c.tix; }
   function basePrice(c, mult) { return Math.round((4 + c.rep * 0.3) * DATA_.countries[c.c].coef * (mult || 1) * 100) / 100; }
@@ -827,7 +843,8 @@ var G = (function () {
       var c = S.clubs[h.club]; if (!c.proj) return;
       c.proj = c.proj.filter(function (p) {
         p.wl--; if (p.wl > 0) return true;
-        if (p.k === 'cap') { c.cap += p.seats; msg(h, 'Obras concluídas: estádio ampliado', 'O ' + c.stad + ' ganhou <b>' + p.seats.toLocaleString('pt-PT') + ' lugares</b> e passa a ter ' + c.cap.toLocaleString('pt-PT') + '.'); }
+        if (p.k === 'lic') { c.lic = p.to; msg(h, 'Terreno e licenças aprovados', 'A câmara aprovou a ampliação do terreno do ' + c.stad + '. O estádio pode agora chegar aos <b>' + stadMax(c).toLocaleString('pt-PT') + ' lugares</b>.'); }
+        else if (p.k === 'cap') { c.cap += p.seats; msg(h, 'Obras concluídas: estádio ampliado', 'O ' + c.stad + ' ganhou <b>' + p.seats.toLocaleString('pt-PT') + ' lugares</b> e passa a ter ' + c.cap.toLocaleString('pt-PT') + '.'); }
         else { c[p.k] = p.to; var oe = p.k === 'ac' ? escOpened(c) : null; msg(h, 'Obras concluídas: ' + FAC[p.k].n, FAC[p.k].n + ' sobe para o <b>nível ' + p.to + '</b>. ' + FAC[p.k].d + (oe ? ' Abriu o escalão de <b>' + oe.n + '</b> (' + oe.a0 + '-' + oe.a1 + ' anos) e chegaram os primeiros jovens.' : '')); }
         return false;
       });
@@ -3357,7 +3374,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
