@@ -11,7 +11,7 @@ function check(){ if(S.week===5){Object.keys(S.players).forEach(k=>{if(S.players
     if(c.human>=0){const xi=c.tac.xi.filter(x=>x>=0); if(new Set(xi).size!==xi.length)bug('dupXI',c.name); xi.forEach(id=>{const p=S.players[id]; if(!p||p.club!==c.id)bug('xiForeign',c.name+' '+id);});}
   });
   for(const k in S.players){const p=S.players[k]; if(!fin(p.ca)||!fin(p.pa)||!fin(p.wage)||!fin(p.val)||!fin(p.fit)||!fin(p.mor))bug('playerNaN',p.id+' '+JSON.stringify([p.ca,p.pa,p.wage,p.val,p.fit,p.mor]));
-    if(p.ca>p.pa+0.5&&p.age<30)bug('caGtPa',p.id+' '+p.ca+'/'+p.pa); if(p.age<14||p.age>45)bug('ageOdd',p.id+' '+p.age);
+    if(p.ca>p.pa+0.5&&p.age<30)bug('caGtPa',p.id+' '+p.ca+'/'+p.pa); if(p.age<10||p.age>45)bug('ageOdd',p.id+' '+p.age);
     if(p.club>=0&&!S.clubs[p.club])bug('badClub',p.id); if(p.sched&&p.club!==S.offers.find(o=>o.id===p.sched.oid)?.to)bug('schedMismatch',p.id);
     if(p.cy<S.season-1&&p.club>=0&&!p.yth)bug('expiredContract',p.id+' cy'+p.cy);
     if(p.pros&&p.club>=0)bug('prosStillSet',p.id);
