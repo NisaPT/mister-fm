@@ -2170,14 +2170,14 @@ var G = (function () {
   //  2) 10 cartas de jogador (rc = raridades baralhadas: 5 comuns, 2 raros, 2 épicos, 1 lendário), vira-se só uma (pi); o jogador nasce ao virar (pid).
   // Itens guardáveis ficam em h.inv (pts, lvl, gold, dbl); o dinheiro entra logo no saldo. h.dblOn = Bilhete Duplo ativo para o próximo jogo.
   var RW_IT = {
-    pts: { n: '3 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
+    pts: { n: '50 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
     cash: { n: '50.000 €', ic: '💶', d: 'Entra logo no saldo do clube.' },
     lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha, na hora e sem custos.' },
     gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
     dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' }
   };
   var RW_KEYS = ['pts', 'cash', 'dbl', 'gold', 'lvl'], RW_W = [30, 28, 18, 12, 12], RW_N = 6, RW_PICK = 2, RW_RC = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3];
-  var RW_PTS = 3, RW_CASH = 50000;
+  var RW_PTS = 50, RW_CASH = 50000;
   function rwAdd(h, L) {
     h.rwq = h.rwq || [];
     var it = []; for (var i = 0; i < RW_N; i++) it.push(wpick(RW_KEYS, RW_W));
