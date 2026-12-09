@@ -811,3 +811,7 @@ td.stv, th.stv { color: #f0d98f; background: rgba(217, 184, 101, .07); }
 /* v46: sem gemas de raridade; legenda só com cores */
 .rlg { font-weight: 700; padding: 0 8px; border-radius: 8px; border: 1px solid currentColor; }
 .rlg.r0 { color: #b7c0cf; } .rlg.r1 { color: #6fb6ff; } .rlg.r2 { color: #c590ff; } .rlg.r3 { color: #ffc04d; } .rlg.r4 { color: #ff6a5c; } .rlg.rq { color: #8d99b3; border-style: dashed; }
+/* v47: escalões da academia */
+.escl { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.esc { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(217, 184, 101, .35); background: rgba(217, 184, 101, .07); }
+.esc.off { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .02); opacity: .7; }
