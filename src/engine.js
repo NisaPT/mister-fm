@@ -1955,7 +1955,7 @@ var G = (function () {
       if (!t || t.k !== T.k || t.s !== S.season || !t.alive) return;
       t.done = t.done || {}; t.opp = t.opp || {}; if (t.done[r]) return;
       if (!t.pool) t.pool = ytPool(c, T).slice(0, 40).map(function (x) { return x.id; });
-      if (t.opp[r] == null) { var pl = ytPool(c, T); t.opp[r] = pick(pl).id; }
+      if (t.opp[r] == null) { var seen = Object.keys(t.opp).map(function (k) { return t.opp[k]; }), pl = ytPool(c, T), pl2 = pl.filter(function (x) { return seen.indexOf(x.id) < 0; }); t.opp[r] = pick(pl2.length ? pl2 : pl).id; }
       out = { T: T, r: r, rd: YT_RND[r], oc: t.opp[r], t: t };
     });
     return out;
@@ -2005,13 +2005,22 @@ var G = (function () {
     ytQuick(hi);
   }
   // torneio de espera: joga-se enquanto outro treinador está na sua vez; os pontos aplicam-se no início da vez
-  function waitMatch(slot) {
-    var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || juniors(c.id).length < 5) return null;
-    var pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && Math.abs(x.rep - c.rep) < 14 && juniors(x.id).length >= 5; }); if (!pool.length) pool = S.clubs.filter(function (x) { return !x.isB && x.id !== c.id && juniors(x.id).length >= 5; });
+  // v57: adversário do torneio de espera: um dos ~16 clubes de nível mais próximo com 5 juniores aptos, sem repetir os já defrontados (excl)
+  function yOppPick(c, excl) {
+    excl = excl || [];
+    var ok = function (x) { return !x.isB && x.id !== c.id && juniors(x.id).filter(function (p) { return !(p.inj > 0); }).length >= 5; };
+    var all = S.clubs.filter(ok), pool = all.filter(function (x) { return excl.indexOf(x.id) < 0; }); if (!pool.length) pool = all;
     if (!pool.length) return null;
-    NOPTS = true; var oc = pick(pool), g = ygame(c, oc, true, 5), perf = {}; NOPTS = false;
+    pool.sort(function (a, b) { return Math.abs(a.rep - c.rep) - Math.abs(b.rep - c.rep); });
+    var near = pool.filter(function (x) { return Math.abs(x.rep - c.rep) < 14; });
+    return pick(near.length >= 16 ? near : pool.slice(0, 16));
+  }
+  function waitMatch(slot, excl) {
+    var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || juniors(c.id).length < 5) return null;
+    var oc = yOppPick(c, excl); if (!oc) return null;
+    NOPTS = true; var g = ygame(c, oc, true, 5), perf = {}; NOPTS = false;
     var det = {}; g.ys.forEach(function (p) { perf[p.id] = p.ylast || 0; det[p.id] = { g: g.sc.filter(function (x) { return x === p; }).length, a: (g.as || []).filter(function (x) { return x === p; }).length }; });
-    return { det: det, opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
+    return { det: det, opp: oc.name, oid: oc.id, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname) };
   }
   // equipa jovem como "clube" para um jogo ao vivo do torneio de espera
   function ySide(c, human, form, starters) {
@@ -2026,12 +2035,9 @@ var G = (function () {
     var subs = ys.filter(function (p) { return !used[p.id]; }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, 7).map(function (p) { return p.id; });
     return Object.assign({}, c, { name: c.name + ' Juniores', ytb: c.id, human: human, tac: { form: form, ment: 'bal', ins: {}, xi: xi, subs: subs, auto: false, sp: { pen: -1, fk: -1, cor: -1 } } });
   }
-  function waitOpp(slot) {
+  function waitOpp(slot, excl) {
     var h = S.humans[slot], c = h && S.clubs[h.club]; if (!c || juniors(c.id).length < 5) return -1;
-    var ok = function (x) { return !x.isB && x.id !== c.id && juniors(x.id).filter(function (p) { return !(p.inj > 0); }).length >= 5; };
-    var pool = S.clubs.filter(function (x) { return ok(x) && Math.abs(x.rep - c.rep) < 14; });
-    if (!pool.length) pool = S.clubs.filter(ok);
-    return pool.length ? pick(pool).id : -1;
+    var oc = yOppPick(c, excl); return oc ? oc.id : -1;
   }
   function waitLive(slot, oc, form, starters) {
     var c = S.clubs[S.humans[slot].club], o = S.clubs[oc];
