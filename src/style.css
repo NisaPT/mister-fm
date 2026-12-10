@@ -1596,3 +1596,17 @@ tr.flash td { animation: fxflash 1.6s ease; }
   .nx-xi { padding: 10px; } .nx-xi > .nx-sub { display: none; } .nx-xi .nx-ch h3 { font-size: 14px; } .nx-xi .nx-ch h3 > i { display: none; }
   .nx-tac .nx-card { padding: 10px; } .nx .nx-form { min-height: 30px; padding: 0 9px; font-size: 11.5px; }
 }
+
+/* ===================== v71: restantes menus com o cabeçalho e os cartões nx-* (nxWrap) ===================== */
+.nx-gen .panel.nx-card { margin: 0; padding: 14px; border-radius: var(--rad); background: var(--card); border: 1px solid #ffffff14; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.nx-gen .nx-body { gap: 12px; } .nx-gen .nx-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.nx-gen .nx-old > h2:first-child, .nx-gen .nx-old > h3:first-child, .nx-gen .nx-old > .row:first-child h2, .nx-gen .nx-old > .row:first-child h3 { font: 700 16px/1.2 var(--fd); margin: 0 0 8px; color: var(--text); }
+.nx-gen .nx-old h4 { color: var(--neo); }
+.nx-gen button.pri { color: #1a1400; }
+.nx-gen .tbl-wrap { overflow-x: auto; } .nx-gen select { min-height: 38px; } .nx-gen .row select { width: auto; flex: 1 1 140px; min-width: 0; }
+.nx-gen input[type=checkbox], .nx-gen input[type=range], .nx-gen input[type=radio] { width: auto; min-height: 0; padding: 0; }
+.nx-gen .ytban { border-radius: var(--rad); }
+.nx table th { background: rgba(255, 255, 255, .05); color: #aeb8cc; font-weight: 700; border-color: #ffffff12; }
+.nx table th.s:hover, .nx table th.on { color: var(--neo); }
+.nx table tr.me td, .nx table tr.me { background: rgba(63, 209, 106, .1); }
+.nx table td { border-color: #ffffff0d; }
