@@ -92,6 +92,7 @@ var G = (function () {
   function winEnd(w) { return w <= WIN_S[1] ? WIN_S[1] : WIN_W[1]; }
   var MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   function dayDate(season, w, d) { var x = new Date(Date.UTC(season, 7, 8 + (w - 1) * 6 + d)); return x.getUTCDate() + ' ' + MONTHS[x.getUTCMonth()]; }
+  function dayDateY(season, w, d) { var x = new Date(Date.UTC(season, 7, 8 + (w - 1) * 6 + (d || 0))); return x.getUTCDate() + ' ' + MONTHS[x.getUTCMonth()] + ' ' + x.getUTCFullYear(); }
   function weekDate(season, w) { var d = new Date(Date.UTC(season, 7, 8 + (w - 1) * 6)); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
 
   // ---------- nomes ----------
@@ -433,12 +434,18 @@ var G = (function () {
 
   // ---------- mensagens ----------
   function msg(h, title, body, extra) {
-    var m = { id: S.nextOid++, w: S.week, s: S.season, t: title, b: body, read: false };
+    var m = { id: S.nextOid++, w: S.week, s: S.season, dy: S.humans.length === 1 ? (S.dayNow || 0) : 0, t: title, b: body, read: false };
     if (extra) for (var k in extra) m[k] = extra[k];
     h.msgs = h.msgs || []; h.msgs.unshift(m);
     if (h.msgs.length > 120) h.msgs.length = 120;
     return m;
   }
+  // v65: data de uma mensagem (época, semana, dia 0-5). As mensagens do fim da semana ficam com a data do dia em que aparecem
+  // (m.k = época×100+semana, m.d = dia); saves antigos tinham a semana anterior em m.w, por isso m.k manda.
+  function msgWhen(m) { if (m.k != null) return { s: Math.floor(m.k / 100), w: m.k % 100, d: m.d || 0 }; return { s: m.s, w: m.w, d: m.dy || 0 }; }
+  function msgKey(m) { var x = msgWhen(m); return (x.s * 100 + x.w) * 10 + x.d; }
+  function msgDate(m) { var x = msgWhen(m); return dayDateY(x.s, x.w, x.d); }
+  function msgSort(list) { return list.slice().sort(function (a, b) { return msgKey(b) - msgKey(a) || b.id - a.id; }); }
   function msgClub(cid, title, body, extra) { var c = S.clubs[cid]; if (c && c.human >= 0) return msg(S.humans[c.human], title, body, extra); }
   function newsAll(title, body) { S.humans.forEach(function (h) { msg(h, title, body); }); }
 
@@ -836,7 +843,7 @@ var G = (function () {
     if (!FAC[k] || c[k] >= (k === 'ac' ? AC_MAX : 20)) return { err: 'Já está no nível máximo.' };
     if (busy(c, k)) return { err: 'Já há uma obra em curso nesta área.' };
     var cost = facCost(c, k); if (c.bal < cost) return { err: 'O saldo não chega: custa ' + money(cost) + '.' };
-    c.bal -= cost; var wk = facWeeks(c, k); c.proj.push({ k: k, to: c[k] + 1, wl: wk, cost: cost });
+    c.bal -= cost; var wk = facWeeks(c, k); c.proj.push({ k: k, to: c[k] + 1, wl: wk, w0: wk, cost: cost });
     return { ok: 1, cost: cost, wk: wk };
   }
   // v52: o limite do estádio deixa de ser fixo em 2,4× a capacidade inicial. Cresce com a reputação do clube
@@ -853,31 +860,66 @@ var G = (function () {
     var E = expandPlan(c, pct);
     if (!E) return { err: 'O estádio já está no limite do terreno e das licenças (' + stadMax(c).toLocaleString('pt-PT') + ' lugares). Compra mais terreno e licenças ou sobe a reputação do clube.' };
     if (c.bal < E.cost) return { err: 'O saldo não chega: custa ' + money(E.cost) + '.' };
-    c.bal -= E.cost; c.proj.push({ k: 'cap', seats: E.seats, wl: E.wk, cost: E.cost }); return { ok: 1, cost: E.cost, wk: E.wk, seats: E.seats };
+    c.bal -= E.cost; c.proj.push({ k: 'cap', seats: E.seats, wl: E.wk, w0: E.wk, cost: E.cost }); return { ok: 1, cost: E.cost, wk: E.wk, seats: E.seats };
   }
   function buyLic(hIdx) {
     var c = S.clubs[S.humans[hIdx].club]; ensureFac(c);
     if ((c.lic || 0) >= LIC_MAX) return { err: 'Já não há mais terreno disponível à volta do estádio.' };
     if (busy(c, 'lic')) return { err: 'O processo de licenciamento já está em curso.' };
     var cost = licCost(c); if (c.bal < cost) return { err: 'O saldo não chega: custa ' + money(cost) + '.' };
-    c.bal -= cost; var wk = licWeeks(c); c.proj.push({ k: 'lic', to: (c.lic || 0) + 1, wl: wk, cost: cost }); return { ok: 1, cost: cost, wk: wk };
+    c.bal -= cost; var wk = licWeeks(c); c.proj.push({ k: 'lic', to: (c.lic || 0) + 1, wl: wk, w0: wk, cost: cost }); return { ok: 1, cost: cost, wk: wk };
   }
   function setTix(hIdx, v) { var c = S.clubs[S.humans[hIdx].club]; ensureFac(c); c.tix = clamp(Math.round(v * 20) / 20, 0.5, 2.2); return c.tix; }
   function basePrice(c, mult) { return Math.round((4 + c.rep * 0.3) * DATA_.countries[c.c].coef * (mult || 1) * 100) / 100; }
   function demand(c, tix) { ensureFac(c); var f0 = Math.min(1.15, 0.3 + c.rep / 130); return f0 * c.hype * (1 + (c.sl - facBase(c, 'sl')) * 0.012) * Math.pow(tix, -1.6); }
   function gatePreview(c, tix, mult) { var dm = demand(c, tix), att = Math.min(c.cap, Math.round(c.cap * dm)), price = Math.round(basePrice(c, mult) * tix * 100) / 100; return { dm: dm, att: att, price: price, rev: Math.round(att * price), full: dm >= 1 }; }
   function tixBest(c) { var f0 = demand(c, 1); return clamp(Math.round(Math.pow(f0, 1 / 1.6) * 20) / 20, 0.5, 2.2); }
+  function projDone(h, c, p) {
+    if (p.k === 'lic') { c.lic = p.to; msg(h, 'Terreno e licenças aprovados', 'A câmara aprovou a ampliação do terreno do ' + c.stad + '. O estádio pode agora chegar aos <b>' + stadMax(c).toLocaleString('pt-PT') + ' lugares</b>.'); }
+    else if (p.k === 'cap') { c.cap += p.seats; msg(h, 'Obras concluídas: estádio ampliado', 'O ' + c.stad + ' ganhou <b>' + p.seats.toLocaleString('pt-PT') + ' lugares</b> e passa a ter ' + c.cap.toLocaleString('pt-PT') + '.'); }
+    else { c[p.k] = p.to; var oe = p.k === 'ac' ? escOpened(c) : null; msg(h, 'Obras concluídas: ' + FAC[p.k].n, FAC[p.k].n + ' sobe para o <b>nível ' + p.to + '</b>. ' + FAC[p.k].d + (oe ? ' Abriu o escalão de <b>' + oe.n + '</b> (' + oe.a0 + '-' + oe.a1 + ' anos) e chegaram os primeiros jovens.' : '')); }
+  }
   function projWeek() {
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; if (!c.proj) return;
       c.proj = c.proj.filter(function (p) {
-        p.wl--; if (p.wl > 0) return true;
-        if (p.k === 'lic') { c.lic = p.to; msg(h, 'Terreno e licenças aprovados', 'A câmara aprovou a ampliação do terreno do ' + c.stad + '. O estádio pode agora chegar aos <b>' + stadMax(c).toLocaleString('pt-PT') + ' lugares</b>.'); }
-        else if (p.k === 'cap') { c.cap += p.seats; msg(h, 'Obras concluídas: estádio ampliado', 'O ' + c.stad + ' ganhou <b>' + p.seats.toLocaleString('pt-PT') + ' lugares</b> e passa a ter ' + c.cap.toLocaleString('pt-PT') + '.'); }
-        else { c[p.k] = p.to; var oe = p.k === 'ac' ? escOpened(c) : null; msg(h, 'Obras concluídas: ' + FAC[p.k].n, FAC[p.k].n + ' sobe para o <b>nível ' + p.to + '</b>. ' + FAC[p.k].d + (oe ? ' Abriu o escalão de <b>' + oe.n + '</b> (' + oe.a0 + '-' + oe.a1 + ' anos) e chegaram os primeiros jovens.' : '')); }
+        p.wl--; if (p.wl > 1e-6) return true;
+        projDone(h, c, p);
         return false;
       });
     });
+  }
+  // ---------- v65: tempo das obras em dias e Relógios da Construção ----------
+  // Uma semana do jogo tem 6 dias (seg-sáb). p.wl = semanas que faltam (pode ter frações depois de um relógio de 1 dia);
+  // p.w0 = duração total. Com 1 treinador, os dias avançam (S.dayNow) e uma obra com frações acaba no dia certo (setDay).
+  var WEEK_DAYS = 6;
+  var CLK = { cd: { wk: 1 / 6, t: '1 dia' }, cw: { wk: 1, t: '1 semana' }, cm: { wk: 4, t: '1 mês (4 semanas)' } }, CLK_KEYS = ['cd', 'cw', 'cm'];
+  function dayNow() { return S.humans.length === 1 ? (S.dayNow || 0) : 0; }
+  function projName(p) { return p.k === 'lic' ? 'Terreno e licenças' : p.k === 'cap' ? 'Ampliação do estádio' : FAC[p.k] ? FAC[p.k].n : p.k; }
+  function projTotal(c, p) {
+    var t = p.w0;
+    if (!(t > 0)) t = FAC[p.k] ? 8 + Math.round((p.to - 1) * 0.8) : p.k === 'lic' ? 12 + 4 * ((p.to || 1) - 1) : 10 + Math.round((p.seats || 0) / Math.max(1, c.cap) * 50);
+    return Math.max(t, p.wl);
+  }
+  function projLeftDays(p) { return Math.max(0, Math.ceil(p.wl * WEEK_DAYS - dayNow() - 1e-6)); }
+  function projInfo(c, p) {
+    var tot = projTotal(c, p) * WEEK_DAYS, left = projLeftDays(p), abs = (S.week - 1) * WEEK_DAYS + dayNow() + left, endW = Math.floor(abs / WEEK_DAYS) + 1;
+    return { k: p.k, n: projName(p), to: p.to, seats: p.seats, left: left, tot: Math.round(tot), pct: clamp(1 - left / Math.max(1, tot), 0, 1), end: endW <= SEASON_WEEKS ? dayDateY(S.season, endW, abs % WEEK_DAYS) : null };
+  }
+  function projOf(c, k) { ensureFac(c); return c.proj.filter(function (p) { return p.k === k; })[0] || null; }
+  function setDay(d) {
+    S.dayNow = d || 0; if (S.humans.length !== 1) return;
+    var h = S.humans[0], c = S.clubs[h.club]; if (!c || !c.proj) return;
+    c.proj = c.proj.filter(function (p) { if (p.wl * WEEK_DAYS - S.dayNow > 1e-6) return true; projDone(h, c, p); return false; });
+  }
+  function invClk(hIdx, ck, k) {
+    var h = S.humans[hIdx], inv = invOf(h), c = S.clubs[h.club], C = CLK[ck]; ensureFac(c);
+    if (!C) return { ok: false, txt: 'Relógio inválido.' };
+    if (!(inv[ck] >= 1)) return { ok: false, txt: 'Não tens ' + RW_IT[ck].n + '.' };
+    var p = projOf(c, k); if (!p) return { ok: false, txt: 'Não há obras em curso nesse edifício.' };
+    inv[ck]--; p.wl = Math.round((p.wl - C.wk) * 1e6) / 1e6; p.clk = (p.clk || 0) + 1;
+    if (p.wl * WEEK_DAYS - dayNow() <= 1e-6) { c.proj = c.proj.filter(function (x) { return x !== p; }); projDone(h, c, p); return { ok: true, done: 1, txt: '⏱️ ' + projName(p) + ': obra concluída!' }; }
+    return { ok: true, txt: '⏱️ ' + projName(p) + ': menos ' + C.t + ' de obras. Faltam ' + projLeftDays(p) + ' dia(s).' };
   }
 
   // ---------- prémios e multas do clube em cada jogo ----------
@@ -944,6 +986,17 @@ var G = (function () {
       else if (e.t === 'y') { p.yc = (p.yc || 0) + 1; p.ylw++; if (p.ylw >= 5) { p.sus = p.yc >= 10 ? 2 : 1; p.susWhy = '5 amarelos'; p.ylw = 0; msgClub(p.club, pname(p) + ' suspenso', pname(p) + ' chegou aos 5 amarelos e falha o próximo jogo.'); } }
       else if (e.t === 'r') { p.rd = (p.rd || 0) + 1; p.sus = e.n || ri(1, 3); p.susWhy = e.second ? 'Dois amarelos' : 'Expulso'; msgClub(p.club, pname(p) + ' expulso', pname(p) + ' foi expulso e está suspenso por <b>' + p.sus + ' jogo(s)</b>. Falha os próximos ' + p.sus + ' jogo(s) da equipa e volta a poder jogar depois disso.'); }
       else if (e.t === 'i') { p.inj = wpick([1, 2, 3, 4, 6, 8, 12, 20, 32, 44], [28, 22, 14, 9, 9, 6, 4, 3, 1.5, 0.5]); if (S.clubs[p.club] && S.clubs[p.club].md) p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (S.clubs[p.club].md - facBase(S.clubs[p.club], 'md')) * 0.04, 0.55, 1.3))); p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (stfAb(S.clubs[p.club], 'phy') - 8) * 0.03, 0.7, 1.25))); p.injMax = p.inj; p.injT = injType(p.inj); if (p.inj >= 20 && rnd() < 0.4) { p.ca = Math.max(20, p.ca - ri(1, 3)); p.injPerm = 1; } msgClub(p.club, pname(p) + ' lesionado: ' + p.injT, pname(p) + ' sofreu <b>' + p.injT.toLowerCase() + '</b> e vai parar cerca de ' + p.inj + ' semana(s).' + (p.inj >= 20 ? ' É uma lesão grave: depois de voltar vai precisar de tempo para recuperar o ritmo' + (p.injPerm ? ' e pode ter perdido qualidade' : '') + '.' : '')); }
+    });
+    // v65: hat-trick ou 3 assistências num jogo de um clube humano = Relógio da Construção de 1 dia
+    if (f.comp !== 'YT') [0, 1].forEach(function (sd) {
+      var c = S.clubs[sides[sd]]; if (!c || c.human < 0) return;
+      var hh = S.humans[c.human], gN = {}, aN = {}, got = [];
+      r.ev.forEach(function (e) { if (e.t !== 'g' || e.side !== sd) return; gN[e.p] = (gN[e.p] || 0) + 1; if (e.as != null) aN[e.as] = (aN[e.as] || 0) + 1; });
+      Object.keys(gN).forEach(function (id) { if (gN[id] >= 3 && S.players[id]) got.push({ p: +id, w: 'g', n: gN[id] }); });
+      Object.keys(aN).forEach(function (id) { if (aN[id] >= 3 && S.players[id]) got.push({ p: +id, w: 'a', n: aN[id] }); });
+      if (!got.length) return;
+      invOf(hh).cd += got.length; f.clk = f.clk || {}; f.clk[c.id] = got;
+      msg(hh, '⏱️ Relógio da Construção ganho', got.map(function (x) { var pp = S.players[x.p]; return '<b>' + fullName(pp) + '</b> ' + (x.w === 'g' ? (x.n >= 4 ? 'marcou ' + x.n + ' golos' : 'fez um hat-trick') : 'fez ' + x.n + ' assistências') + ' contra o ' + S.clubs[sides[1 - sd]].name + '.'; }).join('<br>') + '<br>Ganhaste ' + (got.length > 1 ? got.length + ' Relógios' : 'um Relógio') + ' da Construção de <b>1 dia</b>. Está no inventário (👔 Treinador) e usa-se numa obra em curso, em Clube → Instalações.');
     });
     // homem do jogo
     if (best) { var mp = S.players[best.id]; if (mp && !mp.yth && ((S.clubs[mp.club] && S.clubs[mp.club].human >= 0) || (mp.own >= 0 && S.clubs[mp.own] && S.clubs[mp.own].human >= 0))) { var mvv = addPts(mp, 1.5 * ageMult(mp), mp.own >= 0 && mp.own !== mp.club ? 'Emprestado (' + S.clubs[mp.club].name + ')' : 'Equipa principal'); f.ep = f.ep || {}; f.ep[mp.id] = Math.round(((f.ep[mp.id] || 0) + mvv) * 10) / 10; }
@@ -1384,6 +1437,9 @@ var G = (function () {
   function endWeek() {
     var first = S.nextOid; endWeek0();
     if (S.humans.length === 1) { var h = S.humans[0], k = S.season * 100 + S.week, n = 0; (h.msgs || []).slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (m) { if (m.id >= first && m.k == null) { m.k = k; m.d = Math.min(5, Math.floor(n * 0.9 + rnd() * 1.6)); n++; } }); }
+    // v65: tudo o que nasce no fim da semana fica com a data da semana nova (antes ficava com a da semana que acabou)
+    S.humans.forEach(function (h) { (h.msgs || []).forEach(function (m) { if (m.id >= first) { m.s = S.season; m.w = S.week; m.dy = m.k != null ? m.d : 0; } }); });
+    S.dayNow = 0;
   }
   function endWeek0() {
     // depois de todos os jogos da semana
@@ -2225,16 +2281,19 @@ var G = (function () {
     cash: { n: '50.000 €', ic: '💶', d: 'Entra logo no saldo do clube.' },
     lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha, na hora e sem custos.' },
     gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
-    dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' }
+    dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' },
+    cd: { n: 'Relógio da Construção · 1 dia', ic: '⏱️', d: 'Tira 1 dia a uma obra em curso num edifício.' },
+    cw: { n: 'Relógio da Construção · 1 semana', ic: '⏰', d: 'Tira 1 semana a uma obra em curso num edifício.' },
+    cm: { n: 'Relógio da Construção · 1 mês', ic: '🕰️', d: 'Tira 1 mês (4 semanas) a uma obra em curso num edifício.' }
   };
-  var RW_KEYS = ['pts', 'cash', 'dbl', 'gold', 'lvl'], RW_W = [30, 28, 18, 12, 12], RW_N = 6, RW_PICK = 2, RW_RC = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3];
+  var RW_KEYS = ['pts', 'cash', 'dbl', 'gold', 'lvl', 'cd', 'cw', 'cm'], RW_W = [26, 24, 15, 10, 10, 9, 5, 2], RW_N = 6, RW_PICK = 2, RW_RC = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3];
   var RW_PTS = 50, RW_CASH = 50000;
   function rwAdd(h, L) {
     h.rwq = h.rwq || [];
     var it = []; for (var i = 0; i < RW_N; i++) it.push(wpick(RW_KEYS, RW_W));
     h.rwq.push({ L: L, it: it, pk: [], rc: shuffle(RW_RC.slice()), pi: -1, pid: null });
   }
-  function invOf(h) { h.inv = h.inv || {}; ['pts', 'lvl', 'gold', 'dbl'].forEach(function (k) { if (!(h.inv[k] >= 0)) h.inv[k] = 0; }); return h.inv; }
+  function invOf(h) { h.inv = h.inv || {}; ['pts', 'lvl', 'gold', 'dbl', 'cd', 'cw', 'cm'].forEach(function (k) { if (!(h.inv[k] >= 0)) h.inv[k] = 0; }); return h.inv; }
   function rwCur(h) { return h && h.rwq && h.rwq.length ? h.rwq[0] : null; }
   function rwPick(hIdx, i) {
     var h = S.humans[hIdx], R = rwCur(h); if (!R) return { ok: false, txt: 'Não há recompensas por abrir.' };
@@ -3477,9 +3536,9 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
