@@ -86,7 +86,10 @@ var G = (function () {
   // ---------- calendário ----------
   var LEAGUE_FIRST = 3, LEAGUE_LAST = 48, SEASON_WEEKS = 50;
   var CL_GROUP_WEEKS = [7, 10, 14, 17, 21, 24], CL_KO_WEEKS = [30, 35, 40, 49];
-  var WINDOW = function (w) { return (w >= 1 && w <= 6) || (w >= 22 && w <= 26); };
+  // v63: janelas de mercado mais longas (verão 1-9, antes 1-6; inverno 22-29, antes 22-26, fecha no fim de janeiro)
+  var WIN_S = [1, 9], WIN_W = [22, 29], WIN_AI = 11 / 17; // WIN_AI: a IA compra menos por semana, para o total de negócios por época ficar igual
+  var WINDOW = function (w) { return (w >= WIN_S[0] && w <= WIN_S[1]) || (w >= WIN_W[0] && w <= WIN_W[1]); };
+  function winEnd(w) { return w <= WIN_S[1] ? WIN_S[1] : WIN_W[1]; }
   var MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   function dayDate(season, w, d) { var x = new Date(Date.UTC(season, 7, 8 + (w - 1) * 6 + d)); return x.getUTCDate() + ' ' + MONTHS[x.getUTCMonth()]; }
   function weekDate(season, w) { var d = new Date(Date.UTC(season, 7, 8 + (w - 1) * 6)); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
@@ -1406,7 +1409,7 @@ var G = (function () {
       var exp = squad(h.club).filter(function (p) { return p.cy <= S.season; });
       if (exp.length) msg(h, 'Contratos a terminar!', 'Estes jogadores saem a custo zero no fim da época se não renovares: <b>' + exp.map(pname).join(', ') + '</b>. Abre a ficha de cada um e carrega em "Renovar".');
     });
-    if (WINDOW(S.week)) { processSched(); aiTransfers(); aiBids(); rumours(); if (S.week === 6 || S.week === 26) { for (var dd = 0; dd < 3; dd++) { aiTransfers(); aiBids(); } deadlineNews(); } }
+    if (WINDOW(S.week)) { processSched(); aiTransfers(); aiBids(); rumours(); if (S.week === WIN_S[1] || S.week === WIN_W[1]) { for (var dd = 0; dd < 3; dd++) { aiTransfers(); aiBids(); } deadlineNews(); } }
     dressWeek(); unrestWeek(); checkPromises(); ledMonth(); loanReport(); ensureKeepers(); if (!WINDOW(S.week) && S.week % 2 === 0) aiBids(true);
     youthWeek(); rarCheck(); scoutMonthly(); scoutWeek(); boardWeek(); watchAlerts();
     expireOffers(); negWeek();
@@ -1418,9 +1421,9 @@ var G = (function () {
     S.week++;
     if (IB.indexOf(S.week) >= 0) callUps();
     loanOffers();
-    if (S.week === 7) newsAll('Mercado fechado', 'O mercado de transferências de verão fechou. Reabre em janeiro.');
-    if (S.week === 22) newsAll('Mercado aberto', 'O mercado de inverno abriu. Fecha no final de janeiro.');
-    if (S.week === 27) newsAll('Mercado fechado', 'O mercado de inverno fechou.');
+    if (S.week === WIN_S[1] + 1) newsAll('Mercado fechado', 'O mercado de transferências de verão fechou. Reabre em janeiro.');
+    if (S.week === WIN_W[0]) newsAll('Mercado aberto', 'O mercado de inverno abriu. Fecha no final de janeiro.');
+    if (S.week === WIN_W[1] + 1) newsAll('Mercado fechado', 'O mercado de inverno fechou.');
     if (S.week > SEASON_WEEKS) endSeason();
     if (WINDOW(S.week)) processSched();
   }
@@ -1885,7 +1888,7 @@ var G = (function () {
       var nm = genName(c.c); h.board = { club: c.id, pres: { fn: nm.fn, ln: nm.ln, nat: nm.nat, age: ri(48, 74), amb: ri(5, 18), pat: ri(4, 18), fin: ri(5, 18) }, conf: 65, low: 0, askS: -1 };
     }
     ctEnsure(h); h.stfPool = h.stfPool || {}; if (h.ypts > 0) { var yy = youthOf(h.club); yy.forEach(function (p) { addPts(p, Math.floor(h.ypts / Math.max(1, yy.length)), 'Bónus da direção'); }); } h.ypts = 0;
-    var pk = S.season * 2 + (S.week >= 22 ? 1 : 0);
+    var pk = S.season * 2 + (S.week >= WIN_W[0] ? 1 : 0);
     STAFF_ORDER.forEach(function (r) { if (!h.stfPool[r] || h.stfPool[r].s !== pk) { var lst = []; for (var i = 0; i < 10; i++) { var cd = newStaff(r, c, rnd() < 0.15 ? ri(15, 20) : clamp(defStaffAb(c) + ri(-5, 7), 2, 19)); cd.from = -1; if (rnd() < 0.45) { var ems = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && Math.abs(x.rep - c.rep) < 20; }); if (ems.length) { var em = pick(ems); cd.from = em.id; cd.w = staffWage(cd.ab, em); } } lst.push(cd); } h.stfPool[r] = { s: pk, l: lst }; } });
   }
   function stfName(s) { return s.fn + ' ' + s.ln; }
@@ -2602,7 +2605,7 @@ var G = (function () {
     });
   }
   function deadlineNews() {
-    var from = S.week === 6 ? 1 : 22;
+    var from = S.week === WIN_S[1] ? WIN_S[0] : WIN_W[0];
     var top = (S.mkt || []).filter(function (m) { return m.s === S.season && m.w >= from && m.t === 't'; }).sort(function (a, b) { return b.fee - a.fee; }).slice(0, 5);
     newsAll('Dia limite do mercado!', 'O mercado fecha hoje. ' + (top.length ? 'Maiores negócios: ' + top.map(function (m) { return '<b>' + m.n + '</b> (' + m.from + ' → ' + m.to + ', ' + money(m.fee) + ')'; }).join('; ') + '.' : 'Foi um mercado calmo.'));
   }
@@ -2747,7 +2750,7 @@ var G = (function () {
     });
   }
   function aiTransfers() {
-    var buyers = shuffle(S.clubs.filter(function (c) { return c.human < 0 && !c.isB; })).slice(0, 22);
+    var buyers = shuffle(S.clubs.filter(function (c) { return c.human < 0 && !c.isB; })).slice(0, Math.round(22 * WIN_AI));
     var all = Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) { return !p.sched && !onTrial(p); });
     buyers.forEach(function (c) {
       var sq = squad(c.id); if (sq.length >= 30) return;
@@ -2947,7 +2950,7 @@ var G = (function () {
   }
   function dealWithdraw(oid) { var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (o && (o.st === 'pend' || o.st === 'agreed')) o.st = 'void'; return 'Negociação terminada.'; }
   function autoWage(p, club) { return Math.max(wageDemand(p, club.id), Math.round(p.wage * 1.1 / 50) * 50); }
-  function nextOpen() { return S.week < 22 ? { t: S.season * 60 + 22, txt: 'semana 22 (reabertura do mercado)' } : { t: (S.season + 1) * 60 + 1, txt: 'início da próxima época (reabertura do mercado)' }; }
+  function nextOpen() { return S.week < WIN_W[0] ? { t: S.season * 60 + WIN_W[0], txt: 'semana ' + WIN_W[0] + ' (reabertura do mercado)' } : { t: (S.season + 1) * 60 + 1, txt: 'início da próxima época (reabertura do mercado)' }; }
   function scheduleDeal(o, C, simple) {
     var p = S.players[o.pid], buyer = S.clubs[o.from], seller = S.clubs[o.to], no = nextOpen();
     o.st = 'sched'; o.C = C || null; o.simple = simple ? 1 : 0; o.due = no.t; p.sched = { to: buyer.id, due: no.t, oid: o.id };
@@ -3467,7 +3470,7 @@ var G = (function () {
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
-    POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, SEASON_WEEKS: SEASON_WEEKS,
+    POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, budget: budget, wageBill: wageBill,
     objective: objective, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
