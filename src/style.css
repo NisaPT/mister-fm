@@ -1204,3 +1204,33 @@ table.hid-club .clsub { display: block; }
   .hm-tile, .hm-tile:hover { transition: none; transform: none; }
 }
 @keyframes hmfade { from { opacity: 0; } }
+/* ===================== v63: calendário da época ===================== */
+.chip3.tapc { cursor: pointer; transition: border-color .15s, background .15s; } .chip3.tapc:hover { border-color: var(--acc); } .chip3.tapc:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.calnow { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.calbar { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 2px; }
+.calmon { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 2px; margin-top: 3px; height: 14px; }
+.calmon span { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: visible; }
+.cw { position: relative; height: 26px; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: #273044; cursor: pointer; display: inline-block; }
+.cw.mk { background: #2f7d4a; } .cw.ib { background: #3c5b8f; } .cw.pre { background: #5a4d7a; } .cw.yt { background: #8a6a2c; } .cw.end { background: #6b3a3a; }
+.cw.past { opacity: .45; }
+.cw.now { box-shadow: 0 0 0 2px var(--acc); z-index: 1; opacity: 1; }
+.cw > i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #e8ecf4; }
+.cw:hover { filter: brightness(1.25); } .cw:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.callg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 10px; font-size: 11.5px; color: var(--dim); }
+.callg span { display: inline-flex; align-items: center; gap: 5px; } .callg .cw { width: 14px; height: 14px; cursor: default; } .callg .cw > i { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; }
+.calper { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 6px; }
+.cp { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 8px; background: #141a26; border-left: 3px solid #273044; }
+.cp.mk { border-left-color: #3fa864; } .cp.ib { border-left-color: #5b84c7; } .cp.pre { border-left-color: #8b78bd; } .cp.yt { border-left-color: #c79a45; } .cp.end { border-left-color: #b05a5a; }
+.cp.done { opacity: .55; } .cp .cpi { font-size: 16px; } .cp b { display: block; font-size: 12.5px; } .cp small { color: var(--dim); font-size: 11px; } .cp .cps { font-size: 11px; text-align: right; max-width: 40%; flex: none; } .cp .grow { min-width: 0; }
+.fxd { display: block; font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+tr.flash td { animation: fxflash 1.6s ease; }
+@keyframes fxflash { 0%, 40% { background: rgba(217, 184, 101, .45); } }
+@media (max-width: 760px) {
+  .calbar, .calmon { grid-template-columns: repeat(25, minmax(0, 1fr)); }
+  .calmon { display: none; }
+  .cw { height: 22px; }
+  .calper { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { tr.flash td { animation: none; background: rgba(217, 184, 101, .3); } .chip3.tapc { transition: none; } }
+/* v63: no telemóvel na vertical o 📅 também aparece (só a semana) para abrir o calendário */
+@media (max-width: 760px) and (orientation: portrait) { #daychip { display: inline-block; } #daychip .dl { display: none; } }
