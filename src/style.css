@@ -1725,3 +1725,8 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .hov2 { background: radial-gradient(80% 60% at 50% 0%, rgba(63, 209, 106, .12), transparent 65%); }
 .hov2 > div { position: relative; overflow: hidden; border-radius: 22px; padding: 26px 30px; max-width: 520px; background: linear-gradient(135deg, rgba(20, 30, 44, .95), rgba(10, 14, 22, .95)); border: 1px solid rgba(141, 255, 158, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--hc, #3fd16a); }
 .hov2 button { border-radius: 13px; } .hov2 button.pri { color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
+/* v73: futebol de 7 e de 5 nas camadas jovens */
+.pitchw.f7 .cc, .pitchw.f5 .cc { width: 11%; }
+.pitchw .pfmt { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .6); background: rgba(0, 0, 0, .25); padding: 1px 7px; border-radius: 8px; pointer-events: none; z-index: 1; }
+.wtp.bn { border-color: #3a4a6a; } .wtp.bn .wtk { color: #9fb6e0; }
+.wtp:not(.on):not(.bn) { opacity: .72; }
