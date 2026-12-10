@@ -52,6 +52,31 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   {const r=await pg.evaluate(()=>document.querySelector('.inbox')?'Mensagens':(document.querySelector('#main h2, .nx h2, h2')||{}).textContent); ok(!!r, tag+' mensagem do Painel abre: '+r);}
   await go('tab','t','home'); await sleep(400); await pg.click('.nx-li[data-t=tactics]'); await sleep(400);
   ok(await pg.evaluate(()=>!!document.querySelector('#autochk')), tag+' Para fazer abre a Tática');
+  if(tabs.some(t=>/^youth/.test(t))){ // v68: Academia
+    await go('tab','t','youth'); await sleep(300); await go('ysub','s','jov'); await sleep(500);
+    const n0=await pg.evaluate(()=>G.squad(G.S.humans[0].club).filter(p=>!p.yth).length);
+    await pg.evaluate(()=>{const p=G.escList(G.S.humans[0].club,G.JUN).sort((a,b)=>b.age-a.age)[0]; p.age=18;}); await go('ysub','s','jov'); await sleep(400);
+    await pg.click('.nx-y [data-act=ypromote].ok'); await sleep(600);
+    const yb=await pg.evaluate(()=>[!!document.querySelector('.ov .pc3'), G.squad(G.S.humans[0].club).filter(p=>!p.yth).length]);
+    ok(!yb[0] && yb[1]===n0+1, tag+' Subir no cartão sobe o jovem (sem abrir a ficha) '+JSON.stringify(yb)+' antes '+n0);
+    await pg.evaluate(()=>document.querySelectorAll('.ov').forEach(e=>e.remove()));
+  }
+  if(tabs.some(t=>/^club/.test(t))){ // v69: Clube
+    await go('tab','t','club'); await sleep(300); await go('clsub','s','fac'); await sleep(500);
+    await pg.evaluate(()=>{G.S.clubs[G.S.humans[0].club].bal=5e7;}); await go('clsub','s','fac'); await sleep(400);
+    await pg.click('[data-act=fup][data-k=tr]'); await sleep(600); await pg.evaluate(()=>document.querySelectorAll('.ov button.pri, .ov .ok').length&&document.querySelector('.ov button.pri, .ov .ok').click()); await sleep(500);
+    ok(await pg.evaluate(()=>(G.S.clubs[G.S.humans[0].club].proj||[]).some(p=>p.k==='tr') && !!document.querySelector('.pjsum')), tag+' Melhorar instalação inicia a obra e aparece em Obras em curso');
+    await go('clsub','s','std'); await sleep(400);
+    await pg.$eval('#tixr',e=>{e.value=120;e.dispatchEvent(new Event('change'));}); await sleep(400);
+    ok(await pg.evaluate(()=>Math.abs(G.S.clubs[G.S.humans[0].club].tix-1.2)<0.01), tag+' preço dos bilhetes muda');
+    await pg.screenshot({path:`${out}/${tag}_club_obras.png`});
+  }
+  if(tabs.some(t=>/^news/.test(t))){ // v68: Mensagens
+    await go('tab','t','news'); await sleep(300); await go('msgf','k','new'); await sleep(400);
+    const nm=await pg.evaluate(()=>[document.querySelectorAll('.nx-msg').length, document.querySelectorAll('.nx-msg.new').length, document.querySelectorAll('.nx-msg.on').length]);
+    ok(nm[0]<=nm[1]+1, tag+' filtro Por ler mostra só as novas (e a aberta) '+nm);
+    await go('msgf','k','all'); await sleep(300);
+  }
   ok(!errs.length, tag+' sem erros '+errs.join(' | '));
   await ctx.close(); }
  await b.close(); console.log(fail?fail+' falha(s)':'tudo OK'); process.exit(fail?1:0);
