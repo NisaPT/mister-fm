@@ -64,12 +64,26 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   if(tabs.some(t=>/^club/.test(t))){ // v69: Clube
     await go('tab','t','club'); await sleep(300); await go('clsub','s','fac'); await sleep(500);
     await pg.evaluate(()=>{G.S.clubs[G.S.humans[0].club].bal=5e7;}); await go('clsub','s','fac'); await sleep(400);
+    await pg.evaluate(()=>{G.S.humans[0].rwq=[];G.S.humans[0].lvq=[];document.querySelectorAll('.ov,#toasts .toast').forEach(e=>e.remove());});
     await pg.click('[data-act=fup][data-k=tr]'); await sleep(600); await pg.evaluate(()=>document.querySelectorAll('.ov button.pri, .ov .ok').length&&document.querySelector('.ov button.pri, .ov .ok').click()); await sleep(500);
     ok(await pg.evaluate(()=>(G.S.clubs[G.S.humans[0].club].proj||[]).some(p=>p.k==='tr') && !!document.querySelector('.pjsum')), tag+' Melhorar instalação inicia a obra e aparece em Obras em curso');
     await go('clsub','s','std'); await sleep(400);
     await pg.$eval('#tixr',e=>{e.value=120;e.dispatchEvent(new Event('change'));}); await sleep(400);
     ok(await pg.evaluate(()=>Math.abs(G.S.clubs[G.S.humans[0].club].tix-1.2)<0.01), tag+' preço dos bilhetes muda');
     await pg.screenshot({path:`${out}/${tag}_club_obras.png`});
+  }
+  if(tabs.some(t=>/^tactics/.test(t))){ // v70: Tática
+    await go('tab','t','tactics'); await sleep(500); const me=()=>pg.evaluate(()=>{const c=G.S.clubs[G.S.humans[0].club];return {f:c.tac.form,m:c.tac.ment,p:(c.tac.ins||{}).press,a:c.tac.auto,xi:c.tac.xi.filter(x=>x!=null).length};});
+    await pg.click('.nx-form[data-f="4-4-2"]'); await sleep(500); await pg.click('[data-act=ment][data-m=att]').catch(()=>{}); await sleep(300);
+    const mk=await pg.evaluate(()=>Object.keys(G.MENT)); await pg.click('[data-act=ment][data-m="'+mk[mk.length-1]+'"]'); await sleep(400);
+    const ik=await pg.evaluate(()=>Object.keys(G.INS)[0]); await pg.click('[data-act=ins][data-k="'+ik+'"][data-v="2"]'); await sleep(400);
+    await pg.click('label.nx-sw:has(#autochk)'); await sleep(200);
+    const r=await pg.evaluate(([ik,mk])=>{const c=G.S.clubs[G.S.humans[0].club];return [c.tac.form,c.tac.ment===mk,c.tac.ins[ik],c.tac.auto,c.tac.xi.filter(x=>x!=null).length];},[ik,mk[mk.length-1]]);
+    ok(r[0]==='4-4-2'&&r[1]&&r[2]===2&&r[4]===11, tag+' sistema, mentalidade e instrução mudam '+JSON.stringify(r));
+    ok(await pg.evaluate(()=>document.querySelector('.nx-sw #autochk').checked), tag+' interruptor da equipa automática');
+    await pg.click('.pitch .slot2 >> nth=3'); await sleep(500); ok(await pg.locator('.ov.tov').count()>0, tag+' tocar numa carta abre a escolha');
+    await pg.evaluate(()=>document.querySelectorAll('.ov').forEach(e=>e.remove()));
+    await pg.click('[data-act=autoxi]'); await sleep(400);
   }
   if(tabs.some(t=>/^news/.test(t))){ // v68: Mensagens
     await go('tab','t','news'); await sleep(300); await go('msgf','k','new'); await sleep(400);
