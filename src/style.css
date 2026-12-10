@@ -1861,3 +1861,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 @media (orientation: landscape) and (max-height: 520px) { .fx-rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); } .fx-r { padding: 4px 6px; font-size: 12px; } .fx-r .amt { min-width: 0; font-size: 13.5px; } .fx-r .fx-ic { width: 22px; height: 22px; font-size: 11px; } .fx-big { font-size: 22px; } .nx-fin .fx-sub { margin-bottom: 4px; } }
 @media (prefers-reduced-motion: reduce) { .nx-fin *, .nx-fin *::after { animation: none !important; transition: none !important; } }
 .nx-fin .fs, .nx-fin .mvpb, .nx-fin .mvpb .medal { animation: none; }
+/* v78: jogo em direto: o círculo fica no ponto do jogador e o nome por baixo, ou por cima (.up) quando taparia o jogador de baixo */
+#dots .dt .dn { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 1px 0 0; }
+#dots .dt.up .dn { top: auto; bottom: 100%; margin: 0 0 1px; }
+#dots .dt.up[data-b]::after { top: 50%; left: 100%; transform: translate(3px, -50%); }
