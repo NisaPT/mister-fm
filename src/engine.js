@@ -139,7 +139,33 @@ var G = (function () {
     if (c && c.human >= 0) msg(S.humans[c.human], '◆ ' + pname(p) + ' subiu a ' + RAR[p.rar].n, fullName(p) + ' passou de <b>' + RAR[r].n + '</b> a <b>' + RAR[p.rar].n + '</b> (' + why + '). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[p.rar] / 2) + '</b>.');
     return true;
   }
+  // v61: num jovem da academia do teu clube, quando chega o momento de saber a raridade (5 jogos, 19 anos, …) ela fica 'por descobrir' (p.rq)
+  // até o treinador carregar em Descobrir raridade (rarReveal); p.rvd = já revelada.
   function rarKnown(p, viewerClub) {
+    if (p.rq && p.club === viewerClub) return false;
+    if (p.rvd && p.club === viewerClub) return true;
+    return rarBase(p, viewerClub);
+  }
+  function rarCheck(quiet) {
+    S.humans.forEach(function (h, hi) {
+      var c = S.clubs[h.club]; if (!c) return;
+      youthOf(c.id).forEach(function (p) {
+        if (p.rq || p.rvd || p.rk || !rarBase(p, c.id)) return;
+        if (quiet) { p.rvd = 1; return; }
+        p.rq = 1; h.rvq = h.rvq || []; if (h.rvq.indexOf(p.id) < 0) h.rvq.push(p.id);
+        msg(h, '🔍 Raridade por descobrir: ' + pname(p), fullName(p) + ' (' + ESC[escOf(p)].n + ', ' + p.age + ' anos) já mostrou o que vale. Chegou o momento de descobrir a raridade dele!', { rv: p.id });
+      });
+    });
+  }
+  function rarReveal(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid];
+    if (!h || !p || !p.rq || p.club !== h.club) return { ok: false, txt: 'Esta raridade já foi descoberta.' };
+    delete p.rq; p.rvd = 1; if (h.rvq) h.rvq = h.rvq.filter(function (x) { return x !== pid; });
+    return { ok: true, r: rarOf(p) };
+  }
+  function rvNext(hIdx) { var h = S.humans[hIdx]; if (!h || !h.rvq) return null; h.rvq = h.rvq.filter(function (id) { var p = S.players[id]; return p && p.rq && p.club === h.club; }); return h.rvq.length ? S.players[h.rvq[0]] : null; }
+  function rvLater(hIdx, pid) { var h = S.humans[hIdx]; if (h && h.rvq) h.rvq = h.rvq.filter(function (x) { return x !== pid; }); }
+  function rarBase(p, viewerClub) {
     if (p.rk && p.club === viewerClub) return true;
     if (p.age >= 21 || (p.tap || 0) >= 15) return true;
     var vc = viewerClub >= 0 ? S.clubs[viewerClub] : null;
@@ -390,7 +416,7 @@ var G = (function () {
     });
     return S;
   }
-  function newGame(humans) { newWorld(); assignHumans(humans); return S; }
+  function newGame(humans) { newWorld(); assignHumans(humans); rarCheck(true); S.rq61 = 1; return S; }
 
   // ---------- dinheiro ----------
   function money(v) {
@@ -1382,7 +1408,7 @@ var G = (function () {
     });
     if (WINDOW(S.week)) { processSched(); aiTransfers(); aiBids(); rumours(); if (S.week === 6 || S.week === 26) { for (var dd = 0; dd < 3; dd++) { aiTransfers(); aiBids(); } deadlineNews(); } }
     dressWeek(); unrestWeek(); checkPromises(); ledMonth(); loanReport(); ensureKeepers(); if (!WINDOW(S.week) && S.week % 2 === 0) aiBids(true);
-    youthWeek(); scoutMonthly(); scoutWeek(); boardWeek(); watchAlerts();
+    youthWeek(); rarCheck(); scoutMonthly(); scoutWeek(); boardWeek(); watchAlerts();
     expireOffers(); negWeek();
     S.humans.forEach(function (h) { h.done = false; });
     S.turn = 0;
@@ -3378,6 +3404,7 @@ var G = (function () {
       S.humans.forEach(function (h) { var c = S.clubs[h.club], op = seedEsc(c); if (op.length) msg(h, 'Novos escalões na academia', 'A academia passa a ter escalões: os teus antigos juvenis são agora os <b>Juniores</b> (16-18 anos). Com a academia no nível ' + c.ac + ' abriram também: <b>' + op.join(', ') + '</b>, e chegaram os primeiros jovens. Vê o separador Academia.'); });
       S.ev = 1;
     }
+    if (!S.rq61) { rarCheck(true); S.rq61 = 1; } // v61: raridades já conhecidas ao carregar não voltam a ficar por descobrir
     buildIndex(); return S;
   }
 
@@ -3447,7 +3474,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
