@@ -7185,7 +7185,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
   // v72: filtros e ordenações ficam guardados (nesta sessão e nas próximas aberturas da app); scroll mantido quando o menu não muda
-  var UI_KEEP = ['filt', 'sqF', 'sqSort', 'sqDir', 'sqView', 'msgF', 'fMore', 'thSort', 'awSc', 'stKey'];
+  var UI_KEEP = ['filt', 'sqF', 'sqSort', 'sqDir', 'sqView', 'yView', 'msgF', 'fMore', 'thSort', 'awSc', 'stKey'];
   function uiSave() { try { var o = {}; UI_KEEP.forEach(function (k) { if (U[k] != null) o[k] = U[k]; }); var j = JSON.stringify(o); if (j !== U.uiJ) { U.uiJ = j; localStorage.setItem('mister.ui', j); } } catch (e) {} }
   (function () { try { var o = JSON.parse(localStorage.getItem('mister.ui') || '{}') || {}; UI_KEEP.forEach(function (k) { if (o[k] != null) U[k] = o[k]; }); if (!U.filt || typeof U.filt !== 'object') U.filt = {}; } catch (e) {} })();
   var SCR_SEL = '.tbl-wrap, .nx-msgs, .nx-feed, .plist, .nx-tabs, .nx-chips, .nx-seg, .calbar';
@@ -7586,6 +7586,17 @@ if (typeof module !== 'undefined') module.exports = G;
       '<span class="nx-sl"><span><small>J</small><b>' + (p.ya || 0) + '</b></span><span><small>G</small><b>' + (p.yg || 0) + '</b></span><span><small>A</small><b>' + (p.yas || 0) + '</b></span><span><small>Nota</small><b>' + (p.ya ? (p.yrt / p.ya).toFixed(1) : '–') + '</b></span><span title="Salário por semana"><small>Sal./sem</small><b>' + money(p.wage) + '</b></span></span>' +
       '<span class="nx-pa">' + act + '</span></div>';
   }
+  // v72: Academia também em tabela (grelha), como o Plantel
+  function yRow(p, e, bar) {
+    var jun = e === G.JUN, rd = jun && p.age >= 17 && p.ca >= bar, r = rarI(p);
+    return '<tr class="click' + (rd ? ' me' : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 24) + '</span>' + esc(G.fullName(p)) + talIcons(p) + (p.rq ? ' 🔍' : '') + (p.age >= 19 ? ' <b class="loss" title="Tem de subir ou sair">!</b>' : '') + (p.inj ? ' 🚑' : '') + '</td>' +
+      '<td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td data-v="' + G.starsPA(p, H().club) + '">' + starStr(G.starsPA(p, H().club)) + '</td><td>' + (r >= 0 ? '<span class="rarb r' + r + '">' + G.RAR[r].n + '</span>' : '<span class="dim">?</span>') + '</td>' +
+      '<td class="n">' + Math.floor(p.ypt || 0) + '</td><td class="n">' + (p.ya || 0) + '</td><td class="n">' + (p.yg || 0) + '</td><td class="n">' + (p.ya ? (p.yrt / p.ya).toFixed(1) : '–') + '</td><td class="n">' + money(p.wage) + '</td>' +
+      '<td>' + (jun ? '<button class="sm' + (p.age >= 18 ? ' ok' : '') + '" data-act="ypromote" data-p="' + p.id + '">⬆ Subir' + (p.age < 18 ? ' ⚠' : '') + '</button>' : '') + '</td></tr>';
+  }
+  function yTable(ys, e, bar) {
+    return '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Raridade</th><th class="n">Pts</th><th class="n">J</th><th class="n">G</th><th class="n">Nota</th><th class="n">Salário</th><th></th></tr>' + ys.map(function (p) { return yRow(p, e, bar); }).join('') + '</table></div>';
+  }
   function tabYouth(m) {
     var c = myClub(), h = H(), cost = G.upgradeCost(c, 'ac'), E = G.ESC, J = G.JUN, lv = c.ac || 1, sub = U.ySub || 'jov';
     var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }), bar = sq.length ? sq[Math.min(sq.length - 1, 13)].ca - 4 : 60;
@@ -7599,13 +7610,14 @@ if (typeof module !== 'undefined') module.exports = G;
     if (sub === 'jov') {
       if (rqL.length || wtL.length) html += nxCard((rqL.length ? '<p><b class="acc">' + rqL.length + '</b> ' + (rqL.length > 1 ? 'jovens prontos' : 'jovem pronto') + ' para descobrir a raridade:</p><div class="nx-acts rvrow">' + rqL.map(function (p) { return '<button class="pri rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 ' + esc(G.pname(p)) + '</button>'; }).join('') + '</div>' : '') +
         '<p class="nx-sub" style="margin:8px 0 0">A raridade de um jovem fica escondida até ele mostrar o que vale: <b>5 jogos numa época</b> (Juniores ou equipa principal) ou <b>19 anos</b>. Nessa altura recebes um aviso e aparece o botão <b>🔍 Descobrir raridade</b> no cartão dele e na ficha.' + (wtL.length ? ' Ainda à espera: ' + wtL.length + ' (toca em <b>🔒 Raridade</b> para ver o que falta).' : '') + '</p>', { t: 'Raridade dos jovens', ic: '🔍', cls: 'rvinfo' + (rqL.length ? ' hot' : '') });
-      var any = 0, k = 0;
+      var any = 0, k = 0, yv = U.yView || 'cards';
+      html += '<div class="nx-rh"><b>' + yAll.length + '</b><span>jove' + (yAll.length === 1 ? 'm' : 'ns') + '</span><span class="grow"></span>' + nxSeg('yview', yv, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + '</div>';
       [J, 2, 1, 0].forEach(function (e, gi) {
         var X = E[e], ys = G.escList(c.id, e).sort(function (a, b) { return b.pa - a.pa || b.ca - a.ca; }), jun = e === J;
         if (!G.escOpen(c, e) && !ys.length) return; any++;
         var rdy = jun ? ys.filter(function (p) { return p.age >= 17 && p.ca >= bar; }).length : 0;
         var note = jun ? (rdy ? rdy + ' perto do nível da equipa principal. ' : '') + 'Sobem à equipa principal aos 18 (ou a partir dos 16, com penalização).' : 'Sobem para os ' + E[e + 1].n + ' aos ' + E[e + 1].a0 + ' anos · teto de qualidade: ' + Math.round(X.f * 100) + '% do potencial.';
-        html += nxCard(ys.length ? '<div class="nx-grid">' + ys.map(function (p) { return yCard(p, e, bar, k++); }).join('') + '</div>' : nxEmpty('🌱', 'Sem jovens neste escalão', 'Os novos chegam no fim da época ou pelos olheiros.'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: ['🧒', '👦', '🧑', '🎓'][e] || '🌱', n: ys.length + '/' + X.mx, sub: note, cls: 'nx-grp', d: gi + 1 });
+        html += nxCard(ys.length ? (yv === 'table' ? yTable(ys, e, bar) : '<div class="nx-grid">' + ys.map(function (p) { return yCard(p, e, bar, k++); }).join('') + '</div>') : nxEmpty('🌱', 'Sem jovens neste escalão', 'Os novos chegam no fim da época ou pelos olheiros.'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: ['🧒', '👦', '🧑', '🎓'][e] || '🌱', n: ys.length + '/' + X.mx, sub: note, cls: 'nx-grp', d: gi + 1 });
       });
       if (!any) html += nxCard(nxEmpty('🌱', 'Ainda sem jovens', 'Os novos jovens entram no fim da época. Envia olheiros para os encontrares mais cedo.', '<button class="pri" data-act="ysub" data-s="sct">🔭 Olheiros</button>'));
     } else if (sub === 'sct') html += nxOld(scoutPanel());
@@ -9390,6 +9402,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
+      case 'yview': U.yView = d.k; render(); break;
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;
