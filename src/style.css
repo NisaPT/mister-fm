@@ -564,8 +564,8 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
 }
 @media (max-width: 900px) { td:nth-child(2):last-child, td:nth-child(3):last-child { white-space: normal; word-break: break-word; } td:first-child:nth-last-child(2) { min-width: 0; } }
 @media (max-width: 900px) {
-  .panel :not(.tbl-wrap) > table td:not(.n) { white-space: normal; overflow-wrap: anywhere; }
-  .dim.sm, .sm.dim { white-space: normal; overflow-wrap: anywhere; }
+  .panel :not(.tbl-wrap) > table td:not(.n) { white-space: normal; overflow-wrap: break-word; }
+  .dim.sm, .sm.dim { white-space: normal; overflow-wrap: break-word; }
   .seg.wrap, .insg .seg { flex-wrap: wrap; }
 }
 .stf td { white-space: normal; } .stf .stb { min-width: 64px; } .stf td:last-child { min-width: 70px; }
@@ -1142,8 +1142,8 @@ table.hid-club .clsub { display: block; }
 .hm-cont .hm-k { color: #5b4510; }
 .hm-play { position: relative; display: grid; gap: 4px; text-align: left; padding: 16px 64px 16px 18px; border: 0; border-radius: 0; background: transparent; color: inherit; min-height: 120px; align-content: center; }
 .hm-play:hover, .hm-play:active { background: rgba(255, 255, 255, .12); }
-.hm-t { font: 700 24px/1.1 var(--fd); letter-spacing: .01em; overflow-wrap: anywhere; }
-.hm-cl { font-size: 13.5px; font-weight: 600; opacity: .85; overflow-wrap: anywhere; }
+.hm-t { font: 700 24px/1.1 var(--fd); letter-spacing: .01em; overflow-wrap: break-word; }
+.hm-cl { font-size: 13.5px; font-weight: 600; opacity: .85; overflow-wrap: break-word; }
 .hm-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 600; opacity: .72; margin-top: 2px; }
 .hm-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; padding-left: 3px; color: #f6e3a1; background: #1a1400; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
 .hm-play:hover .hm-go { transform: translateY(-50%) scale(1.07); }
@@ -1571,8 +1571,11 @@ tr.flash td { animation: fxflash 1.6s ease; }
 
 /* ===================== v70: Tática com os componentes nx-* ===================== */
 .nx-tacg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.nx-tacg { grid-template-areas: 'xi r' 'sy sy'; } .nx-tacg > .nx-xi { grid-area: xi; } .nx-tacg > .nx-sys { grid-area: sy; } .nx-tacg > .nx-tacr { grid-area: r; }
 .nx-tacr { display: grid; gap: 12px; min-width: 0; }
-@media (max-width: 900px) { .nx-tacg { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .nx-tacg { grid-template-columns: 1fr; grid-template-areas: 'xi' 'sy' 'r'; } }
+/* v74: no PC o relvado fica um pouco mais baixo e o banco numa só linha, para a Equipa titular acabar à altura da coluna da direita */
+@media (min-width: 901px) and (min-height: 521px) { .nx-xi .pitch { max-width: 480px; } .nx-xi .bench { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .nx-xi .nx-ch { flex-wrap: wrap; } .nx-xi .nx-ch .pri { margin-left: auto; }
 .nx-xi .pitch { border-radius: 14px; } .nx-xi .legend { margin-top: 8px; }
 .nx-bh { margin-top: 12px; }
@@ -1592,7 +1595,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 @media (max-width: 520px) { .nx-tac .nx-seg { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); } }
 .nx-xi .pitch { margin-left: auto; margin-right: auto; } .nx-xi .legend { justify-content: center; }
 @media (orientation: landscape) and (max-height: 520px) {
-  .nx-tacg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 10px; }
+  .nx-tacg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: 'xi r' 'sy r'; gap: 10px; }
   .nx-xi { padding: 10px; } .nx-xi > .nx-sub { display: none; } .nx-xi .nx-ch h3 { font-size: 14px; } .nx-xi .nx-ch h3 > i { display: none; }
   .nx-tac .nx-card { padding: 10px; } .nx .nx-form { min-height: 30px; padding: 0 9px; font-size: 11.5px; }
 }
@@ -1725,7 +1728,84 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .hov2 { background: radial-gradient(80% 60% at 50% 0%, rgba(63, 209, 106, .12), transparent 65%); }
 .hov2 > div { position: relative; overflow: hidden; border-radius: 22px; padding: 26px 30px; max-width: 520px; background: linear-gradient(135deg, rgba(20, 30, 44, .95), rgba(10, 14, 22, .95)); border: 1px solid rgba(141, 255, 158, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--hc, #3fd16a); }
 .hov2 button { border-radius: 13px; } .hov2 button.pri { color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
-/* v73: jogo em direto: o círculo fica no ponto do jogador e o nome por baixo, ou por cima (.up) quando taparia o jogador de baixo */
+
+/* ===================== v74: jogo em direto – separadores, Tática e Substituições legíveis em ecrãs pequenos ===================== */
+.mx2 .mxs { container: mxs / inline-size; }
+.mx2 .mtabs .tb { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.mx2 .mtabs .tb > i { font-style: normal; flex: none; }
+@container mxs (max-width: 420px) { .mx2 .mtabs .tb > i { display: none; } .mx2 .mtabs .tb { padding: 4px 3px; font-size: 12px; } }
+/* Tática: instruções em grelha adaptável (uma coluna quando não cabem duas) e botões com o texto todo */
+.mx2 .insl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.mx2 .inr .seg button, .mx2 .ctl .seg button { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.1; padding: 4px 4px; overflow-wrap: anywhere; }
+.mx2 .ctl .row { flex-wrap: wrap; } .mx2 .ctl .seg.wrap { flex: 1 1 220px; }
+/* Substituições: lista compacta; em duas colunas quando o painel tem espaço, para o onze caber sem scroll */
+.mx2 #p-rt { container: sbp / inline-size; }
+@container sbp (max-width: 560px) {
+  .mx2 .rates { gap: 6px; }
+  .sbw { grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 3px 4px; padding: 6px; }
+  .sbw > .sbh, .sbw > .sbtip, .sbw > .sbin { grid-column: 1 / -1; }
+  .sbh { font-size: 12.5px; gap: 6px; } .sbh .nx-pill { padding: 1px 7px; font-size: 10px; }
+  .sbtip { font-size: 10.5px; margin: 0 2px; }
+  .sbr { min-width: 0; }
+  .sbr > .sbo, .sbr > div.sbo { position: relative; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px; min-height: 28px; padding: 2px 5px 4px; border-radius: 8px; font-size: 11.5px; overflow: hidden; }
+  .sbr > .sbo::after { content: ""; position: absolute; left: 5px; bottom: 1px; height: 2px; width: calc((100% - 10px) * var(--f, 100) / 100); border-radius: 2px; background: linear-gradient(90deg, var(--neo2), var(--neo)); opacity: .7; }
+  .sbr .pn { white-space: normal; overflow: visible; line-height: 1.05; overflow-wrap: anywhere; } .sbr .pn small { margin-left: 3px; font-size: 10px; }
+  .sbr .pf, .sbr > .sbo em { display: none; }
+  .sbr .rv { padding: 1px 4px; font-size: 11px; }
+  .sbr .pos { font-size: 9.5px; padding: 1px 4px; min-width: 0; }
+  .sbi { min-height: 32px; padding: 3px 7px; gap: 6px; font-size: 12px; } .sbi .pn small { font-size: 10px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mx2 #p-rt { padding: 5px; } .mx2 #p-rt .sbw > .sbtip { display: none; } .mx2 #p-rt .sbw { padding: 5px; gap: 3px 4px; }
+  .mx2 #p-rt .sbh .sb-cr, .mx2 #p-rt .sbh img, .mx2 #p-rt .sbh svg { max-height: 16px; } .mx2 #p-rt .sbh { font-size: 12px; }
+  .mx2 #p-rt .sbr > .sbo { min-height: 25px; padding: 1px 5px 3px; }
+}
+/* v74: avisos (toasts) com o mesmo desenho dos cartões nx-*: vidro escuro, ícone, barra de tempo e entrada suave, empilhados sem se sobreporem */
+#toasts { gap: 8px; width: min(440px, 92vw); align-items: stretch; }
+#toasts .toast { position: relative; left: auto; bottom: auto; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px 12px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(22, 32, 46, .96), rgba(10, 14, 22, .96)); border: 1px solid rgba(141, 255, 158, .22); box-shadow: 0 14px 34px rgba(0, 0, 0, .55), inset 0 1px 0 #ffffff0d;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #e8ecf4; font-size: 13px; line-height: 1.35; animation: tin2 .32s cubic-bezier(.2, .8, .2, 1) both; }
+#toasts .toast.err { background: linear-gradient(135deg, rgba(46, 20, 22, .96), rgba(18, 10, 12, .96)); border-color: rgba(255, 107, 90, .4); }
+#toasts .toast .tic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 800 13px/1 var(--fb, sans-serif); font-style: normal; color: #06120a; background: linear-gradient(135deg, #8dff9e, #3fd16a); box-shadow: 0 0 14px rgba(63, 209, 106, .35); }
+#toasts .toast.err .tic { color: #fff; background: linear-gradient(135deg, #ff8a7a, #d3473d); box-shadow: 0 0 14px rgba(211, 71, 61, .35); }
+#toasts .toast .tmsg { min-width: 0; overflow-wrap: anywhere; }
+#toasts .toast button { min-height: 32px; padding: 0 12px; border-radius: 10px; font-weight: 700; }
+#toasts .toast .tbar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left; background: linear-gradient(90deg, #3fd16a, #8dff9e); opacity: .75; animation: tbar var(--td, 3800ms) linear forwards; }
+#toasts .toast.err .tbar { background: linear-gradient(90deg, #d3473d, #ff8a7a); }
+#toasts .toast.tout { animation: tout2 .22s ease-in forwards; }
+@keyframes tin2 { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes tout2 { to { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes tbar { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #toasts .toast, #toasts .toast.tout { animation: none; } #toasts .toast .tbar { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  #toasts { gap: 5px; width: min(420px, 70vw); } #toasts .toast { padding: 6px 10px 8px; gap: 8px; font-size: 12px; border-radius: 12px; }
+  #toasts .toast .tic { width: 20px; height: 20px; font-size: 11px; } #toasts .toast button { min-height: 28px; padding: 0 10px; }
+}
+@media (min-width: 1200px) { .mx2 .mtabs .tb[data-t=ev] { display: none; } }
+/* v73: empréstimos com jogos e pontos de evolução */
+.nx-pcl:has(.lnst) { flex-wrap: wrap; row-gap: 2px; }
+.nx-pcl > span.lnst { flex-basis: 100%; white-space: normal; color: #cfd8e6; }
+.tiles.lntiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tiles.lntiles .lnpt b { color: #7fe39a; }
+.lnnote { margin: 6px 0; font-size: 12px; }
+.lngl td:nth-child(2) { white-space: normal; }
+.lnga { font-size: 11px; white-space: nowrap; }
+.lnbox { line-height: 1.5; }
+table.lngl { table-layout: fixed; }
+table.lngl th:nth-child(1) { width: 5em; } table.lngl th:nth-child(3) { width: 3.2em; } table.lngl th:nth-child(4) { width: 4.2em; }
+table.lngl td { overflow-wrap: break-word; }
+table.ypl { table-layout: fixed; } table.ypl td { overflow-wrap: break-word; }
+table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:last-child { width: 4.4em; }
+.pc3 .s3 table.hs { table-layout: fixed; } .pc3 .s3 table.hs td { overflow-wrap: break-word; } .pc3 .s3 table.hs .lk { white-space: normal; }
+.pc3 .s3 table.hs th.n { width: 3em; } .pc3 .s3 table.hs th.n:last-child { width: 4.4em; }
+.pc3 .s3 table.ypl:not(.lngl) th:nth-child(1) { width: 30%; } .pc3 .s3 table.hs th:first-child { width: 4.4em; }
+.yplc { display: inline-block; }
+.pc3 .s3 table.hs td, table.ypl td, table.lngl td:nth-child(2) { white-space: normal; } .pc3 .s3 table.hs td.n, .pc3 .s3 table.hs td:first-child, table.ypl td.n, table.ypl td:first-child { white-space: nowrap; }
+/* v73: Mercado em tabela */
+.nx-ptbl td.pcl { white-space: normal; min-width: 9em; } .nx-ptbl td.pcl .lnst { display: block; font-size: 11.5px; color: #cfd8e6; }
+.nx-ptbl td .nx-tag { font-size: 10px; padding: 0 5px; }
+.nx-ptbl td:last-child .sm { white-space: nowrap; }
+/* v77: jogo em direto: o círculo fica no ponto do jogador e o nome por baixo, ou por cima (.up) quando taparia o jogador de baixo */
 #dots .dt .dn { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 1px 0 0; }
 #dots .dt.up .dn { top: auto; bottom: 100%; margin: 0 0 1px; }
 #dots .dt.up[data-b]::after { top: 50%; left: 100%; transform: translate(3px, -50%); }
