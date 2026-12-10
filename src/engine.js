@@ -33,7 +33,7 @@ var G = (function () {
     'Fut5 1-2-1': ['GK', 'DC', 'ML', 'MR', 'ST'],
     'Fut5 2-1-1': ['GK', 'DC', 'DC', 'MC', 'ST'],
     'Fut5 1-1-2': ['GK', 'DC', 'MC', 'ST', 'ST'],
-    // v73: futebol de 7 (Juniores e Juvenis)
+    // v76: futebol de 7 (Juniores e Juvenis)
     'Fut7 2-3-1': ['GK', 'DC', 'DC', 'ML', 'MC', 'MR', 'ST'],
     'Fut7 3-2-1': ['GK', 'DL', 'DC', 'DR', 'MC', 'MC', 'ST'],
     'Fut7 3-1-2': ['GK', 'DL', 'DC', 'DR', 'MC', 'ST', 'ST'],
@@ -243,6 +243,21 @@ var G = (function () {
     return v;
   }
 
+  // v73: emprestados ganham pontos pelos mesmos critérios da equipa principal (exhPts × ageMult + homem do jogo);
+  // p.lnr guarda o empréstimo em curso: ponto de partida, pontos (pts), jogos com pontos e os últimos jogos (gl)
+  function lnrOf(p) {
+    if (!p.lnr || p.lnr.c !== p.club) { var o = p.lnr && p.lnr.c == null && p.lnr.s === S.season ? p.lnr : null; p.lnr = o || { s: S.season, w: S.week, ca: p.ca, ap: p.ap || 0, g: p.g || 0, as: p.as || 0, rt: p.rt || 0, role: 2 }; p.lnr.c = p.club; }
+    var L = p.lnr; if (L.pts == null) { L.pts = 0; L.n = 0; L.gl = []; } return L;
+  }
+  function lnrGame(p, f, s, gf, ga, rt, g, a, v) {
+    var L = lnrOf(p), sides = [f.h, f.a], oc = S.clubs[sides[1 - s]];
+    L.pts = Math.round((L.pts + (v || 0)) * 10) / 10; if (v) L.n++;
+    L.gl.unshift({ s: S.season, w: f.w != null ? f.w : S.week, o: oc ? oc.name : '', h: s === 0 ? 1 : 0, gf: gf, ga: ga, rt: Math.round(rt * 10) / 10, g: g, a: a, v: v || 0, cp: f.comp || '' }); if (L.gl.length > 12) L.gl.pop();
+  }
+  function lnrMvp(p, f, v) {
+    var L = lnrOf(p); if (!v) return; L.pts = Math.round((L.pts + v) * 10) / 10; var e = L.gl[0];
+    if (e && e.s === S.season && e.w === (f.w != null ? f.w : S.week)) { if (!e.v) L.n++; e.v = Math.round((e.v + v) * 10) / 10; e.mvp = 1; }
+  }
   function newPlayer(o) {
     // o: {pos, ca, age, pa?, origin, club}
     if (!o.keepPos) { var rr = rnd(); if (o.pos === 'ML' && rr < 0.5) o.pos = 'WL'; else if (o.pos === 'MR' && rr < 0.5) o.pos = 'WR'; else if (o.pos === 'MC' && rr < 0.28) o.pos = 'HM'; else if (o.pos === 'AM' && rr < 0.15) o.pos = rnd() < 0.5 ? 'WL' : 'WR'; }
@@ -329,7 +344,7 @@ var G = (function () {
       Object.keys(need).forEach(function (k) {
         for (var n = 0; n < need[k]; n++) newPlayer({ pos: k, ca: lvl - 8 + gauss() * 6, age: ri(18, 24), origin: cn.nat, club: club.id });
       });
-      makeYouth(club, clamp(Math.round(5 + club.ac / 3), 7, 10), true); // v73: juniores chegam para o futebol de 7
+      makeYouth(club, clamp(Math.round(5 + club.ac / 3), 7, 10), true); // v76: juniores chegam para o futebol de 7
       return;
     }
     var dom = club.isB ? 0.85 : cn.domestic + (club.tier >= 3 ? 0.2 : club.tier === 2 ? 0.1 : 0);
@@ -343,7 +358,7 @@ var G = (function () {
     });
     // estrela e jovem promessa ocasional
     if (rnd() < 0.5) newPlayer({ pos: pick(['ST', 'AM', 'ML', 'MR', 'MC']), ca: lvl + 14 + rnd() * 8, age: ri(23, 30), origin: rnd() < 0.5 ? cn.nat : foreignOrigin(club.c), club: club.id });
-    makeYouth(club, clamp(Math.round(5 + club.ac / 3), 7, 10), true); // v73: juniores chegam para o futebol de 7
+    makeYouth(club, clamp(Math.round(5 + club.ac / 3), 7, 10), true); // v76: juniores chegam para o futebol de 7
   }
   function clubPlayers(cid) { var out = []; var P = S.players; for (var k in P) { if (P[k].club === cid) out.push(P[k]); } return out; }
   function buildIndex() { // índice clube -> jogadores (em memória, não gravado)
@@ -354,7 +369,7 @@ var G = (function () {
   function youthOf(cid) { return S._yq[cid] || []; }
   // ---------- escalões da academia ----------
   // ac = nível da academia que desbloqueia; gm = ritmo de crescimento; teto de qualidade (ca) no escalão = mín(cap, f × potencial); pm = pontos por jogo; mx = lugares
-  // v73: np = titulares (futebol de 5 nos Infantis e Iniciados, de 7 nos Juvenis e Juniores), nb = suplentes que também jogam
+  // v76: np = titulares (futebol de 5 nos Infantis e Iniciados, de 7 nos Juvenis e Juniores), nb = suplentes que também jogam
   var ESC = [
     { k: 'inf', n: 'Infantis', a0: 10, a1: 11, ac: 30, gm: 0.3, cap: 76, f: 0.38, pm: 0.3, mx: 10, np: 5, nb: 3 },
     { k: 'ini', n: 'Iniciados', a0: 12, a1: 13, ac: 20, gm: 0.45, cap: 96, f: 0.46, pm: 0.4, mx: 12, np: 5, nb: 3 },
@@ -974,12 +989,15 @@ var G = (function () {
       var gf = s === 0 ? r.hg : r.ag, ga = s === 0 ? r.ag : r.hg;
       ids.forEach(function (id) {
         var p = S.players[id]; if (!p) return;
+        var lo0 = p.own >= 0 && p.own !== p.club && S.clubs[p.own] && S.clubs[p.own].human >= 0 && !p.yth, lg0 = null; // v73: jogo de um emprestado meu (antes de contar o jogo)
+        if (lo0) { lg0 = lnrOf(p); }
         p.ap++; p.tap++; p.xa = (p.xa || 0) + 1; if (p.ab > 0 && S.clubs[p.club]) S.clubs[p.club].bal -= p.ab;
         var rating = r.rt && r.rt[id] != null ? r.rt[id] : 6.3 + (gf - ga) * 0.25 + (p.pos === 'GK' || p.pos === 'DC' ? (ga === 0 ? 0.6 : -ga * 0.15) : 0) + gauss() * 0.45;
         p.rt += clamp(rating, 4, 9.5);
         var hc = S.clubs[p.club] && S.clubs[p.club].human >= 0 && !(p.own >= 0 && p.own !== p.club), lo = p.own >= 0 && p.own !== p.club && S.clubs[p.own] && S.clubs[p.own].human >= 0;
         if (!p.yth && (hc || lo)) { var gN = r.ev.filter(function (e) { return e.t === 'g' && e.p === id; }).length, aN = r.ev.filter(function (e) { return e.t === 'g' && e.as === id; }).length;
-          var ep = addPts(p, exhPts(p, rating, gN, aN, ga === 0, gf > ga) * ageMult(p), lo ? 'Emprestado (' + S.clubs[p.club].name + ')' : 'Equipa principal'); if (ep) { f.ep = f.ep || {}; f.ep[id] = ep; } }
+          var ep = addPts(p, exhPts(p, rating, gN, aN, ga === 0, gf > ga) * ageMult(p), lo ? 'Emprestado (' + S.clubs[p.club].name + ')' : 'Equipa principal'); if (ep) { f.ep = f.ep || {}; f.ep[id] = ep; }
+          if (lo && lg0) lnrGame(p, f, s, gf, ga, clamp(rating, 4, 9.5), gN, aN, ep); }
         var sc_ = clamp(rating, 4, 9.5) + (gb[id] || 0) + rnd() * 0.01 + (gf > ga ? 0.15 : 0);
         if (!best || sc_ > best.sc) best = { id: id, sc: sc_, s: s, rt: clamp(rating + (gb[id] || 0), 4, 10) };
         if (p.pos === 'GK' && ga === 0) p.cs = (p.cs || 0) + 1;
@@ -1010,7 +1028,7 @@ var G = (function () {
       msg(hh, '⏱️ Relógio da Construção ganho', got.map(function (x) { var pp = S.players[x.p]; return '<b>' + fullName(pp) + '</b> ' + (x.w === 'g' ? (x.n >= 4 ? 'marcou ' + x.n + ' golos' : 'fez um hat-trick') : 'fez ' + x.n + ' assistências') + ' contra o ' + S.clubs[sides[1 - sd]].name + '.'; }).join('<br>') + '<br>Ganhaste ' + (got.length > 1 ? got.length + ' Relógios' : 'um Relógio') + ' da Construção de <b>1 dia</b>. Está no inventário (👔 Treinador) e usa-se numa obra em curso, em Clube → Instalações.');
     });
     // homem do jogo
-    if (best) { var mp = S.players[best.id]; if (mp && !mp.yth && ((S.clubs[mp.club] && S.clubs[mp.club].human >= 0) || (mp.own >= 0 && S.clubs[mp.own] && S.clubs[mp.own].human >= 0))) { var mvv = addPts(mp, 1.5 * ageMult(mp), mp.own >= 0 && mp.own !== mp.club ? 'Emprestado (' + S.clubs[mp.club].name + ')' : 'Equipa principal'); f.ep = f.ep || {}; f.ep[mp.id] = Math.round(((f.ep[mp.id] || 0) + mvv) * 10) / 10; }
+    if (best) { var mp = S.players[best.id]; if (mp && !mp.yth && ((S.clubs[mp.club] && S.clubs[mp.club].human >= 0) || (mp.own >= 0 && S.clubs[mp.own] && S.clubs[mp.own].human >= 0))) { var mvv = addPts(mp, 1.5 * ageMult(mp), mp.own >= 0 && mp.own !== mp.club ? 'Emprestado (' + S.clubs[mp.club].name + ')' : 'Equipa principal'); f.ep = f.ep || {}; f.ep[mp.id] = Math.round(((f.ep[mp.id] || 0) + mvv) * 10) / 10; if (mp.own >= 0 && mp.own !== mp.club) lnrMvp(mp, f, mvv); }
       if (mp) { mp.mv = (mp.mv || 0) + 1; r.mvp = f.mvp = { id: best.id, s: best.s, rt: Math.round(best.rt * 10) / 10 }; var mc = S.clubs[sides[best.s]]; if (mc && mc.human < 0) mc.bal += mvpPrize(mc.id); } }
     // receita de bilheteira
     var H = S.clubs[f.h], gate = gateOf(f, H, r);
@@ -1652,7 +1670,7 @@ var G = (function () {
     var retired = 0;
     for (var k in S.players) {
       var p = S.players[k];
-      p.hist.push({ s: S.season, c: p.club >= 0 ? S.clubs[p.club].name : '-', ap: p.ap, g: p.g });
+      p.hist.push({ s: S.season, c: p.lnc || (p.club >= 0 ? S.clubs[p.club].name : '-'), ap: p.ap, g: p.g }); delete p.lnc;
       if (p.hist.length > 12) p.hist.shift();
       p.age++; p.tap = 0;
       // reformas
@@ -1804,7 +1822,7 @@ var G = (function () {
       var pts = (1 + (win ? 1 : draw ? 0.5 : 0) + g * 2 + a + (rt >= 7.5 ? 2 : rt >= 6.8 ? 1 : 0) + (p.pos === 'GK' && ga === 0 ? 1.5 : 0)) * (ptsMult || 1);
       if (NOPTS) p.ylast = Math.round(pts * 10) / 10; else addPts(p, pts, PSRC);
     });
-    // v73: os suplentes também entram (substituições livres nos escalões de formação) e ganham metade dos pontos
+    // v76: os suplentes também entram (substituições livres nos escalões de formação) e ganham metade dos pontos
     var NB = N <= 7 ? (ESC[e].nb || 0) : 0, bs = escList(c.id, e).filter(function (p) { return ys.indexOf(p) < 0 && !(p.inj > 0); }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, NB);
     bs.forEach(function (p) {
       var rt = clamp(6 + (gf - ga) * 0.1 + (rnd() - 0.5) * 1, 4.5, 8.5);
@@ -2071,7 +2089,7 @@ var G = (function () {
     var c = S.clubs[h.club], t = h.ytour, pts = (T.b ? 10 : 8) + (g.win ? (T.b ? 14 : 12) : 0), gain = {};
     t.done = t.done || {}; t.done[r] = 1;
     t.log.push({ rd: YT_RND[r], opp: oc.name, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win }); pts = Math.round(pts / 2.5); t.pts += pts;
-    // v73: os suplentes (simulação) ganham metade dos pontos da ronda
+    // v76: os suplentes (simulação) ganham metade dos pontos da ronda
     var bs = g.bs || []; g.ys = g.ys.concat(bs.filter(function (p) { return g.ys.indexOf(p) < 0; }));
     g.ys.forEach(function (p) { var v = bs.indexOf(p) >= 0 ? Math.round(pts / 2 * 10) / 10 : pts; addPts(p, v, T.n); gain[p.id] = Math.round(((gp[p.id] || 0) + v) * 10) / 10; t.st[p.id] = (t.st[p.id] || 0) + (gp[p.id] || 0); });
     var tbl = function () { return '<br>' + ptsTable(g.ys.map(function (p) { return [p, gain[p.id]]; })); };
@@ -2497,8 +2515,10 @@ var G = (function () {
     var h = S.humans[hIdx], me = S.clubs[h.club], p = S.players[pid]; if (!p || p.own !== me.id || p.club === me.id) return { ok: false, txt: 'Este jogador não está emprestado por ti.' };
     if (!WINDOW(S.week)) return { ok: false, txt: 'Só podes chamar jogadores de volta com o mercado aberto.' };
     var to = S.clubs[p.club]; if (to.human >= 0) return { ok: false, txt: 'Combina diretamente com o outro treinador.' };
+    var sum = loanEnd(p, me);
     cleanLineup(to, pid); moveIdx(p, me.id, p.wy ? 1 : 0); p.own = -1; autoLineup(to); logMkt(p, to, me, 0, 'l');
     msgClub(to.id, 'Empréstimo terminado', fullName(p) + ' regressou ao ' + me.name + '.');
+    if (sum) msg(h, 'Regresso de empréstimo: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> voltou do ' + to.name + ': ' + sum + ' Os pontos ficam com ele e já os podes usar nos treinos.');
     return { ok: true, txt: fullName(p) + ' regressou ao clube.' };
   }
   function loansOut(hIdx) { var me = S.humans[hIdx].club; return Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) { return p.own === me && p.club !== me && p.club >= 0; }); }
@@ -2506,12 +2526,12 @@ var G = (function () {
     var L = p.lnr || { ca: p.ca, ap: 0, g: 0, as: 0, rt: 0, role: 2 }, ap = Math.max(0, (p.ap || 0) - L.ap), g = Math.max(0, (p.g || 0) - L.g), as = Math.max(0, (p.as || 0) - L.as), rt = ap ? ((p.rt || 0) - L.rt) / ap : 0, dq = Math.round((p.ca - L.ca) / 2 * 10) / 10;
     var weeks = Math.max(1, (S.season - (L.s || S.season)) * 52 + S.week - (L.w || S.week)), exp = weeks * 0.75, share = Math.min(1, ap / Math.max(1, exp));
     var v = weeks < 4 && ap < 2 ? ['dim', 'Acabou de chegar'] : share >= 0.6 && rt >= 6.8 ? ['win', 'A brilhar: joga sempre e com boas notas'] : share >= 0.6 ? ['acc', 'Titular, a ganhar rodagem'] : share >= 0.3 ? ['acc', 'Joga às vezes'] : ['loss', 'Joga pouco: considera chamá-lo de volta'];
-    var pts = (p.ypl || []).filter(function (e) { return /^Emprestado/.test(e.t) && (e.s > (L.s || 0) || (e.s === L.s && e.w >= (L.w || 0))); }).reduce(function (t, e) { return t + e.v; }, 0);
-    return { ap: ap, g: g, as: as, rt: rt, dq: dq, share: share, v: v, role: LROLE[L.role || 0], pts: Math.round(pts * 10) / 10 };
+    var pts = L.pts != null ? L.pts : (p.ypl || []).filter(function (e) { return /^Emprestado/.test(e.t) && (e.s > (L.s || 0) || (e.s === L.s && e.w >= (L.w || 0))); }).reduce(function (t, e) { return t + e.v; }, 0);
+    return { ap: ap, g: g, as: as, rt: rt, dq: dq, share: share, v: v, role: LROLE[L.role || 0], pts: Math.round(pts * 10) / 10, pg: L.n || 0, gl: L.gl || [], c: p.club >= 0 && S.clubs[p.club] ? S.clubs[p.club].name : '' };
   }
   function loanReport() {
     if (S.week % 4 !== 2) return;
-    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, '📋 Relatório mensal de empréstimos', L.map(function (p) { var x = loanLine(p); return '<b><a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a></b> · ' + S.clubs[p.club].name + ' (prometido: ' + x.role.toLowerCase() + ')<br>' + x.ap + ' jogo(s), ' + x.g + ' golo(s), ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' · qualidade ' + (x.dq >= 0 ? '+' : '') + x.dq + ' desde que saiu' + (p.age <= 23 ? ' · <b>+' + x.pts.toFixed(1) + ' pontos de evolução</b>' : '') + '<br><span class="' + x.v[0] + '">' + x.v[1] + '</span>'; }).join('<br><br>')); });
+    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, '📋 Relatório mensal de empréstimos', L.map(function (p) { var x = loanLine(p); return '<b><a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a></b> · ' + S.clubs[p.club].name + ' (prometido: ' + x.role.toLowerCase() + ')<br>' + x.ap + ' jogo(s), ' + x.g + ' golo(s), ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' · qualidade ' + (x.dq >= 0 ? '+' : '') + x.dq + ' desde que saiu' + ' · <b>+' + x.pts.toFixed(1) + ' pontos de evolução</b>' + (x.pg ? ' (em ' + x.pg + ' jogo' + (x.pg > 1 ? 's' : '') + ')' : '') + '<br><span class="' + x.v[0] + '">' + x.v[1] + '</span>'; }).join('<br><br>')); });
   }
   function youthWeek() {
     var kids = freeKids();
@@ -2548,6 +2568,15 @@ var G = (function () {
      pickOne(function (x) { return x.role === 0; }, function (a, b) { return a.lvl - b.lvl; })].forEach(function (x) { if (x && !seen[x.c.id]) { seen[x.c.id] = 1; out.push(x); } });
     return out.slice(0, 4).map(function (x) { return { cid: x.c.id, n: x.c.name, lg: S.leagues[x.c.lg] ? S.leagues[x.c.lg].name : '', lvl: Math.round(x.lvl / 2), role: x.role, rn: LROLE[x.role] }; });
   }
+  function loanStart(p, b, role) { p.lnr = { s: S.season, w: S.week, c: b.id, ca: p.ca, ap: p.ap || 0, g: p.g || 0, as: p.as || 0, rt: p.rt || 0, role: role, pts: 0, n: 0, gl: [] }; }
+  // v73: fim de um empréstimo meu: resumo em p.lnh (ficha) e mensagem com jogos e pontos de evolução
+  function loanEnd(p, me, why) {
+    if (!(me && me.human >= 0) || !p.lnr) { delete p.lnr; return ''; }
+    var x = loanLine(p), from = S.clubs[p.club];
+    (p.lnh || (p.lnh = [])).push({ s: (p.lnr.s || S.season), c: x.c, ap: x.ap, g: x.g, as: x.as, rt: Math.round(x.rt * 10) / 10, pts: x.pts, dq: x.dq }); if (p.lnh.length > 6) p.lnh.shift();
+    delete p.lnr;
+    return x.ap + ' jogo' + (x.ap === 1 ? '' : 's') + ', ' + x.g + ' golo' + (x.g === 1 ? '' : 's') + ', ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' e <b>+' + x.pts.toFixed(1) + ' pontos de evolução</b>' + (from ? ' no ' + from.name : '') + '.';
+  }
   function loanOut(hIdx, pid, cid) {
     var h = S.humans[hIdx], own = S.clubs[h.club], p = S.players[pid];
     if (!p || p.club !== own.id) return { ok: false, txt: 'Jogador inválido.' };
@@ -2560,7 +2589,7 @@ var G = (function () {
     var b = cid != null && cands.some(function (x) { return x.id === +cid; }) ? S.clubs[+cid] : pick(cands.slice(0, 12)), wy = p.yth;
     var role = loanRole(p, b);
     cleanLineup(own, pid); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80;
-    p.lnr = { s: S.season, w: S.week, ca: p.ca, ap: p.ap || 0, g: p.g || 0, as: p.as || 0, rt: p.rt || 0, role: role };
+    loanStart(p, b, role);
     autoLineup(b); logMkt(p, own, b, 0, 'l');
     return { ok: true, txt: fullName(p) + ' foi emprestado ao ' + b.name + ' até ao fim da época. Ele paga o salário.' };
   }
@@ -2593,7 +2622,7 @@ var G = (function () {
     if (!p || p.club !== own.id || p.own >= 0) { r.st = 'void'; return { ok: false, txt: 'O jogador já não está disponível.' }; }
     if (!WINDOW(S.week)) return { ok: false, txt: 'O mercado está fechado.' };
     if (squad(b.id).length >= 34) { r.st = 'void'; return { ok: false, txt: 'O ' + b.name + ' já não tem espaço no plantel.' }; }
-    var wy = p.yth; cleanLineup(own, p.id); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80; autoLineup(b); logMkt(p, own, b, 0, 'l'); r.st = 'done';
+    var wy = p.yth, role = loanRole(p, b); cleanLineup(own, p.id); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80; loanStart(p, b, role); autoLineup(b); logMkt(p, own, b, 0, 'l'); r.st = 'done';
     h.loanReqs = h.loanReqs.filter(function (x) { return x.st === 'open'; });
     return { ok: true, txt: fullName(p) + ' vai emprestado ao ' + b.name + ' até ao fim da época. Eles pagam o salário.' };
   }
@@ -2621,9 +2650,10 @@ var G = (function () {
     Object.keys(S.players).forEach(function (k) {
       var p = S.players[k]; if (!(p.own >= 0)) return;
       if (p.club < 0) { p.own = -1; return; }
-      var from = S.clubs[p.club], to = S.clubs[p.own];
+      var from = S.clubs[p.club], to = S.clubs[p.own], sum = loanEnd(p, to);
+      if (p.ap) p.lnc = from.name; // v73: a carreira desta época fica com o clube onde jogou emprestado
       cleanLineup(from, p.id); moveIdx(p, to.id, p.wy); p.own = -1;
-      if (to.human >= 0) msg(S.humans[to.human], 'Regresso de empréstimo: ' + pname(p), fullName(p) + ' voltou do ' + from.name + ' (' + p.ap + ' jogos, ' + p.g + ' golos).');
+      if (to.human >= 0) msg(S.humans[to.human], 'Regresso de empréstimo: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> voltou do ' + from.name + ': ' + (sum || p.ap + ' jogos, ' + p.g + ' golos.') + (sum ? ' Os pontos ficam com ele e já os podes usar nos treinos.' : ''));
       if (from.human >= 0) msg(S.humans[from.human], 'Fim de empréstimo: ' + pname(p), fullName(p) + ' regressou ao ' + to.name + '.');
     });
   }
@@ -3489,7 +3519,7 @@ var G = (function () {
       S.humans.forEach(function (h) { var c = S.clubs[h.club], op = seedEsc(c); if (op.length) msg(h, 'Novos escalões na academia', 'A academia passa a ter escalões: os teus antigos juvenis são agora os <b>Juniores</b> (16-18 anos). Com a academia no nível ' + c.ac + ' abriram também: <b>' + op.join(', ') + '</b>, e chegaram os primeiros jovens. Vê o separador Academia.'); });
       S.ev = 1;
     }
-    if (!S.f7) { // v73: futebol de 7 nos Juniores e Juvenis: cada clube fica com pelo menos 7 juniores (e os escalões abertos com o mínimo do formato)
+    if (!S.f7) { // v76: futebol de 7 nos Juniores e Juvenis: cada clube fica com pelo menos 7 juniores (e os escalões abertos com o mínimo do formato)
       S.clubs.forEach(function (c) { if (c.isB) return; var n = juniors(c.id).length; if (n < ytN()) makeYouth(c, ytN() - n, true, JUN); if (c.human >= 0) seedEsc(c); });
       S.f7 = 1; buildIndex();
     }

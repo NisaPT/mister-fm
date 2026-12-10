@@ -1,8 +1,8 @@
 // v73: capturas do futebol de 7/5 (Academia, escolha da equipa do torneio, jogo em direto, ficha)
-// Uso: node tools/v73-ecras.js [index.html simples, sem Firebase] [tel,hor,pc] (capturas em /tmp/shots/v73)
+// Uso: node tools/v76-ecras.js [index.html simples, sem Firebase] [tel,hor,pc] (capturas em /tmp/shots/v76)
 const fs=require('fs'),os=require('os'),path=require('path');const {chromium}=require('playwright');
-const src=process.argv[2]||'/tmp/b/plain.html', vps=(process.argv[3]||'tel,hor,pc').split(','), out='/tmp/shots/v73';
-const file=path.join(os.tmpdir(),'mister-v73-teste.html'); fs.writeFileSync(file, fs.readFileSync(src,'utf8').replace('var U = {','var U = window.__U = {'));
+const src=process.argv[2]||'/tmp/b/plain.html', vps=(process.argv[3]||'tel,hor,pc').split(','), out='/tmp/shots/v76';
+const file=path.join(os.tmpdir(),'mister-v76-teste.html'); fs.writeFileSync(file, fs.readFileSync(src,'utf8').replace('var U = {','var U = window.__U = {'));
 fs.mkdirSync(out,{recursive:true}); const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{ const b=await chromium.launch(); let bad=0;
  for(const t of vps){ const [tag,W,H]={tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]; const mob=W<900||H<500;

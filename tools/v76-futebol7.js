@@ -1,5 +1,5 @@
-// v73: futebol de 7 (Juniores, Juvenis) e de 5 (Iniciados, Infantis) nas camadas jovens
-// Uso: node tools/v73-futebol7.js [pasta src] [épocas] [semente]
+// v76: futebol de 7 (Juniores, Juvenis) e de 5 (Iniciados, Infantis) nas camadas jovens
+// Uso: node tools/v76-futebol7.js [pasta src] [épocas] [semente]
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const dir=process.argv[2]||path.join(__dirname,'..','src'), SEASONS=+process.argv[3]||2, seed0=+process.argv[4]||7;
 const ctx={console,Math,Date,JSON,performance:{now:()=>Date.now()}};vm.createContext(ctx);
@@ -21,7 +21,7 @@ for(let w=0;w<50*SEASONS;w++){
   G.youthOf(c.id).forEach(p=>{ if(before[p.id]!=null){ pts[esc(p)]+= (p.ypt||0)-before[p.id]; } });
 }
 [0,1,2,3].forEach(e=>n[e]=G.escList(c.id,e).length);
-console.log(v73?'v73':'antes','épocas',SEASONS,'jovens por escalão',JSON.stringify(n),'pontos/época por escalão',JSON.stringify(Object.fromEntries(Object.entries(pts).map(([k,v])=>[G.ESC[k].n,Math.round(v/SEASONS)]))),'rondas de torneio',tour);
+console.log(v73?'v76':'antes','épocas',SEASONS,'jovens por escalão',JSON.stringify(n),'pontos/época por escalão',JSON.stringify(Object.fromEntries(Object.entries(pts).map(([k,v])=>[G.ESC[k].n,Math.round(v/SEASONS)]))),'rondas de torneio',tour);
 if(v73){
   ok(tourLn.every(x=>x===7),'equipa do torneio com 7: '+tourLn.join(','));
   const msgs=h.news||h.msgs||[]; const all=JSON.stringify(h).slice(0,0);
