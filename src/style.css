@@ -1805,3 +1805,8 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .nx-ptbl td.pcl { white-space: normal; min-width: 9em; } .nx-ptbl td.pcl .lnst { display: block; font-size: 11.5px; color: #cfd8e6; }
 .nx-ptbl td .nx-tag { font-size: 10px; padding: 0 5px; }
 .nx-ptbl td:last-child .sm { white-space: nowrap; }
+/* v76: futebol de 7 e de 5 nas camadas jovens */
+.pitchw.f7 .cc, .pitchw.f5 .cc { width: 11%; }
+.pitchw .pfmt { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .6); background: rgba(0, 0, 0, .25); padding: 1px 7px; border-radius: 8px; pointer-events: none; z-index: 1; }
+.wtp.bn { border-color: #3a4a6a; } .wtp.bn .wtk { color: #9fb6e0; }
+.wtp:not(.on):not(.bn) { opacity: .72; }
