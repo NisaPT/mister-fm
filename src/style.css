@@ -1568,3 +1568,31 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx-facs .nx-acts button { flex: 1 1 auto; white-space: normal; }
 @media (max-width: 420px) { .nx-tix { grid-template-columns: minmax(0, 1fr) auto; } .nx-tix span { display: none; } }
 .nx-cols > .nx-card, .nx-body > .nx-card { container-type: inline-size; }
+
+/* ===================== v70: Tática com os componentes nx-* ===================== */
+.nx-tacg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.nx-tacr { display: grid; gap: 12px; min-width: 0; }
+@media (max-width: 900px) { .nx-tacg { grid-template-columns: 1fr; } }
+.nx-xi .nx-ch { flex-wrap: wrap; } .nx-xi .nx-ch .pri { margin-left: auto; }
+.nx-xi .pitch { border-radius: 14px; } .nx-xi .legend { margin-top: 8px; }
+.nx-bh { margin-top: 12px; }
+.nx-fg { display: grid; gap: 6px; margin-bottom: 10px; } .nx-fg > small { font-size: 11px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.nx-forms { display: flex; flex-wrap: wrap; gap: 6px; }
+.nx .nx-form { min-height: 34px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: #cfd6e2; }
+.nx .nx-form.w { color: #f0d98f; border-color: rgba(217, 184, 101, .35); }
+.nx .nx-form.on { color: #06120a; background: linear-gradient(135deg, var(--neo), var(--neo2)); border-color: transparent; box-shadow: 0 4px 14px rgba(63, 209, 106, .28); }
+.nx-tac .nx-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); width: 100%; box-sizing: border-box; }
+.nx-tac .nx-seg button { padding: 0 6px; white-space: normal; line-height: 1.15; }
+.nx-str { display: grid; gap: 8px; margin-top: 12px; } .nx-str > div { display: grid; grid-template-columns: 86px minmax(0, 1fr) 30px; gap: 10px; align-items: center; } .nx-str span { font-size: 12.5px; color: #aeb8cc; } .nx-str b { font: 700 16px/1 var(--fd); text-align: right; } .nx-str .nx-bar { grid-column: auto; }
+.nx-ins { display: grid; gap: 10px; }
+.nx-sw { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 2px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #ffffff0d; } .nx-sw:last-child { border-bottom: 0; }
+.nx-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.nx-sw input:checked + .nx-tg { background: var(--neo2); } .nx-sw input:checked + .nx-tg::after { transform: translateX(12px); background: #fff; }
+.nx-sw input:focus-visible + .nx-tg { box-shadow: 0 0 0 3px rgba(63, 209, 106, .35); }
+@media (max-width: 520px) { .nx-tac .nx-seg { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); } }
+.nx-xi .pitch { margin-left: auto; margin-right: auto; } .nx-xi .legend { justify-content: center; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-tacg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 10px; }
+  .nx-xi { padding: 10px; } .nx-xi > .nx-sub { display: none; } .nx-xi .nx-ch h3 { font-size: 14px; } .nx-xi .nx-ch h3 > i { display: none; }
+  .nx-tac .nx-card { padding: 10px; } .nx .nx-form { min-height: 30px; padding: 0 9px; font-size: 11.5px; }
+}
