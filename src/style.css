@@ -564,8 +564,8 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
 }
 @media (max-width: 900px) { td:nth-child(2):last-child, td:nth-child(3):last-child { white-space: normal; word-break: break-word; } td:first-child:nth-last-child(2) { min-width: 0; } }
 @media (max-width: 900px) {
-  .panel :not(.tbl-wrap) > table td:not(.n) { white-space: normal; overflow-wrap: anywhere; }
-  .dim.sm, .sm.dim { white-space: normal; overflow-wrap: anywhere; }
+  .panel :not(.tbl-wrap) > table td:not(.n) { white-space: normal; overflow-wrap: break-word; }
+  .dim.sm, .sm.dim { white-space: normal; overflow-wrap: break-word; }
   .seg.wrap, .insg .seg { flex-wrap: wrap; }
 }
 .stf td { white-space: normal; } .stf .stb { min-width: 64px; } .stf td:last-child { min-width: 70px; }
@@ -1142,8 +1142,8 @@ table.hid-club .clsub { display: block; }
 .hm-cont .hm-k { color: #5b4510; }
 .hm-play { position: relative; display: grid; gap: 4px; text-align: left; padding: 16px 64px 16px 18px; border: 0; border-radius: 0; background: transparent; color: inherit; min-height: 120px; align-content: center; }
 .hm-play:hover, .hm-play:active { background: rgba(255, 255, 255, .12); }
-.hm-t { font: 700 24px/1.1 var(--fd); letter-spacing: .01em; overflow-wrap: anywhere; }
-.hm-cl { font-size: 13.5px; font-weight: 600; opacity: .85; overflow-wrap: anywhere; }
+.hm-t { font: 700 24px/1.1 var(--fd); letter-spacing: .01em; overflow-wrap: break-word; }
+.hm-cl { font-size: 13.5px; font-weight: 600; opacity: .85; overflow-wrap: break-word; }
 .hm-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 600; opacity: .72; margin-top: 2px; }
 .hm-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; padding-left: 3px; color: #f6e3a1; background: #1a1400; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
 .hm-play:hover .hm-go { transform: translateY(-50%) scale(1.07); }
@@ -1782,3 +1782,26 @@ tr.flash td { animation: fxflash 1.6s ease; }
   #toasts .toast .tic { width: 20px; height: 20px; font-size: 11px; } #toasts .toast button { min-height: 28px; padding: 0 10px; }
 }
 @media (min-width: 1200px) { .mx2 .mtabs .tb[data-t=ev] { display: none; } }
+/* v73: empréstimos com jogos e pontos de evolução */
+.nx-pcl:has(.lnst) { flex-wrap: wrap; row-gap: 2px; }
+.nx-pcl > span.lnst { flex-basis: 100%; white-space: normal; color: #cfd8e6; }
+.tiles.lntiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tiles.lntiles .lnpt b { color: #7fe39a; }
+.lnnote { margin: 6px 0; font-size: 12px; }
+.lngl td:nth-child(2) { white-space: normal; }
+.lnga { font-size: 11px; white-space: nowrap; }
+.lnbox { line-height: 1.5; }
+table.lngl { table-layout: fixed; }
+table.lngl th:nth-child(1) { width: 5em; } table.lngl th:nth-child(3) { width: 3.2em; } table.lngl th:nth-child(4) { width: 4.2em; }
+table.lngl td { overflow-wrap: break-word; }
+table.ypl { table-layout: fixed; } table.ypl td { overflow-wrap: break-word; }
+table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:last-child { width: 4.4em; }
+.pc3 .s3 table.hs { table-layout: fixed; } .pc3 .s3 table.hs td { overflow-wrap: break-word; } .pc3 .s3 table.hs .lk { white-space: normal; }
+.pc3 .s3 table.hs th.n { width: 3em; } .pc3 .s3 table.hs th.n:last-child { width: 4.4em; }
+.pc3 .s3 table.ypl:not(.lngl) th:nth-child(1) { width: 30%; } .pc3 .s3 table.hs th:first-child { width: 4.4em; }
+.yplc { display: inline-block; }
+.pc3 .s3 table.hs td, table.ypl td, table.lngl td:nth-child(2) { white-space: normal; } .pc3 .s3 table.hs td.n, .pc3 .s3 table.hs td:first-child, table.ypl td.n, table.ypl td:first-child { white-space: nowrap; }
+/* v73: Mercado em tabela */
+.nx-ptbl td.pcl { white-space: normal; min-width: 9em; } .nx-ptbl td.pcl .lnst { display: block; font-size: 11.5px; color: #cfd8e6; }
+.nx-ptbl td .nx-tag { font-size: 10px; padding: 0 5px; }
+.nx-ptbl td:last-child .sm { white-space: nowrap; }
