@@ -483,7 +483,7 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
   .ov { padding: 0; } .panel.fin td:first-child { white-space: normal; }
   .modal, .modal.wide { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .modal.pc3 { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
-  .toast, #toast { bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .toast, #toast, #toasts { bottom: calc(66px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 760px) and (orientation: landscape) { .shell2 { grid-template-rows: 40px minmax(0, 1fr) auto; } .bb .nl { display: none; } .bnav, .bb { min-height: 40px; height: auto; } .sheet2 { bottom: 42px; } }
 @media (hover: none) { tr.click:hover td, .rb:hover { background: inherit; } }
@@ -533,7 +533,7 @@ th { cursor: pointer; user-select: none; } th[data-sd=a]::after { content: ' ▲
   tr.click td, tbody tr td { padding-top: 2px; padding-bottom: 2px; } td, th { padding-left: 4px; padding-right: 4px; }
   .grid2, .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .dash { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; } .w2 { grid-column: span 2; }
-  .toast, #toast { bottom: 10px; }
+  .toast, #toast, #toasts { bottom: 10px; }
   .avr .avt { width: 20px; height: 20px; }
   .modal, .modal.wide, .modal.pc3 { max-height: 100dvh; height: 100dvh; }
   .pch { padding-top: 4px; padding-bottom: 4px; } .avw .avt { width: 44px; height: 44px; }
@@ -992,3 +992,27 @@ button.gold { background: linear-gradient(#ffe9a6, #d39b22); color: #2a1a00; bor
   .sgsub { order: 3; width: 100%; font-size: 13px; } .sgtap { order: 4; width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .sgfx, .sgrays, .sgshine { display: none; } }
+
+/* v60: avisos empilhados, botões em segunda linha nas tabelas estreitas, instruções individuais */
+#toasts { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: 92vw; pointer-events: none; }
+#toasts .toast { position: static; transform: none; max-width: 92vw; pointer-events: auto; display: flex; align-items: center; gap: 10px; animation: tin .18s ease-out; }
+#toasts .toast .tmsg { flex: 1; min-width: 0; } #toasts .toast button { flex: none; white-space: nowrap; }
+@keyframes tin { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { #toasts .toast { animation: none; } }
+.ha { display: none !important; }
+table.acted tr:has(+ tr.actrow) td { border-bottom-color: transparent; padding-bottom: 0; }
+tr.actrow td { padding-top: 2px !important; min-width: 0 !important; white-space: normal; }
+.actw { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+button { overflow-wrap: normal !important; word-break: normal !important; }
+.pil { display: flex; flex-direction: column; }
+.pir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.pir .pin { flex: 1 1 120px; min-width: 0; display: flex; align-items: center; gap: 6px; } .pir .pin b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pir .seg { flex: none; margin-left: auto; overflow: visible; } .pir .seg button { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
+.trnav .seg { flex-wrap: wrap; overflow: visible; row-gap: 4px; } .trnav .seg button { border-radius: 4px !important; margin: 0 4px 0 0; }
+.clsub { display: none; font-size: 10.5px; color: var(--dim); font-weight: normal; margin-left: 32px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+table.hid-club .clsub { display: block; }
+.actw { position: sticky; left: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .dt .dr { width: 20px; height: 20px; font-size: 8.5px; border-width: 1.5px; } .dt .dn { font-size: 8px; max-width: 50px; } }
+/* v60: fim do jogo com os botões sempre à vista (horizontal e telemóvel) */
+.modal.fin2 { padding-bottom: 0 !important; }
+.fin2 > .row:last-child { position: sticky; bottom: 0; z-index: 3; margin: 8px -14px 0; padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); background: #0e121b; border-top: 1px solid #3a4560; box-shadow: 0 -8px 14px #0e121b; }
