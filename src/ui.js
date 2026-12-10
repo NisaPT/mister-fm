@@ -1432,7 +1432,7 @@
     var h = H(), c = myClub();
     var unread = vm(h).filter(function (m) { return !m.read; }).length;
     var nf = G.nextOppText(c.id);
-    app.innerHTML = '<div class="handover"><div><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + ' · ' + (S().humans.length > 1 ? 'Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
+    app.innerHTML = '<div class="handover hov2"><div style="--hc:' + COLORS[h.color % 8] + '"><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + ' · ' + (S().humans.length > 1 ? 'Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
       '<div class="big" style="color:' + COLORS[h.color % 8] + '">É a vez de ' + esc(h.name) + '!</div>' +
       '<div class="hocrest">' + crest(c, 64) + '</div><div style="font-size:20px;margin:8px 0">' + esc(c.name) + ' <span class="dim">· ' + esc(S().leagues[c.lg].name) + '</span></div>' +
       (nf ? '<p>Próximo jogo: <b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b> <span class="dim">(' + esc(G.compName(nf)) + ', ' + G.weekDate(S().season, nf.w) + ')</span></p>' : '') +
@@ -2963,9 +2963,9 @@
     var L = U.live, M = L.m, f = M.f, kA = kitOf(M.side[0]), kB = kitOf(M.side[1]);
     var sides = [0, 1].filter(function (s) { return M.side[s].human >= 0 && !(M.aiS && M.aiS[s]); });
     if (!L.tab) L.tab = 'ev';
-    var tabs = [['ev', '📋 Jogo'], ['rt', '⭐ Notas'], ['ct', '🔁 Gerir']];
-    var spd = L.speed, html = '<div class="mx" id="mx" data-tab="' + L.tab + '" style="--tt:' + clampN(Math.round(spd * 0.8), 100, 1500) + 'ms;--bt:' + clampN(Math.round(spd * 0.4), 60, 800) + 'ms">' +
-      '<div class="mxt" id="sb"><div class="mt h"><span class="nm">' + hdot(M.side[0]) + esc(M.side[0].name) + '</span>' + crest(M.side[0], 30) + '</div>' +
+    var tabs = [['ev', '📋 Jogo'], ['rt', '🔁 Substituições'], ['ct', '⚙️ Tática']];
+    var spd = L.speed, html = '<div class="mx mx2" id="mx" data-tab="' + L.tab + '" style="--tt:' + clampN(Math.round(spd * 0.8), 100, 1500) + 'ms;--bt:' + clampN(Math.round(spd * 0.4), 60, 800) + 'ms">' +
+      '<div class="mxt" id="sb" style="--ca:' + kA[0] + ';--cb:' + kB[0] + '"><div class="mt h"><span class="nm">' + hdot(M.side[0]) + esc(M.side[0].name) + '</span>' + crest(M.side[0], 30) + '</div>' +
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
       '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
@@ -3313,12 +3313,41 @@
     var o = ''; M.ev.forEach(function (e) { if (e.p === p.id) o += e.t === 'g' ? '⚽' : e.t === 'y' ? '🟨' : e.t === 'r' ? '🟥' : e.t === 'i' ? '🩹' : ''; });
     if (M.subsUsed[0].indexOf(p.id) >= 0 || M.subsUsed[1].indexOf(p.id) >= 0) o += '🔁'; return o;
   }
+  // v72: separador Substituições (antes Notas): toca no nome de quem sai e escolhe na lista dos suplentes quem entra
+  function rateRow(M, x, act, s, open) {
+    var v = rtOf(M, x.p), inj = M.injP === x.p;
+    return '<div class="sbr' + (open ? ' open' : '') + (inj ? ' inj' : '') + '">' + (act ? '<button class="sbo" data-act="subout" data-s="' + s + '" data-p="' + x.p.id + '" aria-expanded="' + !!open + '">' : '<div class="sbo">') +
+      posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + (inj ? ' 🚑' : '') + '<small>' + evIcons(M, x.p) + '</small></span><span class="pf" title="Condição física">⚡' + Math.round(x.p.fit) + '%</span><span class="rv ' + rtCls(v) + '">' + v.toFixed(1) + '</span>' + (act ? '<em aria-hidden="true">' + (open ? '▴' : '▾') + '</em></button>' : '</div>') + '</div>';
+  }
+  function benchList(M, s, outP) {
+    var sl = M.on[s].filter(function (x) { return x.p === outP; })[0];
+    var b = M.bench[s].slice().sort(function (a, c) { return sl ? G.eff(c, sl.slot) - G.eff(a, sl.slot) : c.ca - a.ca; });
+    if (!b.length) return '<div class="sbin"><p class="nx-sub">Não há suplentes disponíveis.</p></div>';
+    return '<div class="sbin" role="list"><p class="sbih">Quem entra para o lugar de <b>' + esc(G.pname(outP)) + '</b>' + (sl ? ' (' + sl.slot + ')' : '') + '?</p>' + b.map(function (p, i) {
+      var e = sl ? Math.round(G.eff(p, sl.slot) / 2) : q(p);
+      return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
+    }).join('') + '</div>';
+  }
   function drawRates() {
     var L = U.live, M = L.m, el = $('#rates'); if (!el) return;
-    el.innerHTML = [0, 1].map(function (s) {
+    var mine = [0, 1].filter(function (s) { return ctl(M, s); }), html = '';
+    mine.forEach(function (s) {
+      var sel = L.sel[s] || {}, left = M.subsLeft[s], can = left > 0 && !M.done;
+      var rows = M.on[s].filter(function (x) { return x.p; }).slice().sort(function (a, b) { return lineOf(a.slot) - lineOf(b.slot) || rtOf(M, a.p) - rtOf(M, b.p); });
+      html += '<section class="sbw"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b>' + (M.done ? '<span class="nx-pill">Final</span>' : '<span class="nx-pill ' + (left ? 'on' : 'off') + '"><i></i>' + left + ' substituiç' + (left === 1 ? 'ão' : 'ões') + '</span>') + '</header>' +
+        (can ? '<p class="sbtip">Toca no nome do jogador que sai para veres os suplentes.</p>' : !M.done ? '<p class="sbtip">Já usaste as 5 substituições.</p>' : '') +
+        rows.map(function (x) { var open = can && sel.out === x.p.id; return rateRow(M, x, can, s, open) + (open ? benchList(M, s, x.p) : ''); }).join('') + '</section>';
+    });
+    [0, 1].filter(function (s) { return mine.indexOf(s) < 0; }).forEach(function (s) {
       var rows = M.on[s].filter(function (x) { return x.p; }).slice().sort(function (a, b) { return rtOf(M, b.p) - rtOf(M, a.p); });
-      return '<div class="rt"><div class="rth">' + esc(M.side[s].name) + '</div>' + rows.map(function (x) { var v = rtOf(M, x.p); return '<div class="rr"><span class="rv ' + rtCls(v) + '">' + v.toFixed(1) + '</span><span class="rn">' + esc(G.pname(x.p)) + '</span><span class="ri">' + evIcons(M, x.p) + '</span></div>'; }).join('') + '</div>';
-    }).join('');
+      html += '<section class="sbw opp"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b><span class="nx-pill">Notas</span></header>' + rows.map(function (x) { return rateRow(M, x, false, s, false); }).join('') + '</section>';
+    });
+    el.innerHTML = html;
+  }
+  function doSub(s) {
+    var L = U.live, M = L.m, sel = L.sel[s] || {}, out = S().players[sel.out], inn = S().players[sel.in];
+    if (!out || !inn) return;
+    if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); drawPitch(M); toast('Substituição feita: entra ' + G.pname(inn) + ', sai ' + G.pname(out) + '.'); }
   }
   function controlHTML(M, s) {
     var L = U.live, c = M.side[s], h = S().humans[c.human], sel = L.sel[s] || {}, col = COLORS[h.color % 8];
@@ -3328,19 +3357,8 @@
       '<div class="row" style="margin:6px 0"><select data-lform="' + s + '">' + Object.keys(G.FORMATIONS).filter(function (f) { return (f.indexOf('Fut5') === 0) === !!M.f.yt; }).map(function (f) { return '<option' + (f === M.form[s] ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<div class="seg wrap">' + Object.keys(G.MENT).map(function (k) { return '<button class="sm ' + (M.ment[s] === k ? 'on' : '') + '" data-act="lment" data-s="' + s + '" data-m="' + k + '">' + G.MENT[k].n + '</button>'; }).join('') + '</div></div>';
     html += '<div class="insl">' + Object.keys(G.INS).map(function (k) { var I = G.INS[k], cur = M.ins[s][k] == null ? 1 : M.ins[s][k]; return '<div class="inr"><span>' + I.n + '</span><div class="seg">' + I.o.map(function (o, v) { return '<button class="sm ' + (cur === v ? 'on' : '') + '" data-act="lins" data-s="' + s + '" data-k="' + k + '" data-v="' + v + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
-    if (M.subsLeft[s] <= 0 || M.done) return html + '<p class="dim">' + (M.done ? '' : 'Já usaste as 5 substituições.') + '</p></div>';
-    html += '<div class="subh"><b>Substituições <span class="chip">' + M.subsLeft[s] + ' restantes</span></b>' +
-      (outP && inP ? '<button class="pri" data-act="dosub" data-s="' + s + '">🔁 Confirmar</button>' : '<span class="dim">' + (outP ? 'Agora escolhe quem entra' : 'Escolhe quem sai') + '</span>') + '</div>' +
-      '<div class="sbs"><div><div class="step ' + (outP ? 'done' : 'now') + '"><i>1</i> Sai' + (outP ? ' · <span class="acc">' + esc(G.pname(outP)) + '</span>' : '') + '</div><div class="plist">' +
-      on.slice().sort(function (a, b) { return rtOf(M, a.p) - rtOf(M, b.p); }).map(function (x) {
-        var v = rtOf(M, x.p), isSel = outP === x.p;
-        return '<button class="pc ' + (isSel ? 'sel out' : '') + '" data-act="subout" data-s="' + s + '" data-p="' + x.p.id + '">' + posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + (M.injP === x.p ? ' 🚑' : '') + '</span><span class="rv ' + rtCls(v) + '">' + v.toFixed(1) + '</span><span class="pf">' + Math.round(x.p.fit) + '%</span></button>';
-      }).join('') + '</div></div>' +
-      '<div><div class="step ' + (inP ? 'done' : outP ? 'now' : '') + '"><i>2</i> Entra' + (inP ? ' · <span class="acc">' + esc(G.pname(inP)) + '</span>' : '') + '</div><div class="plist' + (outP ? '' : ' off') + '">' +
-      M.bench[s].slice().sort(function (a, b) { var sl = outP ? M.on[s].filter(function (x) { return x.p === outP; })[0] : null; return sl ? G.eff(b, sl.slot) - G.eff(a, sl.slot) : b.ca - a.ca; }).map(function (p, i) {
-        return '<button class="pc ' + (inP === p ? 'sel inn' : '') + '" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (outP && i === 0 ? ' <em>★</em>' : '') + '</span><span class="rv rok">' + q(p) + '</span><span class="pf">' + Math.round(p.fit) + '%</span></button>';
-      }).join('') + '</div></div></div></div>';
-    return html;
+    if (!M.done) html += '<div class="sbgo"><span class="grow">🔁 Substituições: <b>' + M.subsLeft[s] + '</b> restantes</span><button class="sm" data-act="mtab" data-t="rt">Fazer substituição ›</button></div>';
+    return html + '</div>';
   }
   function drawCtl() {
     var L = U.live, M = L.m, el = $('#ctls'); if (!el) return;
@@ -3356,7 +3374,7 @@
     if (M.pauseReq || M.done) {
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
-      if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; }
+      if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; } if (why === 'inj') L.tab = 'rt';
       render();
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
@@ -3411,7 +3429,7 @@
     var hs = Object.keys(f.fin || {}).map(function (k) { return { c: club(+k), mf: f.fin[k] }; });
     if (!hs.length) { done(); return; }
     var mv = f.mvp && S().players[f.mvp.id], STEP = 380, t = 500, grand = 0;
-    var html = '<div class="ov"><div class="modal wide fin2" id="fin2" data-stop="1"><div class="fh">' + crest(club(f.h), 34) + '<span class="fn">' + esc(club(f.h).name) + '</span><b class="fs">' + f.hg + ' – ' + f.ag + '</b><span class="fn">' + esc(club(f.a).name) + '</span>' + crest(club(f.a), 34) + '</div>' +
+    var html = '<div class="ov"><div class="modal wide fin2 nx-fin" id="fin2" data-stop="1"><div class="fh">' + crest(club(f.h), 34) + '<span class="fn">' + esc(club(f.h).name) + '</span><b class="fs">' + f.hg + ' – ' + f.ag + '</b><span class="fn">' + esc(club(f.a).name) + '</span>' + crest(club(f.a), 34) + '</div>' +
       '<div class="dim" style="text-align:center;margin-bottom:6px">Resumo financeiro do jogo</div>' +
       (mv ? '<div class="mvpb"><span class="medal">🏅</span><div><b>Homem do jogo: ' + esc(G.fullName(mv)) + '</b><br><span class="dim">' + cnC(club(mv.club), 14) + ' · nota ' + f.mvp.rt.toFixed(1) + '</span></div></div>' : '') +
       hs.map(function (x) {
@@ -3444,39 +3462,45 @@
     if (!ids.length) return '';
     return '<div class="epl">📈 <b>Pontos de evolução</b> (grandes exibições): ' + ids.map(function (id) { var p = S().players[id]; return '<a data-act="player" data-p="' + id + '">' + esc(G.pname(p)) + '</a> <b class="win">+' + ep[id].toFixed(1) + '</b> <span class="dim">(' + Math.floor(p.ypt || 0) + ')</span>'; }).join(' · ') + '</div>';
   }
+  // v72: resultados da semana com o estilo nx-* (cabeçalho, cartões dos jogos, outros jogos, tabelas e botão fixo em baixo)
   function resultsScreen(app) {
-    var R = U.weekRes, s = S();
-    var html = '<div style="padding:16px;max-width:1000px;margin:auto"><h2>Resultados · ' + G.weekDate(R.season, R.w) + '</h2>' +
-      (R.to && R.to !== R.w + 1 && s.week !== 1 ? '<p class="dim">Avançámos até ' + G.weekDate(s.season, s.week) + ' (semanas sem jogos vossos).</p>' : '');
-    if (!R.fx.length) html += '<div class="panel"><p class="dim">Semana sem jogos para os vossos clubes. O resto do mundo continuou a jogar!</p></div>';
-    R.fx.forEach(function (f) {
-      var hum = [club(f.h), club(f.a)].filter(function (c) { return c.human >= 0; });
-      html += '<div class="panel"><div class="dim">' + esc(G.compName(f)) + '</div><div style="font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + cnC(club(f.h), 26) + ' <span class="acc">' + f.hg + ' - ' + f.ag + '</span> ' + cnC(club(f.a), 26) + (f.pt ? ' <span class="dim" style="font-size:14px">(pen. ' + f.pt + ')</span>' : '') + '</div>' +
-        (f.mvp && S().players[f.mvp.id] ? '<div class="dim">🏅 Homem do jogo: <b>' + esc(G.pname(S().players[f.mvp.id])) + '</b> (' + esc(club(S().players[f.mvp.id].club).name) + '), nota ' + f.mvp.rt.toFixed(1) + '</div>' : '') + '<div class="dim">' + (f.ev || []).filter(function (e) { return e[0] === 'g'; }).map(function (e) { var p = s.players[e[3]]; return '⚽ ' + (p ? esc(G.pname(p)) : '?') + ' ' + e[2] + '\''; }).join(' · ') + '</div>' + epLine(f) + '</div>';
+    var R = U.weekRes, s = S(), mine = {}; s.humans.forEach(function (h) { mine[h.club] = 1; });
+    var W = 0, D = 0, Lo = 0; R.fx.forEach(function (f) { [f.h, f.a].forEach(function (id) { if (!mine[id]) return; var gf = id === f.h ? f.hg : f.ag, ga = id === f.h ? f.ag : f.hg; if (gf > ga) W++; else if (gf < ga) Lo++; else D++; }); });
+    var skip = R.to && R.to !== R.w + 1 && s.week !== 1;
+    var html = '<div class="nxres"><div class="nx nx-res">' + nxHead('📊', 'Resultados', G.weekDate(R.season, R.w) + (skip ? ' · avançámos até ' + G.weekDate(s.season, s.week) + ' (semanas sem jogos vossos)' : ''), R.fx.length ? nxPill('<i></i>' + R.fx.length + ' jogo' + (R.fx.length > 1 ? 's' : '') + ' vosso' + (R.fx.length > 1 ? 's' : ''), 'on') : nxPill('Sem jogos vossos', 'info'),
+      nxKpi('✅', 'Vitórias', W, W ? 'gold' : '') + nxKpi('🤝', 'Empates', D) + nxKpi('❌', 'Derrotas', Lo, Lo ? 'bad' : ''));
+    if (!R.fx.length) html += nxCard(nxEmpty('🌍', 'Semana sem jogos para os vossos clubes', 'O resto do mundo continuou a jogar!'), { d: 1 });
+    R.fx.forEach(function (f, i) {
+      var hc = clubColors(club(f.h)), ac = clubColors(club(f.a)), me = mine[f.h] ? f.h : f.a, gf = me === f.h ? f.hg : f.ag, ga = me === f.h ? f.ag : f.hg, res = gf > ga ? ['Vitória', 'on'] : gf < ga ? ['Derrota', 'off'] : ['Empate', 'info'];
+      var side = function (id) { var cc = club(id); return '<div class="nxt' + (mine[id] ? ' me' : '') + '">' + crest(cc, 46) + '<b class="nxn">' + esc(cc.name) + '</b></div>'; };
+      var goals = (f.ev || []).filter(function (e) { return e[0] === 'g'; }).map(function (e) { var p = s.players[e[3]]; return '<span>⚽ ' + (p ? esc(G.pname(p)) : '?') + ' ' + e[2] + '\'</span>'; }).join('');
+      var mv = f.mvp && s.players[f.mvp.id];
+      html += '<section class="nx-card nx-next nx-rg" style="--d:' + (i + 1) + ';--ca:' + hc[0] + ';--cb:' + ac[0] + '"><header class="nx-ch"><h3><i aria-hidden="true">🏆</i>' + esc(G.compName(f)) + '</h3>' + nxPill(res[0], res[1]) + '</header>' +
+        '<div class="nxg">' + side(f.h) + '<div class="nxc"><span class="nxv nxsc">' + f.hg + ' – ' + f.ag + '</span>' + (f.pt ? '<span class="nxd">pen. ' + esc(String(f.pt)) + '</span>' : '') + '</div>' + side(f.a) + '</div>' +
+        (goals ? '<div class="nx-goals">' + goals + '</div>' : '') +
+        (mv ? '<div class="nx-lis">' + nxLi('🏅', 'Homem do jogo: <b>' + esc(G.pname(mv)) + '</b><small>' + esc(club(mv.club).name) + ' · nota ' + f.mvp.rt.toFixed(1) + '</small>', { act: ' data-act="player" data-p="' + mv.id + '"', cls: 'me' }) + '</div>' : '') + epLine(f) + '</section>';
     });
-    // resultados dos outros jogos das mesmas competições
-    var oth = (R.others || []).filter(function (f) { return f.done; }), og = {};
+    var oth = (R.others || []).filter(function (f) { return f.done; }), og = {}, d = R.fx.length + 1, cards = [];
     oth.forEach(function (f) { var k = f.comp + '|' + (f.g == null ? '' : f.g); (og[k] = og[k] || []).push(f); });
     Object.keys(og).forEach(function (k) {
       var l = og[k], f0 = l[0], L0 = s.leagues[f0.comp], gn = L0 && L0.groupNames && f0.g != null ? ' · ' + L0.groupNames[f0.g] : '';
-      html += '<div class="panel"><h3>Outros jogos · ' + esc(G.compName(f0)) + esc(gn) + '</h3><div class="tbl-wrap"><table class="nosort">' + l.map(function (f) {
-        return '<tr><td style="text-align:right;width:42%">' + esc(club(f.h).name) + '</td><td class="n" style="width:16%;text-align:center"><b class="acc">' + f.hg + ' - ' + f.ag + '</b>' + (f.pt ? ' <span class="dim">(pen. ' + esc(String(f.pt)) + ')</span>' : '') + '</td><td>' + esc(club(f.a).name) + '</td></tr>';
-      }).join('') + '</table></div></div>';
+      cards.push(nxCard('<div class="nx-ogs">' + l.map(function (f) {
+        return '<div class="nx-og"><span class="h">' + esc(club(f.h).name) + '</span>' + crest(club(f.h), 16) + '<b>' + f.hg + ' – ' + f.ag + '</b>' + crest(club(f.a), 16) + '<span>' + esc(club(f.a).name) + '</span>' + (f.pt ? '<small>pen. ' + esc(String(f.pt)) + '</small>' : '') + '</div>';
+      }).join('') + '</div>', { t: 'Outros jogos · ' + esc(G.compName(f0)) + esc(gn), ic: '⚽', d: d++ }));
     });
-    // tabelas dos humanos
     var lgs = {}; s.humans.forEach(function (h) { var c = club(h.club); lgs[c.lg + '|' + c.grp] = 1; });
     Object.keys(lgs).forEach(function (k) {
       var parts = k.split('|'), L = s.leagues[parts[0]];
-      html += '<div class="panel"><h3>' + esc(L.name) + (L.groupNames ? ' · ' + L.groupNames[+parts[1]] : '') + '</h3>' + tableHTML(parts[0], +parts[1], L) + '</div>';
+      cards.push(nxCard(tableHTML(parts[0], +parts[1], L), { t: esc(L.name) + (L.groupNames ? ' · ' + esc(L.groupNames[+parts[1]]) : ''), ic: '📊', d: d++, cls: 'nx-tblc' }));
     });
+    if (cards.length) html += '<div class="nx-cols">' + cards.join('') + '</div>';
     if (s.week === 1 && s.hist.length && s.hist[s.hist.length - 1].s === R.season) {
       var hh = s.hist[s.hist.length - 1];
-      html += '<div class="panel"><h2>🏆 Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2) + '</h2>' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '<div>Liga dos Campeões: <b>' + esc(hh.cl) + '</b></div></div>';
+      html += nxCard('<div class="nx-lis">' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return nxLi('🏆', esc(c.lg) + '<small>' + esc(c.c) + '</small>', {}); }).join('') + nxLi('⭐', 'Liga dos Campeões<small>' + esc(hh.cl) + '</small>', { cls: 'me' }) + '</div>', { t: 'Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2), ic: '🏆', d: d++, cls: 'hot' });
     }
-    html += '<div class="row"><span class="grow"></span><button class="pri" data-act="aftres">Continuar ▶</button></div></div>';
+    html += '</div><div class="nx-resbar"><button class="pri" data-act="aftres">Continuar ▶</button></div></div>';
     app.innerHTML = html;
   }
-
 
   // ---------- ligações automáticas: jogadores, clubes e competições ----------
   var LK = { key: '', clubRe: null, clubMap: null, plMap: null };
@@ -3843,9 +3867,9 @@
       case 'lins': U.live.m.setIns(+d.s, d.k, +d.v); render(); break;
       case 'lment': U.live.m.setMent(+d.s, d.m); render(); break;
       case 'mtab': (function () { var L = U.live; setTab(d.t === 'ct' && L.tab === 'ct' ? 'ev' : d.t); })(); break;
-      case 'subout': (function () { var L = U.live, s = +d.s; L.sel[s] = { out: +d.p, in: null }; setTab('ct'); drawCtl(); drawPitch(L.m, L.poss, null); })(); break;
-      case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; drawCtl(); })(); break;
-      case 'dosub': (function () { var L = U.live, s = +d.s, M = L.m, sel = L.sel[s] || {}; var out = S().players[sel.out], inn = S().players[sel.in]; if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); toast('Substituição feita: entra ' + G.pname(inn) + '.'); } })(); break;
+      case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
+      case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
+      case 'dosub': doSub(+d.s); break;
       case 'aftres': (function () {
         var s = S(); U.tab = 'home'; U.msgSel = null; U.screen = 'game';
         if (s.humans.length > 1) {
