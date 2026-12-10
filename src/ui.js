@@ -3058,24 +3058,36 @@
   }
   function surname(p) { var n = p.ln || ''; return n.length > 9 ? n.slice(0, 8) + '.' : n; }
   // ---------- coreografia contínua (jogadores, bola e relógio) ----------
-  var FPX = 0.55;
+  // v73: o GR fica sempre na sua baliza (e só ele lá dentro), as linhas sobem e descem com a posse, a mentalidade e as instruções,
+  // a bola chega à área e cada lance narrado (remate, golo, defesa, canto, livre, penálti, cruzamento, contra-ataque, falta,
+  // lançamento, pontapé de baliza, fora de jogo) é animado no sítio que o comentário diz.
+  // Coordenadas de #dots (0-1): linha de golo 0,005/0,995, pequena área até 0,058, grande área até 0,16, marca de penálti 0,109;
+  // baliza entre y 0,455 e 0,58 (centro 0,517). progOf dá o avanço do ponto de vista de cada equipa (1 = baliza adversária).
+  var FPX = 0.55, GY = 0.517, GP = [0.455, 0.58];
   function flp() { var L = U.live; return L && L.m && L.m.half ? 1 : 0; }
   function dirOf(s) { return (s ^ flp()) === 0 ? 1 : -1; }
   function progOf(s, x) { return (s ^ flp()) === 0 ? x : 1 - x; }
+  function absX(s, pg) { return (s ^ flp()) === 0 ? pg : 1 - pg; }
   function lerp(a, b, k) { return a + (b - a) * k; }
   function rr(a, b) { return a + Math.random() * (b - a); }
+  function okN(v) { return typeof v === 'number' && isFinite(v); }
   function eDist(a, b) { var dx = a.x - b.x, dy = (a.y - b.y) * FPX; return Math.sqrt(dx * dx + dy * dy); }
   function teamEnts(s) { var L = U.live; return Object.keys(L.ents).map(function (k) { return L.ents[k]; }).filter(function (e) { return e.s === s; }); }
+  function fieldEnts(s) { return teamEnts(s).filter(function (x) { return !x.gk; }); }
+  function keeperE(s) { return teamEnts(s).filter(function (x) { return x.gk; })[0] || null; }
   function nearestTo(list, pt) { var best = null, bd = 9; list.forEach(function (e) { var d = eDist(e, pt); if (d < bd) { bd = d; best = e; } }); return best; }
+  function insOf(s, k) { var M = U.live.m, v = M.ins && M.ins[s] ? M.ins[s][k] : 1; return v == null ? 1 : v; }
+  function mentOf(s) { var M = U.live.m; return ({ def: -1, bal: 0, att: 1 })[M.ment && M.ment[s]] || 0; }
   function drawPitch(M) {
     var L = U.live, d = $('#dots'); if (!d) return;
     var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])];
     L.ents = L.ents || {}; L.dots = L.dots || {};
-    L.ball = L.ball || { x: 0.5, y: 0.5, z: 0, own: null, fl: null, team: 0 };
+    L.ball = L.ball || { x: 0.5, y: GY, z: 0, own: null, fl: null, team: 0 };
     Object.keys(L.ents).forEach(function (id) {
       if (base[id]) return; var en = L.ents[id];
       if (L.dots[id]) { var el0 = L.dots[id]; el0.classList.add('out'); setTimeout(function () { el0.remove(); }, 600); delete L.dots[id]; }
       if (L.ball.own === en) { L.ball.own = null; L.ball.fl = null; L.ball.team = en.s; }
+      if (L.ball.fetch === en) L.ball.fetch = null;
       delete L.ents[id];
     });
     var human = {}; [0, 1].forEach(function (s) { if (ctl(M, s)) human[s] = 1; });
@@ -3086,7 +3098,7 @@
       if (!el) {
         el = document.createElement('div'); el.className = 'dt mv' + (L.started ? ' new' : ''); el.dataset.id = id;
         el.innerHTML = '<b class="dr"></b><span class="dn"></span>';
-        d.appendChild(el); L.dots[id] = el; en.hb = false;
+        d.appendChild(el); L.dots[id] = el; en.hb = false; en.up = false;
       }
       var k = kit[p.s], dr = el.firstChild;
       dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : k[1];
@@ -3094,34 +3106,60 @@
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
     });
+    // v73: na 2.ª parte as equipas trocam de campo; antes os jogadores atravessavam o relvado a andar (e o GR ficava no meio-campo)
+    var fl = flp(); if (L.fl == null) L.fl = fl; else if (L.fl !== fl) { L.fl = fl; resetShape(); }
+    Object.keys(L.ents).forEach(function (id) { bound(L.ents[id]); });
     L.pos = L.ents; paintWorld();
+  }
+  function resetShape() {
+    var L = U.live; L.script = null; L.kickUntil = 0;
+    Object.keys(L.ents).forEach(function (id) { var e = L.ents[id]; e.x = e.bx; e.y = e.by; e.vx = 0; e.vy = 0; e.ovr = null; });
+    var b = L.ball; b.x = 0.5; b.y = GY; b.z = 0; b.own = null; b.fl = null; b.fetch = null;
+  }
+  // limites: o GR nunca sai da sua área e ninguém mais fica na pequena área (nem colado à baliza adversária)
+  function bound(e) {
+    if (!okN(e.x) || !okN(e.y)) { e.x = e.bx; e.y = e.by; e.vx = 0; e.vy = 0; e.ovr = null; }
+    var pg = progOf(e.s, e.x);
+    if (e.gk) { pg = clampN(pg, 0.012, 0.12); e.y = clampN(e.y, 0.3, 0.73); }
+    else { var cen = Math.abs(e.y - GY) < 0.17; pg = clampN(pg, cen ? 0.075 : 0.03, cen ? 0.925 : 0.975); e.y = clampN(e.y, 0.02, 0.98); }
+    e.x = absX(e.s, pg);
   }
   function setOwner(e, keep) {
     var L = U.live, b = L.ball; if (b.own && b.own !== e && !L.script) b.own.ovr = null;
-    b.own = e; b.fl = null; b.team = e.s; b.z = 0;
-    if (!keep) { var d = dirOf(e.s), adv = e.gk ? 0 : rr(0.05, 0.15), prog = progOf(e.s, e.x), ty = prog > 0.8 ? e.y + (0.5 - e.y) * 0.4 : e.y + rr(-0.12, 0.12);
-      L.act = { t: 0, dur: rr(0.7, 1.7) }; if (!L.script && !e.gk) var nx = e.x + d * adv; if (progOf(e.s, nx) > 0.82) nx = (e.s ^ flp()) === 0 ? 0.82 : 0.18; e.ovr = { x: clampN(nx, 0.03, 0.97), y: clampN(ty, 0.06, 0.94), sp: 0.17 }; }
+    b.own = e; b.fl = null; b.team = e.s; b.z = 0; b.fetch = null;
+    if (keep) return;
+    L.act = { t: 0, dur: L.nextDur || rr(0.6, 1.5) * [1.25, 1, 0.8][insOf(e.s, 'tempo')] }; L.nextDur = 0;
+    if (L.script || e.gk) { e.ovr = null; return; }
+    // conduzir a bola em frente (até perto da área adversária)
+    var pg = progOf(e.s, e.x), np = Math.min(0.88, pg + (pg < 0.6 ? rr(0.06, 0.16) : rr(0.03, 0.1)));
+    var ty = pg > 0.7 ? e.y + (GY - e.y) * 0.3 : e.y + rr(-0.1, 0.1);
+    e.ovr = { x: absX(e.s, np), y: clampN(ty, 0.06, 0.94), sp: 0.17 };
   }
   function launch(to, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: to, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
-  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
+  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
   function wpickE(list, wf) { var tot = 0, ws = list.map(function (x) { var w = Math.max(0.001, wf(x)); tot += w; return w; }), r = Math.random() * tot; for (var i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; } return list[list.length - 1]; }
   function passTo(e, t) { if (!t) return setOwner(e); var dd = eDist(e, t); launch(t, 0.3 + dd * 1.4, dd > 0.35 ? 0.5 : 0.12); U.live.ball.team = e.s; }
-  function loseBall(e) { var opp = teamEnts(1 - e.s).filter(function (x) { return !x.gk; }), t = nearestTo(opp, e); if (t) launch(t, 0.35, 0.1); }
+  function loseBall(e) {
+    var pg = progOf(e.s, e.x), kp = keeperE(1 - e.s);
+    if (pg > 0.8 && kp && Math.random() < 0.3) return launch(kp, 0.45, 0.15); // o GR adversário sai à bola dentro da área
+    var t = nearestTo(fieldEnts(1 - e.s), e); if (t) launch(t, 0.35, 0.1);
+  }
   function crossBall(e) {
-    var s = e.s, box = teamEnts(s).filter(function (x) { return !x.gk && x !== e && progOf(s, x.x) > 0.74; });
-    if (!box.length) return passTo(e, wpickE(teamEnts(s).filter(function (x) { return x !== e && !x.gk; }), function (x) { return 1 / (0.1 + eDist(e, x)); }));
-    if (Math.random() < 0.4) { var dfs = teamEnts(1 - s).filter(function (x) { return x.ln === 1 && progOf(1 - s, x.x) < 0.4; }); if (dfs.length) return launch(nearestTo(dfs, { x: (s ^ flp()) === 0 ? 0.9 : 0.1, y: 0.5 }), 0.85, 1.0); }
+    var s = e.s, box = fieldEnts(s).filter(function (x) { return x !== e && progOf(s, x.x) > 0.8; }), kp = keeperE(1 - s), r = Math.random();
+    if (!box.length) return passTo(e, wpickE(fieldEnts(s).filter(function (x) { return x !== e; }), function (x) { return 1 / (0.1 + eDist(e, x)); }));
+    if (r < 0.35) { var dfs = fieldEnts(1 - s).filter(function (x) { return progOf(1 - s, x.x) < 0.25; }); if (dfs.length) return launch(nearestTo(dfs, { x: absX(s, 0.9), y: GY }), 0.85, 1.0); }
+    if (r < 0.5 && kp) return launch(kp, 0.85, 1.0);
     launch(box[Math.floor(Math.random() * box.length)], 0.85, 1.0);
   }
   function decide(e) {
-    var L = U.live, M = L.m, s = e.s, prog = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.10 + (0.5 - sh) * 0.22, 0.04, 0.2);
-    var mates = teamEnts(s).filter(function (x) { return x !== e; });
-    if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { return (x.ln === 1 ? 2 : x.ln === 2 ? 1.2 : 0.4) / (0.3 + Math.abs(eDist(e, x) - 0.3)); }));
-    if (prog > 0.72 && Math.abs(e.y - 0.5) > 0.26 && r < 0.4) return crossBall(e);
+    var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28);
+    var mates = teamEnts(s).filter(function (x) { return x !== e; }), direct = insOf(s, 'pass');
+    if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { var w = direct === 2 ? [0, 0.6, 1, 1.5, 2][x.ln] : direct === 0 ? [0, 2.2, 1.2, 0.4, 0.2][x.ln] : [0, 2, 1.2, 0.6, 0.4][x.ln]; return w / (0.3 + Math.abs(eDist(e, x) - (direct === 2 ? 0.5 : 0.3))); }));
+    if (pg > 0.7 && Math.abs(e.y - GY) > 0.24 && r < 0.45) return crossBall(e);
     if (r < pl) return loseBall(e);
-    if (r < 0.64) {
-      var c = mates.filter(function (x) { var dd = eDist(e, x); return dd > 0.07 && dd < 0.5 && (!x.gk || (e.ln === 1 && prog < 0.3)); });
-      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - prog, dd = eDist(e, x); return (0.25 + Math.max(-0.1, gf) * 3.5) * (progOf(s, x.x) > 0.86 ? 0.25 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.2, 2)); }) : null);
+    if (r < 0.66) {
+      var far = direct === 2 ? 0.6 : direct === 0 ? 0.38 : 0.5, c = mates.filter(function (x) { var dd = eDist(e, x); return dd > 0.07 && dd < far && (!x.gk || (e.ln === 1 && pg < 0.3)); });
+      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - pg, dd = eDist(e, x); return (0.25 + Math.max(-0.1, gf) * 3.5) * (progOf(s, x.x) > 0.84 ? 0.7 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.22, 2)); }) : null);
     }
     setOwner(e);
   }
@@ -3136,45 +3174,81 @@
       var o = b.own; b.x = o.x + dirOf(o.s) * 0.011; b.y = o.y + 0.004; b.z = 0;
       if (!L.script && !(L.kickUntil)) { L.act.t += pt; if (L.act.t >= L.act.dur) decide(o); }
     } else if (!L.script && !L.kickUntil) {
-      var t = nearestTo(teamEnts(b.team).filter(function (x) { return !x.gk; }), b); if (t && eDist(t, b) < 0.06) setOwner(t);
-      else if (t && !t.ovr) t.ovr = { x: b.x, y: b.y, sp: 0.2 };
+      // bola solta ou bola parada: quem a vai buscar (b.fetch pode ser o GR num pontapé de baliza)
+      var t = b.fetch && L.ents[b.fetch.id] === b.fetch ? b.fetch : nearestTo(fieldEnts(b.team), b);
+      if (t && eDist(t, b) < 0.03) setOwner(t);
+      else if (t) t.ovr = { x: b.x - dirOf(t.s) * 0.012, y: b.y, sp: 0.22 };
     }
   }
+  // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
+  var LN_ATT = [null, [0.17, 0.56], [0.28, 0.72], [0.38, 0.85], [0.44, 0.9]], LN_DEF = [null, [0.08, 0.42], [0.17, 0.55], [0.27, 0.62], [0.36, 0.66]];
   function teamTarget(e, ts) {
-    var L = U.live, b = L.ball;
-    if (L.kickUntil) return { x: e.bx, y: e.by };
-    var d = dirOf(e.s), inP = b.team === e.s, bp = progOf(e.s, b.x), kx = [0.08, 0.3, 0.4, 0.44, 0.44][e.ln];
-    var x = e.bx + d * ((bp - 0.5) * kx + (inP ? [0, 0.03, 0.07, 0.1, 0.12][e.ln] : [0, -0.03, -0.04, -0.03, -0.02][e.ln]));
-    var y = e.gk ? 0.5 + (b.y - 0.5) * 0.22 : e.by + (b.y - e.by) * (inP ? 0.2 : 0.32);
-    if (!inP && L.press && L.press[e.s] === e) return { x: b.x - d * 0.02, y: b.y, sp: 0.19 };
-    x += Math.sin(ts * 0.8 + e.ph) * 0.012; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.014;
+    var L = U.live, b = L.ball, s = e.s;
+    if (L.kickUntil) return { x: absX(s, Math.min(progOf(s, e.bx), 0.46)), y: e.by };
+    var inP = b.team === s, bp = progOf(s, b.x), x, y, pg;
+    if (e.gk) {
+      pg = inP ? lerp(0.035, 0.1, bp) : lerp(0.02, 0.075, bp);
+      return { x: absX(s, pg), y: GY + (b.y - GY) * (bp < 0.3 ? 0.4 : 0.18), sp: 0.12 };
+    }
+    if (!inP && L.press && (L.press[s] === e || L.press2[s] === e)) return { x: b.x - dirOf(s) * 0.02, y: b.y, sp: 0.19 };
+    var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.1) / 0.8, 0, 1);
+    pg = lerp(R[0], R[1], k) + mentOf(s) * 0.035 + (e.ln === 1 ? (insOf(s, 'line') - 1) * 0.04 : 0);
+    var wide = Math.abs(e.by - GY) > 0.3;
+    if (inP && e.ln === 1 && wide && bp > 0.45) pg += 0.08; // laterais sobem no ataque
+    if (L.pen) pg = Math.min(pg, 0.8); // penálti: todos fora da área
+    var wd = [0.85, 1, 1.12][insOf(s, 'width')], yb = GY + (e.by - GY) * (inP ? wd * 1.05 : 0.85);
+    y = yb + (b.y - yb) * (inP ? 0.18 : 0.3);
+    x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.012; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.014;
     return { x: clampN(x, 0.02, 0.98), y: clampN(y, 0.05, 0.95) };
   }
   function stepEnts(pt, ts) {
-    var L = U.live, b = L.ball; L.press = L.press || {};
-    [0, 1].forEach(function (s) { L.press[s] = b.team !== s ? nearestTo(teamEnts(s).filter(function (x) { return !x.gk; }), b) : null; });
+    var L = U.live, b = L.ball; L.press = L.press || {}; L.press2 = L.press2 || {};
+    [0, 1].forEach(function (s) {
+      var ip = insOf(s, 'press'), bp = progOf(s, b.x), hi = L.hiP && L.hiP.s === s && performance.now() < L.hiP.until;
+      var on = b.team !== s && (ip > 0 || bp < 0.55 || hi), fe = on ? fieldEnts(s) : [];
+      L.press[s] = on ? nearestTo(fe, b) : null;
+      L.press2[s] = on && (ip === 2 || hi) && bp > 0.45 ? nearestTo(fe.filter(function (x) { return x !== L.press[s]; }), b) : null;
+    });
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], tg = e.ovr || teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
       var vmax = tg.sp || (e.gk ? 0.1 : 0.13), sp = Math.min(vmax, dm * 2.4), vx = 0, vy = 0;
       if (dm > 0.002) { vx = dx / dm * sp; vy = dy / dm * sp / FPX; }
       var k = Math.min(1, pt * 5); e.vx += (vx - e.vx) * k; e.vy += (vy - e.vy) * k;
+      if (!okN(e.vx) || !okN(e.vy)) { e.vx = 0; e.vy = 0; e.ovr = null; }
       e.x = clampN(e.x + e.vx * pt, 0.01, 0.99); e.y = clampN(e.y + e.vy * pt, 0.03, 0.97);
     });
     sepEnts(pt);
+    Object.keys(L.ents).forEach(function (id) { bound(L.ents[id]); });
   }
   // v60: os jogadores afastam-se uns dos outros enquanto se mexem (a distância conta em píxeis, por isso funciona no relvado baixo da horizontal)
+  // v73: o GR não é empurrado (só os outros) e as caixas crescem com o tamanho do círculo (no PC são maiores)
   function sepEnts(pt) {
     var L = U.live, d = $('#dots'); if (!d || !L.ents) return;
-    if (!L.psz || L.psz.n-- <= 0) L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, n: 30 };
-    var DX = Math.min(0.22, 46 / L.psz.w), DY = Math.min(0.34, 32 / L.psz.h), es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.6, pt * 20);
+    if (!L.psz || L.psz.n-- <= 0) { var dr0 = d.querySelector('.dt .dr'); L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, r: (dr0 && dr0.offsetWidth) || 22, n: 30 }; }
+    var DX = Math.min(0.24, (L.psz.r * 2.3 + 6) / L.psz.w), DY = Math.min(0.36, L.psz.r * 1.55 / L.psz.h), es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.6, pt * 20);
     for (var it = 0; it < 2; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
       var A = es[i], B = es[j], dx = B.x - A.x, dy = B.y - A.y, ax = Math.abs(dx), ay = Math.abs(dy);
       if (ax >= DX || ay >= DY) continue;
-      var wa = A.gk || (b && b.own === A) ? 0.15 : 1, wb = B.gk || (b && b.own === B) ? 0.15 : 1, wt = wa + wb, ox = (DX - ax) / DX, oy = (DY - ay) / DY;
+      var wa = A.gk ? 0 : (b && b.own === A) ? 0.15 : 1, wb = B.gk ? 0 : (b && b.own === B) ? 0.15 : 1, wt = wa + wb; if (!wt) continue;
+      var ox = (DX - ax) / DX, oy = (DY - ay) / DY;
       if (oy <= ox * 1.4) { var my = (DY - ay) * k, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
       else { var mx = (DX - ax) * k, sx = dx > 0 || (dx === 0 && A.id < B.id) ? 1 : -1; A.x -= sx * mx * wa / wt; B.x += sx * mx * wb / wt; }
       A.x = clampN(A.x, 0.01, 0.99); B.x = clampN(B.x, 0.01, 0.99); A.y = clampN(A.y, 0.03, 0.97); B.y = clampN(B.y, 0.03, 0.97);
     }
+  }
+  // v73: nomes que tapariam o jogador de baixo passam para cima do círculo (.up), com histerese para não piscar
+  function labelFlip() {
+    var L = U.live; if (!L.psz || !L.ents) return; if ((L.lfN = (L.lfN || 0) + 1) % 12) return;
+    var es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), W = L.psz.w, H = L.psz.h, want = {};
+    es.forEach(function (e) { want[e.id] = false; });
+    for (var i = 0; i < es.length; i++) for (var j = 0; j < es.length; j++) {
+      if (i === j) continue; var A = es[i], B = es[j], dx = Math.abs(A.x - B.x) * W, dy = (B.y - A.y) * H;
+      if (dx < L.psz.r * 2.5 && dy > 0 && dy < L.psz.r * 2) want[A.id] = true; // A está por cima de B: o nome de A vai para cima
+    }
+    es.forEach(function (e) {
+      var el = L.dots[e.id]; if (!el) return; var now = performance.now();
+      if (want[e.id] !== !!e.up && (!e.upT || now - e.upT > 900)) { e.up = want[e.id]; e.upT = now; el.classList.toggle('up', e.up); }
+    });
   }
   function clockTxt(L) {
     var M = L.m; if (M.done) return 'Final'; if (M.pauseReq === 'ht') return 'Intervalo';
@@ -3185,85 +3259,167 @@
   function paintWorld() {
     var L = U.live, M = L.m, b = L.ball; if (!L.ents || !b) return;
     Object.keys(L.ents).forEach(function (id) {
-      var e = L.ents[id], el = L.dots[id]; if (!el) return;
+      var e = L.ents[id], el = L.dots[id]; if (!el || !okN(e.x) || !okN(e.y)) return;
       el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%';
       var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); }
     });
-    var be = $('#ball'); if (be) { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; }
+    labelFlip();
+    var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; }
     var mn = $('#mn'), tx = clockTxt(L); if (mn && mn.textContent !== tx) mn.textContent = tx;
     var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.width = Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50).toFixed(1) + '%'; }
+  }
+  // ---- lances narrados (fora das oportunidades): bola parada no sítio certo ----
+  function restartAt(s, pt, who, hold) {
+    var L = U.live, b = L.ball; if (!L.ents || !b || L.script) return;
+    if (b.own) b.own.ovr = null; L.kickUntil = 0;
+    launchPt({ x: clampN(pt.x, 0.01, 0.99), y: clampN(pt.y, 0.02, 0.98) }, 0.3 + eDist(b, pt) * 0.7, 0.15);
+    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1;
+    if (who) who.ovr = { x: pt.x, y: pt.y, sp: 0.24 };
+  }
+  function giveTo(s, list, pt) { var L = U.live, b = L.ball, t = nearestTo(list.length ? list : fieldEnts(s), pt || b); if (!t || L.script) return; if (b.own === t) return; launch(t, 0.35 + eDist(b, t) * 1.2, 0.15); b.team = s; }
+  function narrate(e) {
+    var L = U.live; if (!L.ents || !L.ball || L.script) return;
+    var s = e.s, t = e.t || '', b = L.ball, E = L.ents;
+    if (s < 0 || s > 1) return;
+    if (e.k === 'y' || e.k === 'r') { // falta de quem vê o cartão: livre para a outra equipa nesse sítio
+      var fo = E[e.p], pt = fo ? { x: fo.x, y: fo.y } : { x: b.x, y: b.y }, vic = nearestTo(fieldEnts(1 - s), pt);
+      if (vic) { vic.ovr = { x: pt.x + dirOf(1 - s) * 0.01, y: pt.y, sp: 0.25 }; }
+      return restartAt(1 - s, pt, vic, 1.8);
+    }
+    if (e.k === 'i') { var ij = E[e.p]; if (ij) restartAt(1 - s, { x: ij.x, y: ij.y < 0.5 ? 0.02 : 0.98 }, null, 1.6); return; }
+    if (e.k !== 'fl') return;
+    if (/Pontapé de baliza/.test(t)) { var kp = keeperE(s); if (kp) restartAt(s, { x: absX(s, 0.045), y: GY + rr(-0.08, 0.08) }, kp, 1.5); return; }
+    if (/Lançamento lateral/.test(t)) { var lp = { x: clampN(b.x, 0.1, 0.9), y: b.y < GY ? 0.02 : 0.98 }; return restartAt(s, lp, nearestTo(fieldEnts(s), lp), 1.3); }
+    if (/Fora de jogo/.test(t)) { var op = { x: absX(1 - s, rr(0.2, 0.3)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(1 - s, op, nearestTo(fieldEnts(1 - s).filter(function (x) { return x.ln === 1; }), op), 1.4); }
+    if (/Falta no meio-campo/.test(t)) { var fp = { x: absX(s, rr(0.42, 0.56)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(s, fp, nearestTo(fieldEnts(s), fp), 1.5); }
+    if (/pressiona alto/.test(t)) { L.hiP = { s: s, until: performance.now() + 6000 }; return giveTo(1 - s, fieldEnts(1 - s).filter(function (x) { return x.ln === 1; }), { x: absX(1 - s, 0.2), y: GY }); }
+    if (/meio-campo|pelo meio|mais bola/.test(t)) return giveTo(s, fieldEnts(s).filter(function (x) { return x.ln === 2 || (/pelo meio/.test(t) && x.ln === 1); }), { x: 0.5, y: GY });
   }
   // ---- jogadas construídas a partir dos eventos do motor ----
   function stepScript(pt) {
     var L = U.live, sc = L.script; if (!sc) return;
     sc.total += pt; var st = sc.steps[sc.i];
-    if (sc.total > 16 || !st) return endScript();
+    if (sc.total > 18 || !st) return endScript();
     if (!st.on) { st.on = true; st.t = 0; if (st.go() === false) return endScript(); }
     st.t += pt; if (st.done()) sc.i++;
   }
+  // tipo de lance pelo comentário: penálti, livre, cabeceamento, remate de longe, canto, cruzamento, contra-ataque, isolado, tabela, de costas
+  function chKind(ch) {
+    var k = ch.h || 'n', t = ch.t || '';
+    if (k !== 'n') return k;
+    return /Canto/.test(t) ? 'co' : /Livre/.test(t) ? 'fk' : /fora da área/.test(t) ? 'lg' : /Cruzamento/.test(t) ? 'cr' : /Contra-ataque/.test(t) ? 'ca' : /isolado/.test(t) ? 'th' : /tabela/.test(t) ? 'tb' : /de costas/.test(t) ? 'cs' : 'n';
+  }
+  // como acaba o remate, pelo comentário do resultado
+  function outKind(out) {
+    var t = out.t || '';
+    if (out.k === 'g') return 'g'; if (out.k === 'sv') return 'sv';
+    return /Ao poste/.test(t) ? 'post' : /por cima|Por cima/.test(t) ? 'over' : /Remate fraco/.test(t) ? 'weak' : /Cortado/.test(t) ? 'line' : 'wide';
+  }
   function startScript(ch, out) {
-    var L = U.live, E = L.ents, s = ch.s, sh = E[ch.p]; if (!sh || !L.ball) return false;
-    var d = dirOf(s), b = L.ball, kind = ch.h || 'n', res = out.k, as = res === 'g' && out.q != null ? E[out.q] : null, kp = teamEnts(1 - s).filter(function (x) { return x.gk; })[0];
-    var gx = (s ^ flp()) === 0 ? 0.972 : 0.028, mates = teamEnts(s).filter(function (x) { return !x.gk && x !== sh; });
+    var L = U.live, E = L.ents, s = ch.s, sh = E[ch.p]; if (!sh || !L.ball || sh.gk) return false;
+    var b = L.ball, kind = chKind(ch), res = out.k, ok2 = outKind(out), as = res === 'g' && out.q != null ? E[out.q] : null, kp = keeperE(1 - s), sid = Math.random() < 0.5 ? 0 : 1;
+    var mates = fieldEnts(s).filter(function (x) { return x !== sh; }), defs = fieldEnts(1 - s);
     if (!kp || !mates.length) return false;
-    var at = function (prog, y) { return { x: (s ^ flp()) === 0 ? prog : 1 - prog, y: y }; };
-    var mid = nearestTo(mates.filter(function (x) { return x.ln === 2 || x.ln === 3; }).concat(mates.slice(0, 1)), b) || mates[0];
-    var wing = as && as !== sh ? as : (mates.filter(function (x) { return /^(W|M[LR]|D[LR])/.test(x.slot); })[0] || mates[Math.floor(Math.random() * mates.length)]);
-    var steps = [], T = function (o) { steps.push(o); };
+    var at = function (prog, y) { return { x: absX(s, prog), y: y }; };
+    var mid = nearestTo(mates.filter(function (x) { return x.ln === 2 || x.ln === 3; }), b) || nearestTo(mates, b);
+    var wingL = mates.filter(function (x) { return /^(W|M[LR]|D[LR]|AM[LR])/.test(x.slot); });
+    var wing = as && as !== sh && as !== mid ? as : (wingL.filter(function (x) { return x !== mid; })[0] || mates.filter(function (x) { return x !== mid; })[0] || mid);
+    var others = mates.filter(function (x) { return x !== mid && x !== wing; }).sort(function (a, c) { return c.ln - a.ln; });
+    var side = wing.y < GY ? 0.06 : 0.94, steps = [], T = function (o) { steps.push(o); };
     var pass = function (from, to, dur, arc) { T({ go: function () { if (from) from.ovr = null; launch(to, dur, arc); }, done: function () { return !b.fl && b.own === to; } }); };
     var carry = function (e, pt, md) { T({ go: function () { e.ovr = { x: pt.x, y: pt.y, sp: 0.2 }; }, done: function () { return eDist(e, pt) < 0.025 || this.t > md; } }); };
     var wait = function (dur) { T({ go: function () {}, done: function () { return this.t >= dur; } }); };
-    var run = function (e, pt) { T({ go: function () { e.ovr = { x: pt.x, y: pt.y, sp: 0.22 }; }, done: function () { return true; } }); };
+    var run = function (e, pt, sp) { T({ go: function () { e.ovr = { x: pt.x, y: pt.y, sp: sp || 0.22 }; }, done: function () { return true; } }); };
+    var toSpace = function (from, e, pt, dur) { T({ go: function () { if (from) from.ovr = null; launchPt(pt, dur, 0.15); e.ovr = { x: pt.x, y: pt.y, sp: 0.27 }; }, done: function () { return !b.fl && (eDist(e, pt) < 0.03 || this.t > dur + 1.2); } }); T({ go: function () { setOwner(e, true); }, done: function () { return true; } }); };
+    var boxRuns = function (n) { others.slice(0, n).forEach(function (o, i) { run(o, at(rr(0.84, 0.9), GY + [-0.14, 0.13, -0.03][i % 3] + rr(-0.03, 0.03)), 0.2); }); };
+    // bola parada: a bola vai para o sítio e quem marca vai até lá (se demorar muito, aparece lá) antes de o lance continuar
+    var place = function (pt, taker, hold) {
+      var spot = { x: pt.x - dirOf(s) * 0.025, y: pt.y };
+      T({ go: function () { if (b.own) b.own.ovr = null; launchPt(pt, 0.4 + eDist(b, pt) * 0.5, 0.15); taker.ovr = { x: spot.x, y: spot.y, sp: 0.34 }; }, done: function () { return !b.fl && this.t > hold && (eDist(taker, spot) < 0.03 || this.t > 3.2); } });
+      T({ go: function () { if (eDist(taker, spot) > 0.03) { taker.x = spot.x; taker.y = spot.y; taker.vx = 0; taker.vy = 0; } }, done: function () { return true; } });
+    };
     var shootAt = function () {
-      var ty = res === 'g' ? 0.5 + rr(-0.09, 0.09) : res === 'sv' ? 0.5 + rr(-0.12, 0.12) : (Math.random() < 0.5 ? 0.33 - rr(0, 0.05) : 0.67 + rr(0, 0.05));
+      var ty = ok2 === 'g' ? GY + rr(-0.05, 0.05) : ok2 === 'sv' || ok2 === 'weak' ? GY + rr(-0.05, 0.05) : ok2 === 'post' ? GP[sid] : ok2 === 'over' || ok2 === 'line' ? GY + rr(-0.04, 0.04) : (sid ? GP[1] + rr(0.03, 0.07) : GP[0] - rr(0.03, 0.07));
       T({ go: function () {
-        sh.ovr = null; var dur = (kind === 'pen' ? 0.4 : 0.28) + eDist(sh, { x: gx, y: ty }) * 0.8;
-        kp.ovr = { x: kp.x, y: res === 'sv' ? ty : clampN(ty + (ty < 0.5 ? 0.14 : -0.14), 0.3, 0.7), sp: 0.5 };
-        if (res === 'sv') launch(kp, dur, 0.1, function () { var df = nearestTo(teamEnts(1 - s).filter(function (x) { return x.ln === 1; }), kp); if (df) launch(df, 0.5, 0.5); }); else launchPt({ x: res === 'ms' ? gx + d * 0.028 : gx + d * 0.014, y: ty }, dur, res === 'ms' && kind === 'lg' ? 0.8 : 0.05);
+        sh.ovr = null; var gl = { x: absX(s, 1), y: ty }, dur = (kind === 'pen' ? 0.4 : 0.26) + eDist(sh, gl) * 0.8;
+        kp.ovr = { x: absX(1 - s, 0.02), y: ok2 === 'sv' || ok2 === 'weak' ? ty : clampN(ty + (ty < GY ? 0.09 : -0.09), 0.4, 0.64), sp: 0.5 };
+        if (ok2 === 'sv' || ok2 === 'weak') launch(kp, dur, 0.08);
+        else if (ok2 === 'line') { var cl = nearestTo(defs, { x: absX(s, 0.97), y: ty }); if (cl) { cl.ovr = { x: absX(s, 0.97), y: ty, sp: 0.5 }; launch(cl, dur, 0.05); } else launch(kp, dur, 0.05); }
+        else if (ok2 === 'post') launchPt({ x: absX(s, 0.995), y: ty }, dur, 0.05, function () { launchPt({ x: absX(s, 0.86), y: GY + (ty < GY ? -0.2 : 0.2) }, 0.5, 0.2); });
+        else launchPt({ x: absX(s, ok2 === 'g' ? 1 : 1.02), y: ty }, dur, ok2 === 'over' ? 0.9 : kind === 'hd' ? 0.25 : 0.05);
       }, done: function () { return !b.fl; } });
     };
-    // posse inicial
-    T({ go: function () { launch(mid, 0.5, 0.1); }, done: function () { return !b.fl && b.own === mid; } });
+    // posse inicial para quem vai construir o lance
+    var startPos = kind === 'ca' ? at(rr(0.3, 0.4), clampN(mid.y, 0.25, 0.75)) : null;
+    if (startPos) T({ go: function () { launchPt(startPos, 0.4, 0.1); mid.ovr = { x: startPos.x, y: startPos.y, sp: 0.35 }; }, done: function () { return !b.fl; } }), T({ go: function () { setOwner(mid, true); }, done: function () { return true; } });
+    else if (kind !== 'pen' && kind !== 'fk' && kind !== 'co') T({ go: function () { launch(mid, 0.5, 0.1); }, done: function () { return !b.fl && b.own === mid; } });
     if (kind === 'pen') {
-      var sp = at(0.87, 0.5);
-      T({ go: function () { b.own = null; b.fl = null; b.x = sp.x; b.y = sp.y; sh.ovr = { x: sp.x - d * 0.03, y: 0.5, sp: 0.2 }; kp.ovr = { x: gx - d * 0.012, y: 0.5, sp: 0.2 }; }, done: function () { return this.t > 1.4; } }); shootAt();
+      var sp = at(0.891, GY);
+      T({ go: function () { L.pen = true; }, done: function () { return true; } });
+      place(sp, sh, 1.6); run(kp, { x: absX(1 - s, 0.012), y: GY }, 0.3); wait(0.6);
+      T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); shootAt();
     } else if (kind === 'fk') {
-      var fp = at(0.76, rr(0.3, 0.7));
-      T({ go: function () { launchPt(fp, 0.5, 0.2); sh.ovr = { x: fp.x - d * 0.04, y: fp.y, sp: 0.22 }; }, done: function () { return !b.fl && this.t > 1.5; } }); shootAt();
-    } else if (kind === 'hd') {
-      var side = wing.y < 0.5 ? 0.09 : 0.91;
-      pass(mid, wing, 0.55, 0.15); run(sh, at(0.9, 0.5 + rr(-0.07, 0.07)));
-      carry(wing, at(0.86, side), 3.2); T({ go: function () { wing.ovr = null; launch(sh, 0.9, 1.0); }, done: function () { return !b.fl && b.own === sh; } }); shootAt();
+      var fp = at(rr(0.72, 0.78), rr(0.3, 0.72)), wl = defs.slice().sort(function (a, c) { return eDist(a, fp) - eDist(c, fp); }).slice(0, 3);
+      place(fp, sh, 0.6);
+      T({ go: function () { var gx = absX(s, 0.995), k = 0.11 / Math.max(0.05, eDist(fp, { x: gx, y: GY })); wl.forEach(function (w, i) { w.ovr = { x: fp.x + (gx - fp.x) * k, y: fp.y + (GY - fp.y) * k + (i - 1) * 0.045, sp: 0.3 }; }); }, done: function () { return true; } });
+      boxRuns(3); wait(1.3); T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); shootAt();
+    } else if (kind === 'co') {
+      var cp = at(0.995, side < 0.5 ? 0.02 : 0.98), tk = wing !== sh ? wing : mid;
+      place(cp, tk, 0.5); boxRuns(3); run(sh, at(0.88, GY + rr(-0.08, 0.08)), 0.24); wait(1.2);
+      T({ go: function () { setOwner(tk, true); }, done: function () { return true; } });
+      T({ go: function () { tk.ovr = null; launch(sh, 0.9, 1.0); }, done: function () { return !b.fl && b.own === sh; } }); shootAt();
+    } else if (kind === 'hd' || kind === 'cr') {
+      if (wing !== mid) pass(mid, wing, 0.55, 0.15);
+      run(sh, at(0.89, GY + rr(-0.07, 0.07))); boxRuns(2);
+      carry(wing, at(0.9, side), 3.2); T({ go: function () { wing.ovr = null; launch(sh, 0.9, 1.0); }, done: function () { return !b.fl && b.own === sh; } }); shootAt();
     } else if (kind === 'lg') {
-      carry(mid, at(0.6, mid.y), 1.6); pass(mid, sh, 0.5, 0.15); carry(sh, at(0.74, 0.5 + rr(-0.1, 0.1)), 1.8); shootAt();
+      carry(mid, at(0.6, mid.y), 1.6); pass(mid, sh, 0.5, 0.15); carry(sh, at(0.74, GY + rr(-0.12, 0.12)), 1.8); shootAt();
+    } else if (kind === 'ca') {
+      run(sh, at(0.62, GY + rr(-0.15, 0.15)), 0.26);
+      T({ go: function () { mid.ovr = null; launch(sh, 0.8, 0.35); }, done: function () { return !b.fl && b.own === sh; } });
+      carry(sh, at(0.88, GY + rr(-0.06, 0.06)), 2.6); shootAt();
+    } else if (kind === 'th') {
+      carry(mid, at(0.55, mid.y + (GY - mid.y) * 0.5), 1.4); toSpace(mid, sh, at(0.84, GY + rr(-0.1, 0.1)), 0.8);
+      carry(sh, at(0.9, GY + rr(-0.05, 0.05)), 1.4); shootAt();
+    } else if (kind === 'tb') {
+      carry(mid, at(0.62, mid.y), 1.4); pass(mid, sh, 0.5, 0.12); carry(sh, at(0.78, sh.y + (GY - sh.y) * 0.5), 1.4);
+      pass(sh, mid, 0.35, 0.08); run(sh, at(0.88, GY + rr(-0.08, 0.08)), 0.27); run(mid, at(0.8, mid.y), 0.22); wait(0.5); pass(mid, sh, 0.4, 0.08); shootAt();
+    } else if (kind === 'cs') {
+      carry(mid, at(0.62, mid.y), 1.4); run(sh, at(0.86, GY + rr(-0.08, 0.08))); pass(mid, sh, 0.6, 0.15); wait(0.6); shootAt();
     } else {
-      carry(mid, at(0.58, mid.y + (0.5 - mid.y) * 0.5), 1.8);
-      if (wing && wing !== mid) { pass(mid, wing, 0.5, 0.12); carry(wing, at(0.8, 0.5 + (wing.y - 0.5) * 0.7), 2.4); }
-      run(sh, at(0.87, 0.5 + rr(-0.1, 0.1)));
-      pass(wing && wing !== mid ? wing : mid, sh, 0.5, 0.15); shootAt();
+      carry(mid, at(0.6, mid.y + (GY - mid.y) * 0.5), 1.8);
+      if (wing !== mid) { pass(mid, wing, 0.5, 0.12); carry(wing, at(0.8, GY + (wing.y - GY) * 0.7), 2.4); }
+      run(sh, at(0.87, GY + rr(-0.1, 0.1))); boxRuns(1);
+      pass(wing !== mid ? wing : mid, sh, 0.5, 0.15); shootAt();
     }
-    if (res === 'ms') { wait(0.5); T({ go: function () { launch(kp, 0.9, 0.3); }, done: function () { return !b.fl; } }); } else if (res === 'g') wait(0.4); else wait(0.2);
+    // depois do remate
+    if (ok2 === 'wide' || ok2 === 'over') { wait(0.6); T({ go: function () { b.team = 1 - s; b.fetch = kp; launchPt({ x: absX(1 - s, 0.045), y: GY + rr(-0.08, 0.08) }, 0.6, 0.1); }, done: function () { return !b.fl; } }); }
+    else if (ok2 === 'sv') { T({ go: function () { var df = nearestTo(defs.filter(function (x) { return x.ln === 1; }), kp) || nearestTo(defs, kp); if (df) launch(df, 0.5, 0.5); }, done: function () { return !b.fl; } }); }
+    else if (ok2 === 'line') wait(0.3);
+    else if (ok2 === 'post') wait(0.4);
+    else if (res === 'g') wait(0.5); else wait(0.3);
     steps.forEach(function (st) { st.t = 0; });
     L.script = { steps: steps, i: 0, total: 0, out: res, scorer: sh, side: s };
-    L.ball.team = s;
+    L.kickUntil = 0; b.team = s; b.fetch = null;
     return true;
   }
   function endScript() {
-    var L = U.live, sc = L.script; if (!sc) return; L.script = null;
+    var L = U.live, sc = L.script; if (!sc) return; L.script = null; L.pen = false;
     Object.keys(L.ents).forEach(function (id) { L.ents[id].ovr = null; });
     var b = L.ball;
-    if (!b.fl && !b.own && sc.out !== 'g') { var k = teamEnts(1 - sc.side).filter(function (x) { return x.gk; })[0]; if (k) setOwner(k); }
-    if (sc.out === 'g') { L.kickUntil = performance.now() + 2000; L.kickTeam = 1 - sc.side; var d = dirOf(sc.side), e = sc.scorer; e.ovr = { x: clampN(e.x + d * 0.06, 0.05, 0.95), y: e.y < 0.5 ? 0.08 : 0.92, sp: 0.24 }; L.celeb = e; }
+    if (!b.fl && !b.own && sc.out !== 'g' && !b.fetch) { var k = keeperE(1 - sc.side); if (k) setOwner(k); }
+    if (sc.out === 'g') { b.own = null; b.fl = null; L.kickUntil = performance.now() + 2000; L.kickTeam = 1 - sc.side; var e = sc.scorer; e.ovr = { x: absX(sc.side, 0.9), y: e.y < GY ? 0.06 : 0.94, sp: 0.24 }; L.celeb = e; }
     drawFeed(); drawCtl();
   }
   function endKick() {
     var L = U.live; L.kickUntil = 0; if (L.celeb) L.celeb.ovr = null; L.celeb = null;
-    var b = L.ball; b.x = 0.5; b.y = 0.5; b.fl = null; b.z = 0;
-    var t = nearestTo(teamEnts(L.kickTeam == null ? 0 : L.kickTeam).filter(function (x) { return x.ln >= 3; }), { x: 0.5, y: 0.5 }); if (t) setOwner(t);
+    var b = L.ball; b.x = 0.5; b.y = GY; b.fl = null; b.z = 0; b.fetch = null;
+    var t = nearestTo(fieldEnts(L.kickTeam == null ? 0 : L.kickTeam).filter(function (x) { return x.ln >= 3; }), { x: 0.5, y: GY }) || nearestTo(fieldEnts(L.kickTeam || 0), { x: 0.5, y: GY }); if (t) { t.x = 0.5 - dirOf(t.s) * 0.012; t.y = GY; setOwner(t); }
   }
+  window.misterLive = function () { return U.live; }; // v73: usado pelos testes (tools/v73-jogo.js)
   function kickoffBall(team) {
-    var L = U.live, b = L.ball; if (!b || !L.ents) return; b.x = 0.5; b.y = 0.5; b.fl = null; b.z = 0;
-    var t = nearestTo(teamEnts(team).filter(function (x) { return x.ln >= 3; }), { x: 0.5, y: 0.5 }) || nearestTo(teamEnts(team), { x: 0.5, y: 0.5 }); if (t) setOwner(t);
+    var L = U.live, b = L.ball; if (!b || !L.ents) return; b.x = 0.5; b.y = GY; b.fl = null; b.z = 0; b.fetch = null;
+    var t = nearestTo(fieldEnts(team).filter(function (x) { return x.ln >= 3; }), { x: 0.5, y: GY }) || nearestTo(fieldEnts(team), { x: 0.5, y: GY }); if (t) { t.x = 0.5 - dirOf(t.s) * 0.012; t.y = GY; setOwner(t); }
   }
   function frame(t) {
     var L = U.live; if (!L || !L.run) return;
@@ -3276,7 +3432,7 @@
       L.vt = (L.vt == null ? M.min : L.vt) + dt * 1000 / L.speed;
       if (L.vt >= M.min + 1) { tick(); if (!L.run) return; L.vt = Math.min(L.vt, U.live.m.min + 0.999); }
     }
-    if (L.script) pt *= 1.4;
+    if (L.script) pt = dt * clampN(ts, 0.9, 1.3); // v73: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
     stepScript(pt); if (!U.live || !L.run) return;
     stepBall(pt); stepEnts(pt, t / 1000); paintWorld();
   }
@@ -3297,11 +3453,12 @@
     var k = KIND[e.k] || KIND.x, side = e.s >= 0 ? M.side[e.s].name : '';
     return { cls: 'b-' + e.k, ic: k[0], k: (k[1] ? k[1] + (e.k !== 'sb' && e.k !== 'fl' && side ? ' · ' + side : '') : side), x: e.t };
   }
-  function drawFeed(first) {
+  function drawFeed(first, upto) {
     var L = U.live, M = L.m, fd = $('#feed'); if (!fd) return;
-    var news = M.log.slice(L.shown || 0); L.shown = M.log.length;
-    fd.innerHTML = M.log.slice().reverse().map(function (l) { var mm = l.m > 90 ? '90+' + (l.m - 90) : l.m, k = KIND[l.k] || KIND.x; return '<div class="fe fe-' + l.k + ' ' + l.c + (l.s === 0 ? ' fh' : l.s === 1 ? ' fa' : '') + '"><span class="m">' + mm + '\'</span><span class="fcr">' + (l.s >= 0 ? crest(M.side[l.s], 15) : '') + '</span><span class="ic">' + k[0] + '</span><span class="tx">' + esc(l.t) + '</span></div>'; }).join('');
-    var sc = $('#sc'); sc.textContent = M.score[0] + ' – ' + M.score[1];
+    var end = upto == null ? M.log.length : upto, news = M.log.slice(L.shown || 0, end); L.shown = end;
+    var shownSc = [0, 0]; M.log.slice(0, end).forEach(function (l) { if (l.k === 'g' && l.s >= 0) shownSc[l.s]++; });
+    fd.innerHTML = M.log.slice(0, end).reverse().map(function (l) { var mm = l.m > 90 ? '90+' + (l.m - 90) : l.m, k = KIND[l.k] || KIND.x; return '<div class="fe fe-' + l.k + ' ' + l.c + (l.s === 0 ? ' fh' : l.s === 1 ? ' fa' : '') + '"><span class="m">' + mm + '\'</span><span class="fcr">' + (l.s >= 0 ? crest(M.side[l.s], 15) : '') + '</span><span class="ic">' + k[0] + '</span><span class="tx">' + esc(l.t) + '</span></div>'; }).join('');
+    var sc = $('#sc'); sc.textContent = shownSc[0] + ' – ' + shownSc[1];
     $('#statl').innerHTML = statTxt(M);
     var imp = null, fill = null;
     news.forEach(function (e) { if (e.k === 'fl') fill = e; else imp = e; });
@@ -3408,8 +3565,9 @@
     news.forEach(function (e, i) { if (e.k === 'ch' && ci < 0) ci = i; });
     if (ci >= 0 && L.speed > 120 && L.ents && !L.script) {
       var out = news.slice(ci + 1).filter(function (e) { return e.k === 'g' || e.k === 'sv' || e.k === 'ms'; })[0];
-      if (out && startScript(news[ci], out)) return;
+      if (out && startScript(news[ci], out)) { drawFeed(false, (L.shown || 0) + ci + 1); return; } // v73: o comentário do lance aparece quando a jogada começa; o resultado só no fim
     }
+    news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
   function play() { var L = U.live; if (L.tab === 'ct') L.tab = 'ev'; L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }

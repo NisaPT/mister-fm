@@ -1725,3 +1725,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .hov2 { background: radial-gradient(80% 60% at 50% 0%, rgba(63, 209, 106, .12), transparent 65%); }
 .hov2 > div { position: relative; overflow: hidden; border-radius: 22px; padding: 26px 30px; max-width: 520px; background: linear-gradient(135deg, rgba(20, 30, 44, .95), rgba(10, 14, 22, .95)); border: 1px solid rgba(141, 255, 158, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--hc, #3fd16a); }
 .hov2 button { border-radius: 13px; } .hov2 button.pri { color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
+/* v73: jogo em direto: o círculo fica no ponto do jogador e o nome por baixo, ou por cima (.up) quando taparia o jogador de baixo */
+#dots .dt .dn { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 1px 0 0; }
+#dots .dt.up .dn { top: auto; bottom: 100%; margin: 0 0 1px; }
+#dots .dt.up[data-b]::after { top: 50%; left: 100%; transform: translate(3px, -50%); }
