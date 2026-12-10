@@ -6,7 +6,7 @@ const vps=[['tel',390,844,161],['hor',844,390,121],['pc',1280,800,170]];
   const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:2,hasTouch:mob,isMobile:mob}); const pg=await ctx.newPage(); const errs=[];
   pg.on('pageerror',e=>errs.push(String(e)));
   await pg.goto('file:///home/claude/fm/index.html'); await pg.waitForTimeout(600);
-  await pg.click('text=Novo jogo'); await pg.waitForTimeout(200);
+  await pg.click('[data-act=newgame]'); await pg.waitForTimeout(200);
   await pg.click('[data-act=setn][data-n="1"]');
   await pg.selectOption('[data-i="0"][data-f="lg"]','POR1'); await pg.waitForTimeout(150);
   const cl=await pg.$eval('[data-i="0"][data-f="club"]',e=>[...e.options].map(o=>o.text)); await pg.selectOption('[data-i="0"][data-f="club"]',{label:cl.find(x=>/Guimar/.test(x))});
@@ -33,7 +33,7 @@ const vps=[['tel',390,844,161],['hor',844,390,121],['pc',1280,800,170]];
   console.log(tag,'botão na academia',!!rb);
   await pg.evaluate((id)=>{const b=document.createElement('button');b.dataset.act='player';b.dataset.p=id;document.body.appendChild(b);b.click();b.remove();},ids[1]); await pg.waitForTimeout(600);
   await pg.screenshot({path:`/tmp/shots/${tag}_7ficha.png`});
-  await pg.click('.rvbtn'); await pg.waitForSelector('.sgov',{timeout:8000}); await pg.waitForTimeout(400); await pg.keyboard.press('Enter'); await pg.waitForTimeout(700);
+  await pg.click('.ov .rvbtn'); await pg.waitForSelector('.sgov',{timeout:8000}); await pg.waitForTimeout(400); await pg.keyboard.press('Enter'); await pg.waitForTimeout(700);
   console.log(tag,'ficha reaberta',await pg.evaluate(()=>!!document.querySelector('.ov .pc3') && document.querySelector('.ov .pc3 .rarb').textContent));
   console.log(tag,'errs',errs); await ctx.close(); }
  await b.close();
