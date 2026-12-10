@@ -1502,6 +1502,7 @@
   function autoStart() { if (U.dt) clearTimeout(U.dt); if (U.autoOn && S().humans.length === 1 && U.screen === 'game') U.dt = setTimeout(autoTick, 700); }
   function gameScreen(app) {
     var h = H(), c = myClub(), s = S();
+    var snap = U.lastTab === U.tab ? scrollSnap() : null; U.lastTab = U.tab; // v72: no mesmo menu o ecrã não volta ao topo
     var dk = s.season * 100 + s.week; if (U.dayKey !== dk) { U.dayKey = dk; U.day = 0; }
     if (s.humans.length === 1) G.setDay(U.day || 0);
     if (U.tab === 'news' && vm(h).length) { var sel = U.msgSel == null ? vm(h)[0] : vm(h).filter(function (x) { return x.id === U.msgSel; })[0]; if (sel) sel.read = true; }
@@ -1526,7 +1527,9 @@
     var m = $('#main');
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
+    thRestore(m); uiSave();
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
+    else if (snap) scrollBack(snap);
   }
   // v71: menus ainda sem desenho próprio ficam com o mesmo cabeçalho e cartões nx-* (os elementos são movidos, não recriados, para manter os onchange)
   function nxGenHead(t) {
@@ -1551,6 +1554,25 @@
     W.appendChild(B); m.appendChild(W);
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
+  // v72: filtros e ordenações ficam guardados (nesta sessão e nas próximas aberturas da app); scroll mantido quando o menu não muda
+  var UI_KEEP = ['filt', 'sqF', 'sqSort', 'sqDir', 'sqView', 'msgF', 'fMore', 'thSort', 'awSc', 'stKey'];
+  function uiSave() { try { var o = {}; UI_KEEP.forEach(function (k) { if (U[k] != null) o[k] = U[k]; }); var j = JSON.stringify(o); if (j !== U.uiJ) { U.uiJ = j; localStorage.setItem('mister.ui', j); } } catch (e) {} }
+  (function () { try { var o = JSON.parse(localStorage.getItem('mister.ui') || '{}') || {}; UI_KEEP.forEach(function (k) { if (o[k] != null) U[k] = o[k]; }); if (!U.filt || typeof U.filt !== 'object') U.filt = {}; } catch (e) {} })();
+  var SCR_SEL = '.tbl-wrap, .nx-msgs, .nx-feed, .plist, .nx-tabs, .nx-chips, .nx-seg, .calbar';
+  function scrollSnap() {
+    var pg = $('#page'); if (!pg) return null;
+    var o = { top: pg.scrollTop, wy: window.scrollY || 0, el: [] };
+    pg.querySelectorAll(SCR_SEL).forEach(function (e, i) { if (e.scrollTop || e.scrollLeft) o.el.push([i, e.scrollTop, e.scrollLeft]); });
+    return o;
+  }
+  function scrollBack(o) {
+    var pg = $('#page'); if (!pg) return;
+    var els = pg.querySelectorAll(SCR_SEL);
+    o.el.forEach(function (x) { var e = els[x[0]]; if (e) { e.scrollTop = x[1]; e.scrollLeft = x[2]; } });
+    pg.scrollTop = o.top; if (o.wy) window.scrollTo(0, o.wy);
+    // as imagens e os cartões animados podem mudar a altura logo a seguir: repõe outra vez no próximo frame
+    requestAnimationFrame(function () { var p2 = $('#page'); if (p2 === pg && Math.abs(pg.scrollTop - o.top) > 2) pg.scrollTop = o.top; });
+  }
 
   // ---------- clubes (ver qualquer plantel) ----------
   function tabBrowse(m) {
@@ -1601,36 +1623,36 @@
     if (nf) {
       var hc = clubColors(club(nf.h)), ac = clubColors(club(nf.a)), home = nf.h === c.id;
       var side = function (id) { var cc = club(id); return '<div class="nxt' + (id === c.id ? ' me' : '') + '">' + crest(cc, 52) + '<b class="nxn">' + esc(cc.name) + '</b><span class="nxf">' + formDots(id) + '</span></div>'; };
-      w.push('<section class="nx-card nx-wide nx-next nxm" style="--d:' + (d++) + ';--ca:' + hc[0] + ';--cb:' + ac[0] + '"><header class="nx-ch"><h3><i aria-hidden="true">⏭</i>Próximo jogo</h3>' + nxPill(nf.n ? 'Neutro' : home ? '🏠 Em casa' : '✈️ Fora', home ? 'on' : 'info') + '</header><div class="nxg">' + side(nf.h) +
+      w.push('<section class="nx-card nx-wide nx-next nxm h-next" style="--d:' + (d++) + ';--ca:' + hc[0] + ';--cb:' + ac[0] + '"><header class="nx-ch"><h3><i aria-hidden="true">⏭</i>Próximo jogo</h3>' + nxPill(nf.n ? 'Neutro' : home ? '🏠 Em casa' : '✈️ Fora', home ? 'on' : 'info') + '</header><div class="nxg">' + side(nf.h) +
         '<div class="nxc"><span class="nxv">VS</span><span class="nxd">' + G.weekDate(s.season, nf.w) + '</span></div>' + side(nf.a) + '</div>' +
         '<div class="nxi"><span>🏆 ' + esc(G.compName(nf)) + '</span><span>🎯 Objetivo: <b>' + esc((c._obj || G.objective(c)).txt) + '</b></span></div>' +
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
-    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: hot ? 'hot' : '' }));
+    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : '') }));
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
-      { t: 'Classificação', ic: '📊', d: d++, r: '<button class="sm" data-act="tab" data-t="tables">Ver tudo</button>' }));
+      { t: 'Classificação', ic: '📊', d: d++, cls: 'h-tab', r: '<button class="sm" data-act="tab" data-t="tables">Ver tudo</button>' }));
     // plantel
     var avgF = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.fit; }, 0) / sq.length) : 0, avgM = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.mor; }, 0) / sq.length) : 0;
     var bestF = sq.filter(function (p) { return p.ap >= 3; }).sort(function (a, b) { return b.rt / b.ap - a.rt / a.ap; }).slice(0, 3);
     w.push(nxCard(nxMini([['Jogadores', sq.length], ['Forma', avgF + '%'], ['Moral', avgM], ['Lesões', hurt.length, hurt.length ? 'loss' : '']]) +
       (bestF.length ? '<div class="nx-lis">' + bestF.map(function (p) { return nxLi(posTag(p.pos), esc(G.pname(p)), { act: ' data-act="player" data-p="' + p.id + '"', r: '<span class="win">' + (p.rt / p.ap).toFixed(1) + '</span>', cls: 'pl' }); }).join('') + '</div>' : '<p class="nx-sub">As melhores notas aparecem depois dos primeiros jogos.</p>'),
-      { t: 'Plantel', ic: '👥', d: d++, r: '<button class="sm" data-act="tab" data-t="squad">Abrir</button>' }));
+      { t: 'Plantel', ic: '👥', d: d++, cls: 'h-sq', r: '<button class="sm" data-act="tab" data-t="squad">Abrir</button>' }));
     // finanças
     var gp = G.gatePreview(c, c.tix), wk = c.tv - G.wageBill(c.id) - G.upkeep(c);
     w.push(nxCard(nxMini([['Saldo', money(c.bal), c.bal < 0 ? 'loss' : 'win'], ['Orçamento', money(G.budget(c))], ['Semana', money(wk), wk < 0 ? 'loss' : ''], ['Bilhete', money(gp.price)]]) +
-      '<div class="nx-lis">' + nxLi('🏟️', esc(c.stad + (c.city ? ', ' + c.city : '')) + '<small>Lotação prevista ' + Math.round(gp.att / c.cap * 100) + '%</small>', { act: ' data-act="tab" data-t="club"' }) + '</div>', { t: 'Finanças', ic: '💰', d: d++ }));
+      '<div class="nx-lis">' + nxLi('🏟️', esc(c.stad + (c.city ? ', ' + c.city : '')) + '<small>Lotação prevista ' + Math.round(gp.att / c.cap * 100) + '%</small>', { act: ' data-act="tab" data-t="club"' }) + '</div>', { t: 'Finanças', ic: '💰', d: d++, cls: 'h-fin' }));
     // marcadores
     var ts = G.topScorers(c.lg, 4);
-    w.push(nxCard(ts.length && ts[0].g ? '<div class="nx-lis">' + ts.map(function (p, k) { return nxLi('<b>' + (k + 1) + '</b>', esc(G.pname(p)) + '<small>' + esc(club(p.club).name) + '</small>', { act: ' data-act="player" data-p="' + p.id + '"', r: '⚽ ' + p.g, cls: 'pl' + (p.club === c.id ? ' me' : '') }); }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem golos', 'Os melhores marcadores da liga aparecem aqui.'), { t: 'Marcadores da liga', ic: '⚽', d: d++ }));
+    w.push(nxCard(ts.length && ts[0].g ? '<div class="nx-lis">' + ts.map(function (p, k) { return nxLi('<b>' + (k + 1) + '</b>', esc(G.pname(p)) + '<small>' + esc(club(p.club).name) + '</small>', { act: ' data-act="player" data-p="' + p.id + '"', r: '⚽ ' + p.g, cls: 'pl' + (p.club === c.id ? ' me' : '') }); }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem golos', 'Os melhores marcadores da liga aparecem aqui.'), { t: 'Marcadores da liga', ic: '⚽', d: d++, cls: 'h-sc' }));
     // mensagens
     var ml = vm(h).slice(0, 4);
-    w.push(nxCard(ml.length ? '<div class="nx-lis">' + ml.map(function (x) { return nxLi(x.read ? '✉️' : '🔵', esc(x.t) + '<small>' + G.weekDate(x.s, x.w).replace(/ 20\d\d$/, '') + '</small>', { act: ' data-act="hmmsg" data-id="' + x.id + '"', cls: x.read ? '' : 'unr' }); }).join('') + '</div>' : nxEmpty('✉️', 'Sem mensagens', 'As notícias do clube aparecem aqui.'), { t: 'Últimas mensagens', ic: '✉️', n: unread || null, d: d++, r: '<button class="sm" data-act="tab" data-t="news">Abrir</button>' }));
+    w.push(nxCard(ml.length ? '<div class="nx-lis">' + ml.map(function (x) { return nxLi(x.read ? '✉️' : '🔵', esc(x.t) + '<small>' + G.weekDate(x.s, x.w).replace(/ 20\d\d$/, '') + '</small>', { act: ' data-act="hmmsg" data-id="' + x.id + '"', cls: x.read ? '' : 'unr' }); }).join('') + '</div>' : nxEmpty('✉️', 'Sem mensagens', 'As notícias do clube aparecem aqui.'), { t: 'Últimas mensagens', ic: '✉️', n: unread || null, d: d++, cls: 'h-msg', r: '<button class="sm" data-act="tab" data-t="news">Abrir</button>' }));
     // prémios
     var pr = G.prizeRules(c.id);
-    w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Instalações ×' + G.facMult(c).toFixed(2) + ' · melhora-as em Clube.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++ }));
+    w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Instalações ×' + G.facMult(c).toFixed(2) + ' · melhora-as em Clube.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week;
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🎯 ' + esc((c._obj || G.objective(c)).txt), 'info'),
         nxKpi('📊', 'Classificação', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
@@ -1762,6 +1784,7 @@
       if (key === 'rt') return (b.ap ? b.rt / b.ap : 0) - (a.ap ? a.rt / a.ap : 0);
       return (key === 'age' || key === 'cy' ? a[key] - b[key] : (b[key] || 0) - (a[key] || 0));
     });
+    if (U.sqDir) sq.reverse();
     var out = all.filter(tst.out).length, nf = SQ_CHIP.filter(function (x) { return F[x[0]]; }).length;
     var avgF = all.length ? Math.round(all.reduce(function (a, p) { return a + p.fit; }, 0) / all.length) : 0;
     var html = '<div class="nx nx-sqd">' + nxHead('👥', 'Plantel', esc(c.name) + ' · forma média ' + avgF + '%', out ? nxPill('<i></i>' + out + ' indisponíve' + (out > 1 ? 'is' : 'l'), 'off') : nxPill('<i></i>Todos disponíveis', 'on'),
@@ -1772,7 +1795,7 @@
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
       var head = [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['', 'Nac'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário/sem'], ['cy', 'Contrato']];
-      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'rt', 'val', 'wage', 'cy'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '">' + h[1] + '</th>'; }).join('') + '</tr>' +
+      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'rt', 'val', 'wage', 'cy'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
         sq.map(function (p) { return playerRow(p); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
     } else if (key === 'pos') {
       var i = 0;
@@ -1781,7 +1804,7 @@
     } else html += '<div class="nx-grid">' + sq.map(function (p, i) { return sqCard(p, i, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>';
     html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mítico</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
     m.innerHTML = html;
-    var ss = $('#sqsel'); if (ss) ss.onchange = function () { U.sqSort = ss.value; render(); };
+    var ss = $('#sqsel'); if (ss) ss.onchange = function () { U.sqSort = ss.value; U.sqDir = 0; render(); };
   }
 
   // ---------- academia (escalões jovens) ----------
@@ -3572,14 +3595,32 @@
     if (/M\s?€|\dM\b/.test(s)) n *= 1e6; else if (/mil\s?€|\dk\b/i.test(s)) n *= 1e3;
     return n;
   }
+  // v72: a ordenação escolhida fica guardada por menu e por tabela (U.thSort) e volta a ser aplicada quando o menu é desenhado de novo
+  function thKey(hr) { return U.tab + '|' + Array.prototype.map.call(hr.cells, function (c) { return (c.textContent || '').replace(/[▲▼]/g, '').trim(); }).join(','); }
+  function thRestore(root) {
+    var T = U.thSort; if (!T || !root) return;
+    root.querySelectorAll('table:not(.nosort)').forEach(function (tb) {
+      var hr = tb.querySelector('tr'); if (!hr || !hr.querySelector('th')) return;
+      var k = T[thKey(hr)]; if (!k) return;
+      var th = hr.cells[k[0]]; if (th && th.tagName === 'TH' && !th.dataset.act) sortTbl(th, k[1]);
+    });
+  }
   document.addEventListener('click', function (e) {
-    var th = e.target.closest && e.target.closest('th'); if (!th || th.closest('.nosort,#mx')) return;
+    var th = e.target.closest && e.target.closest('th'); if (!th || th.closest('.nosort,#mx') || th.dataset.act) return;
     var tb = th.closest('table'); if (!tb) return;
-    var hr = th.parentElement, rows = Array.prototype.filter.call(tb.rows, function (r) { return r !== hr && r.querySelector('td') && !r.querySelector('th') && !r.classList.contains('actrow'); });
-    if (rows.length < 2) return;
-    var ci = 0; for (var i = 0; i < hr.cells.length && hr.cells[i] !== th; i++) ci += hr.cells[i].colSpan || 1;
-    if (hr.querySelector('th[colspan]') && hr.cells.length !== (rows[0].cells.length)) return;
     var dir = th.getAttribute('data-sd') === 'a' ? 'd' : 'a';
+    if (sortTbl(th, dir)) {
+      var hr = th.parentElement, ci = Array.prototype.indexOf.call(hr.cells, th);
+      U.thSort = U.thSort || {}; U.thSort[thKey(hr)] = [ci, dir]; uiSave();
+      e.stopPropagation();
+    }
+  }, true);
+  function sortTbl(th, dir) {
+    var tb = th.closest('table'); if (!tb) return false;
+    var hr = th.parentElement, rows = Array.prototype.filter.call(tb.rows, function (r) { return r !== hr && r.querySelector('td') && !r.querySelector('th') && !r.classList.contains('actrow'); });
+    if (rows.length < 2) return false;
+    var ci = 0; for (var i = 0; i < hr.cells.length && hr.cells[i] !== th; i++) ci += hr.cells[i].colSpan || 1;
+    if (hr.querySelector('th[colspan]') && hr.cells.length !== (rows[0].cells.length)) return false;
     Array.prototype.forEach.call(hr.cells, function (c) { c.removeAttribute('data-sd'); });
     th.setAttribute('data-sd', dir);
     var vals = rows.map(function (r) { var td = r.cells[ci]; return { r: r, n: td ? cellNum(td) : null, t: td ? (td.textContent || '').trim().toLowerCase() : '' }; });
@@ -3593,8 +3634,8 @@
       return dir === 'a' ? c : -c;
     });
     var parent = rows[0].parentNode; vals.forEach(function (x) { if (x.r.parentNode === parent) { parent.appendChild(x.r); if (x.ar) parent.appendChild(x.ar); } });
-    e.stopPropagation();
-  }, true);
+    return true;
+  }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]');
     if (!t) return;
@@ -3693,7 +3734,7 @@
       case 'msg': (function () { var id = +d.id, mm = (H().msgs || []).filter(function (x) { return x.id === id; })[0], tg = mm && msgTarget(mm); U.msgSel = id; if (mm) mm.read = true; if (tg) { if (tg[1]) { if (tg[0] === 'youth') U.ySub = tg[1]; else U.trSub = tg[1]; } gotoTab(tg[0]); } else { render(); var dp = document.querySelector('#msgread'); if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'start' }); } })(); break;
       case 'autoday': U.autoOn = !U.autoOn; if (U.autoOn) { var wy = needsAction(); if (wy) { U.autoOn = false; toast('⏸ ' + esc(wy), false, naBtn()); } } autoUI(); autoStart(); break;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
-      case 'sqsort': if (d.k) { U.sqSort = d.k; render(); } break;
+      case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;

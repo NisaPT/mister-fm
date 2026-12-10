@@ -1610,3 +1610,25 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx table th.s:hover, .nx table th.on { color: var(--neo); }
 .nx table tr.me td, .nx table tr.me { background: rgba(63, 209, 106, .1); }
 .nx table td { border-color: #ffffff0d; }
+
+/* ===================== v72: Painel com grelha fixa pela largura real do menu (sem colunas espremidas ao lado) ===================== */
+.nx-home { container: nxhome / inline-size; }
+.nx-home .nx-dash { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-areas: "next" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+.nx-home .h-next { grid-area: next; } .nx-home .h-todo { grid-area: todo; } .nx-home .h-tab { grid-area: tab; } .nx-home .h-sq { grid-area: sq; }
+.nx-home .h-fin { grid-area: fin; } .nx-home .h-msg { grid-area: msg; } .nx-home .h-sc { grid-area: sc; } .nx-home .h-prz { grid-area: prz; }
+.nx-home .nx-dash > .nx-card { display: flex; flex-direction: column; }
+.nx-home .h-next .nxg { flex: 1; align-content: center; }
+@container nxhome (min-width: 640px) {
+  .nx-home .nx-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "next next" "todo tab" "sq fin" "msg sc" "prz prz"; }
+}
+@container nxhome (min-width: 1000px) {
+  .nx-home .nx-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "next next todo" "tab sq fin" "sc msg prz"; }
+}
+.nx-home .nx-li > span, .nx-home .nx-li small { overflow-wrap: normal; word-break: normal; }
+.nx-home .nx-li > span { overflow: hidden; text-overflow: ellipsis; }
+/* v72: cabeçalho baixo (horizontal): o objetivo/pílula não fica por cima do título */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-ht > div { flex: 0 1 auto; min-width: 0; } .nx-ht h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nx-ht .nx-pill { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 900px) { .nx-ht .nx-pill { display: none; } }
