@@ -1234,3 +1234,11 @@ tr.flash td { animation: fxflash 1.6s ease; }
 @media (prefers-reduced-motion: reduce) { tr.flash td { animation: none; background: rgba(217, 184, 101, .3); } .chip3.tapc { transition: none; } }
 /* v63: no telemóvel na vertical o 📅 também aparece (só a semana) para abrir o calendário */
 @media (max-width: 760px) and (orientation: portrait) { #daychip { display: inline-block; } #daychip .dl { display: none; } }
+
+/* ===================== v64: 📅 abre e fecha o calendário; raridade dos jovens mais à vista ===================== */
+.chip3.tapc.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, #0b0f17); }
+.rvw { margin-left: 6px; white-space: nowrap; cursor: pointer; background: transparent; color: #8d99b3; border: 1px dashed #56627a; font-weight: 600; }
+.rvw:hover { color: #c9d2e3; border-color: #8d99b3; }
+.rarb.rvw { margin-left: 0; font-size: 11px; padding: 1px 8px; border-radius: 10px; }
+.rvinfo .rvrow { flex-wrap: wrap; gap: 6px; }
+.rvinfo .rvrow .rvbtn { padding: 6px 12px; border-radius: 10px; }
