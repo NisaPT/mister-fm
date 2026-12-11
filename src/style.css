@@ -1962,3 +1962,16 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .nx .nx-opt.lvl { border-color: rgba(232, 193, 90, .55); background: linear-gradient(135deg, rgba(232, 193, 90, .16), rgba(232, 193, 90, .04)); }
 .nx-opt.lvl > i { background: rgba(232, 193, 90, .22); }
 .invb .lvsd { border-color: rgba(232, 193, 90, .45); }
+
+/* v84: a carta fechada é toda preta (sem cor, brilho nem luzes) até virar; a raridade só aparece quando vira */
+.rvpk, .rvpk.rr0, .rvpk.rr1, .rvpk.rr2, .rvpk.rr3, .rvpk.rr4 { --r1: #5b6270; --r2: #1b1e25; --r3: #000; background: #05060a; border-color: #2a2e38; box-shadow: 0 0 0 1px #000, 0 18px 40px #000a; }
+.rvpk::after { display: none; }
+.rvpk .rvq { color: #4a505c; text-shadow: 0 1cqw 0 #000; }
+.rvov:not(.burst) { background: radial-gradient(circle at 50% 46%, #11141b 0%, #07090d 55%, #030407 100%); }
+.rvov:not(.burst) .sgrays { opacity: 0; }
+.rvov:not(.burst) .rvcl { border-color: #2a3346; }
+.rvov:not(.burst) .rvcl small { color: #8d97a8; }
+.rvov:not(.burst) .rvst b { color: inherit; text-shadow: none; }
+.rvov.burst .sgrays { opacity: .9; }
+.rvov.burst .rvpk { box-shadow: 0 0 0 1px #000; }
+.rvmini .rvpk { box-shadow: 0 0 0 1px #000, 0 8px 20px #000a; }
