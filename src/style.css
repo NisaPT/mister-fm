@@ -2002,3 +2002,46 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
   .rwgrid.ycg { grid-template-columns: repeat(10, minmax(0, 74px)); gap: 5px; }
   .ycg .rwc.pl .rwf .rwav svg { width: 30px; height: 30px; }
 }
+
+/* ===================== v88: tutoriais passo a passo (um popup por passo) ===================== */
+.ov.tzov { z-index: 60; background: radial-gradient(120% 90% at 50% 40%, rgba(10, 22, 56, .78), rgba(3, 6, 16, .92)); padding: 0; display: block; animation: tzfade .28s ease-out both; }
+.ov.tzov.hasspot { background: transparent; }
+@keyframes tzfade { from { opacity: 0; } }
+.tz-spot { display: none; position: fixed; z-index: 1; border-radius: 14px; pointer-events: none; border: 2px solid #d9b865;
+  box-shadow: 0 0 0 100vmax rgba(3, 7, 18, .8), 0 0 22px 2px rgba(217, 184, 101, .55), inset 0 0 14px rgba(217, 184, 101, .25); transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease; animation: tzpulse 1.8s ease-in-out infinite; }
+@keyframes tzpulse { 50% { border-color: #f3dd9a; box-shadow: 0 0 0 100vmax rgba(3, 7, 18, .8), 0 0 34px 6px rgba(243, 221, 154, .6), inset 0 0 18px rgba(217, 184, 101, .35); } }
+.tz-card { position: fixed; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 16px 18px 14px; border-radius: 18px; color: #e8ecf4;
+  background: radial-gradient(120% 80% at 0 0, rgba(61, 107, 189, .28), transparent 60%), linear-gradient(160deg, #15203a, #0a0f1e 70%); border: 1px solid rgba(217, 184, 101, .6);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .04) inset, 0 0 28px rgba(217, 184, 101, .16); }
+.tz-card::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #f3dd9a, transparent); border-radius: 2px; }
+.tz-card.tzb { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: translate(-50%, 0); }
+.tz-card.tzt { top: max(12px, env(safe-area-inset-top)); transform: translate(-50%, 0); }
+.tz-card.tzl { left: 14px; transform: translate(0, -50%); }
+.tz-card.tzr { left: auto; right: 14px; transform: translate(0, -50%); }
+.tz-card.tzl, .tz-card.tzr { width: min(400px, 46vw); }
+.tz-card.in { animation: tzin .34s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tzin { from { opacity: 0; filter: blur(3px); margin-top: 10px; } }
+.tz-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tz-kick { flex: 1; font: 700 11px/1 var(--fb, sans-serif); letter-spacing: .12em; text-transform: uppercase; color: #d9b865; }
+.tz-x { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #8f9bb2; font-size: 15px; }
+.tz-x:hover, .tz-x:focus-visible { background: #ffffff14; color: #fff; }
+.tz-hd { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.tz-ic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; font-size: 26px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, rgba(243, 221, 154, .28), rgba(217, 184, 101, .06)); border: 1.5px solid rgba(217, 184, 101, .75); box-shadow: 0 0 18px rgba(217, 184, 101, .3); }
+.tz-card h3 { margin: 0; font-size: 20px; line-height: 1.2; color: #f0d98f; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+.tz-tx { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: #d8dfec; }
+.tz-tx b { color: #fff; }
+.tz-tip { margin: 0 0 10px; padding: 7px 10px; font-size: 13px; line-height: 1.4; border-left: 3px solid var(--steel); background: rgba(61, 107, 189, .14); border-radius: 4px; }
+.tz-dots { display: flex; gap: 5px; margin: 4px 0 12px; }
+.tz-dots i { flex: 1; max-width: 34px; height: 4px; border-radius: 3px; background: #2a3550; transition: background .25s, box-shadow .25s; }
+.tz-dots i.done { background: #8a7440; } .tz-dots i.on { background: linear-gradient(90deg, #d9b865, #f3dd9a); box-shadow: 0 0 8px rgba(243, 221, 154, .6); }
+.tz-all { all: unset; cursor: pointer; display: block; margin: -4px 0 10px; font-size: 12px; color: #8f9bb2; text-decoration: underline; }
+.tz-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tz-btns button { min-height: 40px; padding: 0 16px; border-radius: 12px; font-weight: 700; }
+.tz-btns button.tz-sk { background: transparent; border-color: transparent; color: #8f9bb2; padding: 0 8px; }
+.tz-btns .pri { background: linear-gradient(180deg, #f0d98f, #c79f3f); color: #1a1405; border: 1px solid #f3dd9a; box-shadow: 0 4px 14px rgba(199, 159, 63, .35), inset 0 1px 0 #fff6; }
+@media (max-width: 520px) { .tz-card { padding: 14px 14px 12px; } .tz-card h3 { font-size: 18px; } .tz-tx { font-size: 14.5px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .tz-card { padding: 10px 14px 10px; } .tz-card.tzl, .tz-card.tzr { width: min(380px, 48vw); } .tz-ic { width: 40px; height: 40px; font-size: 20px; } .tz-card h3 { font-size: 16px; }
+  .tz-tx { font-size: 13px; line-height: 1.4; margin-bottom: 6px; } .tz-dots { margin: 2px 0 8px; } .tz-btns button { min-height: 34px; padding: 0 12px; } .tz-top { margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .ov.tzov, .tz-card.in, .tz-spot { animation: none; transition: none; } }
