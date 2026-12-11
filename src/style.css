@@ -1865,3 +1865,12 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 #dots .dt .dn { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 1px 0 0; }
 #dots .dt.up .dn { top: auto; bottom: 100%; margin: 0 0 1px; }
 #dots .dt.up[data-b]::after { top: 50%; left: 100%; transform: translate(3px, -50%); }
+
+/* v80: barra qualidade / potencial / teto na ficha */
+.tqp { margin: 6px 0 4px; } .tqb { position: relative; height: 10px; border-radius: 5px; background: rgba(255,255,255,.08); overflow: visible; }
+.tqb u { position: absolute; top: 0; height: 100%; text-decoration: none; } .tqb .tq { left: 0; background: var(--acc, #7fe39a); border-radius: 5px 0 0 5px; }
+.tqb .tp { background: repeating-linear-gradient(45deg, rgba(180,108,255,.55) 0 4px, rgba(180,108,255,.25) 4px 8px); }
+.tqb .tc { position: absolute; top: -3px; width: 2px; height: 16px; background: #ffb02e; margin-left: -1px; }
+.tql { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 5px; font-size: 12px; } .tql b { color: var(--fg, #fff); }
+.tqd, .tpd { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; } .tqd { background: var(--acc, #7fe39a); } .tpd { background: rgba(180,108,255,.7); }
+.tqh { margin: 4px 0 0; font-size: 12px; }
