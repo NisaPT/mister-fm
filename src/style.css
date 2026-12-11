@@ -2047,7 +2047,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 @media (prefers-reduced-motion: reduce) { .ov.tzov, .tz-card.in, .tz-spot { animation: none; transition: none; } }
 
 /* ===================== v89: Mensagens com scroll próprio (só a lista e o painel de leitura rolam) ===================== */
-.page2:has(.nx-news) { overflow: hidden; display: flex; flex-direction: column; }
+.page2:has(.nx-news) { overflow: visible; display: flex; flex-direction: column; }
 .page2:has(.nx-news) > #main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .nx-news { flex: 1 1 0; min-height: 0; width: 100%; grid-template-rows: none; display: flex; flex-direction: column; }
 .nx-news > * { flex: none; }
@@ -2064,3 +2064,5 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 }
 
 /* v90: em horizontal baixo (telemóvel deitado) o cabeçalho grande das Mensagens esconde-se (o separador já diz onde estás) e a lista e o painel ficam com toda a altura. O ficheiro raiz index.html tem de vir de src/build.py + mkweb, não editado à mão. */
+
+/* v91: a altura da lista e do painel de leitura é calculada em JS (fitInbox) até ao fundo do ecrã útil (visualViewport, menos a barra de baixo no telemóvel vertical). */
