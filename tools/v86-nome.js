@@ -1,7 +1,7 @@
-// v84: lápis para mudar o nome do jogador
-// Uso: node tools/v84-nome.js [index.html sem Firebase (src/index.html)] [pasta] [tel,hor,pc]
+// v86: lápis para mudar o nome do jogador
+// Uso: node tools/v86-nome.js [index.html sem Firebase (src/index.html)] [pasta] [tel,hor,pc]
 const {chromium}=require('playwright');
-const file=require('path').resolve(process.argv[2]||'src/index.html'), out=process.argv[3]||'/tmp/shots/v84';
+const file=require('path').resolve(process.argv[2]||'src/index.html'), out=process.argv[3]||'/tmp/shots/v86';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 require('fs').mkdirSync(out,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
