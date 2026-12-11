@@ -20,13 +20,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const st=await pg.evaluate(()=>{const h=G.S.humans[0];const c=h.yc.cd;return {n:c.length,r:[0,1,2,3].map(r=>c.filter(x=>x===r).length),lv:G.coachLv(h),jun0:G.juniors(h.club).length};});
   ok(st.n===20&&st.r.join()==='11,5,3,1',tag+' baralho 20 cartas 11/5/3/1: '+st.r.join('/')); ok(st.lv===1,tag+' nível 1 no início');
   await pg.click('text=Começar a minha vez'); await sleep(500);
-  for(let k=0;k<3&&(await pg.$('.ov'));k++){ const bt=await pg.$('.ov [data-act=closeov],.ov [data-act=lvok]'); if(!bt)break; await bt.click(); await sleep(300); }
+  for(let k=0;k<3&&(await pg.$('.ov'));k++){ const bt=await pg.$('.ov [data-act=tzskip],.ov [data-act=closeov],.ov [data-act=lvok]'); if(!bt)break; await bt.click(); await sleep(300); }
   ok(!(await pg.$('.ycov')),tag+' sem cartas antes de desbloquear a academia');
   // desbloquear a academia (nível 3)
-  await pg.evaluate(()=>{const h=G.S.humans[0];h.tut={base:1};G.coachXp(h,20,'teste');});
+  await pg.evaluate(()=>{const h=G.S.humans[0];h.tut={base:1};h.tz={home:1,news:1,squad:1,tactics:1,fixtures:1,league:1,coach:1,transfers:1,youth:1};G.coachXp(h,20,'teste');});
   await trig(); await sleep(600);
   // fecha o mini tutorial do nível 3, se houver
-  for(let k=0;k<4&&!(await pg.$('.ycov'));k++){ const bt=await pg.$('.ov [data-act=lvok],.ov [data-act=closeov]'); if(!bt)break; await bt.click(); await sleep(400); }
+  for(let k=0;k<4&&!(await pg.$('.ycov'));k++){ const bt=await pg.$('.ov [data-act=tzskip],.ov [data-act=lvok],.ov [data-act=closeov]'); if(!bt)break; await bt.click(); await sleep(400); }
   if(!(await pg.$('.ycov'))) console.log(JSON.stringify(await pg.evaluate(()=>({lvq:G.S.humans[0].lvq,xp:G.S.humans[0].xp,cur:!!G.ycCur(G.S.humans[0]),ov:[...document.querySelectorAll('.ov')].map(o=>o.className+':'+o.textContent.slice(0,80))}))));
   ok(!!(await pg.$('.ycov')),tag+' ecrã das 20 cartas aparece');
   await sleep(1500);
