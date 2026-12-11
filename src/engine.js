@@ -491,7 +491,7 @@ var G = (function () {
   function assignHumans(humans) {
     humans.forEach(function (h, i) {
       var c = S.clubs[h.club]; c.human = i; c.tac.auto = false; autoLineup(c);
-      S.humans.push(newHuman(h.name, h.club, h.color || i)); seedEsc(c);
+      S.humans.push(newHuman(h.name, h.club, h.color || i)); ycInit(S.humans[S.humans.length - 1]); seedEsc(c);
     });
     S.clubs.forEach(function (c) { c._obj = objective(c); });
     S.humans.forEach(function (h) {
@@ -2422,8 +2422,8 @@ var G = (function () {
   }
   // idades possíveis: 10-28, mas só as dos escalões da academia que estão abertos
   function rwAges(c) { var a = []; for (var x = 10; x <= 28; x++) if (x > 18 || escOpen(c, escForAge(x))) a.push(x); return a; }
-  function rwPlayer(h, r) {
-    var c = S.clubs[h.club], age = pick(rwAges(c)), lvl = teamLevel(c.rep), cn = DATA_.countries[c.c], yth = age <= 18;
+  function rwPlayer(h, r, jun) {
+    var c = S.clubs[h.club], age = jun ? ri(ESC[JUN].a0, ESC[JUN].a1) : pick(rwAges(c)), lvl = teamLevel(c.rep), cn = DATA_.countries[c.c], yth = age <= 18;
     var pa = [ri(80, 100), ri(103, 120), ri(124, 158), ri(163, 180)][r];
     var ca, e = yth ? escForAge(age) : null;
     if (yth) { var E = ESC[e]; ca = clamp(lvl - 30 - rnd() * 10 + (age - 15) * 3 + [0, 4, 8, 14][r], 20, Math.min(120, E.cap, Math.max(20, E.f * pa - 3))); }
@@ -2449,6 +2449,24 @@ var G = (function () {
     return { ok: true, pid: p.id };
   }
   function rwDone(hIdx) { var h = S.humans[hIdx], R = rwCur(h); if (R && R.pi >= 0) h.rwq.shift(); return !!rwCur(h); }
+
+  // v87: ao desbloquear a Academia num jogo novo, o treinador escolhe 7 juniores entre 20 cartas (1 lendária, 3 épicas, 5 raras, 11 comuns).
+  // h.yc = { cd: raridade de cada carta (baralhada), pk: cartas escolhidas, pid: jogadores criados, done } – guardado com o jogo (sobrevive a recarregar).
+  var YC_N = 20, YC_PICK = 7, YC_R = [3, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  function ycInit(h) { if (h && !h.yc) h.yc = { cd: shuffle(YC_R.slice()), pk: [], pid: [], done: 0 }; }
+  function ycCur(h) { return h && h.yc && !h.yc.done && featOpen(h, 'youth') ? h.yc : null; }
+  function ycPick(hIdx, i) {
+    var h = S.humans[hIdx], Y = ycCur(h); if (!Y) return { ok: false, txt: 'Não há cartas de juniores por abrir.' };
+    i = +i; if (!(i >= 0 && i < Y.cd.length) || Y.pk.indexOf(i) >= 0) return { ok: false, txt: 'Carta inválida.' };
+    if (Y.pk.length >= YC_PICK) return { ok: false, txt: 'Já escolheste os teus 7 juniores.' };
+    var c = S.clubs[h.club];
+    if (juniors(c.id).length >= ESC[JUN].mx) return { ok: false, txt: 'Os Juniores estão cheios (máx. ' + ESC[JUN].mx + '). Dispensa alguém primeiro.' };
+    var p = rwPlayer(h, Y.cd[i], true);
+    Y.pk.push(i); Y.pid.push(p.id);
+    msg(h, '🃏 Júnior escolhido: ' + pname(p), 'Das 20 cartas da Academia saiu <b>' + fullName(p) + '</b> (' + RAR[rarOf(p)].n + ', ' + p.age + ' anos). Já está nos Juniores.');
+    return { ok: true, pid: p.id, r: Y.cd[i], left: YC_PICK - Y.pk.length };
+  }
+  function ycDone(hIdx) { var h = S.humans[hIdx]; if (h && h.yc && h.yc.pk.length >= YC_PICK) h.yc.done = 1; return !!(h && h.yc && h.yc.done); }
   // usar itens do inventário
   function invPts(hIdx, pid, n) {
     var h = S.humans[hIdx], inv = invOf(h), p = S.players[pid]; n = Math.round(+n || 0);
@@ -3652,6 +3670,7 @@ var G = (function () {
   function addHuman(name, cid, color) {
     var nc = S.clubs[cid]; if (nc.human >= 0) return false;
     var h = newHuman(name, cid, color); h.msgs = [];
+    if (S.season === 2026 && S.week <= 1) ycInit(h);
     S.humans.push(h); nc.human = S.humans.length - 1; nc.tac.auto = false; autoLineup(nc); seedEsc(nc); nc._obj = objective(nc);
     msg(h, 'Bem-vindo ao ' + nc.name + '!', 'Objetivo para esta época: <b>' + nc._obj.txt + '</b>. Orçamento: <b>' + money(budget(nc)) + '</b>.');
     return true;
@@ -3693,7 +3712,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };

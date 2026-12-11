@@ -1984,3 +1984,21 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .pnerr { min-height: 18px; margin: 6px 0; font-size: 12px; color: #ff8a7a; }
 @media (max-width: 420px) { .pnf { grid-template-columns: 1fr; } }
 .modal.pnmod { height: auto; max-height: 92dvh; align-self: center; border-radius: 12px; padding: 14px 16px; }
+
+/* v87: 20 cartas de juniores ao desbloquear a Academia */
+.ycm { width: min(1000px, 96vw); }
+.rwgrid.ycg { grid-template-columns: repeat(10, minmax(0, 88px)); gap: 6px; }
+.ycg .rwc.pl .rwf small, .ycg .rwc.pl .rwpq { display: none; }
+.ycg .rwc.pl .rwf .rwav svg { width: 40px; height: 40px; }
+.ycg .rwpn { font-size: 10.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ycg .rwb i { font-size: 26px; }
+@media (max-width: 560px) {
+  .ycm { width: 100vw; overflow-y: auto; }
+  .rwgrid.ycg { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .ycg .rwc.pl .rwf .rwav svg { width: 32px; height: 32px; }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  .ycm { width: 100vw; }
+  .rwgrid.ycg { grid-template-columns: repeat(10, minmax(0, 74px)); gap: 5px; }
+  .ycg .rwc.pl .rwf .rwav svg { width: 30px; height: 30px; }
+}
