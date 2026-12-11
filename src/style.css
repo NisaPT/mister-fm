@@ -2059,5 +2059,8 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .nx-news .nx-kpis, .nx-news .nx-nmini { display: none; }
-  .nx-news .nx-head { padding: 8px 12px; }
+  .nx-news > .nx-head { display: none; }
+  .nx-news .nx-rh { margin: 0; padding: 2px 4px; }
 }
+
+/* v90: em horizontal baixo (telemóvel deitado) o cabeçalho grande das Mensagens esconde-se (o separador já diz onde estás) e a lista e o painel ficam com toda a altura. O ficheiro raiz index.html tem de vir de src/build.py + mkweb, não editado à mão. */
