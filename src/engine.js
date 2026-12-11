@@ -2190,10 +2190,12 @@ var G = (function () {
     var cap = rarCap(p), rn = RAR[rarOf(p)].n;
     if (kind === 'q' && p.yth && escOf(p) < JUN && p.ca >= escCap(p)) return { ok: false, txt: 'Chegou ao teto dos ' + ESC[escOf(p)].n + ' (qualidade ' + Math.round(escCap(p) / 2) + '). Volta a evoluir quando subir de escalão.' };
     if (kind === 'q' && p.yth && escOf(p) < JUN) cap = Math.min(cap, escCap(p));
-    if (kind === 'q') { if (p.ca >= Math.min(p.pa, cap)) return { ok: false, txt: p.ca >= cap ? 'Chegou ao teto da raridade ' + rn + ' (qualidade ' + Math.round(cap / 2) + ').' : 'Já atingiu o potencial atual. Aumenta primeiro o potencial.' }; p.ca = Math.min(p.pa, cap, Math.round((p.ca + 3) * 100) / 100); }
+    var q0 = Math.round(p.ca / 2), pa0 = Math.round(p.pa / 2); // v80: antes/depois na escala que o jogador vê (1-100)
+    if (kind === 'q') { if (p.ca >= Math.min(p.pa, cap)) return { ok: false, txt: p.ca >= cap ? 'Chegou ao teto da raridade ' + rn + ' (qualidade ' + Math.round(cap / 2) + ').' : 'Já chegou ao potencial (' + pa0 + '). Faz primeiro um treino de potencial.' }; p.ca = Math.min(p.pa, cap, Math.round((p.ca + 3) * 100) / 100); }
     else { if (p.pa >= cap) return { ok: false, txt: 'O potencial já está no teto da raridade ' + rn + '. Para subir de raridade precisa de um marco: prémio de melhor jovem ou uma grande época (nota média 7,2+ em 15+ jogos, até aos 23 anos).' }; p.pa = Math.min(cap, p.pa + 5); }
     p.ypt = Math.round((p.ypt - cost) * 10) / 10; p.ytr = (p.ytr || 0) + 1; p.val = valueOf(p);
-    return { ok: true, txt: fullName(p) + (kind === 'q' ? ' melhorou a qualidade (+3).' : ' tem mais potencial (+5).') + ' Gastou ' + cost + ' pontos dele.' };
+    var q1 = Math.round(p.ca / 2), pa1 = Math.round(p.pa / 2);
+    return { ok: true, txt: fullName(p) + (kind === 'q' ? ': qualidade ' + q0 + ' → ' + q1 + ' (máx. ' + Math.min(pa1, Math.round(cap / 2)) + ').' : ': potencial ' + pa0 + ' → ' + pa1 + ' (teto ' + rn + ' ' + Math.round(cap / 2) + '). A qualidade fica igual: agora pode crescer até ' + pa1 + '.') + ' Gastou ' + cost + ' pontos dele.', q0: q0, q1: q1, p0: pa0, p1: pa1 };
   }
   function ensureKeepers() {
     S.clubs.forEach(function (c) {
