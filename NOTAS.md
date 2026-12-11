@@ -77,4 +77,4 @@ v26: tabelas ajustam colunas ao ecrã, painel com cartão de jogo, ecrã inicial
 5. subir versão em ui.js (ecrã inicial) e cache em sw.js; 6. copiar web/* para a raiz, commit e push.
 
 Nota: os scripts build.py/mkweb.py foram escritos para uma pasta de trabalho (/home/claude/fm) com os ficheiros de src/ lado a lado e uma subpasta web/ (cópia dos ficheiros da raiz: ícones, manifest, firebase-*.js, sw.js). Numa sessão nova, copiar src/* para essa pasta e a raiz para web/ antes de compilar.
-v86: no apito inicial (e após golos) cada equipa fica na sua metade do relvado, sem jogadores misturados.
+v84: no apito inicial (e após golos) cada equipa fica na sua metade do relvado, sem jogadores misturados.
