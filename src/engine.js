@@ -2382,7 +2382,7 @@ var G = (function () {
   var RW_IT = {
     pts: { n: '50 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
     cash: { n: '50.000 €', ic: '💶', d: 'Entra logo no saldo do clube.' },
-    lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha, na hora e sem custos.' },
+    lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha ou amplia o estádio em 10%, na hora e sem custos.' },
     gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
     dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' },
     cd: { n: 'Relógio da Construção · 1 dia', ic: '⏱️', d: 'Tira 1 dia a uma obra em curso num edifício.' },
@@ -2452,6 +2452,27 @@ var G = (function () {
     inv.lvl--; c[k]++; if (pj) pj.to++;
     var oe = k === 'ac' ? escOpened(c) : null;
     return { ok: true, txt: FAC[k].n + ' subiu para o nível ' + c[k] + '.' + (pj ? ' A obra em curso continua e vai dar mais um nível.' : '') + (oe ? ' Abriu o escalão de ' + oe.n + ' (' + oe.a0 + '-' + oe.a1 + ' anos) e chegaram os primeiros jovens.' : '') };
+  }
+  // v83: o Bilhete de nível também serve para o estádio. Um "nível" do estádio = a ampliação mais pequena (+10% de lugares),
+  // feita na hora e sem custos, como nos edifícios. Respeita o limite do terreno e das licenças (contando os lugares de uma
+  // ampliação em curso, que continua e soma os seus lugares no fim).
+  var LVL_STAD_PCT = 10;
+  function lvlStadPlan(c) {
+    ensureFac(c);
+    var pend = c.proj.filter(function (p) { return p.k === 'cap'; }).reduce(function (a, p) { return a + (p.seats || 0); }, 0);
+    var room = Math.max(0, stadMax(c) - c.cap - pend), seats = Math.round(c.cap * LVL_STAD_PCT / 100);
+    if (room < 100) return null;
+    var last = seats >= room; if (last) seats = room;
+    return { seats: seats, to: c.cap + seats, last: last ? 1 : 0, pend: pend, cost: expandCost(c, LVL_STAD_PCT).cost, wk: expandCost(c, LVL_STAD_PCT).wk };
+  }
+  function invLvlStad(hIdx) {
+    var h = S.humans[hIdx], inv = invOf(h), c = S.clubs[h.club]; ensureFac(c);
+    if (inv.lvl < 1) return { ok: false, txt: 'Não tens Bilhetes de nível.' };
+    var E = lvlStadPlan(c);
+    if (!E) return { ok: false, txt: 'O estádio já está (ou vai ficar) no limite do terreno e das licenças (' + stadMax(c).toLocaleString('pt-PT') + ' lugares). Compra mais terreno e licenças ou sobe a reputação do clube.' };
+    inv.lvl--; c.cap += E.seats;
+    msg(h, 'Estádio ampliado com Bilhete de nível', 'O ' + c.stad + ' ganhou <b>' + E.seats.toLocaleString('pt-PT') + ' lugares</b> na hora e sem custos, e passa a ter ' + c.cap.toLocaleString('pt-PT') + '.');
+    return { ok: true, seats: E.seats, txt: 'Estádio ampliado: +' + E.seats.toLocaleString('pt-PT') + ' lugares (agora ' + c.cap.toLocaleString('pt-PT') + ').' + (E.pend ? ' A obra em curso continua e soma os seus lugares no fim.' : '') };
   }
   function invDbl(hIdx) {
     var h = S.humans[hIdx], inv = invOf(h);
@@ -3658,7 +3679,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
