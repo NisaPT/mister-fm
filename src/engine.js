@@ -455,7 +455,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -549,7 +549,8 @@ var G = (function () {
     if (c.tier > 1 && r.rank <= upSlots + 1 && !c.isB) return { txt: 'Conseguir a subida de divisão', pos: upSlots };
     if (f <= 0.55) return { txt: 'Terminar na primeira metade da tabela', pos: Math.ceil(r.n / 2) };
     if (f <= 0.75) return { txt: 'Uma época tranquila a meio da tabela', pos: Math.ceil(r.n * 0.7) };
-    return { txt: 'Evitar a descida', pos: r.n - (L.down || 2) };
+    var dnSlots = L.down ? Math.max(1, Math.round(L.down / L.groups.length)) : 0; // v101: 'down' é o total da liga, não por grupo (antes dava posição negativa nas divisões com muitos grupos)
+    return { txt: 'Evitar a descida', pos: Math.max(1, r.n - dnSlots) };
   }
 
   // ---------- escalação ----------
@@ -3779,6 +3780,11 @@ var G = (function () {
     if (!S.bv) { // v99: a confiança da direção era calculada pela reputação e não pela tabela; reposição única
       S.humans.forEach(function (h) { if (h.board && h.board.conf < 65) { h.board.conf = 65; msg(h, 'A direção reviu a avaliação', 'Havia um erro no cálculo da confiança: a direção olhava para a reputação do clube e não para a classificação real. Foi corrigido e a confiança voltou aos <b>65%</b>.'); } });
       S.bv = 1;
+    }
+    if (S.bv < 2) { // v101: objetivos "Evitar a descida" com posição impossível (negativa) nas divisões com vários grupos; recalcula e repõe a confiança
+      S.clubs.forEach(function (c) { c._obj = objective(c); });
+      S.humans.forEach(function (h) { if (h.board && h.board.conf < 65) { h.board.conf = 65; msg(h, 'A direção reviu o objetivo', 'O objetivo da época estava mal calculado e a direção achava que estavas sempre abaixo dele. Foi corrigido e a confiança voltou aos <b>65%</b>.'); } });
+      S.bv = 2;
     }
     if (!S.ev) { // v47: os antigos "juvenis" passam a Juniores; abrem-se os escalões que a academia já permite
       S.humans.forEach(function (h) { var c = S.clubs[h.club], op = seedEsc(c); if (op.length) msg(h, 'Novos escalões na academia', 'A academia passa a ter escalões: os teus antigos juvenis são agora os <b>Juniores</b> (16-18 anos). Com a academia no nível ' + c.ac + ' abriram também: <b>' + op.join(', ') + '</b>, e chegaram os primeiros jovens. Vê o separador Academia.'); });
