@@ -455,7 +455,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, rv: 2, tv: 1, ev: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -531,12 +531,18 @@ var G = (function () {
   function newsAll(title, body) { S.humans.forEach(function (h) { msg(h, title, body); }); }
 
   // ---------- objetivos da direção ----------
-  function leagueRank(c) {
+  function repRank(c) { // posição pela reputação (usada só para definir o objetivo da época)
     var L = S.leagues[c.lg]; var g = L.groups[c.grp].slice().sort(function (a, b) { return S.clubs[b].rep - S.clubs[a].rep; });
     return { rank: g.indexOf(c.id) + 1, n: g.length };
   }
+  function leagueRank(c) { // v99: posição real na tabela (a direção avalia resultados, não a reputação)
+    var t = standings(c.lg, c.grp), played = t.some(function (x) { return x.j > 0; });
+    if (!played) return repRank(c);
+    for (var i = 0; i < t.length; i++) if (t[i].id === c.id) return { rank: i + 1, n: t.length };
+    return repRank(c);
+  }
   function objective(c) {
-    var r = leagueRank(c), L = S.leagues[c.lg], f = r.rank / r.n;
+    var r = repRank(c), L = S.leagues[c.lg], f = r.rank / r.n;
     var upSlots = L.up ? Math.max(1, Math.round(L.up / L.groups.length)) : 0;
     if (c.tier === 1 && r.rank <= 2) return { txt: 'Ser campeão', pos: 1 };
     if (c.tier === 1 && f <= 0.3) return { txt: 'Terminar nos 5 primeiros', pos: 5 };
@@ -3770,6 +3776,10 @@ var G = (function () {
     S.humans.forEach(function (h) { h.watch = h.watch || []; h.ws = h.ws || {}; h.seen = h.seen || []; h.scout = h.scout || { cn: '', pos: '', maxAge: 0 }; h.yres = h.yres || []; });
     buildIndex();
     S.humans.forEach(function (h) { ensureBoard(h); lvMigrate(h); });
+    if (!S.bv) { // v99: a confiança da direção era calculada pela reputação e não pela tabela; reposição única
+      S.humans.forEach(function (h) { if (h.board && h.board.conf < 65) { h.board.conf = 65; msg(h, 'A direção reviu a avaliação', 'Havia um erro no cálculo da confiança: a direção olhava para a reputação do clube e não para a classificação real. Foi corrigido e a confiança voltou aos <b>65%</b>.'); } });
+      S.bv = 1;
+    }
     if (!S.ev) { // v47: os antigos "juvenis" passam a Juniores; abrem-se os escalões que a academia já permite
       S.humans.forEach(function (h) { var c = S.clubs[h.club], op = seedEsc(c); if (op.length) msg(h, 'Novos escalões na academia', 'A academia passa a ter escalões: os teus antigos juvenis são agora os <b>Juniores</b> (16-18 anos). Com a academia no nível ' + c.ac + ' abriram também: <b>' + op.join(', ') + '</b>, e chegaram os primeiros jovens. Vê o separador Academia.'); });
       S.ev = 1;
