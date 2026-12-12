@@ -5,5 +5,5 @@ head='''<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color
 '''
 a='<title>Mister – Gestor de Futebol</title>'; assert a in h
 h=h.replace(a,a+'\n'+head,1)
-h=h.replace('</body></html>','<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script></body></html>')
+h=h.replace('</body></html>','<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;location.reload();}});});</script></body></html>')
 open('/home/claude/fm/web/index.html','w').write(h)
