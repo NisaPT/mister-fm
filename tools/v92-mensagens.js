@@ -1,0 +1,30 @@
+// v92: Mensagens em telemóvel deitado. Uso: node tools/v92-mensagens.js [index.html] [tel,hor,hor2,hor3,hor4,hor5,pc] [prefixo]  (capturas em /tmp/shots)
+const fs=require('fs'), os=require('os'), path=require('path');
+const src=process.argv[2]||path.join(__dirname,'../index.html'), vps=(process.argv[3]||'tel,hor,hor2,hor3,hor4,hor5,pc').split(','), pre=process.argv[4]||'v92';
+let code=fs.readFileSync(path.join(__dirname,'v72-ecras.js'),'utf8').replace("pc:['pc',1280,800]","pc:['pc',1280,800],hor2:['hor2',915,412],hor3:['hor3',812,372],hor4:['hor4',780,360],hor5:['hor5',856,393],tel2:['tel2',360,740]").replace('deviceScaleFactor:1','deviceScaleFactor:(mob?2.75:1)');
+const H=eval(code.slice(code.indexOf('const H=(()=>'),code.indexOf('const pre=')).replace('const H=',''));
+const file=path.join(os.tmpdir(),'mister-v92-teste.html'); fs.writeFileSync(file, fs.readFileSync(src,'utf8').replace('var U = {','var U = window.__U = {'));
+fs.mkdirSync('/tmp/shots',{recursive:true});
+const ok=(c,m)=>console.log((c?'OK  ':'FALHA ')+m);
+(async()=>{ await H(file,vps,0,async({pg,tag,go,sleep})=>{
+  await pg.evaluate(()=>{const S=G.S,h=S.humans[0]; h.msgs=[]; for(let i=0;i<85;i++) h.msgs.unshift({id:900000+i,t:i==1?'Resumo da jornada anterior':'Mensagem de teste '+i+' com um título comprido para cortar',b:i==0?'<p>'+'Texto longo da mensagem. '.repeat(120)+'</p>':'<p>O avançado Rui Costa recebeu uma proposta de 1,2 M€ do Sporting. Tens até ao fim da semana para decidir se aceitas ou recusas a oferta.</p>',s:S.season,w:S.week,read:i>3});});
+  await pg.evaluate(()=>{G.S.humans.forEach(h=>{h.tut={};h.rwq=[];h.lvq=[];h.sgq=[];h.rvq=[];if(h.yc)h.yc.done=true;});}); for(let i=0;i<3;i++){ const b=await pg.$('text=Continuar'); if(b){ await b.click().catch(()=>{}); await sleep(600);} } await go('tab','t','news'); await sleep(900); await pg.evaluate(()=>document.querySelectorAll('.ov').forEach(e=>e.remove())); await go('tab','t','news'); await sleep(700);
+  await pg.screenshot({path:`/tmp/shots/${pre}_${tag}_1lista.png`});
+  const pick=async re=>{await pg.evaluate(re=>{const e=[...document.querySelectorAll('.nx-msg')].find(x=>new RegExp(re).test(x.innerText)); if(e) e.click();},re.source); await sleep(700);};
+  await pick(/Resumo da jornada/); await pg.screenshot({path:`/tmp/shots/${pre}_${tag}_2curta.png`});
+  const rc=await pg.evaluate(()=>{const d=document.querySelector('.nx-mr2'),q=e=>e.getBoundingClientRect(),b=d.querySelector('.nx-mb'),m=d.querySelector('.nx-mh');return {scroll:d.scrollHeight>d.clientHeight+1,h:Math.round(q(d).height),bodyBottom:Math.round(q(b).bottom),readBottom:Math.round(q(d).bottom),title:q(m).height>0};});
+  ok(!rc.scroll&&rc.h>=100,tag+' mensagem curta lê-se sem scroll '+JSON.stringify(rc));
+  await pick(/teste 0 /); await pg.screenshot({path:`/tmp/shots/${pre}_${tag}_3longa.png`});
+  const r=await pg.evaluate(()=>{const p=document.getElementById('page'),l=document.querySelector('.nx-ml'),d=document.querySelector('.nx-mr2'),q=e=>e.getBoundingClientRect(),m=document.querySelector('.nx-msg'),mh=q(m).height;
+    return {pageScroll:p.scrollHeight>p.clientHeight+1,listScroll:l.scrollHeight>l.clientHeight+1,readScroll:d.scrollHeight>d.clientHeight+1,listH:Math.round(q(l).height),readH:Math.round(q(d).height),rowH:Math.round(mh),vh:innerHeight,bottomOK:q(l).bottom<=innerHeight+1&&q(d).bottom<=innerHeight+1,fs:getComputedStyle(document.querySelector('.nx-mb')).fontSize};});
+  console.log(tag,JSON.stringify(r));
+  const vis=await pg.evaluate(()=>{const l=document.querySelector('.nx-ml').getBoundingClientRect();return [...document.querySelectorAll('.nx-msg')].filter(e=>{const b=e.getBoundingClientRect();return b.top>=l.top-1&&b.bottom<=l.bottom+1;}).length;});
+  ok(!r.pageScroll&&r.listScroll&&r.bottomOK,tag+' página fixa, lista com scroll próprio');
+  ok(vis>=(tag.startsWith('hor')?4:2),tag+' mensagens inteiras visíveis na lista: '+vis);
+  ok(r.readScroll&&r.readH>90,tag+' painel de leitura com scroll (mensagem longa), altura '+r.readH);
+  await pg.evaluate(()=>{document.querySelector('.nx-mr2').scrollTop=200;}); await sleep(100);
+  ok(await pg.evaluate(()=>document.querySelector('.nx-mr2').scrollTop>0&&document.getElementById('page').scrollTop===0),tag+' scroll mexe só no painel de leitura'); await pg.evaluate(()=>{document.querySelector('.nx-mr2').scrollTop=0;});
+  await pg.evaluate(()=>{document.querySelector('.nx-ml').scrollTop=300;}); await sleep(100);
+  const t=await pg.evaluate(()=>({lt:document.querySelector('.nx-ml').scrollTop,pt:document.getElementById('page').scrollTop}));
+  ok(t.lt>0&&t.pt===0,tag+' scroll mexe só na lista '+JSON.stringify(t));
+});})();

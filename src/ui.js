@@ -1828,19 +1828,22 @@
       nxKpi('✉️', 'Mensagens', all.length) + nxKpi('🔵', 'Por ler', unr, unr ? 'hot' : '') + nxKpi('📅', 'Esta semana', all.filter(function (x) { return x.s === S().season && x.w === S().week; }).length, 'gold'));
     if (nf) html += '<section class="nx-card nx-nmini" style="--d:0">' + crest(club(nf.h), 26) + '<span class="grow"><b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b><small>' + esc(G.compName(nf)) + ' · ' + G.weekDate(S().season, nf.w) +
       (nf.comp.length === 4 && G.standings(c.lg, c.grp).some(function (r) { return r.j > 0; }) ? ' · adversário em ' + posIn(opp) + 'º, nós em ' + posIn(c.id) + 'º' : '') + ' · objetivo: ' + esc((c._obj || G.objective(c)).txt) + '</small></span>' + crest(club(nf.a), 26) + '</section>';
-    html += '<div class="nx-rh"><b>' + msgs.length + '</b><span>mensage' + (msgs.length === 1 ? 'm' : 'ns') + '</span><span class="grow"></span>' + nxSeg('msgf', flt, [['all', 'Todas'], ['new', 'Por ler' + (unr ? ' · ' + unr : '')]], 'Mostrar') + '<button class="sm" data-act="readall"' + (unr ? '' : ' disabled') + '>✓ Ler tudo</button></div>';
+    var rhH = function (cl) { return '<div class="nx-rh' + cl + '"><b>' + msgs.length + '</b><span>mensage' + (msgs.length === 1 ? 'm' : 'ns') + '</span><span class="grow"></span>' + nxSeg('msgf', flt, [['all', 'Todas'], ['new', 'Por ler' + (unr ? ' · ' + unr : '')]], 'Mostrar') + '<button class="sm" data-act="readall" aria-label="Ler tudo"' + (unr ? '' : ' disabled') + '>✓<span> Ler tudo</span></button></div>'; };
+    html += rhH('');
+    var ci = -1; msgs.forEach(function (x, i) { if (x.id === U.msgSel) ci = i; });
+    var navH = ci < 0 ? '' : '<div class="nx-mnav"><button data-act="msgsel" data-id="' + (ci > 0 ? msgs[ci - 1].id : '') + '"' + (ci > 0 ? '' : ' disabled') + ' aria-label="Mensagem mais recente">‹</button><span>' + (ci + 1) + '/' + msgs.length + '</span><button data-act="msgsel" data-id="' + (ci < msgs.length - 1 ? msgs[ci + 1].id : '') + '"' + (ci < msgs.length - 1 ? '' : ' disabled') + ' aria-label="Mensagem mais antiga">›</button></div>';
     var list = msgs.length ? '<div class="nx-msgs" role="list">' + msgs.map(function (x, i) {
       return '<div class="nx-msg tapc' + (x.id === U.msgSel ? ' on' : '') + (x.read ? '' : ' new') + '" data-act="msg" data-id="' + x.id + '" role="button" tabindex="0" style="--d:' + Math.min(i, 12) + '"><i aria-hidden="true">' + msgIc(x) + '</i><span><b>' + esc(x.t) + '</b><small>' + G.msgDate(x) + '</small></span>' + (x.read ? '' : '<em aria-label="Por ler"></em>') + '</div>';
     }).join('') + '</div>' : nxEmpty(flt === 'new' ? '✅' : '✉️', flt === 'new' ? 'Nada por ler' : 'Sem mensagens', flt === 'new' ? 'Já leste tudo. Escolhe Todas para veres as antigas.' : 'As notícias do clube aparecem aqui.', flt === 'new' ? '<button data-act="msgf" data-k="all">Ver todas</button>' : '');
     var rd = '';
     if (cur) {
       var tg = msgTarget(cur);
-      rd = '<header class="nx-mh"><i aria-hidden="true">' + msgIc(cur) + '</i><div><h3>' + esc(cur.t) + '</h3><small>' + G.msgDate(cur) + '</small></div></header><div class="nx-mb">' + cur.b + '</div>';
+      rd = '<header class="nx-mh"><i aria-hidden="true">' + msgIc(cur) + '</i><div><h3>' + esc(cur.t) + '</h3><small>' + G.msgDate(cur) + '</small></div>' + navH + '</header><div class="nx-mb">' + cur.b + '</div>';
       if (cur.rv != null) { var rp = S().players[cur.rv]; if (rp && rp.rq && rp.club === myClub().id) rd += '<div class="nx-acts"><button class="pri" data-act="rvopen" data-p="' + rp.id + '">🔍 Descobrir raridade</button><button data-act="player" data-p="' + rp.id + '">Ver ficha</button></div>'; else if (rp) rd += '<p class="nx-sub">Raridade já descoberta: <b>' + G.RAR[G.rarOf(rp)].n + '</b>.</p>'; }
       if (cur.offer) { var o = S().offers.filter(function (x) { return x.id === cur.offer; })[0]; rd += o ? '<div class="nx-db">' + offerBlock(o) + '</div>' : ''; }
       if (tg && !cur.offer) rd += '<div class="nx-acts nx-mgo"><button data-act="msg" data-id="' + cur.id + '">' + (MSG_IC[tg[0]] || '') + ' Abrir ' + (MSG_TN[tg[0]] || '') + ' ›</button></div>';
     } else rd = nxEmpty('📭', 'Nenhuma mensagem aberta', 'Toca numa mensagem da lista para a leres.');
-    html += '<div class="nx-inbox"><section class="nx-card nx-ml" style="--d:1">' + list + '</section><section class="nx-card nx-mr2" id="msgread" style="--d:2">' + rd + '</section></div></div>';
+    html += '<div class="nx-inbox"><section class="nx-card nx-ml" style="--d:1">' + rhH(' nx-rh-in') + list + '</section><section class="nx-card nx-mr2" id="msgread" style="--d:2">' + rd + '</section></div></div>';
     m.innerHTML = html;
   }
   function posIn(cid) { var c = club(cid); var t = G.standings(c.lg, c.grp); for (var i = 0; i < t.length; i++) if (t[i].id === cid) return i + 1; return '-'; }
@@ -4350,6 +4353,7 @@
       case 'sqview': U.sqView = d.k; render(); break;
       case 'yview': U.yView = d.k; render(); break;
       case 'trview': U.trView = d.k; render(); break;
+      case 'msgsel': if (d.id) { var ms = (H().msgs || []).filter(function (x) { return x.id === +d.id; })[0]; U.msgSel = +d.id; if (ms) ms.read = true; render(); var rr = document.querySelector('.nx-mr2'); if (rr) rr.scrollTop = 0; } break;
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;
