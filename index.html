@@ -435,6 +435,7 @@ u.a4 { background: linear-gradient(90deg, #2f9e5a, #7fe39a); } u.a3 { background
 
 /* direção */
 .pres { font-size: 38px; width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #2a3350, #151a2a); border: 2px solid var(--gold, #f0d98f); margin-right: 12px; }
+.bdl { list-style: none; padding: 0; margin: 8px 0 0; } .bdl li { padding: 6px 0; border-top: 1px solid #ffffff12; line-height: 1.35; } .bdv h3 { margin-top: 0; }
 .confb { margin: 10px 0; } .confb .bar { height: 10px; border-radius: 6px; background: #0007; overflow: hidden; margin-top: 4px; } .confb .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e8705a, #f0d98f 45%, #54c78a); transition: width .6s; }
 .stf td { vertical-align: middle; padding: 6px 8px; } .stf .sm, .dim.sm { font-size: 11px; } .stb { display: flex; align-items: center; gap: 6px; min-width: 100px; } .stb .abar { flex: 1; }
 .yt table { margin-top: 6px; } .yt { margin-top: 8px; }
@@ -4610,14 +4611,23 @@ var G = (function () {
     var comp = s.w * 10; c.bal -= comp; c.staff[role] = null;
     return { ok: true, txt: stfName(s) + ' foi dispensado (indemnização ' + money(comp) + '). O cargo fica vago.' };
   }
+  function boardLog(B, why, d) { // v103: histórico curto das variações da confiança (aparece no painel da Direção)
+    if (!d) return; B.hist = (B.hist || []); B.hist.push({ s: S.season, w: S.week, t: why, d: Math.round(d * 10) / 10 }); if (B.hist.length > 10) B.hist.shift();
+  }
+  function boardCalc(c, B) { // v103: o que a direção calcula (usado por boardWeek e pelo painel da Direção, para serem sempre coerentes)
+    var obj = c._obj || objective(c), r = leagueRank(c), n = r.n, ok = r.rank <= obj.pos, dRes, dFin = 0;
+    dRes = ok ? 0.35 + (obj.pos - r.rank) / n * 1.2 : -(r.rank - obj.pos) / n * (2.2 - B.pres.pat * 0.06);
+    if (c.bal < 0) dFin = -(0.4 + B.pres.fin * 0.04);
+    return { obj: obj, rank: r.rank, n: n, pos: obj.pos, ok: ok, dRes: dRes, dFin: dFin, d: dRes + dFin };
+  }
   function boardWeek() {
     S.humans.forEach(function (h) {
-      var c = S.clubs[h.club]; ensureBoard(h); var B = h.board, obj = c._obj || objective(c), r = leagueRank(c), n = r.n, d;
+      var c = S.clubs[h.club]; ensureBoard(h); var B = h.board, obj = c._obj || objective(c);
       if (S.week < 5) return;
-      d = r.rank <= obj.pos ? 0.35 + (obj.pos - r.rank) / n * 1.2 : -(r.rank - obj.pos) / n * (2.2 - B.pres.pat * 0.06);
-      if (c.bal < 0) d -= 0.4 + B.pres.fin * 0.04;
-      var old = B.conf; B.conf = clamp(B.conf + d, 0, 100);
-      if (old >= 30 && B.conf < 30) msg(h, 'A direção está preocupada', 'O presidente ' + stfName(B.pres) + ' mostrou-se desagradado com os resultados. O objetivo era: <b>' + obj.txt + '</b>.');
+      var K = boardCalc(c, B), d = K.d;
+      B.last = { s: S.season, w: S.week, rank: K.rank, n: K.n, pos: K.pos, dRes: K.dRes, dFin: K.dFin };
+      var old = B.conf; B.conf = clamp(B.conf + d, 0, 100); boardLog(B, 'Semana (' + K.rank + 'º, objetivo ' + K.pos + 'º' + (K.dFin ? ', saldo negativo' : '') + ')', B.conf - old);
+      if (old >= 30 && B.conf < 30) msg(h, 'A direção está preocupada', 'O presidente ' + stfName(B.pres) + ' mostrou-se desagradado com os resultados. O objetivo era: <b>' + obj.txt + '</b>. Vê o que a direção quer melhorar no separador <b>Direção</b>.');
       if (old >= 12 && B.conf < 12) msg(h, 'Último aviso da direção', 'A confiança da direção está quase no fim. Se a época acabar assim, podes ser despedido.');
       if (old < 85 && B.conf >= 85) msg(h, 'A direção está radiante', 'O presidente ' + stfName(B.pres) + ' elogia publicamente o teu trabalho. Podes pedir-lhe mais verba para reforços.');
     });
@@ -4627,7 +4637,7 @@ var G = (function () {
     if (kind === 'cash') {
       if (B.askS === S.season) return { ok: false, txt: 'Já pediste verba esta época.' };
       if (B.conf < 45) return { ok: false, txt: 'O presidente não confia o suficiente em ti para libertar mais dinheiro (precisas de 45%).' };
-      var amt = Math.round(c.tv * (8 + B.pres.amb * 0.5) / 1e4) * 1e4; c.bal += amt; B.conf = Math.max(0, B.conf - 14); B.askS = S.season;
+      var amt = Math.round(c.tv * (8 + B.pres.amb * 0.5) / 1e4) * 1e4; c.bal += amt; boardLog(B, 'Pediste verba para reforços', -Math.min(14, B.conf)); B.conf = Math.max(0, B.conf - 14); B.askS = S.season;
       return { ok: true, txt: 'O presidente libertou ' + money(amt) + ' para reforços. A confiança desceu um pouco.' };
     }
     return { ok: false, txt: 'Pedido inválido.' };
@@ -4635,7 +4645,7 @@ var G = (function () {
   function boardSeasonEnd() {
     S.humans.forEach(function (h, hi) {
       var c = S.clubs[h.club]; ensureBoard(h); var B = h.board, obj = c._obj || objective(c), pos = leagueRank(c).rank, ok = pos <= obj.pos;
-      B.conf = clamp(B.conf + (ok ? 12 : -14), 0, 100);
+      var oc = B.conf; B.conf = clamp(B.conf + (ok ? 12 : -14), 0, 100); boardLog(B, ok ? 'Fim da época: objetivo cumprido' : 'Fim da época: objetivo falhado', B.conf - oc);
       if (!ok && B.conf < 12 && S.humans.length >= 1) {
         var cands = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.c === c.c && x.tier >= c.tier && x.rep < c.rep - 2 && x.id !== c.id; });
         if (!cands.length) cands = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.rep < c.rep - 2; });
@@ -5253,11 +5263,11 @@ var G = (function () {
     if (kind !== 'renew' && T.act === S.season) return { ok: false, txt: 'Já mexeste no salário esta época. Volta a tentar na próxima.' };
     if (kind === 'raise') {
       if (B.conf < 60) return { ok: false, txt: 'O presidente só fala de aumentos com a confiança da direção nos 60% (está nos ' + Math.round(B.conf) + '%).' };
-      var nw = Math.round(Math.max(T.w * 1.15, base) / 50) * 50; T.w = nw; T.act = S.season; B.conf = Math.max(0, B.conf - 8);
+      var nw = Math.round(Math.max(T.w * 1.15, base) / 50) * 50; T.w = nw; T.act = S.season; boardLog(B, 'Pediste aumento de salário', -Math.min(8, B.conf)); B.conf = Math.max(0, B.conf - 8);
       return { ok: true, txt: 'Aumento aceite: passas a ganhar ' + money(nw) + '/sem. A direção ficou um pouco menos satisfeita.' };
     }
     if (kind === 'cut') {
-      var cw = Math.max(100, Math.round(T.w * 0.8 / 50) * 50); T.w = cw; T.act = S.season; B.conf = Math.min(100, B.conf + 6);
+      var cw = Math.max(100, Math.round(T.w * 0.8 / 50) * 50); T.w = cw; T.act = S.season; boardLog(B, 'Abdicaste de parte do salário', Math.min(6, 100 - B.conf)); B.conf = Math.min(100, B.conf + 6);
       return { ok: true, txt: 'Abdicaste de parte do salário: passas a ganhar ' + money(cw) + '/sem. A direção agradece (+6% de confiança).' };
     }
     if (kind === 'renew') {
@@ -6408,7 +6418,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
@@ -6418,7 +6428,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v102'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v103'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8492,6 +8502,22 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="panel"><div class="row"><h2 class="grow">Lista mensal' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
   }
   // ---------- direção e equipa técnica ----------
+  function boardView(c, B) { // v103: o que a direção acha que tem de melhorar (mesmos dados que a confiança usa)
+    var K = G.boardCalc(c, B), P = B.pres, conf = Math.round(B.conf), L = B.last, f1 = function (x) { return (x > 0 ? '+' : '') + x.toFixed(1).replace('.', ','); }, it = [], st = S();
+    var ord = function (n) { return n + 'º'; };
+    it.push(K.ok ? ['ok', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. A direção está contente com a posição.']
+      : ['bad', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. Tens de subir ' + (K.rank - K.pos) + ' lugar(es) na tabela.']);
+    it.push(c.bal < 0 ? ['bad', 'Finanças', 'O saldo está negativo (' + money(c.bal) + '). Este presidente ' + (P.fin >= 12 ? 'é muito rigoroso' : P.fin >= 8 ? 'é exigente' : 'é tolerante') + ' com as contas (rigor ' + P.fin + '): custa ' + f1(-K.dFin).replace('+', '') + '% por semana. Vende, poupa ou pede verba.']
+      : ['ok', 'Finanças', 'O saldo é positivo (' + money(c.bal) + '). Sem penalização.']);
+    if (st.week < 5) it.push(['', 'Avaliação semanal', 'A direção só começa a avaliar o teu trabalho a partir da semana 5 da época.']);
+    else it.push([K.d >= 0 ? 'ok' : 'bad', 'Esta semana', 'A confiança deve mudar ' + f1(K.d) + '% por semana (resultados ' + f1(K.dRes) + (K.dFin ? ', finanças ' + f1(K.dFin) : '') + ').' + (L && L.s === st.season ? ' Na última semana mudou ' + f1(L.dRes + L.dFin) + '%.' : '')]);
+    it.push([K.ok ? 'ok' : 'bad', 'Fim da época', K.ok ? 'Se a época acabasse hoje, o objetivo estaria cumprido: +12% de confiança.' : 'Se a época acabasse hoje, o objetivo estaria falhado: −14% de confiança' + (conf - 14 < 12 ? ' e serias despedido.' : '.')]);
+    if (B.askS === st.season) it.push(['', 'Pedidos', 'Já pediste verba esta época: custou 14% de confiança.']);
+    it.push(['', 'Formação e academia', 'Não entram no cálculo: a direção só olha para a posição na tabela e para o saldo.']);
+    var hs = (B.hist || []).slice(-6).reverse();
+    var main = conf >= 60 ? 'A direção está satisfeita. Mantém a posição e as contas em ordem.' : K.ok && c.bal >= 0 ? 'A confiança está baixa mas já só pode subir: tens a posição pedida e o saldo positivo. Aguenta o ritmo e ela recupera ' + f1(K.d) + '% por semana.' : !K.ok ? 'O que mais pesa é a posição: estás abaixo do objetivo.' : 'O que mais pesa são as finanças: o saldo está negativo.';
+    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
   function tabBoard(m) {
     var c = myClub(), h = H(); G.ensureBoard(h); var B = h.board, P = B.pres, obj = c._obj || G.objective(c), conf = Math.round(B.conf);
     var cc = conf >= 60 ? 'win' : conf >= 30 ? 'acc' : 'loss', lbl = conf >= 80 ? 'Muito satisfeita' : conf >= 60 ? 'Satisfeita' : conf >= 40 ? 'Neutra' : conf >= 20 ? 'Preocupada' : 'À beira de te despedir';
@@ -8509,13 +8535,14 @@ if (typeof module !== 'undefined') module.exports = G;
     var cand = '<div class="panel"><div class="row"><h3 class="grow">🔁 Mercado de equipa técnica</h3><select id="stfflt"><option value="">Todos os cargos</option>' + G.STAFF_ORDER.map(function (r) { return '<option value="' + r + '"' + (filt === r ? ' selected' : '') + '>' + G.STAFF_ROLES[r].n + '</option>'; }).join('') + '</select></div>' +
       '<p class="dim">Treinadores livres e profissionais ao serviço de outros clubes (pagas uma indemnização ao clube de origem). A lista renova-se em cada janela de transferências.</p><div class="tbl-wrap"><table><tr><th>Cargo</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th>Nível</th><th>Clube</th><th class="n">Salário/sem.</th><th class="n">Custo total</th><th></th></tr>' +
       all.map(function (x) { var s = x.s, B = G.stfBuy(s, c), R = G.STAFF_ROLES[x.r]; return '<tr><td>' + R.ic + ' ' + R.n + '</td><td><b>' + esc(G.stfName(s)) + '</b></td><td class="n">' + s.age + '</td><td>' + flag(s.nat) + '</td><td><span class="stb"><i class="abar"><u class="' + acls(s.ab) + '" style="width:' + s.ab * 5 + '%"></u></i><b class="' + acls(s.ab) + '">' + s.ab + '</b></span></td><td>' + (s.from >= 0 ? esc(club(s.from).name) : '<span class="dim">Livre</span>') + '</td><td class="n">' + money(B.w) + '</td><td class="n">' + money(B.cost) + '</td><td><button class="pri sm" data-act="stfhire" data-r="' + x.r + '" data-i="' + s.id + '"' + (c.bal < B.cost ? ' disabled' : '') + '>Contratar</button></td></tr>'; }).join('') + '</table></div><p class="dim">Ao substituir alguém pagas 10 semanas de salário ao atual.</p></div>';
+    var bv = boardView(c, B);
     m.innerHTML = '<div class="grid2"><div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
       '<div class="confb"><div class="row"><span>Confiança da direção</span><b class="' + cc + ' grow" style="text-align:right">' + conf + '% · ' + lbl + '</b></div><div class="bar"><i style="width:' + conf + '%"></i></div></div>' +
       '<div class="pgrid pgb">' + [['Ambição', P.amb], ['Paciência', P.pat], ['Rigor financeiro', P.fin]].map(function (x) { return '<div class="pq"><span>' + x[0] + '</span><b class="' + acls(x[1]) + '">' + x[1] + '</b></div>'; }).join('') + '</div>' +
       '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' +
       '<div class="row"><button class="pri" data-act="bask" data-k="cash"' + (askWhy ? ' disabled' : '') + '>Pedir verba para reforços (+' + money(amt) + ')</button></div>' + (askWhy ? '<p class="dim">' + askWhy + '.</p>' : '<p class="dim">Gasta 14% da confiança.</p>') +
       '<p class="dim">Bons resultados e finanças saudáveis aumentam a confiança. Se acabares a época abaixo do objetivo com a confiança no fim, o presidente despede-te.</p></div>' +
-      '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana. O efeito depende do nível (1-20); 8 é a média.</p></div></div>' + cand;
+      bv + '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana. O efeito depende do nível (1-20); 8 é a média.</p></div></div>' + cand;
     var sf = $('#stfflt'); if (sf) sf.onchange = function () { U.stfRole = sf.value || null; render(); };
   }
   function ytHist() {

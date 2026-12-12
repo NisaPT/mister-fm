@@ -96,4 +96,6 @@ v101: objetivo "Evitar a descida" usava o total de descidas da liga em vez das d
 
 v100: bandeiras e separador Gestão na ficha do jogador. Fonte Twemoji de bandeiras embutida em base64 (as bandeiras emoji não aparecem no Windows); Inglaterra, Escócia e Gales são SVG. flagH(nat, code) mostra a bandeira (com o código se code=1) e FLAGISO/NAT_PT têm os países. A ficha tem 4 separadores (Perfil, Atributos, Carreira, Gestão); no PC a secção Gestão (s4) fica por baixo de "Esta época", na 3.ª coluna. mgtSection() mostra nacionalidade, clube, tempo que falta ao contrato (ctLeft), salário, prémios, cláusulas, valor e agente. Cartões do Mercado e da Academia mostram bandeira, e o Mercado mostra o ano de fim de contrato (cartão e coluna da tabela). Jogos antigos sem nacionalidade recebem a do país do clube ao abrir (load).
 
+v103: Direção: novo painel "O que a direção acha" (resultados, finanças, esta semana, fim da época, pedidos), calculado por boardCalc, a mesma função que atualiza a confiança. A mensagem "A direção está preocupada" remete para ele. B.last guarda a última variação semanal.
+
 v102: o número da versão no ecrã inicial (e no pé do ecrã de depuração) vinha escrito à mão e ficou em v99 nas versões 100 e 101, por isso parecia que a app não atualizava. Agora vem de APP_V (início do script da interface). Ao subir a versão mudar APP_V e o V de sw.js.
