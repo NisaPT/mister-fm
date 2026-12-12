@@ -2057,7 +2057,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
   .nx-news > .nx-inbox { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .nx-news .nx-kpis, .nx-news .nx-nmini { display: none; }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 640px) {
   .nx-news .nx-kpis, .nx-news .nx-nmini { display: none; }
   .nx-news > .nx-head { display: none; }
 }
@@ -2068,7 +2068,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 
 /* v92: Mensagens com o telemóvel deitado. Filtros numa linha fina dentro da coluna da lista, linhas de mensagem baixas, leitura compacta com setas anterior/seguinte. */
 .nx-rh-in, .nx-mnav { display: none; }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 640px) {
   .nx-news > .nx-rh { display: none; }
   .nx-news .nx-rh-in { display: flex; flex-wrap: nowrap; gap: 6px; position: sticky; top: 0; z-index: 2; margin: -6px -6px 4px; padding: 4px 6px; background: #0d1522; border-bottom: 1px solid #ffffff12; }
   .nx-news .nx-rh-in > b { font-size: 16px; } .nx-news .nx-rh-in > span:not(.grow) { font-size: 11px; display: none; }
@@ -2091,3 +2091,5 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
   .nx-news .nx-mnav button { min-height: 32px; min-width: 36px; padding: 0; font-size: 20px; line-height: 1; }
   .nx-news .nx-mr2 .nx-acts { margin-top: 8px; }
 }
+
+/* v94: o modo compacto das Mensagens em horizontal vale até 640px de altura (antes 520px): num telemóvel com ecrã 2354x1080 e densidade 2.0 a janela tem 540px e as caixas ficavam com ~200px porque o cabeçalho e os cartões ocupavam o resto. */
