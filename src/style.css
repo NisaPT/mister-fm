@@ -2094,3 +2094,25 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 
 /* v94: o modo compacto das Mensagens em horizontal vale até 640px de altura (antes 520px): num telemóvel com ecrã 2354x1080 e densidade 2.0 a janela tem 540px e as caixas ficavam com ~200px porque o cabeçalho e os cartões ocupavam o resto. */
 /* v95: em horizontal com janela estreita (≤760px, ex. 700x360 com barra de navegação lateral) a regra de ecrã estreito empilhava lista e leitura em 2 linhas (cada caixa com metade da altura). No modo compacto horizontal é sempre 1 linha x 2 colunas. */
+/* v96: caixas de prémios (7 cartas viradas, abre-se só 1) e painel de objetivos */
+.rwgrid.pzg { grid-template-columns: repeat(4, minmax(0, 128px)); justify-content: center; gap: 10px; }
+.pzg .rwc.it .rwf { gap: 5px; }
+.pzg .rwc.it .rwf small { font-size: 10px; }
+.pzpan .pzsec { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #263044; }
+.pzgl { display: grid; gap: 4px; margin-top: 5px; }
+.pzgo { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 4px 8px; border-radius: 6px; background: rgba(255, 255, 255, .04); }
+.pzgo.ok { background: rgba(60, 190, 110, .14); }
+.pzgo.bad { opacity: .6; text-decoration: line-through; }
+.pzgo i { font-style: normal; }
+.pzdots { display: flex; gap: 6px; margin-top: 6px; }
+.pzdots i { flex: 1; max-width: 36px; height: 10px; border-radius: 5px; background: #263044; }
+.pzdots i.on { background: linear-gradient(90deg, #d9b865, #f0d98f); }
+@media (max-width: 560px) {
+  .rwgrid.pzg { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pzg .rwc.it .rwf small { display: none; } .pzg .rwc.it .rwf .rwic { font-size: 28px; } .pzg .rwc.it .rwf b { font-size: 11px; }
+  .pzg .rwc.pl .rwf small, .pzg .rwc.pl .rwpq { display: none; }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  .rwgrid.pzg { grid-template-columns: repeat(7, minmax(0, 96px)); gap: 6px; }
+  .pzg .rwc.it .rwf small { display: none; } .pzg .rwc.it .rwf .rwic { font-size: 28px; } .pzg .rwc.it .rwf b { font-size: 11px; }
+}
