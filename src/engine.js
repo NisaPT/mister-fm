@@ -1001,7 +1001,7 @@ var G = (function () {
     var p = projOf(c, k); if (!p) return { ok: false, txt: 'Não há obras em curso nesse edifício.' };
     inv[ck]--; p.wl = Math.round((p.wl - C.wk) * 1e6) / 1e6; p.clk = (p.clk || 0) + 1;
     if (p.wl * WEEK_DAYS - dayNow() <= 1e-6) { c.proj = c.proj.filter(function (x) { return x !== p; }); projDone(h, c, p); return { ok: true, done: 1, txt: '⏱️ ' + projName(p) + ': obra concluída!' }; }
-    return { ok: true, txt: '⏱️ ' + projName(p) + ': menos ' + C.t + ' de obras. Faltam ' + projLeftDays(p) + ' dia(s).' };
+    return { ok: true, txt: '⏱️ ' + projName(p) + ': menos ' + C.t + ' de obras. Faltam ' + projLeftDays(p) + ' dia' + (projLeftDays(p) === 1 ? '' : 's') + '.' };
   }
 
   // ---------- prémios e multas do clube em cada jogo ----------
@@ -1069,8 +1069,8 @@ var G = (function () {
       var p = S.players[e.p]; if (!p) return;
       if (e.t === 'g') { p.g++; p.tg++; p.xg = (p.xg || 0) + 1; if (p.gb > 0 && S.clubs[p.club]) S.clubs[p.club].bal -= p.gb; p.rt += 0.6; var a = S.players[e.as]; if (a) { a.as++; a.rt += 0.3; } }
       else if (e.t === 'y') { p.yc = (p.yc || 0) + 1; p.ylw++; if (p.ylw >= 5) { p.sus = p.yc >= 10 ? 2 : 1; p.susWhy = '5 amarelos'; p.ylw = 0; msgClub(p.club, pname(p) + ' suspenso', pname(p) + ' chegou aos 5 amarelos e falha o próximo jogo.'); } }
-      else if (e.t === 'r') { p.rd = (p.rd || 0) + 1; p.sus = e.n || ri(1, 3); p.susWhy = e.second ? 'Dois amarelos' : 'Expulso'; msgClub(p.club, pname(p) + ' expulso', pname(p) + ' foi expulso e está suspenso por <b>' + p.sus + ' jogo(s)</b>. Falha os próximos ' + p.sus + ' jogo(s) da equipa e volta a poder jogar depois disso.'); }
-      else if (e.t === 'i') { p.inj = wpick([1, 2, 3, 4, 6, 8, 12, 20, 32, 44], [28, 22, 14, 9, 9, 6, 4, 3, 1.5, 0.5]); if (S.clubs[p.club] && S.clubs[p.club].md) p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (S.clubs[p.club].md - facBase(S.clubs[p.club], 'md')) * 0.04, 0.55, 1.3))); p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (stfAb(S.clubs[p.club], 'phy') - 8) * 0.03, 0.7, 1.25))); p.injMax = p.inj; p.injT = injType(p.inj); if (p.inj >= 20 && rnd() < 0.4) { p.ca = Math.max(20, p.ca - ri(1, 3)); p.injPerm = 1; } msgClub(p.club, pname(p) + ' lesionado: ' + p.injT, pname(p) + ' sofreu <b>' + p.injT.toLowerCase() + '</b> e vai parar cerca de ' + p.inj + ' semana(s).' + (p.inj >= 20 ? ' É uma lesão grave: depois de voltar vai precisar de tempo para recuperar o ritmo' + (p.injPerm ? ' e pode ter perdido qualidade' : '') + '.' : '')); }
+      else if (e.t === 'r') { p.rd = (p.rd || 0) + 1; p.sus = e.n || ri(1, 3); p.susWhy = e.second ? 'Dois amarelos' : 'Expulso'; msgClub(p.club, pname(p) + ' expulso', pname(p) + ' foi expulso e está suspenso por <b>' + p.sus + ' jogo' + (p.sus === 1 ? '' : 's') + '</b>. Falha os próximos ' + p.sus + ' jogo' + (p.sus === 1 ? '' : 's') + ' da equipa e volta a poder jogar depois disso.'); }
+      else if (e.t === 'i') { p.inj = wpick([1, 2, 3, 4, 6, 8, 12, 20, 32, 44], [28, 22, 14, 9, 9, 6, 4, 3, 1.5, 0.5]); if (S.clubs[p.club] && S.clubs[p.club].md) p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (S.clubs[p.club].md - facBase(S.clubs[p.club], 'md')) * 0.04, 0.55, 1.3))); p.inj = Math.max(1, Math.round(p.inj * clamp(1 - (stfAb(S.clubs[p.club], 'phy') - 8) * 0.03, 0.7, 1.25))); p.injMax = p.inj; p.injT = injType(p.inj); if (p.inj >= 20 && rnd() < 0.4) { p.ca = Math.max(20, p.ca - ri(1, 3)); p.injPerm = 1; } msgClub(p.club, pname(p) + ' lesionado: ' + p.injT, pname(p) + ' sofreu <b>' + p.injT.toLowerCase() + '</b> e vai parar cerca de ' + p.inj + ' semana' + (p.inj === 1 ? '' : 's') + '.' + (p.inj >= 20 ? ' É uma lesão grave: depois de voltar vai precisar de tempo para recuperar o ritmo' + (p.injPerm ? ' e pode ter perdido qualidade' : '') + '.' : '')); }
     });
     // v65: hat-trick ou 3 assistências num jogo de um clube humano = Relógio da Construção de 1 dia
     if (f.comp !== 'YT') [0, 1].forEach(function (sd) {
@@ -1540,7 +1540,7 @@ var G = (function () {
       p.fit = Math.min(100, p.fit + ri(18, 26) + (dv(p, 'nat') - 10) * 0.5 + (pc && pc.tr ? (pc.tr - facBase(pc, 'tr')) * 0.5 : 0) + (pc ? (stfAb(pc, 'fit') - 8) * 0.35 + skOfClub(pc, 'man', 'L') : 0));
       if (p.inj > 2 && pc && rnd() < Math.max(0, (stfAb(pc, 'phy') - 8) * 0.03)) p.inj--;
       if (p.inj > 1 && pc && pc.md && rnd() < Math.max(0, (pc.md - facBase(pc, 'md')) * 0.04)) p.inj--;
-      if (p.inj > 0) { p.inj--; if (p.inj === 0) { if ((p.injMax || 0) >= 6) { p.rust = Math.min(12, Math.round(p.injMax * 0.35)); p.fit = Math.min(p.fit, 55); } p.injT = null; msgClub(p.club, pname(p) + ' recuperado', pname(p) + ' já está recuperado' + (p.rust ? ', mas precisa de ' + p.rust + ' semana(s) para recuperar o ritmo' : ' e disponível') + '.'); } }
+      if (p.inj > 0) { p.inj--; if (p.inj === 0) { if ((p.injMax || 0) >= 6) { p.rust = Math.min(12, Math.round(p.injMax * 0.35)); p.fit = Math.min(p.fit, 55); } p.injT = null; msgClub(p.club, pname(p) + ' recuperado', pname(p) + ' já está recuperado' + (p.rust ? ', mas precisa de ' + p.rust + ' semana' + (p.rust === 1 ? '' : 's') + ' para recuperar o ritmo' : ' e disponível') + '.'); } }
       if (p.rust > 0 && p.inj === 0) p.rust--;
       p.mor += (70 + (pc ? 8 * lvOfClub(pc) + skOfClub(pc, 'man', 'R') : 0) - p.mor) * 0.05 + (pc ? (stfAb(pc, 'ass') - 8) * 0.04 : 0);
     }
@@ -2326,7 +2326,7 @@ var G = (function () {
     if (act === 'list') { p.listed = true; p.mor = Math.max(10, p.mor - 4); r.st = 'done'; return { ok: true, txt: pname(p) + ' foi colocado na lista de transferências.' }; }
     p.mor = Math.max(10, p.mor - (r.t === 'raise' ? 9 : 6)); p.unrest = 1; r.st = 'done'; return { ok: true, txt: 'Recusaste. ' + pname(p) + ' ficou desagradado.' };
   }
-  function checkPromises() { S.humans.forEach(function (h) { squad(h.club).forEach(function (p) { if (p.promise && nowT() >= p.promise.until) { var got = p.ap - p.promise.ap; if (got >= 4) { p.mor = Math.min(100, p.mor + 6); coachXp(h, 10, 'Gestão do balneário'); msg(h, 'Promessa cumprida: ' + pname(p), 'Deste minutos a ' + pname(p) + ' e ele reconhece-o.'); } else { p.mor = Math.max(10, p.mor - 14); p.unrest = 1; msg(h, 'Promessa falhada: ' + pname(p), 'Prometeste mais minutos a ' + pname(p) + ' e ele só jogou ' + got + ' jogo(s). Está furioso.'); } p.promise = null; } }); }); }
+  function checkPromises() { S.humans.forEach(function (h) { squad(h.club).forEach(function (p) { if (p.promise && nowT() >= p.promise.until) { var got = p.ap - p.promise.ap; if (got >= 4) { p.mor = Math.min(100, p.mor + 6); coachXp(h, 10, 'Gestão do balneário'); msg(h, 'Promessa cumprida: ' + pname(p), 'Deste minutos a ' + pname(p) + ' e ele reconhece-o.'); } else { p.mor = Math.max(10, p.mor - 14); p.unrest = 1; msg(h, 'Promessa falhada: ' + pname(p), 'Prometeste mais minutos a ' + pname(p) + ' e ele só jogou ' + got + ' jogo' + (got === 1 ? '' : 's') + '. Está furioso.'); } p.promise = null; } }); }); }
   // ---------- v48: nível de treinador ----------
   // XP por vitórias, títulos, jovens promovidos, bom ambiente no balneário e evolução da academia.
   // Quanto maior o nível, mais felizes os jogadores, menos pedidos, mais vontade de ficar e contratos mais fáceis (efeitos pequenos).
@@ -2613,7 +2613,7 @@ var G = (function () {
     if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador teu.' };
     if (n < 1 || n > inv.pts) return { ok: false, txt: 'Não tens pontos suficientes.' };
     inv.pts -= n; addPts(p, n, 'Recompensa de nível');
-    return { ok: true, txt: pname(p) + ' recebeu ' + n + ' ponto(s) de evolução (tem ' + Math.floor(p.ypt || 0) + ').' };
+    return { ok: true, txt: pname(p) + ' recebeu ' + n + ' ponto' + (n === 1 ? '' : 's') + ' de evolução (tem ' + Math.floor(p.ypt || 0) + ').' };
   }
   function invLvl(hIdx, k) {
     var h = S.humans[hIdx], inv = invOf(h), c = S.clubs[h.club]; ensureFac(c);
@@ -2786,7 +2786,7 @@ var G = (function () {
   }
   function loanReport() {
     if (S.week % 4 !== 2) return;
-    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, '📋 Relatório mensal de empréstimos', L.map(function (p) { var x = loanLine(p); return '<b><a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a></b> · ' + S.clubs[p.club].name + ' (prometido: ' + x.role.toLowerCase() + ')<br>' + x.ap + ' jogo(s), ' + x.g + ' golo(s), ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' · qualidade ' + (x.dq >= 0 ? '+' : '') + x.dq + ' desde que saiu' + ' · <b>+' + x.pts.toFixed(1) + ' pontos de evolução</b>' + (x.pg ? ' (em ' + x.pg + ' jogo' + (x.pg > 1 ? 's' : '') + ')' : '') + '<br><span class="' + x.v[0] + '">' + x.v[1] + '</span>'; }).join('<br><br>')); });
+    S.humans.forEach(function (h, hi) { var L = loansOut(hi); if (!L.length) return; msg(h, '📋 Relatório mensal de empréstimos', L.map(function (p) { var x = loanLine(p); return '<b><a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a></b> · ' + S.clubs[p.club].name + ' (prometido: ' + x.role.toLowerCase() + ')<br>' + x.ap + ' jogo' + (x.ap === 1 ? '' : 's') + ', ' + x.g + ' golo' + (x.g === 1 ? '' : 's') + ', ' + x.as + ' assist.' + (x.ap ? ', nota média ' + x.rt.toFixed(1) : '') + ' · qualidade ' + (x.dq >= 0 ? '+' : '') + x.dq + ' desde que saiu' + ' · <b>+' + x.pts.toFixed(1) + ' pontos de evolução</b>' + (x.pg ? ' (em ' + x.pg + ' jogo' + (x.pg > 1 ? 's' : '') + ')' : '') + '<br><span class="' + x.v[0] + '">' + x.v[1] + '</span>'; }).join('<br><br>')); });
   }
   function youthWeek() {
     var kids = freeKids();
@@ -3277,7 +3277,7 @@ var G = (function () {
     var h = S.humans[hIdx], buyer = S.clubs[h.club], p = S.players[pid], T = normT(T0), key = negKey(hIdx, pid);
     var why = dealCheck(p, buyer, T, true); if (why) return { ok: false, state: 'error', txt: why };
     if (T.fee <= 0 && !T.swap.length) return { ok: false, state: 'error', txt: 'Indica um valor ou uma troca.' };
-    var cool = coolOf(key); if (cool) return { ok: false, state: 'broken', txt: 'As negociações estão cortadas por mais ' + cool + ' semana(s).' };
+    var cool = coolOf(key); if (cool) return { ok: false, state: 'broken', txt: 'As negociações estão cortadas por mais ' + cool + ' semana' + (cool === 1 ? '' : 's') + '.' };
     var seller = S.clubs[p.club], o = oid ? S.offers.filter(function (x) { return x.id === oid; })[0] : null;
     if (o && (o.st !== 'pend' || o.from !== buyer.id)) o = null;
     if (seller.human >= 0) {
@@ -3303,7 +3303,7 @@ var G = (function () {
       var cf = counterForSeller(p, buyer, T, D); setOfferT(o, cf.T, 'to');
       return { ok: false, state: 'counter', oid: o.id, counter: cf.T, pat: o.pat, txt: 'O ' + seller.name + ' fez uma contraproposta. ' + cf.note };
     }
-    return { ok: false, state: 'reject', oid: o.id, pat: o.pat, txt: 'O ' + seller.name + ' recusou: está muito abaixo do que pedem. (' + o.pat + ' tentativa(s) restante(s))' };
+    return { ok: false, state: 'reject', oid: o.id, pat: o.pat, txt: 'O ' + seller.name + ' recusou: está muito abaixo do que pedem. (' + o.pat + ' tentativa' + (o.pat === 1 ? '' : 's') + ' restante(s))' };
   }
   function describeT(T) {
     var a = []; if (T.fee) a.push('<b>' + money(T.fee) + '</b>' + (T.pay > 1 ? ' em ' + T.pay + ' prestações anuais' : ''));
@@ -3478,7 +3478,7 @@ var G = (function () {
     if (mode === 'renew' && p.trial && p.trial.no) return { ok: false, state: 'dead', txt: fullName(p) + ' já decidiu sair no fim da experiência.' };
     if (gold && mode !== 'renew' && goldWhy(p, club)) return { ok: false, state: 'error', txt: goldWhy(p, club) };
     var useG = mode !== 'renew' && (gold || (o && o.gold)) && invOf(h).gold > 0 && !goldWhy(p, club);
-    var cool = useG ? 0 : coolOf(key); if (cool) return { ok: false, state: 'broken', txt: 'O agente cortou as negociações por mais ' + cool + ' semana(s).' };
+    var cool = useG ? 0 : coolOf(key); if (cool) return { ok: false, state: 'broken', txt: 'O agente cortou as negociações por mais ' + cool + ' semana' + (cool === 1 ? '' : 's') + '.' };
     if (club.bal < C.sign + agentFee(C, mode, p)) return { ok: false, state: 'error', txt: 'Não tens dinheiro para as luvas e a comissão do agente (' + money(C.sign + agentFee(C, mode, p)) + ').' };
     if ((mode === 'free') && squad(club.id).length >= 40) return { ok: false, state: 'error', txt: 'O plantel está cheio (máx. 40).' };
     S.neg = S.neg || {}; var n = S.neg[key] = S.neg[key] || { pat: 3 };
@@ -3497,7 +3497,7 @@ var G = (function () {
       breakOff(key, 4); if (mode === 'transfer') o.st = 'void';
       return { ok: false, state: 'broken', txt: (ev.hopeless ? 'O agente de ' + fullName(p) + ' achou a oferta ofensiva e abandonou a mesa.' : fullName(p) + ' cansou-se das negociações e desistiu.') + (mode === 'transfer' ? ' O negócio entre os clubes caiu.' : ' Podes tentar de novo daqui a 4 semanas.') };
     }
-    return { ok: false, state: 'counter', counter: ev.counter, pat: n.pat, txt: fullName(p) + ' não aceita. ' + (ev.why.length ? 'Diz que ' + ev.why.join(' e ') + '. ' : '') + 'Contraproposta: ' + money(ev.counter.wage) + '/semana' + (ev.counter.role !== C.role && ev.counter.role ? ', como ' + ROLE_PT[ev.counter.role].toLowerCase() : '') + '. (' + n.pat + ' tentativa(s))' };
+    return { ok: false, state: 'counter', counter: ev.counter, pat: n.pat, txt: fullName(p) + ' não aceita. ' + (ev.why.length ? 'Diz que ' + ev.why.join(' e ') + '. ' : '') + 'Contraproposta: ' + money(ev.counter.wage) + '/semana' + (ev.counter.role !== C.role && ev.counter.role ? ', como ' + ROLE_PT[ev.counter.role].toLowerCase() : '') + '. (' + n.pat + ' tentativa' + (n.pat === 1 ? '' : 's') + ')' };
   }
   // ---- efeitos ao longo do tempo ----
 
@@ -3528,7 +3528,7 @@ var G = (function () {
     var club = S.clubs[S.humans[hIdx].club], p = S.players[pid], key = negKey(hIdx, pid) + 'trial';
     if (!p || p.club >= 0) return { ok: false, txt: 'Este jogador já não está livre.' };
     if (squad(club.id).length >= 40) return { ok: false, txt: 'O plantel está cheio (máx. 40).' };
-    var cool = coolOf(key); if (cool) return { ok: false, txt: fullName(p) + ' preferiu outra opção. Podes voltar a tentar daqui a ' + cool + ' semana(s).' };
+    var cool = coolOf(key); if (cool) return { ok: false, txt: fullName(p) + ' preferiu outra opção. Podes voltar a tentar daqui a ' + cool + ' semana' + (cool === 1 ? '' : 's') + '.' };
     var tc = trialCount(club);
     if (tc.now >= TRIAL_MAX_NOW) return { ok: false, txt: 'Já tens ' + tc.now + ' jogadores à experiência (máx. ' + TRIAL_MAX_NOW + ' ao mesmo tempo). Decide primeiro sobre esses.' };
     if (tc.season >= TRIAL_MAX_SEASON) return { ok: false, txt: 'Já usaste as ' + TRIAL_MAX_SEASON + ' experiências desta época. Na próxima época há mais.' };
