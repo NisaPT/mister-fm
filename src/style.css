@@ -2076,7 +2076,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
   .nx-news .nx-rh-in .nx-seg { display: inline-flex; width: auto; flex: none; padding: 2px; }
   .nx-news .nx-rh-in .nx-seg button { min-height: 26px; padding: 0 8px; font-size: 11.5px; }
   .nx-news .nx-rh-in > button.sm { min-height: 30px; padding: 0 10px; font-size: 13px; } .nx-news .nx-rh-in > button.sm span { display: none; }
-  .nx-news .nx-inbox { gap: 8px; grid-template-columns: minmax(200px, 38%) minmax(0, 1fr); }
+  .nx-news > .nx-inbox { gap: 8px; grid-template-columns: minmax(200px, 38%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .nx-news .nx-ml { padding: 6px; } .nx-news .nx-mr2 { padding: 8px 12px; }
   .nx-news .nx-msgs { gap: 1px; }
   .nx-news .nx-msg { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px; padding: 4px 6px; border-radius: 8px; min-height: 34px; box-sizing: border-box; }
@@ -2093,3 +2093,4 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 }
 
 /* v94: o modo compacto das Mensagens em horizontal vale até 640px de altura (antes 520px): num telemóvel com ecrã 2354x1080 e densidade 2.0 a janela tem 540px e as caixas ficavam com ~200px porque o cabeçalho e os cartões ocupavam o resto. */
+/* v95: em horizontal com janela estreita (≤760px, ex. 700x360 com barra de navegação lateral) a regra de ecrã estreito empilhava lista e leitura em 2 linhas (cada caixa com metade da altura). No modo compacto horizontal é sempre 1 linha x 2 colunas. */
