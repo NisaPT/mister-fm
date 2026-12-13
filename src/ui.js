@@ -4023,7 +4023,7 @@
   // fecho do total com brilho e partículas subtis (sem emojis de moedas). Um toque em qualquer sítio salta; prefers-reduced-motion mostra logo tudo.
   var finTimers = [], finGen = 0;
   var FX_IC = { gate: '🎟️', hosp: '🥂', merch: '👕', goal: '⚽', assist: '🎯', mvp: '🏅', clean: '🧤', win: '🏆', draw: '🤝', yel: '🟨', red: '🟥', heavy: '📉', dbl: '🎟️' };
-  function sgn(v) { return (v >= 0 ? '+' : '−') + money(Math.abs(v)); }
+  function sgn(v) { return (v >= 0 ? '+' : '−') + G.moneyX(Math.abs(v)); }
   function countTo(el, a, b, ms, fmt) {
     var g = finGen, t0 = null; fmt = fmt || sgn;
     function st(t) { if (g !== finGen) return; if (t0 == null) t0 = t; var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(Math.round(a + (b - a) * e)); if (k < 1) requestAnimationFrame(st); else el.textContent = fmt(b); }
@@ -4074,7 +4074,7 @@
           '<div class="fx-rows">' + rows + '</div>' +
           '<div class="fx-tot ' + (tot >= 0 ? 'fx-pos' : 'fx-neg') + '"><div class="fx-tl"><small>Total do jogo</small><b class="amt fx-big ' + (tot >= 0 ? 'win' : 'loss') + '" data-v="' + tot + '" data-tot="1">' + sgn(0) + '</b><span class="fx-parts"></span></div>' +
           '<div class="fx-bar">' + segs + '</div>' +
-          '<div class="fx-leg"><span><i class="k-pos"></i>Receitas ' + money(inc) + '</span>' + (exp ? '<span><i class="k-neg"></i>Despesas ' + money(exp) + '</span>' : '') + '<span class="grow"></span><span class="fx-bal">Saldo <b data-from="' + (x.mf.bal - tot) + '" data-to="' + x.mf.bal + '">' + money(x.mf.bal - tot) + '</b></span></div></div>' +
+          '<div class="fx-leg"><span><i class="k-pos"></i>Receitas ' + G.moneyX(inc) + '</span>' + (exp ? '<span><i class="k-neg"></i>Despesas ' + G.moneyX(exp) + '</span>' : '') + '<span class="grow"></span><span class="fx-bal">Saldo <b data-from="' + (x.mf.bal - tot) + '" data-to="' + x.mf.bal + '">' + money(x.mf.bal - tot) + '</b></span></div></div>' +
           '<div class="fx-late">' + finClk(f, x.c) + finPts(f, x.c) + '</div></div>';
       }).join('') + '<div class="row"><button class="fskip" data-act="finskip">Saltar animação</button><span class="grow"></span><button class="pri" data-act="finok">Continuar</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
