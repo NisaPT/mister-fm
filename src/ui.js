@@ -1871,7 +1871,7 @@
     w.push(nxCard(ml.length ? '<div class="nx-lis">' + ml.map(function (x) { return nxLi(x.read ? '✉️' : '🔵', esc(x.t) + '<small>' + G.weekDate(x.s, x.w).replace(/ 20\d\d$/, '') + '</small>', { act: ' data-act="hmmsg" data-id="' + x.id + '"', cls: x.read ? '' : 'unr' }); }).join('') + '</div>' : nxEmpty('✉️', 'Sem mensagens', 'As notícias do clube aparecem aqui.'), { t: 'Últimas mensagens', ic: '✉️', n: unread || null, d: d++, cls: 'h-msg', r: '<button class="sm" data-act="tab" data-t="news">Abrir</button>' }));
     // prémios
     var pr = G.prizeRules(c.id);
-    w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Instalações ×' + G.facMult(c).toFixed(2) + ' · melhora-as em Clube.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
+    w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Valores da tua divisão: iguais para todos os clubes dela.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week;
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🎯 ' + esc((c._obj || G.objective(c)).txt), 'info'),
         nxKpi('📊', 'Classificação', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
@@ -3067,7 +3067,7 @@
       html += nxCard(nxMini([['Capacidade', c.cap.toLocaleString('pt-PT')], ['Inicial', c.cap0.toLocaleString('pt-PT')], ['Limite', smax.toLocaleString('pt-PT')], ['Licenças', lic + '/' + G.LIC_MAX]]) +
         '<p class="nx-sub">O limite do terreno e das licenças sobe com a reputação do clube e com a compra de terreno. ' + (capProj ? '' : 'Ampliar só vale a pena se o estádio já esgota.') + '</p><div class="nx-opts">' + ex + '</div>', { t: esc(c.stad + (c.city ? ', ' + c.city : '')), ic: '🏟️', d: 2 });
     } else if (sub === 'fac') {
-      html += '<p class="nx-hint">Instalações acima da média do clube aumentam os prémios de golos, vitórias e baliza inviolada (agora ×' + G.facMult(c).toFixed(2) + '), mas custam manutenção (' + money(G.upkeep(c)) + '/sem).</p><div class="nx-cols nx-facs">' + G.FAC_KEYS.map(function (k, i) {
+      html += '<p class="nx-hint">Instalações acima da média do clube não mudam os prémios (esses dependem só da divisão), mas custam manutenção (' + money(G.upkeep(c)) + '/sem).</p><div class="nx-cols nx-facs">' + G.FAC_KEYS.map(function (k, i) {
         var F = G.FAC[k], lv = c[k], mx = k === 'ac' ? G.AC_MAX : 20, base = G.facBase(c, k), pr = busyK(k), cost = G.facCost(c, k);
         return nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/' + mx + '</span>' + (lv > base ? nxPill('acima da média', 'on') : lv < base ? nxPill('abaixo da média', 'off') : nxPill('na média', '')) + '<div class="nx-bar"><i style="width:' + lv / mx * 100 + '%"></i></div></div><p class="nx-sub">' + F.d + (k === 'ac' ? ' Nível 10 abre os Juvenis, 20 os Iniciados e 30 os Infantis.' : '') + '</p>' +
           (pr ? projBar(c, k) : lv >= mx ? '<p class="nx-sub"><b>Nível máximo.</b></p>' : '<div class="nx-acts"><button class="pri" data-act="fup" data-k="' + k + '"' + (c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + ' · ' + G.facWeeks(c, k) + ' sem.</button></div>'), { t: F.n, ic: FAC_IC[k] || '🏗️', d: i + 1, cls: pr ? 'hot' : '' });
@@ -3080,11 +3080,11 @@
           '<div><small>Estádio</small><b>' + esc(c.stad + (c.city ? ', ' + c.city : '')) + ' · ' + c.cap.toLocaleString('pt-PT') + ' lugares</b></div>' +
           '<div><small>Humor dos adeptos</small><b>' + hl + ' <span class="dim">(×' + hype.toFixed(2) + ')</span></b></div>' +
           (c.isB ? '<div><small>Equipa B de</small><b>' + esc(club(c.parent).name) + '</b></div>' : '') + '</div>', { t: esc(c.name), ic: '🛡️', d: 1 }) +
-        nxCard(nxMini([['Saldo', money(c.bal), c.bal < 0 ? 'loss' : 'win'], ['Orçamento', money(G.budget(c))], ['Semana', money(wk), wk < 0 ? 'loss' : ''], ['Prémios', '×' + G.facMult(c).toFixed(2), G.facMult(c) >= 1 ? 'win' : 'loss']]) +
+        nxCard(nxMini([['Saldo', money(c.bal), c.bal < 0 ? 'loss' : 'win'], ['Orçamento', money(G.budget(c))], ['Semana', money(wk), wk < 0 ? 'loss' : ''], ['Prémio/golo', G.moneyX(G.prizeRules(c.id).goal), 'win']]) +
           '<div class="nx-kv">' +
           '<div><small>Receitas de TV e patrocínios</small><b>' + money(c.tv) + '/sem</b></div><div><small>Salários</small><b>' + money(G.wageBill(c.id)) + '/sem</b></div>' +
           '<div><small>Manutenção das instalações</small><b>' + money(G.upkeep(c)) + '/sem</b></div><div><small>Balanço semanal (sem dias de jogo)</small><b class="' + (wk < 0 ? 'loss' : '') + '">' + money(wk) + '</b></div></div>' +
-          '<p class="nx-sub" style="margin:8px 0 0">Instalações acima da média do clube aumentam os prémios de golos, vitórias e baliza inviolada, mas custam manutenção.</p>', { t: 'Finanças', ic: '💰', d: 2, r: G.featOpen(H(), 'acc') ? '<button class="sm" data-act="tab" data-t="acc">📒 Contas</button>' : '' }) + '</div>' +
+          '<p class="nx-sub" style="margin:8px 0 0">Os prémios por jogo dependem só da divisão (iguais para todos os clubes dela). As instalações acima da média custam manutenção.</p>', { t: 'Finanças', ic: '💰', d: 2, r: G.featOpen(H(), 'acc') ? '<button class="sm" data-act="tab" data-t="acc">📒 Contas</button>' : '' }) + '</div>' +
         nxCard(c.hist.length ? '<div class="nx-lis">' + c.hist.slice().reverse().map(function (t) { return '<div class="nx-li nx-res"><i aria-hidden="true">🏆</i><span class="grow"><b>' + esc(t.t) + '</b></span><b>' + t.s + '/' + String(t.s + 1).slice(2) + '</b></div>'; }).join('') + '</div>' : nxEmpty('🏆', 'Ainda sem troféus', 'Os títulos do clube desde 2026 aparecem aqui.'), { t: 'Palmarés', ic: '🏆', n: c.hist.length || null, d: 3 });
     }
     m.innerHTML = html + '</div></div>';
@@ -4060,7 +4060,7 @@
     if (!hs.length) { done(); return; }
     var mv = f.mvp && S().players[f.mvp.id];
     var html = '<div class="ov fx-ov"><div class="modal wide fin2 nx-fin anim" id="fin2" data-stop="1"><div class="fh">' + crest(club(f.h), 34) + '<span class="fn">' + esc(club(f.h).name) + '</span><b class="fs">' + f.hg + ' – ' + f.ag + '</b><span class="fn">' + esc(club(f.a).name) + '</span>' + crest(club(f.a), 34) + '</div>' +
-      '<div class="fx-sub">Resumo financeiro do jogo</div>' +
+      '<div class="fx-sub">Resumo financeiro do jogo</div>' + (function () { var R = G.prizeRules(hs[0].c.id); return '<div class="fx-rule">Prémios da divisão: golo ' + G.moneyX(R.goal) + ' · assistência ' + G.moneyX(R.assist) + ' · vitória ' + G.moneyX(R.win) + ' · igual para todos os clubes da divisão</div>'; })() +
       (mv ? '<div class="mvpb"><span class="medal">🏅</span><div><b>Homem do jogo: ' + esc(G.fullName(mv)) + '</b><br><span class="dim">' + cnC(club(mv.club), 14) + ' · nota ' + f.mvp.rt.toFixed(1) + '</span></div></div>' : '') +
       hs.map(function (x, ci) {
         var tot = x.mf.total + x.mf.gate, sum = x.mf.lines.reduce(function (a, l) { return a + Math.abs(l.amt); }, 0) || 1, inc = 0, exp = 0;
