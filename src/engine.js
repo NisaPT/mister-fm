@@ -510,6 +510,11 @@ var G = (function () {
     if (v >= 1e3) return s + Math.round(v / 1e3) + ' mil €';
     return s + Math.round(v) + ' €';
   }
+  // v111: valor exato em euros (sem arredondar a milhares), para as contas do jogo: 5 × 1 350 € = 6 750 € (antes: 5 × 1 mil € = 7 mil €)
+  function moneyX(v) {
+    var s = v < 0 ? '-' : ''; v = Math.round(Math.abs(v));
+    return s + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€';
+  }
   function budget(c) { return Math.max(0, Math.round(c.bal * 0.6 / 1000) * 1000); }
   function wageBill(cid) { return squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0) + staffBill(cid); }
 
@@ -1026,15 +1031,15 @@ var G = (function () {
     var cid = side === 0 ? f.h : f.a, c = S.clubs[cid], R = prizeRules(cid), gf = side === 0 ? r.hg : r.ag, ga = side === 0 ? r.ag : r.hg, lines = [];
     var ev = r.ev || [], n = function (t) { return ev.filter(function (e) { return e.t === t && e.side === side; }).length; };
     var goals = n('g'), assists = ev.filter(function (e) { return e.t === 'g' && e.side === side && e.as != null; }).length, yel = n('y'), red = n('r');
-    if (side === 0 && gate) { lines.push({ k: 'gate', inc: 1, txt: 'Bilheteira: ' + gate.att.toLocaleString('pt-PT') + ' adeptos × ' + money(gate.price) + (gate.dm < 0.97 ? ' (estádio a ' + Math.round(gate.att / gate.cap * 100) + '%)' : gate.dm > 1.03 ? ' (lotação esgotada)' : ''), amt: gate.rev }); lines.push({ k: 'hosp', inc: 1, txt: 'Hospitalidade e camarotes', amt: gate.hosp }); lines.push({ k: 'merch', inc: 1, txt: 'Merchandising', amt: gate.merch }); }
-    if (goals) lines.push({ k: 'goal', txt: 'Prémio de golos (' + goals + ' × ' + money(R.goal) + ')', amt: goals * R.goal });
-    if (assists) lines.push({ k: 'assist', txt: 'Prémio de assistências (' + assists + ' × ' + money(R.assist) + ')', amt: assists * R.assist });
+    if (side === 0 && gate) { lines.push({ k: 'gate', inc: 1, txt: 'Bilheteira: ' + gate.att.toLocaleString('pt-PT') + ' adeptos × ' + String(Math.round(gate.price * 100) / 100).replace('.', ',') + '\u00a0€' + (gate.dm < 0.97 ? ' (estádio a ' + Math.round(gate.att / gate.cap * 100) + '%)' : gate.dm > 1.03 ? ' (lotação esgotada)' : ''), amt: gate.rev }); lines.push({ k: 'hosp', inc: 1, txt: 'Hospitalidade e camarotes', amt: gate.hosp }); lines.push({ k: 'merch', inc: 1, txt: 'Merchandising', amt: gate.merch }); }
+    if (goals) lines.push({ k: 'goal', txt: 'Prémio de golos (' + goals + ' × ' + moneyX(R.goal) + ')', amt: goals * R.goal });
+    if (assists) lines.push({ k: 'assist', txt: 'Prémio de assistências (' + assists + ' × ' + moneyX(R.assist) + ')', amt: assists * R.assist });
     if (r.mvp && r.mvp.s === side && S.players[r.mvp.id]) lines.push({ k: 'mvp', txt: '🏅 Homem do jogo: ' + pname(S.players[r.mvp.id]) + ' (nota ' + r.mvp.rt.toFixed(1) + ')', amt: mvpPrize(cid) });
     if (ga === 0) lines.push({ k: 'clean', txt: 'Baliza inviolada', amt: R.clean });
     var spb = 1 + 3 * skOfClub(c, 'com', 'L') / 100;
     if (gf > ga) lines.push({ k: 'win', txt: 'Bónus de vitória (patrocinadores)', amt: Math.round(R.win * spb / 50) * 50 }); else if (gf === ga) lines.push({ k: 'draw', txt: 'Bónus de empate', amt: Math.round(R.draw * spb / 50) * 50 });
-    if (yel) lines.push({ k: 'yel', txt: 'Multa por amarelos (' + yel + ' × ' + money(-R.yel) + ')', amt: yel * R.yel });
-    if (red) lines.push({ k: 'red', txt: 'Multa por expulsão (' + red + ' × ' + money(-R.red) + ')', amt: red * R.red });
+    if (yel) lines.push({ k: 'yel', txt: 'Multa por amarelos (' + yel + ' × ' + moneyX(-R.yel) + ')', amt: yel * R.yel });
+    if (red) lines.push({ k: 'red', txt: 'Multa por expulsão (' + red + ' × ' + moneyX(-R.red) + ')', amt: red * R.red });
     if (ga - gf >= 3) lines.push({ k: 'heavy', txt: 'Penalização dos patrocinadores pela goleada sofrida', amt: R.heavy });
     var total = lines.reduce(function (a, l) { return a + (l.inc ? 0 : l.amt); }, 0), inc = lines.reduce(function (a, l) { return a + (l.inc ? l.amt : 0); }, 0);
     return { lines: lines, total: total, gate: inc, gf: gf, ga: ga };
@@ -1100,10 +1105,10 @@ var G = (function () {
     [0, 1].forEach(function (sd) {
       var c = S.clubs[sides[sd]]; if (c.human < 0) return;
       var mf = matchFinance(f, r, sd, gate), hh = S.humans[c.human];
-      if (hh.dblOn && f.comp !== 'YT') { var dz = mf.lines.reduce(function (a, l) { return a + (!l.inc && l.amt > 0 ? l.amt : 0); }, 0); mf.lines.push({ k: 'dbl', txt: '🎟️ Bilhete Duplo: prémios a dobrar', amt: dz }); mf.total += dz; hh.dblOn = 0; }
+      if (hh.dblOn && f.comp !== 'YT') { var dz = mf.lines.reduce(function (a, l) { return a + (!l.inc && l.amt > 0 ? l.amt : 0); }, 0); mf.lines.push({ k: 'dbl', txt: '🎟️ Bilhete Duplo: prémios a dobrar (+' + moneyX(dz) + ')', amt: dz }); mf.total += dz; hh.dblOn = 0; }
       c.bal += mf.total; led(c, 'prize', mf.total); mf.bal = c.bal; mf.opp = S.clubs[sides[1 - sd]].name;
       f.fin = f.fin || {}; f.fin[c.id] = mf;
-      msg(S.humans[c.human], 'Contas do jogo: ' + (mf.total + mf.gate >= 0 ? '+' : '') + money(mf.total + mf.gate), mf.lines.map(function (l) { return (l.amt >= 0 ? '+' : '−') + money(Math.abs(l.amt)) + ' · ' + l.txt; }).join('<br>'));
+      msg(S.humans[c.human], 'Contas do jogo: ' + (mf.total + mf.gate >= 0 ? '+' : '−') + moneyX(Math.abs(mf.total + mf.gate)), mf.lines.map(function (l) { return (l.amt >= 0 ? '+' : '−') + moneyX(Math.abs(l.amt)) + ' · ' + l.txt; }).join('<br>'));
     });
     if (f.comp === 'EL' || f.comp === 'ECL') { var cf = EU_CFG[f.comp]; [f.h, f.a].forEach(function (id, s) { var gf = s ? r.ag : r.hg, ga = s ? r.hg : r.ag; S.clubs[id].bal += f.ko ? cf.ko : gf > ga ? cf.w : gf === ga ? cf.d : 0; }); }
     if (f.comp === 'CL') { [f.h, f.a].forEach(function (id, s) { var gf = s ? r.ag : r.hg, ga = s ? r.hg : r.ag; S.clubs[id].bal += gf > ga ? 2.8e6 : gf === ga ? 0.9e6 : 0; }); }
@@ -3923,7 +3928,7 @@ var G = (function () {
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
-    newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, budget: budget, wageBill: wageBill,
+    newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, budget: budget, wageBill: wageBill,
     objective: objective, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
