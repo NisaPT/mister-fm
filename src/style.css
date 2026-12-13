@@ -428,6 +428,7 @@ u.a4 { background: linear-gradient(90deg, #2f9e5a, #7fe39a); } u.a3 { background
 
 /* direção */
 .pres { font-size: 38px; width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #2a3350, #151a2a); border: 2px solid var(--gold, #f0d98f); margin-right: 12px; }
+.bdl { list-style: none; padding: 0; margin: 8px 0 0; } .bdl li { padding: 6px 0; border-top: 1px solid #ffffff12; line-height: 1.35; } .bdv h3 { margin-top: 0; }
 .confb { margin: 10px 0; } .confb .bar { height: 10px; border-radius: 6px; background: #0007; overflow: hidden; margin-top: 4px; } .confb .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e8705a, #f0d98f 45%, #54c78a); transition: width .6s; }
 .stf td { vertical-align: middle; padding: 6px 8px; } .stf .sm, .dim.sm { font-size: 11px; } .stb { display: flex; align-items: center; gap: 6px; min-width: 100px; } .stb .abar { flex: 1; }
 .yt table { margin-top: 6px; } .yt { margin-top: 8px; }
