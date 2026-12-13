@@ -2412,7 +2412,7 @@ var G = (function () {
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
     { k: 'board', lv: 8, ic: '🏛️', n: 'Direção e equipa técnica', tabs: ['board'] },
-    { k: 'stats', lv: 9, ic: '⚽', n: 'Marcadores e prémios', tabs: ['stats', 'awards'] },
+    { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats', 'awards'] },
     { k: 'world', lv: 10, ic: '🌍', n: 'Histórico e mundo', tabs: ['history', 'browse', 'family'] }
   ];
   function featOf(tab) { for (var i = 0; i < FEAT.length; i++) if (FEAT[i].tabs.indexOf(tab) >= 0) return FEAT[i]; return null; }
@@ -3716,7 +3716,10 @@ var G = (function () {
       .sort(function (a, b) { return D.v(b) - D.v(a) || (key === 'rt' ? b.ap - a.ap : a.ap - b.ap) || a.id - b.id; }).slice(0, n || 20);
     return rows.map(function (p, i) { return { p: p, v: D.v(p), rank: i + 1, prize: D.prize && i < 10 ? rankPrize(p.club, key, i + 1) : 0 }; });
   }
-  function rankPrize(cid, key, rank) { var D = STATS[key]; return Math.round(prizeUnit(S.clubs[cid]) * 30 * D.prize * (11 - rank) / 10 / 50) * 50; }
+  var _lgU = {};
+  // v108: o prémio depende só da posição na lista e da divisão (média das unidades dos clubes da divisão), não da riqueza do clube do jogador
+  function lgPrizeUnit(c) { var kk = c.lg + '|' + (c.grp == null ? '' : c.grp), t = S.clubs.length + ':' + S.week; if (_lgU.t !== t) _lgU = { t: t }; if (_lgU[kk] == null) { var a = 0, n = 0; S.clubs.forEach(function (x) { if (x.lg === c.lg && x.grp === c.grp) { a += prizeUnit(x); n++; } }); _lgU[kk] = n ? a / n : prizeUnit(c); } return _lgU[kk]; }
+  function rankPrize(cid, key, rank) { var D = STATS[key]; return Math.round(lgPrizeUnit(S.clubs[cid]) * 30 * D.prize * (11 - rank) / 10 / 50) * 50; }
   function awardPreview(cid) {
     var c = S.clubs[cid], out = [];
     ['g', 'as', 'ga', 'rt', 'mv', 'cs'].forEach(function (k) { statList(c.lg, c.grp, k, 10).forEach(function (r) { if (r.p.club === cid) out.push({ key: k, n: STATS[k].n, rank: r.rank, p: r.p, v: r.v, amt: r.prize }); }); });

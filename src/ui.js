@@ -824,8 +824,8 @@
     board: { t: 'Direção', ic: '🏛️', tabs: ['board'], s: [
       { ic: '🏛️', t: 'Direção', x: 'A confiança da direção depende dos resultados e do objetivo da época.', sel: '.nx-head' },
       { ic: '👔', t: 'Equipa técnica', x: 'Contrata adjuntos, preparadores físicos, treinadores de jovens e olheiros. Vê o salário antes de contratar.' }] },
-    stats: { t: 'Marcadores e prémios', ic: '⚽', tabs: ['stats', 'awards'], s: [
-      { ic: '⚽', t: 'Marcadores', x: 'Golos, assistências, notas e homens do jogo de todas as competições.', sel: '.nx-head' },
+    stats: { t: 'Estatísticas e prémios', ic: '⚽', tabs: ['stats', 'awards'], s: [
+      { ic: '⚽', t: 'Estatísticas', x: 'Golos, assistências, notas e homens do jogo de todas as competições.', sel: '.nx-head' },
       { ic: '🏅', t: 'Prémios', x: 'No fim da época há gala com Bola de Ouro, Melhor Jovem e outros. Vê a corrida durante a época.', sel: NAVSEL('awards') }] },
     world: { t: 'Histórico e mundo', ic: '🌍', tabs: ['history', 'browse', 'family'], s: [
       { ic: '📜', t: 'Histórico', x: 'Os campeões, as taças e os melhores marcadores de cada época.', sel: '.nx-head' },
@@ -1661,7 +1661,7 @@
   // ---------- ecrã principal ----------
   var SECS = [
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
-    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['stats', 'Marcadores'], ['awards', 'Prémios'], ['history', 'Histórico']]],
+    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
     ['opts', 'Opções do Jogo', [['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']]]
   ];
@@ -1671,7 +1671,7 @@
   function gotoTab(t) { var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
-    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Marcadores'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
+    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
     ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['menu', '⚙️', 'Opções']]]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
@@ -3108,13 +3108,13 @@
       (L && L.groups.length > 1 ? '<select id="stgrp">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === grp ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' : '') +
       '<span class="dim">Inclui jogos de todas as competições da época.</span></div>' +
       '<div class="chips stk">' + G.STAT_ORDER.map(function (k) { var d = G.STATS[k]; return '<button class="chip2 ' + (k === key ? 'on' : '') + (d.prize ? ' w' : '') + '" data-act="stkey" data-k="' + k + '">' + d.n + '</button>'; }).join('') + '</div>' +
-      '<p class="dim" style="margin:6px 0 0">' + (D.prize ? '🏆 No fim da época, o clube de cada jogador do top 10 desta lista recebe um prémio: o 1.º leva o valor máximo e vai descendo até ao 10.º (um décimo).' : 'Indicador sem prémio.') + '</p></div>' +
+      '<p class="dim" style="margin:6px 0 0">' + (D.prize ? '🏆 No fim da época, o clube de cada jogador do top 10 desta lista recebe um prémio que só depende da posição: o 1.º leva o valor máximo e vai descendo até ao 10.º (um décimo), igual para todos os clubes da divisão.' : 'Indicador sem prémio.') + '</p></div>' +
       '<div class="grid2"><div class="panel"><h3>' + D.n + (world ? ' · mundo' : '') + '</h3>' + '<p class="dim" style="margin:0 0 4px;font-size:11px">👕 jogos · ⚽ golos · 🅰 assistências · ⭐ nota média · 🏅 homem do jogo · 🟨 🟥 cartões</p>' + (rows.length ? '<div class="tbl-wrap"><table class="sttab"><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n stv">' + (STSHORT[key] || 'Valor') + '</th>' + (prized ? '<th class="n">Prémio</th>' : '') + '</tr>' +
         rows.map(function (r) { var p = r.p, c = club(p.club), mine = c.id === me.id, hum = c.human >= 0;
           return '<tr class="click ' + (mine ? 'me' : hum ? 'hum' : '') + '" data-act="player" data-p="' + p.id + '"><td>' + r.rank + '</td><td>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b><small class="stl"><span class="stc">' + cnC(c, 13) + '</span>' + XC.map(function (x) { return '<span' + (x[0] === key ? ' class="on"' : '') + ' title="' + x[2] + '">' + x[1] + ' <b>' + x[3](p) + '</b></span>'; }).join('') + '</small></td><td class="cn">' + cnC(c, 15) + '</td><td class="n stv"><b>' + val(r.v) + '</b></td>' +
             (prized ? '<td class="n ' + (r.prize ? 'win' : 'dim') + '">' + (r.prize ? '+' + money(r.prize) : '—') + '</td>' : '') + '</tr>'; }).join('') + '</table></div>' : '<p class="dim">Ainda não há dados. Joga algumas jornadas.</p>') + '</div>' +
       '<div class="panel"><h3>O teu clube nos rankings</h3>' + (world ? '<p class="dim">Escolhe a tua liga para ver os prémios.</p>' : pv.length ? '<p>Se a época acabasse hoje, o ' + cnC(me, 16) + ' receberia <b class="win">+' + money(tot) + '</b>:</p><table>' + pv.sort(function (a, b) { return b.amt - a.amt; }).map(function (x) { return '<tr class="click" data-act="player" data-p="' + x.p.id + '"><td>' + x.rank + 'º</td><td>' + esc(G.STATS[x.key].n) + '<br><span class="dim">' + esc(G.pname(x.p)) + '</span></td><td class="n win">+' + money(x.amt) + '</td></tr>'; }).join('') + '</table>'
-        : '<p class="dim">Nenhum jogador teu está no top 10 de uma lista com prémio. Marcadores, assistências, nota média, homens do jogo e guarda-redes de baliza inviolada dão dinheiro ao clube.</p>') + '</div></div>';
+        : '<p class="dim">Nenhum jogador teu está no top 10 de uma lista com prémio. Golos, assistências, nota média, homens do jogo e guarda-redes de baliza inviolada dão dinheiro ao clube.</p>') + '</div></div>';
     $('#stlg').onchange = function () { U.stLg = this.value; U.stGrp = null; render(); };
     var sg = $('#stgrp'); if (sg) sg.onchange = function () { U.stGrp = +this.value; U.stGrpLg = lg; render(); };
   }
