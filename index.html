@@ -6498,7 +6498,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v105'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v106'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8492,8 +8492,9 @@ if (typeof module !== 'undefined') module.exports = G;
     var left = ctLeft(p), tg = (p.sus > 0 ? ' 🟥' : '') + (p.inj ? ' 🚑' : '') + (p.trial ? ' 🧪' : '') + (p.listed ? ' <span class="acc" title="Na lista de transferências">✱</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '');
     var bon = (p.ab ? money(p.ab) + '/jogo' : '') + (p.ab && p.gb ? ' · ' : '') + (p.gb ? money(p.gb) + '/golo' : '');
     return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + tg + '</td>' +
-      '<td class="nat">' + flagH(p.nat, 1) + '</td><td class="n">' + p.age + '</td><td class="n q">' + q(p) + '</td><td class="n">' + money(p.val) + '</td><td class="n">' + money(p.wage) + '</td>' +
-      '<td class="n' + (left && left.warn ? ' loss' : '') + '" title="' + (left ? 'Falta ' + esc(left.txt) : '') + '">' + (p.cy + 1) + (left ? '<small class="dim"> · ' + esc(left.txt) + '</small>' : '') + '</td>' +
+      '<td class="n"><b class="gold">' + money(p.wage) + '</b></td>' +
+      '<td class="n' + (left && left.warn ? ' loss' : '') + '" title="' + (left ? 'Falta ' + esc(left.txt) : '') + '">' + (p.cy + 1) + (left ? '<small class="dim"> · ' + esc(left.txt) + '</small>' : '') + '</td><td class="n">' + money(p.val) + '</td>' +
+      '<td class="nat">' + flagH(p.nat, 1) + '</td><td class="n">' + p.age + '</td><td class="n q">' + q(p) + '</td>' +
       '<td class="n">' + (p.rc ? money(p.rc) : '<span class="dim">—</span>') + '</td><td>' + (p.role ? esc(G.ROLE_PT[p.role] || '') : '<span class="dim">—</span>') + '</td><td>' + (bon || '<span class="dim">—</span>') + '</td></tr>';
   }
   // v67: Plantel com o estilo nx-* (cartões por posição ou tabela; filtros rápidos; ordenar)
@@ -8550,7 +8551,7 @@ if (typeof module !== 'undefined') module.exports = G;
     html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
-      var head = cols === 'ct' ? [['pos', 'Pos'], ['name', 'Nome'], ['nat', 'Nac.'], ['age', 'Idade'], ['ca', 'Qual.'], ['val', 'Valor'], ['wage', 'Salário/sem'], ['cy', 'Contrato até'], ['rc', 'Cláusula'], ['role', 'Estatuto'], ['', 'Prémios']]
+      var head = cols === 'ct' ? [['pos', 'Pos'], ['name', 'Nome'], ['wage', 'Sal./sem.'], ['cy', 'Contrato até'], ['val', 'Valor'], ['nat', 'Nac.'], ['age', 'Idade'], ['ca', 'Qual.'], ['rc', 'Cláusula'], ['role', 'Estatuto'], ['', 'Prémios']]
         : [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['as', 'A'], ['rt', 'Nota']];
       html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'as', 'rt', 'val', 'wage', 'cy', 'rc'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
         sq.map(function (p) { return cols === 'ct' ? sqRowC(p) : playerRow(p, { sq: 1 }); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
