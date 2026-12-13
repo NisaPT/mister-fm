@@ -2202,6 +2202,13 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .gst .lft { background: #121826; border: 1px solid #2b3550; border-radius: 8px; padding: 6px 8px; } .gst .lft.warn { border-color: #8e2f2a; } .gst .lft.warn b { color: #ff9d92; }
 .pc3 .ptabs3 button { padding-left: 2px; padding-right: 2px; }
 @media (min-width: 900px) { .pbody .s1, .pbody .s2 { grid-row: 1 / 3; } .pbody .s3 { grid-column: 3; grid-row: 1; } .pbody .s4 { grid-column: 3; grid-row: 2; border-top: 1px solid #222c43; } .pbody .kvn { display: none; } .gst .lft { padding: 4px 8px; } }
+
+/* v104: objetivos de formação da direção */
+.fmb { height: 6px; border-radius: 4px; background: #0007; overflow: hidden; margin-top: 5px; max-width: 320px; } .fmb i { display: block; height: 100%; background: linear-gradient(90deg, #2f9e5a, #7fe39a); }
+.fmo { margin: 8px 0; padding: 8px 10px; border: 1px solid #ffffff1a; border-radius: 10px; background: #ffffff08; } .fmo > b { display: block; margin-bottom: 4px; }
+.fmr { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 3px 0; line-height: 1.3; } .fmr > span { min-width: 0; overflow-wrap: anywhere; } .fmr > b { flex: none; } .fmr.ok > b { color: #7fe39a; } .fmr.bad > b { color: #ff7b72; }
+.fmst { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0 8px; padding: 7px 10px; border: 1px solid #ffffff1a; border-radius: 10px; background: #ffffff08; cursor: pointer; font-size: 13px; line-height: 1.3; }
+.fmst .fmi { min-width: 0; overflow-wrap: anywhere; } .fmst .fmi.ok b { color: #7fe39a; } .fmst .fmi.bad b { color: #ff7b72; }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -4204,7 +4211,7 @@ var G = (function () {
     S.season++; S.week = 1;
     startSeason(false); negDebts();
     S.clubs.forEach(function (c) { c._obj = objective(c); });
-    S.humans.forEach(function (h) { var c = S.clubs[h.club]; msg(h, 'Nova época ' + S.season + '/' + String(S.season + 1).slice(2), 'Começa a nova época! Competição: <b>' + S.leagues[c.lg].name + '</b>. Objetivo da direção: <b>' + c._obj.txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>.'); });
+    S.humans.forEach(function (h) { var c = S.clubs[h.club]; msg(h, 'Nova época ' + S.season + '/' + String(S.season + 1).slice(2), 'Começa a nova época! Competição: <b>' + S.leagues[c.lg].name + '</b>. Objetivo da direção: <b>' + c._obj.txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>.'); ensureBoard(h);});
   }
   function updateReps() {
     Object.keys(S.leagues).forEach(function (k) {
@@ -4383,7 +4390,7 @@ var G = (function () {
     if (squad(c.id).length >= 40) return { ok: false, txt: 'O plantel principal está cheio (máx. 40).' };
     var early = p.age < 18; if (early) p.prec = 1;
     moveIdx(p, c.id, 0); p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + 3; p.mor = 85; p.val = valueOf(p);
-    if (c.human < 0) autoLineup(c); else { coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
+    if (c.human < 0) autoLineup(c); else { coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
     return { ok: true, txt: fullName(p) + ' subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') };
   }
   function releaseYouth(pid) {
@@ -4398,7 +4405,7 @@ var G = (function () {
     if (key === 'ac' && busy(c, 'ac')) return { ok: false, txt: 'Já há uma obra em curso na academia.' };
     if (c.bal < cost) return { ok: false, txt: 'Não tens dinheiro suficiente (' + money(cost) + ').' };
     c.bal -= cost; c[key] = (c[key] || 1) + 1;
-    if (key === 'ac') coachXp(S.humans[hIdx], 20 + c.ac, 'Evolução da academia');
+    if (key === 'ac') { coachXp(S.humans[hIdx], 20 + c.ac, 'Evolução da academia'); fmAdd(c.id, 'ac', 1); }
     var op = key === 'ac' ? escOpened(c) : null;
     return { ok: true, txt: (key === 'ac' ? 'Academia' : 'Rede de olheiros') + ' melhorada para o nível ' + c[key] + '.' + (op ? ' Abriu o escalão de ' + op.n + ' (' + op.a0 + '-' + op.a1 + ' anos) e chegaram os primeiros jovens.' : '') };
   }
@@ -4559,7 +4566,7 @@ var G = (function () {
     if (!p || p.club >= 0) return { ok: false, txt: 'Este jovem já não está disponível.' };
     var why = youthRoom(c, p); if (why) return { ok: false, txt: why };
     var fee = prospectFee(p); if (c.bal < fee) return { ok: false, txt: 'Não tens dinheiro para as luvas (' + money(fee) + ').' };
-    c.bal -= fee; completeTransfer(pid, c.id, 0, youthWage(p), ri(2, 4), true); p.pros = null;
+    c.bal -= fee; completeTransfer(pid, c.id, 0, youthWage(p), ri(2, 4), true); p.pros = null; fmAdd(c.id, 'rec', 1);
     return { ok: true, txt: fullName(p) + ' assinou pelos ' + ESC[escOf(p)].n + ' do ' + c.name + '! Luvas: ' + money(fee) + '.' };
   }
 
@@ -4592,6 +4599,7 @@ var G = (function () {
     if (!h.board || h.board.club !== c.id) {
       var nm = genName(c.c); h.board = { club: c.id, pres: { fn: nm.fn, ln: nm.ln, nat: nm.nat, age: 0, amb: ri(5, 18), pat: ri(4, 18), fin: ri(5, 18) }, conf: 65, low: 0, askS: -1 }; setAge(h.board.pres, ri(48, 74));
     }
+    if (!h.board.fm || h.board.fm.s !== S.season) fmGen(h);
     ctEnsure(h); h.stfPool = h.stfPool || {}; if (h.ypts > 0) { var yy = youthOf(h.club); yy.forEach(function (p) { addPts(p, Math.floor(h.ypts / Math.max(1, yy.length)), 'Bónus da direção'); }); } h.ypts = 0;
     var pk = S.season * 2 + (S.week >= WIN_W[0] ? 1 : 0);
     STAFF_ORDER.forEach(function (r) { if (!h.stfPool[r] || h.stfPool[r].s !== pk) { var lst = []; for (var i = 0; i < 10; i++) { var cd = newStaff(r, c, rnd() < 0.15 ? ri(15, 20) : clamp(defStaffAb(c) + ri(-5, 7), 2, 19)); cd.from = -1; if (rnd() < 0.45) { var ems = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && Math.abs(x.rep - c.rep) < 20; }); if (ems.length) { var em = pick(ems); cd.from = em.id; cd.w = staffWage(cd.ab, em); } } lst.push(cd); } h.stfPool[r] = { s: pk, l: lst }; } });
@@ -4612,7 +4620,7 @@ var G = (function () {
     return { ok: true, txt: stfName(s) + ' foi dispensado (indemnização ' + money(comp) + '). O cargo fica vago.' };
   }
   function boardLog(B, why, d) { // v103: histórico curto das variações da confiança (aparece no painel da Direção)
-    if (!d) return; B.hist = (B.hist || []); B.hist.push({ s: S.season, w: S.week, t: why, d: Math.round(d * 10) / 10 }); if (B.hist.length > 10) B.hist.shift();
+    if (!d) return; B.hist = (B.hist || []); B.hist.push({ s: S.season, w: S.week, t: why, d: Math.round(d * 10) / 10 }); if (B.hist.length > 12) { var wi = -1; B.hist.forEach(function (x, i) { if (wi < 0 && /^Semana/.test(x.t)) wi = i; }); B.hist.splice(wi < 0 ? 0 : wi, 1); } // v104: as variações semanais saem primeiro, para os eventos (formação, pedidos, fim da época) ficarem no histórico
   }
   function boardCalc(c, B) { // v103: o que a direção calcula (usado por boardWeek e pelo painel da Direção, para serem sempre coerentes)
     var obj = c._obj || objective(c), r = leagueRank(c), n = r.n, ok = r.rank <= obj.pos, dRes, dFin = 0;
@@ -4623,6 +4631,7 @@ var G = (function () {
   function boardWeek() {
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; ensureBoard(h); var B = h.board, obj = c._obj || objective(c);
+      fmWeek(h);
       if (S.week < 5) return;
       var K = boardCalc(c, B), d = K.d;
       B.last = { s: S.season, w: S.week, rank: K.rank, n: K.n, pos: K.pos, dRes: K.dRes, dFin: K.dFin };
@@ -4642,10 +4651,59 @@ var G = (function () {
     }
     return { ok: false, txt: 'Pedido inválido.' };
   }
+  // ---------- v104: objetivos de formação da direção ----------
+  // Cada época (e quando a academia abre a meio dela) a direção propõe até 2 objetivos de formação: subir jogadores da academia à equipa
+  // principal (up), recrutar jovens pelos olheiros (rec) ou melhorar a academia (ac). Guardados em h.board.fm = { s: época, g: semana em que foram propostos, l: [{k, n, v, d, w}] }.
+  // Cumprir dá +2% de confiança logo e +2% no fim da época; ficar a meio custa 1,5% e não fazer nada 3,5% (e 1% a meio da época). Saves antigos: gera-se ao abrir (ensureBoard).
+  var FM_MID = 26;
+  function fmTxt(it) {
+    return it.k === 'up' ? 'Subir ' + it.n + ' jogador' + (it.n > 1 ? 'es' : '') + ' da academia à equipa principal' : it.k === 'rec' ? 'Recrutar ' + it.n + (it.n > 1 ? ' jovens' : ' jovem') + ' para a academia (olheiros)' : 'Melhorar a academia (subir ' + (it.n > 1 ? it.n + ' níveis' : '1 nível') + ')';
+  }
+  function fmGen(h) {
+    var c = S.clubs[h.club], B = h.board; if (!B || !featOpen(h, 'youth')) return null;
+    var frac = S.week <= 3 ? 1 : clamp((SEASON_WEEKS - S.week) / (SEASON_WEEKS - 3), 0.25, 1), jn = juniors(c.id).length, room = 0, cand = [], pk;
+    for (var e = 0; e <= JUN; e++) if (escOpen(c, e)) room += Math.max(0, ESC[e].mx - escList(c.id, e).length);
+    if (jn >= 3) { var nu = jn >= 14 ? 3 : jn >= 8 ? 2 : 1; if (c.rep >= 75) nu = Math.max(1, nu - 1); cand.push({ k: 'up', n: Math.max(1, Math.round(nu * frac)) }); }
+    if (room >= 2) cand.push({ k: 'rec', n: Math.max(1, Math.round((room >= 6 ? 2 : 1) * frac)) });
+    if ((c.ac || 1) < AC_MAX && !busy(c, 'ac')) cand.push({ k: 'ac', n: 1 });
+    pk = cand.slice(0, 2); if (cand.length === 3 && S.season % 2 === 1) pk = [cand[0], cand[2]];
+    pk.forEach(function (x) { x.v = 0; x.d = 0; x.w = 0; });
+    B.fm = { s: S.season, g: S.week, l: pk };
+    if (pk.length) msg(h, 'A direção quer apostar na formação', 'O presidente ' + stfName(B.pres) + ' definiu ' + (pk.length > 1 ? 'dois objetivos' : 'um objetivo') + ' para a formação ' + (S.week > 3 ? 'até ao fim desta época' : 'desta época') + ':<br>' + pk.map(function (x) { return '• <b>' + fmTxt(x) + '</b>'; }).join('<br>') + '<br>Cumprir dá confiança (+2% logo e +2% no fim da época); não fazer nada custa confiança no fim. Vê o progresso em <b>Direção</b>.');
+    return B.fm;
+  }
+  function fmBump(B, d, why) { var o = B.conf; B.conf = clamp(B.conf + d, 0, 100); boardLog(B, why, B.conf - o); }
+  function fmAdd(cid, k, amt) {
+    var c = S.clubs[cid]; if (!c || c.human < 0) return; var h = S.humans[c.human]; ensureBoard(h); var B = h.board, F = B.fm; if (!F || F.s !== S.season) return;
+    F.l.forEach(function (it) {
+      if (it.k !== k) return; it.v += amt;
+      if (!it.d && it.v >= it.n) { it.d = 1; fmBump(B, 2, 'Formação: ' + fmTxt(it).toLowerCase()); msg(h, 'A direção gostou da tua aposta na formação', 'Objetivo cumprido: <b>' + fmTxt(it) + '</b>. A confiança da direção subiu 2% e sobe mais 2% no fim da época.'); }
+    });
+  }
+  function fmWeek(h) {
+    var B = h.board, F = B && B.fm; if (!F || F.s !== S.season || S.week !== FM_MID || F.g >= FM_MID) return;
+    F.l.forEach(function (it) {
+      if (it.d || it.v > 0 || it.w) return; it.w = 1; fmBump(B, -1, 'Formação a meio da época: ainda nada em «' + fmTxt(it).toLowerCase() + '»');
+      msg(h, 'A direção quer ver trabalho na formação', 'Estamos a meio da época e ainda não cumpriste: <b>' + fmTxt(it) + '</b>. A confiança desceu 1%. Se continuar assim, perde mais no fim da época.');
+    });
+  }
+  function fmDelta(it) { return it.d ? 2 : it.v > 0 ? -1.5 : -3.5; } // efeito no fim da época (o +2% do cumprimento já foi dado)
+  function fmEnd(h) {
+    var B = h.board, F = B && B.fm; if (!F || F.s !== S.season || !F.l.length) return;
+    var txt = [];
+    F.l.forEach(function (it) { var d = fmDelta(it); fmBump(B, d, 'Fim da época, formação: ' + fmTxt(it).toLowerCase() + ' (' + it.v + '/' + it.n + ')'); txt.push('• ' + fmTxt(it) + ': <b>' + it.v + '/' + it.n + '</b> (' + (d > 0 ? '+' : '') + String(d).replace('.', ',') + '%)'); });
+    msg(h, 'Formação: balanço da época', 'A direção fez as contas à formação:<br>' + txt.join('<br>'));
+  }
+  function fmInfo(c, B) {
+    var h = S.humans[c.human], open = !!h && featOpen(h, 'youth'), F = B && B.fm && B.fm.s === S.season ? B.fm : null;
+    var l = (F ? F.l : []).map(function (it) { return { k: it.k, n: it.n, v: it.v, d: it.d, txt: fmTxt(it), end: fmDelta(it), late: !it.d && it.v === 0 && S.week >= FM_MID }; });
+    return { open: open, l: l, end: l.reduce(function (t, x) { return t + x.end; }, 0), mid: FM_MID };
+  }
   function boardSeasonEnd() {
     S.humans.forEach(function (h, hi) {
       var c = S.clubs[h.club]; ensureBoard(h); var B = h.board, obj = c._obj || objective(c), pos = leagueRank(c).rank, ok = pos <= obj.pos;
       var oc = B.conf; B.conf = clamp(B.conf + (ok ? 12 : -14), 0, 100); boardLog(B, ok ? 'Fim da época: objetivo cumprido' : 'Fim da época: objetivo falhado', B.conf - oc);
+      fmEnd(h);
       if (!ok && B.conf < 12 && S.humans.length >= 1) {
         var cands = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.c === c.c && x.tier >= c.tier && x.rep < c.rep - 2 && x.id !== c.id; });
         if (!cands.length) cands = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.rep < c.rep - 2; });
@@ -6418,7 +6476,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
+    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
@@ -6428,7 +6486,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v103'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v104'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8513,10 +8571,20 @@ if (typeof module !== 'undefined') module.exports = G;
     else it.push([K.d >= 0 ? 'ok' : 'bad', 'Esta semana', 'A confiança deve mudar ' + f1(K.d) + '% por semana (resultados ' + f1(K.dRes) + (K.dFin ? ', finanças ' + f1(K.dFin) : '') + ').' + (L && L.s === st.season ? ' Na última semana mudou ' + f1(L.dRes + L.dFin) + '%.' : '')]);
     it.push([K.ok ? 'ok' : 'bad', 'Fim da época', K.ok ? 'Se a época acabasse hoje, o objetivo estaria cumprido: +12% de confiança.' : 'Se a época acabasse hoje, o objetivo estaria falhado: −14% de confiança' + (conf - 14 < 12 ? ' e serias despedido.' : '.')]);
     if (B.askS === st.season) it.push(['', 'Pedidos', 'Já pediste verba esta época: custou 14% de confiança.']);
-    it.push(['', 'Formação e academia', 'Não entram no cálculo: a direção só olha para a posição na tabela e para o saldo.']);
+    var FM = G.fmInfo(c, B);
+    if (!FM.open) it.push(['', 'Formação e academia', 'A academia ainda está bloqueada (abre no nível 3 de treinador). Quando abrir, a direção passa a propor objetivos de formação e a confiança também depende deles.']);
+    else if (!FM.l.length) it.push(['', 'Formação e academia', 'Este ano a direção não pede nada à formação (sem juniores, sem lugares livres e academia no nível máximo). Não há bónus nem penalização.']);
+    else {
+      FM.l.forEach(function (x) { it.push([x.d ? 'ok' : x.late ? 'bad' : '', '🌱 ' + x.txt, x.v + '/' + x.n + (x.d ? '. Cumprido: +2% já dado e +2% no fim da época.' : x.v > 0 ? '. Se a época acabasse hoje: ' + f1(x.end) + '% de confiança.' : '. Ainda nada. ' + (x.late ? 'A meio da época já custou 1%; ' : 'Se não fizeres nada a direção tira 1% a meio da época e ') + (x.late ? 'se acabar assim: ' : 'no fim: ') + f1(x.end) + '%.'), Math.min(1, x.v / x.n)]); });
+      it.push([FM.end >= 0 ? 'ok' : 'bad', 'Formação no fim da época', 'Se a época acabasse hoje, a formação mudaria a confiança em ' + f1(FM.end) + '%. Esta variação soma-se à dos resultados e das finanças.']);
+    }
     var hs = (B.hist || []).slice(-6).reverse();
     var main = conf >= 60 ? 'A direção está satisfeita. Mantém a posição e as contas em ordem.' : K.ok && c.bal >= 0 ? 'A confiança está baixa mas já só pode subir: tens a posição pedida e o saldo positivo. Aguenta o ritmo e ela recupera ' + f1(K.d) + '% por semana.' : !K.ok ? 'O que mais pesa é a posição: estás abaixo do objetivo.' : 'O que mais pesa são as finanças: o saldo está negativo.';
-    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function fmLines(c, B) { // v104: objetivos de formação da direção (resumo; o detalhe está em "O que a direção acha")
+    var FM = G.fmInfo(c, B); if (!FM.open) return '<p class="dim">🌱 Formação: a academia ainda está bloqueada, por isso a direção não pede nada.</p>'; if (!FM.l.length) return '<p class="dim">🌱 Formação: este ano a direção não pede nada.</p>';
+    return '<div class="fmo"><b>🌱 Formação:</b>' + FM.l.map(function (x) { return '<div class="fmr' + (x.d ? ' ok' : x.late ? ' bad' : '') + '"><span>' + (x.d ? '✔ ' : '') + esc(x.txt) + '</span><b>' + x.v + '/' + x.n + '</b></div>'; }).join('') + '</div>';
   }
   function tabBoard(m) {
     var c = myClub(), h = H(); G.ensureBoard(h); var B = h.board, P = B.pres, obj = c._obj || G.objective(c), conf = Math.round(B.conf);
@@ -8539,7 +8607,7 @@ if (typeof module !== 'undefined') module.exports = G;
     m.innerHTML = '<div class="grid2"><div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
       '<div class="confb"><div class="row"><span>Confiança da direção</span><b class="' + cc + ' grow" style="text-align:right">' + conf + '% · ' + lbl + '</b></div><div class="bar"><i style="width:' + conf + '%"></i></div></div>' +
       '<div class="pgrid pgb">' + [['Ambição', P.amb], ['Paciência', P.pat], ['Rigor financeiro', P.fin]].map(function (x) { return '<div class="pq"><span>' + x[0] + '</span><b class="' + acls(x[1]) + '">' + x[1] + '</b></div>'; }).join('') + '</div>' +
-      '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' +
+      '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' + fmLines(c, B) +
       '<div class="row"><button class="pri" data-act="bask" data-k="cash"' + (askWhy ? ' disabled' : '') + '>Pedir verba para reforços (+' + money(amt) + ')</button></div>' + (askWhy ? '<p class="dim">' + askWhy + '.</p>' : '<p class="dim">Gasta 14% da confiança.</p>') +
       '<p class="dim">Bons resultados e finanças saudáveis aumentam a confiança. Se acabares a época abaixo do objetivo com a confiança no fim, o presidente despede-te.</p></div>' +
       bv + '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana. O efeito depende do nível (1-20); 8 é a média.</p></div></div>' + cand;
@@ -8659,6 +8727,10 @@ if (typeof module !== 'undefined') module.exports = G;
   function yTable(ys, e, bar) {
     return '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Raridade</th><th class="n">Pts</th><th class="n">J</th><th class="n">G</th><th class="n">Nota</th><th class="n">Salário</th><th></th></tr>' + ys.map(function (p) { return yRow(p, e, bar); }).join('') + '</table></div>';
   }
+  function fmStrip(c) { // v104: objetivos de formação da direção, no topo da Academia (toque leva à Direção)
+    var h = H(); G.ensureBoard(h); var FM = G.fmInfo(c, h.board); if (!FM.open || !FM.l.length) return '';
+    return '<div class="fmst" data-act="tab" data-t="board" role="button" tabindex="0"><span>🎯 <b>Direção pede:</b></span>' + FM.l.map(function (x) { return '<span class="fmi' + (x.d ? ' ok' : x.late ? ' bad' : '') + '">' + (x.d ? '✔ ' : '') + esc(x.txt) + ' <b>' + x.v + '/' + x.n + '</b></span>'; }).join('') + '</div>';
+  }
   function tabYouth(m) {
     var c = myClub(), h = H(), cost = G.upgradeCost(c, 'ac'), E = G.ESC, J = G.JUN, lv = c.ac || 1, sub = U.ySub || 'jov';
     var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }), bar = sq.length ? sq[Math.min(sq.length - 1, 13)].ca - 4 : 60;
@@ -8667,7 +8739,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var rep = (h.sreports || [])[0], nRep = rep ? rep.items.filter(function (x) { var p = S().players[x.pid]; return p && p.club < 0 && p.pros; }).length : 0;
     var tNow = G.featOpen(h, 'youth') && G.ytNow(S().turn, true);
     var tabs = [['jov', 'Jovens', '🌱', rqL.length], ['sct', 'Olheiros', '🔭', nRep], ['tor', 'Torneios', '🏆', tNow ? '!' : 0], ['acd', 'Nível', '🏫', 0]];
-    var html = (sub !== 'tor' ? ytBanner() : '') + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
+    var html = (sub !== 'tor' ? ytBanner() : '') + fmStrip(c) + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
       nxKpi('🏫', 'Nível', lv + '/' + G.AC_MAX, 'gold') + nxKpi('🌱', 'Jovens', yAll.length) + nxKpi('⭐', 'Prontos', ready, ready ? 'hot' : '')) + nxTabs('ysub', sub, tabs).replace('class="nx-tabs"', 'class="nx-tabs t4"') + '<div class="nx-body">';
     if (sub === 'jov') {
       if (rqL.length || wtL.length) html += nxCard((rqL.length ? '<p><b class="acc">' + rqL.length + '</b> ' + (rqL.length > 1 ? 'jovens prontos' : 'jovem pronto') + ' para descobrir a raridade:</p><div class="nx-acts rvrow">' + rqL.map(function (p) { return '<button class="pri rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 ' + esc(G.pname(p)) + '</button>'; }).join('') + '</div>' : '') +
