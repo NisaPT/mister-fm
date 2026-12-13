@@ -5,7 +5,7 @@ v108: menu "Marcadores" passou a "Estatísticas" (ui.js/engine.js). Prémios do 
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v109 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v110 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
 v89: Mensagens com scroll próprio. Em Mensagens (tabNews) a página (#page) deixa de rolar: cabeçalho, filtros e menus ficam fixos e só a lista (.nx-ml) e o painel de leitura (.nx-mr2) rolam, cada um com o seu scroll (CSS no fim de style.css, bloco v89, com :has(.nx-news)). Na vertical a lista e a mensagem dividem a altura (50/50) e os KPIs e o cartão do próximo jogo escondem-se; na horizontal baixa também. Teste: tools/v89-mensagens.js.
@@ -107,3 +107,4 @@ v106: no modo Contrato do Plantel o salário (a negrito) passa a ser a 1.ª colu
 Nota v106: o ajuste automático de colunas (COLP) escondia 'Salário/sem' em ecrãs estreitos; a coluna no modo Contrato chama-se 'Sal./sem.' para nunca ser escondida.
 v107: o número de qualidade nas cartas da Tática (anel) partia-se em duas linhas e saía do círculo no iPhone/Safari (fonte com métrica mais larga; no modo horizontal o círculo tinha só 18px). Agora o círculo é flex centrado, sem quebra de linha, 22px em horizontal e fonte mais pequena; o número do anel do Painel (SVG) usa dy em vez de y fixo. Teste: tools/v107-numeros.js com fonte larga (sem WebKit no ambiente de testes). Versão v107.
 v109: segunda tentativa no número de qualidade das cartas da Tática no iPhone: o número vai num <b> posicionado em absoluto (left/right/top/bottom 0) dentro do círculo, flex centrado, line-height 1, sem depender das métricas da fonte. Sem WebKit no ambiente de testes (download bloqueado); testado em Chromium com fonte larga. Versão v109.
+v110: CAUSA REAL do número fora do círculo no iPhone: a regra das bandeiras '.fg { font-family: TwemojiFlags, Apple Color Emoji... }' apanhava também as cartas da Tática com ajuste 'fg' (posição natural, anel verde, classe pcard fg), e o iOS desenhava os dígitos com a fonte de emojis (largos e espaçados). Só o anel amarelo (fy) ficava bem. Agora a regra é 'span.fg' (só as bandeiras). Nota: o index.html é a fonte verdadeira, src/ está desatualizado. Versão v110.
