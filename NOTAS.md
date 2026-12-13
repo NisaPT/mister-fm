@@ -1,10 +1,11 @@
 # Mister – notas do projeto
 Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PWA.
+v108: menu "Marcadores" passou a "Estatísticas" (ui.js/engine.js). Prémios do top 10 (engine.js rankPrize/lgPrizeUnit) dependem só da posição e da divisão (média de prizeUnit dos clubes da divisão), já não da riqueza do clube do jogador. Antes: prizeUnit(clube do jogador), por isso um 3.º lugar de um clube rico ganhava mais que um 2.º de um clube pobre.
 - Fonte: style.css, data.js (clubes, plantéis reais, estádios), engine.js (simulação), ui.js (interface)
 - build.py junta tudo em index.html; mkweb.py gera web/ (PWA, Firebase, sw.js)
 - Artefacto Claude: https://claude.ai/artifact/Ai4DFZatQKWYY2K8N47DuP
 - Repositório: https://github.com/NisaPT/mister-fm (GitHub Pages: nisapt.github.io/mister-fm)
-- Versão atual: v93 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
+- Versão atual: v108 (aparece no ecrã inicial). Ao publicar: subir o número em ui.js e a cache em web/sw.js.
 - Respostas em pt-PT, curtas (uso no telemóvel).
 Pendente (ver PENDENTE.md): cores de 337 clubes (lista em tools/clubes-sem-cor.txt), grupos reais AF Santarém/Évora, modo "mês partilhado" online, Firebase real por testar.
 v89: Mensagens com scroll próprio. Em Mensagens (tabNews) a página (#page) deixa de rolar: cabeçalho, filtros e menus ficam fixos e só a lista (.nx-ml) e o painel de leitura (.nx-mr2) rolam, cada um com o seu scroll (CSS no fim de style.css, bloco v89, com :has(.nx-news)). Na vertical a lista e a mensagem dividem a altura (50/50) e os KPIs e o cartão do próximo jogo escondem-se; na horizontal baixa também. Teste: tools/v89-mensagens.js.
