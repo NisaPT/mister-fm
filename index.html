@@ -2213,6 +2213,9 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .pcard .pq { display: flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; overflow: visible; padding: 0; font-variant-numeric: tabular-nums; letter-spacing: -.02em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .pcard.sm .pq { line-height: 1; }
 @media (max-height: 520px) and (orientation: landscape) { .pcard .pq { width: 22px; height: 22px; font-size: 9.5px; letter-spacing: -.04em; } }
+/* v109: o número fica num <b> posicionado em absoluto dentro do círculo (não depende do line-height nem das métricas da fonte do iOS) */
+.pcard .pq { position: relative; display: block; padding: 0; overflow: visible; }
+.pcard .pq > b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; font: inherit; font-weight: 800; font-size: inherit; line-height: 1; white-space: nowrap; text-align: center; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -6505,7 +6508,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v108'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v109'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9077,10 +9080,10 @@ if (typeof module !== 'undefined') module.exports = G;
     c.tac.subs = subs.filter(function (x, k) { return x != null && x >= 0 && subs.indexOf(x) === k && xi.indexOf(x) < 0; }).slice(0, 9);
   }
   function tCard(p, slotName, cls, sel, act, idx, small) {
-    if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq">+</div><div class="pn">Vazio</div></div>';
+    if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq"><b>+</b></div><div class="pn">Vazio</div></div>';
     var f = fitCls(p, slotName || p.pos), qv = slotName ? Math.round(G.eff(p, slotName) / 2) : q(p), warn = p.ylw >= 3 ? '<span class="cd">🟨' + p.ylw + '</span>' : '', gl = p.g ? '<span>⚽' + p.g + '</span>' : '', as = p.as ? '<span>🅰' + p.as + '</span>' : '';
     return '<div class="pcard ' + f + ' rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '">' + (slotName ? '<div class="ps">' + G.POS_PT[slotName] + '</div>' : '') +
-      '<div class="pq">' + qv + '</div><div class="pn">' + esc(p.ln.length > 11 ? p.ln.slice(0, 10) + '.' : p.ln) + ' ' + formArrow(p) + '</div>' +
+      '<div class="pq"><b>' + qv + '</b></div><div class="pn">' + esc(p.ln.length > 11 ? p.ln.slice(0, 10) + '.' : p.ln) + ' ' + formArrow(p) + '</div>' +
       '<div class="pb" title="Forma física ' + Math.round(p.fit) + '%"><i style="width:' + Math.round(p.fit) + '%;background:' + (p.fit > 80 ? '#3fae6a' : p.fit > 60 ? '#d9b865' : '#e23a2a') + '"></i></div>' +
       (small ? '' : '<div class="pi">' + (formOf(p) ? '<span>' + formOf(p).toFixed(1) + '</span>' : '') + gl + as + warn + '</div>') + '</div>';
   }

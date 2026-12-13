@@ -2201,3 +2201,6 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .pcard .pq { display: flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; overflow: visible; padding: 0; font-variant-numeric: tabular-nums; letter-spacing: -.02em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .pcard.sm .pq { line-height: 1; }
 @media (max-height: 520px) and (orientation: landscape) { .pcard .pq { width: 22px; height: 22px; font-size: 9.5px; letter-spacing: -.04em; } }
+/* v109: o número fica num <b> posicionado em absoluto dentro do círculo (não depende do line-height nem das métricas da fonte do iOS) */
+.pcard .pq { position: relative; display: block; padding: 0; overflow: visible; }
+.pcard .pq > b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; font: inherit; font-weight: 800; font-size: inherit; line-height: 1; white-space: nowrap; text-align: center; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
