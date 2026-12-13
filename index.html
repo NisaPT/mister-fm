@@ -4383,14 +4383,24 @@ var G = (function () {
     return out;
   }
   function freeKids() { var o = []; for (var k in S.players) { var p = S.players[k]; if (p.club < 0 && p.age <= 18) o.push(p); } return o; }
-  function promoteYouth(pid) {
-    var p = S.players[pid], c = S.clubs[p.club];
+  // v105: subir ao plantel principal exige um contrato profissional (o primeiro): promoteCheck valida, promoteDo muda o jogador, promoteYouth faz as duas com o contrato por defeito
+  function promoteCheck(pid) {
+    var p = S.players[pid], c = p && S.clubs[p.club];
     if (!p || !p.yth) return { ok: false, txt: 'Este jogador não está na academia.' };
     if (escOf(p) < JUN || p.age < 16) return { ok: false, txt: 'Só os Juniores (16 a 18 anos) podem subir à equipa principal. ' + fullName(p) + ' está nos ' + ESC[escOf(p)].n + '.' };
     if (squad(c.id).length >= 40) return { ok: false, txt: 'O plantel principal está cheio (máx. 40).' };
-    var early = p.age < 18; if (early) p.prec = 1;
-    moveIdx(p, c.id, 0); p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + 3; p.mor = 85; p.val = valueOf(p);
+    return { ok: true };
+  }
+  function promoteDo(p) {
+    var c = S.clubs[p.club], early = p.age < 18; if (early) p.prec = 1;
+    moveIdx(p, c.id, 0); p.mor = 85; p.val = valueOf(p);
     if (c.human < 0) autoLineup(c); else { coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
+    return early;
+  }
+  function promoteYouth(pid) {
+    var ck = promoteCheck(pid); if (!ck.ok) return ck;
+    var p = S.players[pid]; p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + 3;
+    var early = promoteDo(p);
     return { ok: true, txt: fullName(p) + ' subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') };
   }
   function releaseYouth(pid) {
@@ -6028,7 +6038,7 @@ var G = (function () {
   // ---- contratos de jogadores ----
   function clearContract(p) { p.ab = 0; p.gb = 0; p.rc = 0; p.raise = 0; p.role = ''; }
   function agentOf(p) { if (!p.ag) { var nm = genName(DATA_.names[p.nat] ? p.nat : 'POR'); p.ag = { n: nm.fn + ' ' + nm.ln, g: ri(3, 19) }; } return p.ag; }
-  function agentFee(C, mode, p) { var gm = p ? 0.6 + agentOf(p).g / 25 : 1; return Math.round((mode === 'renew' ? 0.04 : 0.08) * gm * C.wage * 52 * C.yrs * 0.5 / 1000) * 1000; }
+  function agentFee(C, mode, p) { var gm = p ? 0.6 + agentOf(p).g / 25 : 1; return Math.round((mode === 'renew' || mode === 'pro' ? 0.04 : 0.08) * gm * C.wage * 52 * C.yrs * 0.5 / 1000) * 1000; }
   function normC(C) { C = C || {}; return { wage: Math.max(50, Math.round((+C.wage || 0) / 50) * 50), yrs: clamp(Math.round(+C.yrs || 3), 1, 5), sign: Math.max(0, Math.round(+C.sign || 0)), ab: Math.max(0, Math.round(+C.ab || 0)), gb: Math.max(0, Math.round(+C.gb || 0)), rc: Math.max(0, Math.round(+C.rc || 0)), raise: [0, 5, 10].indexOf(+C.raise) >= 0 ? +C.raise : 0, role: ROLE_ORD.indexOf(C.role) >= 0 ? C.role : '' }; }
   function perceivedRole(p, club) {
     var sq = squad(club.id).filter(function (x) { return x.id !== p.id; }).concat([p]).sort(function (a, b) { return b.ca - a.ca; }), r = sq.indexOf(p);
@@ -6036,7 +6046,7 @@ var G = (function () {
   }
   function wantedRole(p, club) { var i = ROLE_ORD.indexOf(perceivedRole(p, club)); if (p.age <= 22 && p.pa >= teamLevel(club.rep) + 10 && i < 3) i++; return ROLE_ORD[i]; }
   function contractEval(p, club, C0, mode) {
-    var C = normC(C0), renew = mode === 'renew', lf = lvOfClub(club), W0 = (renew ? renewDemand(p) : wageDemand(p, club.id)) * (0.97 + ((p.id * 13) % 7) / 100) * (1 - 0.07 * lf);
+    var C = normC(C0), pro = mode === 'pro', renew = mode === 'renew' || pro, lf = lvOfClub(club), W0 = (mode === 'renew' ? renewDemand(p) : wageDemand(p, club.id)) * (0.97 + ((p.id * 13) % 7) / 100) * (1 - 0.07 * lf), W1 = W0; if (pro) W0 = Math.max(50, Math.round(W0 / 2 / 50) * 50); // v105: primeiro contrato profissional: pede metade
     var sh = shareOf(p, club), E = 36 * sh, EG = E * (GOALRATE[p.pos] || 0.05) * clamp(p.ca / teamLevel(club.rep), 0.6, 1.5);
     var real = perceivedRole(p, club), want = wantedRole(p, club), ri_ = ROLE_ORD.indexOf(real), wi = ROLE_ORD.indexOf(want), young = p.age <= 22 ? 1.6 : 1;
     var from = !renew && p.club >= 0 ? S.clubs[p.club] : null;
@@ -6057,7 +6067,7 @@ var G = (function () {
     var U = uOf(C), why = [], pi0 = C.role ? ROLE_ORD.indexOf(C.role) : ri_;
     if (pi0 < wi) why.push('quer ser ' + ROLE_PT[want].toLowerCase());
     if (!renew && appealGap(p, club) > 6) why.push('acha o clube pequeno para ele (reputação ' + repOf(club) + ': ' + repLabel(club.rep) + ')');
-    var out = { U: U, C: C, W0: W0, why: why, real: real, want: want };
+    var out = { U: U, C: C, W0: W0, why: why, real: real, want: want, full: pro ? W0 * 2 : 0 };
     if (U < 1) {
       var cc = normC(C); if (pi0 < wi) cc.role = want;
       var U2 = uOf(cc), deficit = Math.max(0, 1.0 - U2) * W0 / (1 + (cc.raise / 100) * (cc.yrs - 1) / 2);
@@ -6077,7 +6087,7 @@ var G = (function () {
   function contractPreview(hIdx, pid, C0, mode) {
     var p = S.players[pid], club = S.clubs[S.humans[hIdx].club], ev = contractEval(p, club, C0, mode), C = ev.C;
     var week = C.wage + C.ab * 36 * shareOf(p, club) / 52 + C.gb * 36 * shareOf(p, club) * (GOALRATE[p.pos] || 0.05) / 52;
-    return { U: ev.U, label: ev.U >= 1 ? 'Aceita' : ev.U >= 0.93 ? 'Quase lá' : ev.U >= 0.75 ? 'Abaixo do que quer' : 'Recusa', why: ev.why, want: ev.want, real: ev.real, W0: ev.W0, weekly: Math.round(week), upfront: C.sign + agentFee(C, mode, p), agent: agentFee(C, mode, p), total: Math.round(C.wage * 52 * C.yrs + C.sign + agentFee(C, mode)), counter: ev.counter };
+    return { full: ev.full, U: ev.U, label: ev.U >= 1 ? 'Aceita' : ev.U >= 0.93 ? 'Quase lá' : ev.U >= 0.75 ? 'Abaixo do que quer' : 'Recusa', why: ev.why, want: ev.want, real: ev.real, W0: ev.W0, weekly: Math.round(week), upfront: C.sign + agentFee(C, mode, p), agent: agentFee(C, mode, p), total: Math.round(C.wage * 52 * C.yrs + C.sign + agentFee(C, mode)), counter: ev.counter };
   }
   function applyContract(p, club, C, mode) {
     p.wage = C.wage; p.cy = S.season + C.yrs; p.ab = C.ab; p.gb = C.gb; p.rc = C.rc; p.raise = C.raise; p.role = C.role; p.val = valueOf(p);
@@ -6088,6 +6098,7 @@ var G = (function () {
     if (!p) return { ok: false, txt: 'Jogador inválido.' };
     var o = null;
     if (mode === 'transfer') { o = S.offers.filter(function (x) { return x.id === oid && x.st === 'agreed'; })[0]; if (!o) return { ok: false, state: 'dead', txt: 'O acordo entre clubes já não está ativo.' }; }
+    else if (mode === 'pro') { gold = false; var ck = promoteCheck(pid); if (!ck.ok) return { ok: false, state: 'dead', txt: ck.txt }; if (p.club !== club.id) return { ok: false, state: 'dead', txt: 'Este jogador já não é teu.' }; }
     else if (mode === 'free' && p.club >= 0) return { ok: false, state: 'dead', txt: 'Este jogador já não está livre.' };
     else if (mode === 'renew' && p.club !== club.id) return { ok: false, state: 'dead', txt: 'Este jogador já não é teu.' };
     if (mode === 'renew' && p.trial && p.trial.no) return { ok: false, state: 'dead', txt: fullName(p) + ' já decidiu sair no fim da experiência.' };
@@ -6097,13 +6108,14 @@ var G = (function () {
     if (club.bal < C.sign + agentFee(C, mode, p)) return { ok: false, state: 'error', txt: 'Não tens dinheiro para as luvas e a comissão do agente (' + money(C.sign + agentFee(C, mode, p)) + ').' };
     if ((mode === 'free') && squad(club.id).length >= 40) return { ok: false, state: 'error', txt: 'O plantel está cheio (máx. 40).' };
     S.neg = S.neg || {}; var n = S.neg[key] = S.neg[key] || { pat: 3 };
-    var ev = contractEval(p, club, C, mode === 'renew' ? 'renew' : 'sign');
+    var ev = contractEval(p, club, C, mode === 'renew' || mode === 'pro' ? mode : 'sign');
     if (useG) { C.wage = goldWage(p, club); ev.U = 1; }
     if (ev.U >= 1) {
       if (useG) { invOf(h).gold--; if (o) o.gold = 0; }
       var res;
       if (mode === 'transfer') { res = executeDeal(o, C); if (!res.ok) return { ok: false, state: 'error', txt: res.txt }; }
       else if (mode === 'free') { completeTransfer(p.id, club.id, 0, C.wage, C.yrs); applyContract(p, club, C, 'sign'); p.xa = 0; p.xg = 0; res = { ok: true, txt: fullName(p) + ' assinou pelo ' + club.name + '!' }; }
+      else if (mode === 'pro') { applyContract(p, club, C, 'pro'); var early = promoteDo(p); res = { ok: true, txt: fullName(p) + ' assinou o primeiro contrato profissional (' + money(C.wage) + '/semana até ' + (p.cy + 1) + ') e subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') }; }
       else { applyContract(p, club, C, 'renew'); res = { ok: true, txt: fullName(p) + ' renovou até ' + (p.cy + 1) + '.' }; }
       delete S.neg[key]; return { ok: true, state: 'signed', txt: res.txt };
     }
@@ -6465,7 +6477,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
@@ -6486,7 +6498,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v104'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v105'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7014,7 +7026,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
     if (a === 'ctopen' && d.mode !== 'renew') return 'hire';
-    if (a === 'ctopen' || a === 'ctsend' || a === 'ctacc') { var pid = a === 'ctopen' ? +d.p : U.ct && U.ct.pid, p = S().players[pid]; if (p && p.trial) return 'hire'; if (a !== 'ctopen' && U.ct && U.ct.mode !== 'renew') return 'hire'; }
+    if (a === 'ctopen' || a === 'ctsend' || a === 'ctacc') { var pid = a === 'ctopen' ? +d.p : U.ct && U.ct.pid, p = S().players[pid]; if (p && p.trial) return 'hire'; if (a !== 'ctopen' && U.ct && U.ct.mode !== 'renew' && U.ct.mode !== 'pro') return 'hire'; }
     if (a === 'dealsend' && (!U.deal || U.deal.side !== 'sell')) return 'hire';
     if (a === 'invuse' && d.k === 'gold') return 'hire';
     return 0;
@@ -8469,14 +8481,23 @@ if (typeof module !== 'undefined') module.exports = G;
     opts = opts || {};
     var st = (p.sus > 0 ? ' <span class="susb" title="' + esc(p.susWhy || 'Suspenso') + ': falta(m) ' + p.sus + ' jogo' + (p.sus === 1 ? '' : 's') + '">🟥 ' + p.sus + '</span>' : '') + (p.inj ? ' <span title="' + esc(p.injT || 'Lesionado') + ' (' + p.inj + ' sem.)">🚑</span>' : '') + (p.rust > 0 ? ' <span title="A recuperar o ritmo (' + p.rust + ' sem.)">🐢</span>' : '') + (p.call === S().week ? ' <span title="Convocado pela seleção">🌍</span>' : '') + (p.sus ? ' <span title="Castigado">🟥</span>' : '') + (p.trial ? ' <span class="chip" title="À experiência">🧪</span>' : '') + (p.listed ? ' <span title="Na lista de transferências" class="acc">✱</span>' : '') + (p.cy <= S().season ? ' <span title="Contrato a terminar" class="loss">✎</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (H().watch && H().watch.indexOf(p.id) >= 0 ? ' <span class="acc" title="Observado">👁</span>' : '');
     var mine = p.club === H().club;
-    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + talIcons(p) + st + (opts.club ? '<span class="clsub">' + (p.club >= 0 ? esc(club(p.club).name) : 'Livre') + '</span>' : '') + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td>' +
+    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + talIcons(p) + st + (opts.club ? '<span class="clsub">' + (p.club >= 0 ? esc(club(p.club).name) : 'Livre') + '</span>' : '') + '</td><td class="n">' + p.age + '</td>' + (opts.sq ? '' : '<td>' + flag(p.nat) + '</td>') +
       (opts.club ? '<td>' + cname(p.club) + '</td>' : '') +
       '<td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td>' +
-      (opts.club ? '' : '<td class="n">' + Math.round(p.fit) + '%</td><td class="n">' + Math.round(p.mor) + '</td><td class="n">' + p.ap + '</td><td class="n">' + p.g + '</td><td class="n">' + (p.ap ? (p.rt / p.ap).toFixed(1) : '-') + '</td>') +
-      '<td class="n">' + money(p.val) + '</td>' + (opts.club ? '' : '<td class="n">' + money(p.wage) + '</td><td class="n">' + (p.cy + 1) + '</td>') + '</tr>';
+      (opts.club ? '' : '<td class="n">' + Math.round(p.fit) + '%</td><td class="n">' + Math.round(p.mor) + '</td><td class="n">' + p.ap + '</td><td class="n">' + p.g + '</td>' + (opts.sq ? '<td class="n">' + (p.as || 0) + '</td>' : '') + '<td class="n">' + (p.ap ? (p.rt / p.ap).toFixed(1) : '-') + '</td>') +
+      (opts.sq ? '' : '<td class="n">' + money(p.val) + '</td>') + (opts.club || opts.sq ? '' : '<td class="n">' + money(p.wage) + '</td><td class="n">' + (p.cy + 1) + '</td>') + '</tr>';
+  }
+  // v105: linha da tabela do Plantel no modo Contrato (nacionalidade, valor, salário, contrato, cláusula, estatuto, prémios)
+  function sqRowC(p) {
+    var left = ctLeft(p), tg = (p.sus > 0 ? ' 🟥' : '') + (p.inj ? ' 🚑' : '') + (p.trial ? ' 🧪' : '') + (p.listed ? ' <span class="acc" title="Na lista de transferências">✱</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '');
+    var bon = (p.ab ? money(p.ab) + '/jogo' : '') + (p.ab && p.gb ? ' · ' : '') + (p.gb ? money(p.gb) + '/golo' : '');
+    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + tg + '</td>' +
+      '<td class="nat">' + flagH(p.nat, 1) + '</td><td class="n">' + p.age + '</td><td class="n q">' + q(p) + '</td><td class="n">' + money(p.val) + '</td><td class="n">' + money(p.wage) + '</td>' +
+      '<td class="n' + (left && left.warn ? ' loss' : '') + '" title="' + (left ? 'Falta ' + esc(left.txt) : '') + '">' + (p.cy + 1) + (left ? '<small class="dim"> · ' + esc(left.txt) + '</small>' : '') + '</td>' +
+      '<td class="n">' + (p.rc ? money(p.rc) : '<span class="dim">—</span>') + '</td><td>' + (p.role ? esc(G.ROLE_PT[p.role] || '') : '<span class="dim">—</span>') + '</td><td>' + (bon || '<span class="dim">—</span>') + '</td></tr>';
   }
   // v67: Plantel com o estilo nx-* (cartões por posição ou tabela; filtros rápidos; ordenar)
-  var SQ_MORE = [['pos', 'Posição'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qualidade'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'Jogos'], ['g', 'Golos'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário'], ['cy', 'Contrato']];
+  var SQ_MORE = [['pos', 'Posição'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qualidade'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'Jogos'], ['g', 'Golos'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário'], ['cy', 'Contrato'], ['nat', 'Nacionalidade'], ['as', 'Assistências'], ['rc', 'Cláusula']];
   var SQ_CHIP = [['out', 'Indisponíveis', '🚑'], ['exp', 'Fim de contrato', '✎'], ['lst', 'Listados', '✱'], ['yth', 'Jovens', '🌱']];
   var SQ_GRP = [['GK', 'Guarda-redes', '🧤'], ['DEF', 'Defesas', '🛡️'], ['MID', 'Médios', '🎯'], ['ATT', 'Avançados', '⚽']];
   function sqLine(p) { var G4 = { GK: 'GK', DL: 'DEF', DC: 'DEF', DR: 'DEF', HM: 'MID', ML: 'MID', MC: 'MID', MR: 'MID', WL: 'ATT', AM: 'MID', WR: 'ATT', ST: 'ATT' }; return G4[p.pos] || 'MID'; }
@@ -8507,7 +8528,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<span class="nx-sl"><span><small>J</small><b>' + p.ap + '</b></span><span><small>G</small><b>' + p.g + '</b></span><span><small>A</small><b>' + (p.as || 0) + '</b></span><span><small>Nota</small><b>' + nt + '</b></span><span title="Salário por semana"><small>Sal./sem</small><b>' + money(p.wage) + '</b></span><span title="Contrato até"><small>Até</small><b>' + (p.cy + 1) + '</b></span></span></div>';
   }
   function tabSquad(m) {
-    var c = myClub(), all = G.squad(c.id).slice(), key = U.sqSort || 'pos', F = U.sqF || {}, view = U.sqView || 'cards';
+    var c = myClub(), all = G.squad(c.id).slice(), key = U.sqSort || 'pos', F = U.sqF || {}, view = U.sqView || 'cards', cols = U.sqCols === 'ct' ? 'ct' : 'game';
     var xiSet = {}, sbSet = {}; c.tac.xi.forEach(function (id) { xiSet[id] = 1; }); (c.tac.subs || []).forEach(function (id) { sbSet[id] = 1; });
     var tst = { out: function (p) { return p.inj > 0 || p.sus > 0; }, exp: function (p) { return p.cy <= S().season; }, lst: function (p) { return !!p.listed; }, yth: function (p) { return !!p.yth; } };
     var sq = all.filter(function (p) { for (var k in tst) if (F[k] && !tst[k](p)) return false; return true; });
@@ -8515,6 +8536,8 @@ if (typeof module !== 'undefined') module.exports = G;
       if (key === 'pos') return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca;
       if (key === 'name') return a.ln.localeCompare(b.ln);
       if (key === 'rt') return (b.ap ? b.rt / b.ap : 0) - (a.ap ? a.rt / a.ap : 0);
+      if (key === 'nat') return String(a.nat).localeCompare(String(b.nat)) || b.ca - a.ca;
+      if (key === 'role') return G.ROLE_ORD.indexOf(b.role || '') - G.ROLE_ORD.indexOf(a.role || '');
       return (key === 'age' || key === 'cy' ? a[key] - b[key] : (b[key] || 0) - (a[key] || 0));
     });
     if (U.sqDir) sq.reverse();
@@ -8524,12 +8547,13 @@ if (typeof module !== 'undefined') module.exports = G;
         nxKpi('👥', 'Jogadores', all.length) + nxKpi('💶', 'Salários/sem', money(G.wageBill(c.id)), 'gold') + nxKpi('🚑', 'Indisponíveis', out, out ? 'hot' : ''));
     html += '<section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
       '</section>';
-    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + '</div>';
+    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
-      var head = [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['', 'Nac'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário/sem'], ['cy', 'Contrato']];
-      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'rt', 'val', 'wage', 'cy'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
-        sq.map(function (p) { return playerRow(p); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
+      var head = cols === 'ct' ? [['pos', 'Pos'], ['name', 'Nome'], ['nat', 'Nac.'], ['age', 'Idade'], ['ca', 'Qual.'], ['val', 'Valor'], ['wage', 'Salário/sem'], ['cy', 'Contrato até'], ['rc', 'Cláusula'], ['role', 'Estatuto'], ['', 'Prémios']]
+        : [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['as', 'A'], ['rt', 'Nota']];
+      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'as', 'rt', 'val', 'wage', 'cy', 'rc'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
+        sq.map(function (p) { return cols === 'ct' ? sqRowC(p) : playerRow(p, { sq: 1 }); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
     } else if (key === 'pos') {
       var i = 0;
       SQ_GRP.forEach(function (g, gi) { var L = sq.filter(function (p) { return sqLine(p) === g[0]; }); if (!L.length) return;
@@ -8962,13 +8986,13 @@ if (typeof module !== 'undefined') module.exports = G;
   // ---------- construtor de contratos ----------
   var RC_K = [[0, 'Sem cláusula'], [1.5, '1,5× o valor'], [2, '2× o valor'], [3, '3× o valor'], [5, '5× o valor']];
   function openContract(pid, mode, oid) {
-    var p = S().players[pid], pv = G.contractPreview(S().turn, pid, { wage: 100, yrs: 3 }, mode === 'renew' ? 'renew' : 'sign');
+    var p = S().players[pid], pv = G.contractPreview(S().turn, pid, { wage: 100, yrs: 3 }, mode === 'renew' || mode === 'pro' ? mode : 'sign');
     U.ct = { pid: pid, mode: mode, oid: oid || null, C: { wage: Math.round(pv.W0 / 50) * 50, yrs: 3, sign: 0, ab: 0, gb: 0, rcK: 0, raise: 0, role: '' }, log: [] };
     drawContract();
   }
   function ctC() { var C = U.ct.C, p = S().players[U.ct.pid]; return { wage: C.wage, yrs: C.yrs, sign: C.sign, ab: C.ab, gb: C.gb, rc: C.rcK ? Math.round(p.val * C.rcK / 1e4) * 1e4 : 0, raise: C.raise, role: C.role }; }
   function ctMeterHTML() {
-    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' ? 'renew' : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = Math.max(4, Math.min(100, Math.round((pv.U - 0.5) / 0.6 * 100)));
+    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' || D.mode === 'pro' ? D.mode : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = Math.max(4, Math.min(100, Math.round((pv.U - 0.5) / 0.6 * 100)));
     var p = S().players[D.pid], warn = '';
     if (D.C.role) { var ri = G.ROLE_ORD.indexOf(D.C.role), re = G.ROLE_ORD.indexOf(pv.real); if (ri > re) warn = '<div class="warn">Prometeste "' + G.ROLE_PT[D.C.role].toLowerCase() + '", mas hoje seria ' + G.ROLE_PT[pv.real].toLowerCase() + ' no teu plantel. Se não jogar, ficará descontente e pode pedir para sair.</div>'; }
     return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + pv.label + '</b>' + (pv.why.length ? ' · ' + pv.why.join(', ') : '') + '</div></div>' + warn +
@@ -8976,9 +9000,9 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function drawContract() {
     var D = U.ct, p = S().players[D.pid], C = D.C, sel = function (id, opts, cur) { return '<select data-ct="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
-    var ren = D.mode === 'renew';
-    var html = '<div class="ov"><div class="modal wide" data-stop="1"><button class="x sm" data-act="closeov">✕</button><div class="row">' + posTag(p.pos) + '<h2 style="margin:0">' + (ren ? 'Renovar ' : 'Contrato de ') + esc(G.fullName(p)) + '</h2></div>' +
-      '<p class="dim">' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + (ren ? ' · ganha ' + money(p.wage) + '/sem.' : '') + '</p>' +
+    var ren = D.mode === 'renew', pro = D.mode === 'pro', pv0 = pro ? G.contractPreview(S().turn, D.pid, { wage: 100, yrs: 3 }, 'pro') : null;
+    var html = '<div class="ov"><div class="modal wide" data-stop="1"><button class="x sm" data-act="closeov">✕</button><div class="row">' + posTag(p.pos) + '<h2 style="margin:0">' + (ren ? 'Renovar ' : pro ? 'Primeiro contrato de ' : 'Contrato de ') + esc(G.fullName(p)) + '</h2></div>' +
+      '<p class="dim">' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + (ren ? ' · ganha ' + money(p.wage) + '/sem.' : '') + '</p>' + (pro ? '<div class="goldn">🎓 Sobe da academia ao plantel principal: por ser o <b>primeiro contrato profissional</b>, ' + esc(G.pname(p)) + ' pede <b>metade</b> do salário (' + money(pv0.W0) + '/sem. em vez de ' + money(pv0.full) + ').</div>' : '') +
       (D.log.length ? '<div class="nlog">' + D.log.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div>' : '') +
       '<div class="dgrid"><label>Salário/semana</label><div class="row"><input data-ct="wage" type="number" step="50" min="50" value="' + C.wage + '" style="width:120px"><span class="dim" id="wagetxt">' + money(C.wage) + '</span></div>' +
       '<label>Duração</label>' + sel('yrs', [1, 2, 3, 4, 5].map(function (y) { return [y, y + (y === 1 ? ' ano' : ' anos')]; }), C.yrs) +
@@ -8988,8 +9012,8 @@ if (typeof module !== 'undefined') module.exports = G;
       '<label>Cláusula de rescisão</label>' + sel('rcK', RC_K, C.rcK) + '<label>Aumento anual</label>' + sel('raise', [[0, 'Sem aumento'], [5, '+5% por ano'], [10, '+10% por ano']], C.raise) +
       '<label>Prometer estatuto</label>' + sel('role', [['', 'Sem promessa']].concat(G.ROLE_ORD.slice().reverse().map(function (r) { return [r, G.ROLE_PT[r]]; })), C.role) + '</div>' +
       '<p class="dim" style="font-size:12px">Uma cláusula baixa agrada ao jogador mas qualquer clube que a pague leva-o logo. Promessas de estatuto baixam o salário que pede, mas se não cumprires ele reclama, perde moral e quer sair.</p>' +
-      (function () { var gN = G.invOf(H()).gold, o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, why = G.goldWhy(p, myClub()); if (ren || !gN) return ''; if (why) return '<div class="goldn dim">🏅 ' + esc(why) + '</div>'; return '<div class="goldn">🏅 ' + (o && o.gold ? '<b>Contrato Gold em jogo</b>: ' + esc(G.pname(p)) + ' assina de certeza ao propores o contrato' : 'Tens <b>' + gN + '</b> Contrato' + (gN > 1 ? 's' : '') + ' Gold: com um deles ' + esc(G.pname(p)) + ' aceita de certeza') + ', por metade do salário: <b>' + money(G.goldWage(p, myClub())) + '/sem.</b></div>'; })() +
-'<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
+      (function () { var gN = G.invOf(H()).gold, o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, why = G.goldWhy(p, myClub()); if (ren || pro || !gN) return ''; if (why) return '<div class="goldn dim">🏅 ' + esc(why) + '</div>'; return '<div class="goldn">🏅 ' + (o && o.gold ? '<b>Contrato Gold em jogo</b>: ' + esc(G.pname(p)) + ' assina de certeza ao propores o contrato' : 'Tens <b>' + gN + '</b> Contrato' + (gN > 1 ? 's' : '') + ' Gold: com um deles ' + esc(G.pname(p)) + ' aceita de certeza') + ', por metade do salário: <b>' + money(G.goldWage(p, myClub())) + '/sem.</b></div>'; })() +
+'<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && !pro && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
   function ctResult(r) {
@@ -11001,6 +11025,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
+      case 'sqcols': U.sqCols = d.k; render(); break;
       case 'yview': U.yView = d.k; render(); break;
       case 'trview': U.trView = d.k; render(); break;
       case 'msgsel': if (d.id) { var ms = (H().msgs || []).filter(function (x) { return x.id === +d.id; })[0]; U.msgSel = +d.id; if (ms) ms.read = true; render(); var rr = document.querySelector('.nx-mr2'); if (rr) rr.scrollTop = 0; } break;
@@ -11089,7 +11114,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'prosign': (function () { var r = G.prospectSign(S().turn, +d.p); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteYouth(+d.p); toast(r.txt, !r.ok); closeOv(); render(); };
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;
       case 'yloan': loanPick(+d.p); break;
