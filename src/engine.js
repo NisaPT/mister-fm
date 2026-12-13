@@ -1017,7 +1017,9 @@ var G = (function () {
   }
 
   // ---------- prémios e multas do clube em cada jogo ----------
-  function prizeUnit(c) { ensureFac(c); return Math.max(100, Math.round(c.tv * 0.1 * facMult(c) / 50) * 50); }
+  // v112: o prémio por jogo depende só da DIVISÃO (e do país), igual para todos os clubes da mesma divisão; não depende do valor do clube nem das instalações
+  var PRIZE_DIV = [12000, 6000, 3000, 1500, 750, 500];
+  function prizeUnit(c) { return PRIZE_DIV[Math.min(5, Math.max(0, (c.tier || 1) - 1))]; }
   function prizeRules(cid) { var u = prizeUnit(S.clubs[cid]), r = function (v) { return Math.max(50, Math.round(v / 50) * 50); }; return { goal: r(u), assist: r(u * 0.5), clean: r(u * 2), win: r(u * 4), draw: r(u), yel: -r(u * 0.3), red: -r(u * 2), heavy: -r(u * 3) }; }
   function mvpPrize(cid) { return Math.max(150, Math.round(prizeUnit(S.clubs[cid]) * 3 / 50) * 50); }
   function gateOf(f, H, r) {
@@ -3723,7 +3725,7 @@ var G = (function () {
   }
   var _lgU = {};
   // v108: o prémio depende só da posição na lista e da divisão (média das unidades dos clubes da divisão), não da riqueza do clube do jogador
-  function lgPrizeUnit(c) { var kk = c.lg + '|' + (c.grp == null ? '' : c.grp), t = S.clubs.length + ':' + S.week; if (_lgU.t !== t) _lgU = { t: t }; if (_lgU[kk] == null) { var a = 0, n = 0; S.clubs.forEach(function (x) { if (x.lg === c.lg && x.grp === c.grp) { a += prizeUnit(x); n++; } }); _lgU[kk] = n ? a / n : prizeUnit(c); } return _lgU[kk]; }
+  function lgPrizeUnit(c) { return prizeUnit(c); }
   function rankPrize(cid, key, rank) { var D = STATS[key]; return Math.round(lgPrizeUnit(S.clubs[cid]) * 30 * D.prize * (11 - rank) / 10 / 50) * 50; }
   function awardPreview(cid) {
     var c = S.clubs[cid], out = [];
@@ -3928,7 +3930,7 @@ var G = (function () {
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
-    newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, budget: budget, wageBill: wageBill,
+    newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,
     objective: objective, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
