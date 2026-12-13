@@ -2209,6 +2209,10 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .fmr { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 3px 0; line-height: 1.3; } .fmr > span { min-width: 0; overflow-wrap: anywhere; } .fmr > b { flex: none; } .fmr.ok > b { color: #7fe39a; } .fmr.bad > b { color: #ff7b72; }
 .fmst { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0 8px; padding: 7px 10px; border: 1px solid #ffffff1a; border-radius: 10px; background: #ffffff08; cursor: pointer; font-size: 13px; line-height: 1.3; }
 .fmst .fmi { min-width: 0; overflow-wrap: anywhere; } .fmst .fmi.ok b { color: #7fe39a; } .fmst .fmi.bad b { color: #ff7b72; }
+/* v107: número de qualidade nas cartas da Tática: nunca parte em duas linhas (iPhone/WebKit usa outra métrica de fonte) e fica sempre centrado no círculo */
+.pcard .pq { display: flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; overflow: visible; padding: 0; font-variant-numeric: tabular-nums; letter-spacing: -.02em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.pcard.sm .pq { line-height: 1; }
+@media (max-height: 520px) and (orientation: landscape) { .pcard .pq { width: 22px; height: 22px; font-size: 9.5px; letter-spacing: -.04em; } }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8812,7 +8816,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function ovrRing(v, col) {
     var C = 2 * Math.PI * 27, d = C * Math.max(0.04, Math.min(1, v / 100));
-    return '<svg class="ovr" viewBox="0 0 70 70"><circle cx="35" cy="35" r="27" class="ov0"/><circle cx="35" cy="35" r="27" class="ov1" style="stroke:' + col + ';stroke-dasharray:' + d.toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="35" y="41" text-anchor="middle" class="ovt">' + v + '</text></svg>';
+    return '<svg class="ovr" viewBox="0 0 70 70"><circle cx="35" cy="35" r="27" class="ov0"/><circle cx="35" cy="35" r="27" class="ov1" style="stroke:' + col + ';stroke-dasharray:' + d.toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="35" y="35" dy=".35em" text-anchor="middle" class="ovt">' + v + '</text></svg>';
   }
   function gauge(l, v, tone) { return '<div class="gg"><span>' + l + '</span><i class="gbar"><u class="' + tone + '" style="width:' + Math.max(2, Math.min(100, Math.round(v))) + '%"></u></i><b>' + Math.round(v) + '</b></div>'; }
   function openPlayer(pid, tab) {

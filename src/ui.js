@@ -2245,7 +2245,7 @@
   }
   function ovrRing(v, col) {
     var C = 2 * Math.PI * 27, d = C * Math.max(0.04, Math.min(1, v / 100));
-    return '<svg class="ovr" viewBox="0 0 70 70"><circle cx="35" cy="35" r="27" class="ov0"/><circle cx="35" cy="35" r="27" class="ov1" style="stroke:' + col + ';stroke-dasharray:' + d.toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="35" y="41" text-anchor="middle" class="ovt">' + v + '</text></svg>';
+    return '<svg class="ovr" viewBox="0 0 70 70"><circle cx="35" cy="35" r="27" class="ov0"/><circle cx="35" cy="35" r="27" class="ov1" style="stroke:' + col + ';stroke-dasharray:' + d.toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="35" y="35" dy=".35em" text-anchor="middle" class="ovt">' + v + '</text></svg>';
   }
   function gauge(l, v, tone) { return '<div class="gg"><span>' + l + '</span><i class="gbar"><u class="' + tone + '" style="width:' + Math.max(2, Math.min(100, Math.round(v))) + '%"></u></i><b>' + Math.round(v) + '</b></div>'; }
   function openPlayer(pid, tab) {
