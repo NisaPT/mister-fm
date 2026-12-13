@@ -3574,8 +3574,8 @@ var G = (function () {
 
   // ---------- prémios e multas do clube em cada jogo ----------
   // v112: o prémio por jogo depende só da DIVISÃO (e do país), igual para todos os clubes da mesma divisão; não depende do valor do clube nem das instalações
-  var PRIZE_DIV = [15000, 3500, 1200, 500, 250, 120];
-  function prizeUnit(c) { var cn = DATA_.countries[c.c]; return Math.max(50, Math.round(PRIZE_DIV[Math.min(5, Math.max(0, (c.tier || 1) - 1))] * (cn ? cn.coef : 1) / 50) * 50); }
+  var PRIZE_DIV = [12000, 6000, 3000, 1500, 750, 500];
+  function prizeUnit(c) { return PRIZE_DIV[Math.min(5, Math.max(0, (c.tier || 1) - 1))]; }
   function prizeRules(cid) { var u = prizeUnit(S.clubs[cid]), r = function (v) { return Math.max(50, Math.round(v / 50) * 50); }; return { goal: r(u), assist: r(u * 0.5), clean: r(u * 2), win: r(u * 4), draw: r(u), yel: -r(u * 0.3), red: -r(u * 2), heavy: -r(u * 3) }; }
   function mvpPrize(cid) { return Math.max(150, Math.round(prizeUnit(S.clubs[cid]) * 3 / 50) * 50); }
   function gateOf(f, H, r) {
