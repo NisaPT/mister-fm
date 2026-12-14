@@ -5638,10 +5638,12 @@ var G = (function () {
   }
   function willJoin(p, toClub) {
     var c = S.clubs[toClub], from = p.club >= 0 ? S.clubs[p.club] : null;
-    if (appealGap(p, c) > 14 && rnd() < 0.85) return false;
+    // v114: decisão estável (não sorteada a cada pedido): a barra e a resposta do clube dão sempre o mesmo resultado na mesma semana
+    var h1 = ((p.id * 2654435761 + toClub * 40503 + S.season * 977 + S.week * 131) >>> 0) % 1000 / 1000, h2 = ((p.id * 1103515245 + toClub * 12345 + S.season * 31 + S.week * 7 + 99) >>> 0) % 1000 / 1000;
+    if (appealGap(p, c) > 14 && h1 < 0.85) return false;
     if (!from) return true;
     if (c.rep >= from.rep - 6) return true;
-    return p.ca < teamLevel(c.rep) + 5 || rnd() < 0.25;
+    return p.ca < teamLevel(c.rep) + 5 || h2 < 0.25;
   }
   function makeOffer(hIdx, pid, fee) {
     // devolve {ok, txt}
@@ -5863,12 +5865,21 @@ var G = (function () {
     T.swap.forEach(function (id) { var q = S.players[id]; if (q && q.club === buyer.id) v += swapCost(q, buyer); });
     return v;
   }
+  // v114: a MESMA regra da barra e da decisão do clube (dealPropose usa isto): cláusula de rescisão paga, vontade do jogador, plantel mínimo
+  function dealVerdict(p, buyer, T, h) {
+    var D = dealAsk(p, buyer), V = valueForSeller(p, buyer, T), r = V / D;
+    if (p.rc > 0 && T.fee >= p.rc && T.pay === 1) r = Math.max(r, 1);
+    var gold = !!(h && invOf(h).gold > 0 && !goldWhy(p, buyer)), block = '', seller = S.clubs[p.club];
+    if (squad(seller.id).length - 1 + T.swap.length < 16) block = 'O ' + seller.name + ' não pode ficar com menos de 16 jogadores.';
+    else if (seller.human < 0 && !gold && !willJoin(p, buyer.id)) block = fullName(p) + ' não quer mudar-se para o ' + buyer.name + '.';
+    return { D: D, V: V, r: r, block: block, gold: gold };
+  }
   function dealMeter(pid, hIdx, T0) {
     var p = S.players[pid], buyer = S.clubs[S.humans[hIdx].club], T = normT(T0);
     if (!p || p.club < 0) return null;
-    var D = dealAsk(p, buyer), V = valueForSeller(p, buyer, T), r = V / D;
+    var vd = dealVerdict(p, buyer, T, S.humans[hIdx]), D = vd.D, r = vd.r;
     var swapIn = 0; T.swap.forEach(function (id) { var q = S.players[id]; if (q) swapIn += swapVal(q, S.clubs[p.club]); });
-    return { r: r, label: r >= 1 ? 'Aceitam' : r >= 0.9 ? 'Quase lá' : r >= 0.72 ? 'Abaixo do pedido' : 'Insultuoso', cashNow: cashNow(T), deferred: T.fee - cashNow(T), addons: (T.ap ? T.ap.amt : 0) + (T.gl ? T.gl.amt : 0), swapIn: swapIn, so: T.so, unit: D };
+    return { r: r, ok: r >= 1 && !vd.block, block: vd.block, label: vd.block ? 'Não aceitam' : r >= 1 ? 'Aceitam' : r >= 0.9 ? 'Quase lá' : r >= 0.72 ? 'Abaixo do pedido' : 'Insultuoso', cashNow: cashNow(T), deferred: T.fee - cashNow(T), addons: (T.ap ? T.ap.amt : 0) + (T.gl ? T.gl.amt : 0), swapIn: swapIn, so: T.so, unit: D };
   }
   function dealHint(pid, hIdx) {
     var p = S.players[pid], buyer = S.clubs[S.humans[hIdx].club], D = dealAsk(p, buyer), sc = S.clubs[buyer.id].sc || 5, e = (0.28 - sc * 0.012);
@@ -5933,8 +5944,7 @@ var G = (function () {
     if (!g0 && !willJoin(p, buyer.id)) return { ok: false, state: 'nojoin', txt: fullName(p) + ' não quer mudar-se para o ' + buyer.name + '.' + (invOf(h).gold > 0 ? ' Com um Contrato Gold ele aceita de certeza.' : '') };
     if (!o) o = newOffer(buyer.id, seller.id, pid, T, 'from'); else setOfferT(o, T, 'from');
     if (g0) o.gold = 1;
-    var D = dealAsk(p, buyer), V = valueForSeller(p, buyer, T), r = V / D;
-    if (p.rc > 0 && T.fee >= p.rc && T.pay === 1) r = Math.max(r, 1);
+    var D = dealAsk(p, buyer), r = dealVerdict(p, buyer, T, h).r;
     if (squad(seller.id).length - 1 + T.swap.length < 16) return { ok: false, state: 'reject', oid: o.id, txt: 'O ' + seller.name + ' não pode ficar com menos de 16 jogadores.' };
     if (r >= 1) { o.st = 'agreed'; o.t = nowT(); return { ok: true, state: 'agreed', oid: o.id, txt: 'O ' + seller.name + ' aceitou as condições! Falta acertar o contrato com o jogador.' }; }
     o.pat--;
@@ -6086,8 +6096,11 @@ var G = (function () {
     if (U < 1) {
       var cc = normC(C); if (pi0 < wi) cc.role = want;
       var U2 = uOf(cc), deficit = Math.max(0, 1.0 - U2) * W0 / (1 + (cc.raise / 100) * (cc.yrs - 1) / 2);
-      cc.wage = Math.max(50, Math.round((cc.wage + deficit) / 50) * 50);
-      if (cc.wage > C.wage * 1.6 + 200 || (!renew && appealGap(p, club) > 22)) out.hopeless = true;
+      cc.wage = Math.max(50, Math.ceil((cc.wage + deficit) / 50) * 50);
+      // v114: a contraproposta tem de ser mesmo aceite (sem arredondar para baixo): sobe de 50 em 50 até a barra chegar ao máximo
+      for (var gi = 0; gi < 400 && uOf(cc) < 1; gi++) cc.wage += 50;
+      // v114: só abandona a mesa quando a barra está na zona 'Recusa' (< 0,75); nunca com 'Quase lá' ou 'Abaixo do que quer'
+      if (U < 0.75 && (cc.wage > C.wage * 1.6 + 200 || (!renew && appealGap(p, club) > 22))) out.hopeless = true;
       out.counter = cc;
     }
     return out;
@@ -6102,7 +6115,7 @@ var G = (function () {
   function contractPreview(hIdx, pid, C0, mode) {
     var p = S.players[pid], club = S.clubs[S.humans[hIdx].club], ev = contractEval(p, club, C0, mode), C = ev.C;
     var week = C.wage + C.ab * 36 * shareOf(p, club) / 52 + C.gb * 36 * shareOf(p, club) * (GOALRATE[p.pos] || 0.05) / 52;
-    return { full: ev.full, U: ev.U, label: ev.U >= 1 ? 'Aceita' : ev.U >= 0.93 ? 'Quase lá' : ev.U >= 0.75 ? 'Abaixo do que quer' : 'Recusa', why: ev.why, want: ev.want, real: ev.real, W0: ev.W0, weekly: Math.round(week), upfront: C.sign + agentFee(C, mode, p), agent: agentFee(C, mode, p), total: Math.round(C.wage * 52 * C.yrs + C.sign + agentFee(C, mode)), counter: ev.counter };
+    return { full: ev.full, U: ev.U, ok: ev.U >= 1, label: ev.U >= 1 ? 'Aceita' : ev.U >= 0.93 ? 'Quase lá' : ev.U >= 0.75 ? 'Abaixo do que quer' : 'Recusa', why: ev.why, want: ev.want, real: ev.real, W0: ev.W0, weekly: Math.round(week), upfront: C.sign + agentFee(C, mode, p), agent: agentFee(C, mode, p), total: Math.round(C.wage * 52 * C.yrs + C.sign + agentFee(C, mode)), counter: ev.counter };
   }
   function applyContract(p, club, C, mode) {
     p.wage = C.wage; p.cy = S.season + C.yrs; p.ab = C.ab; p.gb = C.gb; p.rc = C.rc; p.raise = C.raise; p.role = C.role; p.val = valueOf(p);
@@ -6516,7 +6529,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v113'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v114'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8984,8 +8997,8 @@ if (typeof module !== 'undefined') module.exports = G;
       var o = S().offers.filter(function (x) { return x.id === D.oid; })[0], p = S().players[D.pid], tot = T.fee + (T.ap ? T.ap.amt : 0) + (T.gl ? T.gl.amt : 0);
       return '<div class="meter"><div class="mt">Valor de mercado: <b>' + money(p.val) + '</b> · Pedido máximo teórico: ' + money(tot) + (T.swap.length ? ' + ' + T.swap.length + ' jogador' + (T.swap.length === 1 ? '' : 'es') + '' : '') + '</div></div>';
     }
-    var m = G.dealMeter(D.pid, S().turn, T), pct = Math.max(4, Math.min(100, Math.round(m.r * 100 - 20) / 0.8)), cls = m.r >= 1 ? 'rg' : m.r >= 0.9 ? 'rok' : m.r >= 0.72 ? 'rmid' : 'rbad';
-    return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + m.label + '</b> · pagas agora ' + money(m.cashNow) + (m.deferred ? ' · depois ' + money(m.deferred) : '') + (m.addons ? ' · bónus possíveis ' + money(m.addons) : '') + (m.swapIn ? ' · trocas avaliadas em ~' + money(m.swapIn) : '') + (m.so ? ' · ' + m.so + '% venda futura' : '') + '</div></div>';
+    var m = G.dealMeter(D.pid, S().turn, T), pct = m.ok ? 100 : Math.max(4, Math.min(94, Math.round((m.r * 100 - 20) / 0.8))), cls = m.block ? 'rbad' : m.r >= 1 ? 'rg' : m.r >= 0.9 ? 'rok' : m.r >= 0.72 ? 'rmid' : 'rbad'; // v114: barra cheia só quando aceitam mesmo
+    return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + m.label + '</b>' + (m.block ? ' · ' + esc(m.block) : '') + ' · pagas agora ' + money(m.cashNow) + (m.deferred ? ' · depois ' + money(m.deferred) : '') + (m.addons ? ' · bónus possíveis ' + money(m.addons) : '') + (m.swapIn ? ' · trocas avaliadas em ~' + money(m.swapIn) : '') + (m.so ? ' · ' + m.so + '% venda futura' : '') + '</div></div>';
   }
   function drawDeal() {
     var D = U.deal, p = S().players[D.pid], o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, T = D.T, sell = D.side === 'sell', counter = o && o.by === 'to' && !sell && o.st === 'pend';
@@ -9021,7 +9034,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function ctC() { var C = U.ct.C, p = S().players[U.ct.pid]; return { wage: C.wage, yrs: C.yrs, sign: C.sign, ab: C.ab, gb: C.gb, rc: C.rcK ? Math.round(p.val * C.rcK / 1e4) * 1e4 : 0, raise: C.raise, role: C.role }; }
   function ctMeterHTML() {
-    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' || D.mode === 'pro' ? D.mode : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = Math.max(4, Math.min(100, Math.round((pv.U - 0.5) / 0.6 * 100)));
+    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' || D.mode === 'pro' ? D.mode : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = pv.ok ? 100 : Math.max(4, Math.min(94, Math.round((pv.U - 0.5) / 0.6 * 100))); // v114: barra cheia só quando aceita mesmo
     var p = S().players[D.pid], warn = '';
     if (D.C.role) { var ri = G.ROLE_ORD.indexOf(D.C.role), re = G.ROLE_ORD.indexOf(pv.real); if (ri > re) warn = '<div class="warn">Prometeste "' + G.ROLE_PT[D.C.role].toLowerCase() + '", mas hoje seria ' + G.ROLE_PT[pv.real].toLowerCase() + ' no teu plantel. Se não jogar, ficará descontente e pode pedir para sair.</div>'; }
     return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + pv.label + '</b>' + (pv.why.length ? ' · ' + pv.why.join(', ') : '') + '</div></div>' + warn +
