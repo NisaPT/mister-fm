@@ -597,32 +597,42 @@
     el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
     el.title = !CLD.ok ? 'Sem sessão Claude neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
   }
-  var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null;
+  var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [];
+  // v113: devolve uma promessa que só resolve quando a nuvem terminou (ou falhou); force = gravar já, sem esperar os 60 s
   function cloudPush(id, title, label, str, force) {
-    if (!CLD.ok) { cloudChip(); return; }
+    if (!CLD.ok) { cloudChip(); return Promise.resolve(false); }
     cloudPend = { id: id, title: title, label: label, str: str };
     var wait = force ? 0 : Math.max(0, 60000 - (Date.now() - cloudLast));
     if (cloudTimer) clearTimeout(cloudTimer);
     cloudTimer = setTimeout(cloudRun, wait);
+    if (!force) return Promise.resolve(true);
+    return new Promise(function (res) { cloudWait.push(res); });
   }
   function cloudRun() {
     cloudTimer = null; if (!cloudPend) return;
     if (cloudBusy) { cloudTimer = setTimeout(cloudRun, 2000); return; }
-    var p = cloudPend; cloudPend = null; cloudBusy = true; U.cloudSt = 'busy'; cloudChip();
-    CLD.put(p.id, p.title, p.label, p.str).then(function (ok) { cloudBusy = false; cloudLast = Date.now(); U.cloudSt = ok ? 'ok' : 'err'; if (ok) U.cloudAt = Date.now(); U.cloudOK = ok; cloudChip(); });
+    var p = cloudPend, W = cloudWait; cloudPend = null; cloudWait = []; cloudBusy = true; U.cloudSt = 'busy'; cloudChip();
+    CLD.put(p.id, p.title, p.label, p.str).then(function (ok) {
+      cloudBusy = false; cloudLast = Date.now(); U.cloudSt = ok ? 'ok' : 'err'; if (ok) U.cloudAt = Date.now(); U.cloudOK = ok; cloudChip();
+      // falhou: volta a tentar daqui a 15 s (a não ser que já haja uma gravação mais recente à espera)
+      if (!ok && !cloudPend) { cloudPend = p; if (!cloudTimer) cloudTimer = setTimeout(cloudRun, 15000); }
+      W.forEach(function (r) { r(ok); });
+    });
   }
-  function cloudFlush() { if (S() && U.screen !== 'title' && U.screen !== 'setup') { try { saveGame(); } catch (e) {} if (cloudPend) { if (cloudTimer) clearTimeout(cloudTimer); cloudRun(); } } }
+  function cloudFlush() { if (S() && U.screen !== 'title' && U.screen !== 'setup') { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } try { saveGame(null, true); } catch (e) {} if (cloudPend) { if (cloudTimer) clearTimeout(cloudTimer); cloudRun(); } } }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cloudFlush(); else if (U.screen === 'title') render(); });
   window.addEventListener('pagehide', cloudFlush);
-  function saveGame(title) {
+  function saveGame(title, force) {
     if (U.wmode) { WP.put(WP.capture()); return Promise.resolve(true); }
     var s = S();
     if (!s.saveId) s.saveId = 'g' + Date.now().toString(36);
     if (title) s.saveTitle = title;
     if (!s.saveTitle) s.saveTitle = s.humans.length ? 'Jogo de ' + s.humans.map(function (h) { return h.name; }).join(', ') : 'Mundo editado';
     var str = G.serialize(), label = saveLabel();
-    cloudPush(s.saveId, s.saveTitle, label, str, !!title);
-    return DB.put(s.saveId, label, str, s.saveTitle).then(function (ok) { if (!ok && !CLD.ok) toast('Não foi possível gravar neste browser. Usa "Exportar ficheiro" no menu.', true); return ok; });
+    var cp = cloudPush(s.saveId, s.saveTitle, label, str, !!(title || force));
+    var lp = DB.put(s.saveId, label, str, s.saveTitle).then(function (ok) { if (!ok && !CLD.ok) toast('Não foi possível gravar neste browser. Usa "Exportar ficheiro" no menu.', true); return ok; });
+    saveGame.cloud = cp; // v113: quem precisa de esperar pela nuvem (botão Gravar) usa isto
+    return lp;
   }
   var autoTimer = null;
   function autosaveSoon() { if (U.screen === 'editor') return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function () { autoTimer = null; if (S()) saveGame(); }, 1500); }
@@ -4370,7 +4380,7 @@
       case 'setn': setup.n = U.onNew ? Math.max(2, +d.n) : +d.n; render(); break;
       case 'rndclub': (function () { var r = setup.rows[+d.i]; var cl = clubsOf(r.lg); r.club = cl[Math.floor(Math.random() * cl.length)]; render(); })(); break;
       case 'start': startGame(); break;
-      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'title'; render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { saveGame().then(function () { U.screen = 'title'; render(); }); }); break;
+      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'title'; render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
@@ -4542,7 +4552,18 @@
       case 'autoxi': G.autoLineup(myClub()); render(); break;
       case 'ment': myClub().tac.ment = d.m; render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
-      case 'save': saveGame().then(function (ok) { if (ok) toast('Jogo gravado.'); }); break;
+      // v113: o botão Gravar grava já (neste aparelho e na conta, sem esperar pelo ritmo normal de 60 s) e só diz 'gravado' quando terminou
+      case 'save': (function () {
+        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+        var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(false); toast('A gravar…');
+        Promise.all([lp, cp]).then(function (r) {
+          if (U.wmode) { toast('Jogo gravado.'); return; }
+          if (r[0] && (r[1] || !CLD.ok)) toast(CLD.ok ? 'Jogo gravado na conta e neste aparelho.' : 'Jogo gravado neste aparelho.');
+          else if (r[0]) toast('Gravado neste aparelho. A conta falhou; vou tentar outra vez.', true);
+          else if (r[1]) toast('Gravado na conta, mas falhou neste aparelho.', true);
+          else toast('Não foi possível gravar. Usa "Exportar ficheiro" no menu.', true);
+        });
+      })(); break;
       case 'export': exportFile(); break;
       case 'chclub': (function () { var id = +$('#clch').value; if (isNaN(id)) return; ask('Mudar para o ' + esc(club(id).name) + '?', 'Mudar de clube', function () { G.changeClub(S().turn, id); U.tab = 'home'; U.msgSel = null; render(); }); })(); break;
       case 'addhuman': if (ON.code) { (function () { var n = ($('#nhname').value || '').trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); toast('A juntar ' + n + ' à sala…'); ON.addH(n, id).then(function () { toast(n + ' entrou na sala ' + ON.code + '! Diz-lhe para escolher o treinador com o código.'); render(); }).catch(function (e) { toast((e && e.message) || 'Não consegui juntar o treinador.', true); render(); }); })(); break; }
