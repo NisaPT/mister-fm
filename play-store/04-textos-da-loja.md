@@ -14,7 +14,7 @@ Categoria sugerida: **Jogos → Desporto** (alternativa: Simulação). Etiquetas
 
 **Descrição longa:**
 ```
-Sê o Mister! Escolhe um clube, monta o plantel, define a tática e leva a equipa ao título, da formação à Liga dos Campeões... com o teu estilo.
+Sê o Mister! Escolhe um clube, monta o plantel, define a tática e leva a equipa ao título, da formação ao título europeu... com o teu estilo.
 
 O QUE PODES FAZER
 • Tática e jogo: escolhe a formação, as instruções e os onze iniciais, e acompanha o jogo em direto.
@@ -33,7 +33,6 @@ JOGA COMO QUISERES
 
 O Mister é um jogo independente, sem ligação oficial a clubes, ligas ou federações.
 ```
-*(Ajusta a frase final e as referências a "Liga dos Campeões" conforme a decisão em 06; "Liga dos Campeões" é nome de uma competição da UEFA, ver risco lá. Versão segura: "...até ao título europeu".)*
 
 ---
 ## English (United Kingdom / United States)
