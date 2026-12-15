@@ -4067,7 +4067,7 @@ var G = (function () {
   }
 
   // ---------- início de época ----------
-  var TV_K = [0, 834, 624, 648, 727, 2069, 2263];
+  var TV_K = [0, 663, 624, 648, 727, 2069, 2263];
   function startSeason(first) {
     S.fx = [];
     Object.keys(S.leagues).forEach(function (k) { makeLeagueFixtures(S.leagues[k]); });
@@ -4077,7 +4077,7 @@ var G = (function () {
     S.eu = {}; var euq = S._euq || euQualifiers(first); delete S._euq; makeEU('EL', euq.EL); makeEU('ECL', euq.ECL);
     if (!first) { makeSuperCup(prevCL, prevEL); makeSupers(); }
     S.clubs.forEach(function (c) {
-      ensureFac(c); c.tv = Math.round(TV_K[Math.min(6, Math.max(1, c.tier || 1))] * Math.exp(0.0762 * c.rep) * ((S.winfT && S.winfT[c.tier]) || 1)); // v119: TV fixa por divisão e reputação (antes dependia da folha salarial)
+      ensureFac(c); c.tv = Math.round((TV_K[Math.min(6, Math.max(1, c.tier || 1))] * Math.exp(0.0762 * c.rep) + (c.tier === 1 ? 40000 * DATA_.countries[c.c].coef : 0)) * ((S.winfT && S.winfT[c.tier]) || 1)); // v119: TV fixa por divisão e reputação (antes dependia da folha salarial)
     });
     // v117: índice de preços da época = folha salarial mediana da 1.ª divisão face à da 1.ª época (1 a 4); escala os prémios de classificação
     var w1 = S.clubs.filter(function (c) { return c.tier === 1 && !c.isB; }).map(function (c) { return wageBill(c.id); }).sort(function (a, b) { return a - b; }), wm = w1.length ? w1[Math.floor(w1.length / 2)] : 0;
@@ -6555,7 +6555,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v120'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v121'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
