@@ -6620,7 +6620,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v127'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v128'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10122,7 +10122,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
       '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
-      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Continuar ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
+      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Ver resumo ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
       '<div class="prog"><i id="prog"></i></div></div>' +
       '<div class="mxb"><div class="mxl">' +
       '<div class="ban" id="ban"><div class="bi" id="bi">⏱</div><div class="bt"><div class="bk" id="bk">Pronto</div><div class="bx" id="bx">Carrega em Começar para dar o pontapé de saída.</div></div><div class="cm" id="cm"></div></div>' +
