@@ -5058,7 +5058,7 @@ var G = (function () {
   // Itens guardáveis ficam em h.inv (pts, lvl, gold, dbl); o dinheiro entra logo no saldo. h.dblOn = Bilhete Duplo ativo para o próximo jogo.
   var RW_IT = {
     pts: { n: '50 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
-    cash: { n: '50.000 €', ic: '💶', d: 'Entra logo no saldo do clube.' },
+    cash: { n: 'Dinheiro', ic: '💶', d: 'Entra logo no saldo do clube: 1,5 semanas de TV (mínimo 50.000 €).' },
     lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha ou amplia o estádio em 10%, na hora e sem custos.' },
     gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
     dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' },
@@ -5069,6 +5069,8 @@ var G = (function () {
   };
   var RW_KEYS = ['pts', 'cash', 'dbl', 'gold', 'lvl', 'cd', 'cw', 'cm'], RW_W = [26, 24, 15, 10, 10, 9, 5, 2], RW_N = 6, RW_PICK = 2, RW_RC = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3];
   var RW_PTS = 50, RW_CASH = 50000;
+  // v120: o dinheiro das cartas de nível acompanha o clube (1,5 semanas de TV, mínimo 50 000 €)
+  function rwCash(c) { return Math.max(RW_CASH, Math.round((c && c.tv ? c.tv : 0) * 1.5 / 1e4) * 1e4); }
   function rwAdd(h, L) {
     h.rwq = h.rwq || [];
     var it = []; for (var i = 0; i < RW_N; i++) it.push(wpick(RW_KEYS, RW_W));
@@ -5080,7 +5082,7 @@ var G = (function () {
     var h = S.humans[hIdx], R = rwCur(h); if (!R) return { ok: false, txt: 'Não há recompensas por abrir.' };
     i = +i; if (!(i >= 0 && i < R.it.length) || R.pk.indexOf(i) >= 0 || R.pk.length >= RW_PICK) return { ok: false, txt: 'Já escolheste as tuas cartas.' };
     R.pk.push(i); var k = R.it[i], inv = invOf(h), c = S.clubs[h.club];
-    if (k === 'cash') { c.bal += RW_CASH; led(c, 'prize', RW_CASH); }
+    if (k === 'cash') { var rc = rwCash(c); c.bal += rc; led(c, 'prize', rc); R.cashAmt = rc; }
     else inv[k] += k === 'pts' ? RW_PTS : 1;
     return { ok: true, k: k };
   }
@@ -6548,12 +6550,12 @@ var G = (function () {
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
-    valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
+    rwCash: rwCash, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v119'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v120'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7738,7 +7740,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var h = H(), R = G.rwCur(h); if (!R || U.rwBusy) return;
     var r = G.rwPick(S().turn, i); if (!r.ok) return; rwSave();
     var b = document.querySelector('.rwc[data-i="' + i + '"]'); if (b) rwFlipEl(b, rwItFace(r.k));
-    if (r.k === 'cash') toast('💶 +' + money(50000) + ' no saldo do clube.');
+    if (r.k === 'cash') toast('💶 +' + money(G.rwCash(myClub())) + ' no saldo do clube.');
     if (R.pk.length >= G.RW_PICK) {
       U.rwBusy = 1;
       setTimeout(function () {
