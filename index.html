@@ -5122,13 +5122,13 @@ var G = (function () {
     msg(h, '🃏 Carta de jogador: ' + pname(p), 'Na recompensa do nível ' + R.L + ' saiu <b>' + fullName(p) + '</b> (' + RAR[rarOf(p)].n + ', ' + p.age + ' anos). Já está no ' + dst + '.');
     return { ok: true, pid: p.id };
   }
-  function rwDone(hIdx) { var h = S.humans[hIdx], R = rwCur(h); if (R && R.pi >= 0) h.rwq.shift(); return !!rwCur(h); }
+  function rwDone(hIdx) { var h = S.humans[hIdx], R = rwCur(h); if (R && (R.pi >= 0 || R.pk.length >= RW_PICK)) h.rwq.shift(); return !!rwCur(h); } // v123: sem carta de jogador; a recompensa acaba nos 2 itens
 
   // v87: ao desbloquear a Academia num jogo novo, o treinador escolhe 7 juniores entre 20 cartas (1 lendária, 3 épicas, 5 raras, 11 comuns).
   // h.yc = { cd: raridade de cada carta (baralhada), pk: cartas escolhidas, pid: jogadores criados, done } – guardado com o jogo (sobrevive a recarregar).
   var YC_N = 20, YC_PICK = 7, YC_R = [3, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   function ycInit(h) { if (h && !h.yc) h.yc = { cd: shuffle(YC_R.slice()), pk: [], pid: [], done: 0 }; }
-  function ycCur(h) { return h && h.yc && !h.yc.done && featOpen(h, 'youth') ? h.yc : null; }
+  function ycCur(h) { return null; } // v123: as 20 cartas de juniores deixaram de existir (a academia começa só com os juniores normais)
   function ycPick(hIdx, i) {
     var h = S.humans[hIdx], Y = ycCur(h); if (!Y) return { ok: false, txt: 'Não há cartas de juniores por abrir.' };
     i = +i; if (!(i >= 0 && i < Y.cd.length) || Y.pk.indexOf(i) >= 0) return { ok: false, txt: 'Carta inválida.' };
@@ -5155,10 +5155,12 @@ var G = (function () {
     m25: { ic: '💰', n: '25.000 €', d: 'Entra logo no saldo do clube.', amt: 25000 },
     clk: { ic: '⏳', n: '5 dias de obras', d: 'Relógio da Construção de 5 dias: tira 5 dias a uma obra. Fica no inventário.' },
     pts: { ic: '💪', n: '20 pontos de atributos', d: 'Ficam no inventário para dares a qualquer jogador (pontos de evolução).' },
-    pcom: { ic: '👤', n: '1 jogador Comum', d: 'Qualidade acima de 35. Entra no plantel principal.' },
-    prar: { ic: '🌟', n: '1 jogador Raro', d: 'Até 19 anos. Entra no plantel ou na academia.' }
+    m50: { ic: '💎', n: '50.000 €', d: 'Entra logo no saldo do clube.', amt: 50000 },
+    cwk: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' },
+    pcom: { ic: '💶', n: '25.000 €', d: 'Entra logo no saldo do clube.', amt: 25000 },
+    prar: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' }
   };
-  var PZ_KEYS = ['m10', 'm5', 'm25', 'clk', 'pts', 'pcom', 'prar'], PZ_CAP = { wk: 6, se: 2, st: 7 };
+  var PZ_KEYS = ['m10', 'm5', 'm25', 'clk', 'pts', 'm50', 'cwk'], PZ_CAP = { wk: 6, se: 2, st: 7 };
   var PZ_GOALS = {
     win: { g: 'r', w: 3, m: 1, t: 'Ganhar pelo menos 1 jogo', f: function (s) { return s.w >= 1; } },
     unb: { g: 'r', w: 2, m: 0, t: 'Não perder nenhum jogo', f: function (s) { return s.l === 0; } },
@@ -5175,6 +5177,7 @@ var G = (function () {
   function pzEnsure(h) {
     var Z = h.pz = h.pz || { q: [], cnt: { s: 0, wk: 0, se: 0 }, ms: {}, st: { d: '', n: 0, r: '' }, g: null };
     if (Z.cnt.s !== S.season) Z.cnt = { s: S.season, wk: 0, se: 0 };
+    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k; }); }); // v123: caixas antigas por abrir já não têm jogadores
     return Z;
   }
   function pzCur(h) { return h && h.pz && h.pz.q && h.pz.q.length ? h.pz.q[0] : null; }
@@ -5273,6 +5276,7 @@ var G = (function () {
     if (I.amt) { c.bal += I.amt; led(c, 'prize', I.amt); txt = 'Entraram ' + I.n + ' no saldo do clube.'; }
     else if (k === 'pts') { inv.pts += 20; txt = 'Tens +20 pontos de evolução no inventário.'; }
     else if (k === 'clk') { inv.c5++; txt = 'Tens um Relógio da Construção de 5 dias no inventário.'; }
+    else if (k === 'cwk' || k === 'prar') { inv.cw++; txt = 'Tens um Relógio da Construção de 1 semana no inventário.'; }
     else { var p = pzPlayer(h, k); B.pid = p.id; txt = fullName(p) + ' (' + RAR[rarOf(p)].n + ', ' + p.age + ' anos, qualidade ' + Math.round(p.ca / 2) + ') já está no ' + (p.yth ? 'clube (academia)' : 'plantel principal') + '.'; }
     msg(h, '🎁 Prémio da caixa: ' + I.n, 'Da caixa «' + B.t + '» saiu: <b>' + I.n + '</b>. ' + txt);
     return { ok: true, k: k, pid: B.pid, txt: txt };
@@ -6563,7 +6567,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v122'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v123'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7727,13 +7731,13 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function showRw() {
     var h = H(), R = G.rwCur(h); if (!R) return;
-    var n = h.rwq.length, ph2 = R.pk.length >= G.RW_PICK;
-    var hd = '<div class="rwhd"><span class="lvst">⭐</span><div><div class="dim">Nível ' + R.L + ' de treinador' + (n > 1 ? ' · recompensa 1 de ' + n : '') + '</div><h2 style="margin:0">' + (ph2 ? 'Carta de jogador' : 'Recompensa de nível') + '</h2></div></div>', body, foot;
+    var n = h.rwq.length, ph2 = false;
+    var hd = '<div class="rwhd"><span class="lvst">⭐</span><div><div class="dim">Nível ' + R.L + ' de treinador' + (n > 1 ? ' · recompensa 1 de ' + n : '') + '</div><h2 style="margin:0">' + 'Recompensa de nível' + '</h2></div></div>', body, foot;
     if (!ph2) {
       var done = R.pk.length >= G.RW_PICK;
-      body = '<p class="rwtip">' + (done ? 'Ficaste com estas duas. Agora vem a carta de jogador!' : 'Escolhe <b>' + G.RW_PICK + '</b> cartas. ' + (R.pk.length ? 'Falta 1.' : '')) + '</p><div class="rwgrid rwi">' +
+      body = '<p class="rwtip">' + (done ? 'Ficaste com estas duas.' : 'Escolhe <b>' + G.RW_PICK + '</b> cartas. ' + (R.pk.length ? 'Falta 1.' : '')) + '</p><div class="rwgrid rwi">' +
         R.it.map(function (k, i) { var on = R.pk.indexOf(i) >= 0; return rwCard(i, 'rwpick', on || done ? rwItFace(k) : '', on ? 'on nt' : done ? 'on rv nt' : '', 'it'); }).join('') + '</div>';
-      foot = '<button class="pri" data-act="rwnext"' + (done ? '' : ' disabled') + '>Cartas de jogador ▶</button>';
+      foot = '<button class="pri" data-act="rwdone"' + (done ? '' : ' disabled') + '>' + (n > 1 ? 'Próxima recompensa ▶' : 'Continuar') + '</button>';
     } else {
       var pl = R.pid != null ? S().players[R.pid] : null;
       body = '<p class="rwtip">' + (pl ? 'Saiu <b>' + esc(G.fullName(pl)) + '</b>! Já está no teu clube.' : 'Vira <b>uma</b> das 10 cartas. Há 5 comuns, 2 raras, 2 épicas e 1 lendária. Idades de 10 a 28 anos, só dos escalões que a tua academia já tem.') + '</p><div class="rwgrid rwp">' +
@@ -7753,8 +7757,8 @@ if (typeof module !== 'undefined') module.exports = G;
       U.rwBusy = 1;
       setTimeout(function () {
         document.querySelectorAll('.rwc:not(.on)').forEach(function (x, j) { setTimeout(function () { x.classList.add('rv'); rwFlipEl(x, rwItFace(R.it[+x.dataset.i])); }, j * 120); });
-        var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Ficaste com estas duas. Agora vem a carta de jogador!';
-        var nb = document.querySelector('[data-act="rwnext"]'); if (nb) nb.disabled = false; U.rwBusy = 0;
+        var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Ficaste com estas duas.';
+        var nb = document.querySelector('[data-act="rwdone"]'); if (nb) nb.disabled = false; U.rwBusy = 0;
       }, 750);
     } else { var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Escolhe <b>' + G.RW_PICK + '</b> cartas. Falta 1.'; }
   }
@@ -7849,7 +7853,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 1 jogador Comum, 1 jogador Raro) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
       '<div class="pzsec"><b>Marcos da carreira</b> <span class="dim">· 1 caixa cada</span><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
@@ -7860,7 +7864,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var inv = G.invOf(h), R = h.rwq ? h.rwq.length : 0;
     var it = function (k, n, extra) { var I = G.RW_IT[k]; return '<button class="invt' + (n ? '' : ' none') + '" data-act="invuse" data-k="' + k + '"><span class="rwic">' + I.ic + '</span><span class="grow"><b>' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</b><small>' + (extra || esc(I.d)) + '</small></span><b class="invn">' + n + '</b></button>'; };
     return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 8px">Cada subida de nível dá cartas: escolhes 2 itens e viras 1 carta de jogador. Os bilhetes ficam aqui guardados até os usares.</p><div class="invg">' +
+      '<p class="dim" style="margin:4px 0 8px">Cada subida de nível dá cartas: escolhes 2 itens. Os bilhetes ficam aqui guardados até os usares.</p><div class="invg">' +
       it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div><p class="dim" style="margin:8px 0 0">⏱️ Hat-trick ou 3 assistências de um jogador teu num jogo = Relógio da Construção de 1 dia.</p></div>';
   }
   function invUse(k) {
