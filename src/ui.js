@@ -2805,7 +2805,7 @@
     var g = U.grpSel != null && U.grpSel < L.groups.length ? U.grpSel : (lg === c.lg ? c.grp : 0);
     var html = '<div class="panel"><div class="row"><select id="lgsel">' + leagueOpts(lg) + '</select>' +
       (L.groups.length > 8 ? '<select id="grpsel">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === g ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' : L.groups.length > 1 ? '<div class="seg">' + L.groupNames.map(function (n, i) { return '<button class="' + (i === g ? 'on' : '') + '" data-act="grp" data-g="' + i + '">' + n + '</button>'; }).join('') + '</div>' : '') + '</div><br>' +
-      tableHTML(lg, g, L) + '<p class="dim"><span class="win">▌</span> subida/campeão &nbsp; <span style="color:var(--blue)">▌</span> Liga dos Campeões &nbsp; <span class="loss">▌</span> descida</p></div>';
+      tableHTML(lg, g, L) + '<p class="dim"><span class="win">▌</span> subida/campeão &nbsp; <span style="color:var(--blue)">▌</span> Taça dos Campeões Europeus &nbsp; <span class="loss">▌</span> descida</p></div>';
     // resultados recentes
     var wk = U.resWeek || lastPlayedWeek(lg);
     var res = S().fx.filter(function (f) { return f.comp === lg && f.g === g && f.w === wk; });
@@ -2827,21 +2827,21 @@
   }
   function tabCups(m) {
     var c = myClub(), sel = U.cupSel || ('CUP_' + c.c), EU = S().eu || {};
-    var euOpts = [['CL', 'Liga dos Campeões (UEFA)']].concat(['EL', 'ECL'].filter(function (k) { return EU[k]; }).map(function (k) { return [k, G.EU_CFG[k].name + ' (UEFA)']; })).concat([['INTL', 'Supertaças, FIFA e seleções']]);
+    var euOpts = [['CL', 'Taça dos Campeões Europeus']].concat(['EL', 'ECL'].filter(function (k) { return EU[k]; }).map(function (k) { return [k, G.EU_CFG[k].name + '']; })).concat([['INTL', 'Supertaças, FIFA e seleções']]);
     var opts = '<optgroup label="Competições europeias e mundiais">' + euOpts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sel ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</optgroup><optgroup label="Taças nacionais">' + Object.keys(S().cups).map(function (k) { var cp = S().cups[k]; return '<option value="' + cp.id + '"' + (cp.id === sel ? ' selected' : '') + '>' + esc(cp.name) + ' · ' + DATA.countries[cp.c].name + '</option>'; }).join('') + '</optgroup>' + (Object.keys(S().po || {}).length ? '<optgroup label="Play-offs de subida">' + Object.keys(S().po).map(function (k) { return '<option value="PO_' + k + '"' + ('PO_' + k === sel ? ' selected' : '') + '>' + esc(S().leagues[k].name) + '</option>'; }).join('') + '</optgroup>' : '');
     var html = '<div class="panel"><div class="row"><select id="cupsel">' + opts + '</select></div></div>';
     var eu = sel === 'CL' ? S().cl : EU[sel];
     if (sel === 'INTL') {
       var yr = S().season + 1, nxt = [];
       nxt.push('Supertaças nacionais e Supertaça Europeia: semana 2 de cada época (campeão vs vencedor da taça)');
-      nxt.push('Taça Intercontinental FIFA: todos os anos, no fim da época');
-      nxt.push(['Campeonato da Europa UEFA ' + (yr + (4 - yr % 4) % 4), 'Campeonato do Mundo FIFA ' + (yr + ((2 - yr % 4) + 4) % 4), 'Mundial de Clubes FIFA ' + (yr + ((1 - yr % 4) + 4) % 4), 'Liga das Nações UEFA ' + (yr % 2 === 1 ? yr : yr + 1)].join(' · '));
+      nxt.push('Taça Intercontinental: todos os anos, no fim da época');
+      nxt.push(['Campeonato da Europa ' + (yr + (4 - yr % 4) % 4), 'Campeonato do Mundo ' + (yr + ((2 - yr % 4) + 4) % 4), 'Mundial de Clubes ' + (yr + ((1 - yr % 4) + 4) % 4), 'Liga das Nações ' + (yr % 2 === 1 ? yr : yr + 1)].join(' · '));
       html += '<div class="panel"><h3>Calendário internacional</h3>' + nxt.map(function (t) { return '<p class="dim" style="margin:3px 0">' + esc(t) + '</p>'; }).join('') + '<p class="dim">As seleções e o Mundial de Clubes são simulados em segundo plano no fim de cada época; os teus jogadores voltam com a moral em alta se forem campeões e os clubes recebem os prémios.</p></div>';
       var hs = (S().intl || []).slice().reverse();
       if (S().intlCur && S().intlCur.length) html += '<div class="panel"><h3>Esta época</h3>' + intlHTML(S().intlCur) + '</div>';
       html += hs.length ? hs.map(function (x) { return '<div class="panel"><h3>' + x.s + '/' + String(x.s + 1).slice(2) + '</h3>' + intlHTML(x.list) + '</div>'; }).join('') : '<div class="panel"><p class="dim">Os primeiros resultados internacionais aparecem no fim da primeira época.</p></div>';
     } else if (eu) {
-      var nm = sel === 'CL' ? 'Liga dos Campeões' : eu.name;
+      var nm = sel === 'CL' ? 'Taça dos Campeões Europeus' : eu.name;
       if (eu.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor da ' + esc(nm) + ': ' + esc(club(eu.winner).name) + '</h2></div>';
       if (eu.ko.length) html += koHTML(sel, eu.ko);
       html += '<div class="grid2">' + eu.groups.map(function (g, i) { return '<div class="panel"><h3>Grupo ' + 'ABCDEFGH'[i] + '</h3>' + tableHTML(sel, i, null) + '</div>'; }).join('') + '</div>';
@@ -2853,7 +2853,7 @@
       var cp = S().cups[sel.slice(4)];
       if (cp.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor: ' + esc(club(cp.winner).name) + '</h2></div>';
       html += koHTML(cp.id, cp.rounds.slice().reverse());
-    } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Liga Europa e a Liga Conferência arrancam na próxima época).</p></div>';
+    } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Taça Europa e a Taça Desafio arrancam na próxima época).</p></div>';
     m.innerHTML = html;
     $('#cupsel').onchange = function () { U.cupSel = this.value; render(); };
   }
@@ -3167,7 +3167,7 @@
     var hs = S().hist;
     m.innerHTML = hs.length ? hs.slice().reverse().map(function (x) {
       return '<div class="panel"><h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
-        '<div>Liga dos Campeões: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
+        '<div>Taça dos Campeões Europeus: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
     }).join('') : '<div class="panel"><p class="dim">O histórico aparece no fim da primeira época.</p></div>';
   }
 
@@ -4168,7 +4168,7 @@
     if (cards.length) html += '<div class="nx-cols">' + cards.join('') + '</div>';
     if (s.week === 1 && s.hist.length && s.hist[s.hist.length - 1].s === R.season) {
       var hh = s.hist[s.hist.length - 1];
-      html += nxCard('<div class="nx-lis">' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return nxLi('🏆', esc(c.lg) + '<small>' + esc(c.c) + '</small>', {}); }).join('') + nxLi('⭐', 'Liga dos Campeões<small>' + esc(hh.cl) + '</small>', { cls: 'me' }) + '</div>', { t: 'Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2), ic: '🏆', d: d++, cls: 'hot' });
+      html += nxCard('<div class="nx-lis">' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return nxLi('🏆', esc(c.lg) + '<small>' + esc(c.c) + '</small>', {}); }).join('') + nxLi('⭐', 'Taça dos Campeões Europeus<small>' + esc(hh.cl) + '</small>', { cls: 'me' }) + '</div>', { t: 'Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2), ic: '🏆', d: d++, cls: 'hot' });
     }
     html += '</div><div class="nx-resbar"><button class="pri" data-act="aftres">Continuar ▶</button></div></div>';
     app.innerHTML = html;
@@ -4185,7 +4185,7 @@
     s.clubs.forEach(function (c) { add(c.name, 'c', c.id); });
     Object.keys(s.leagues).forEach(function (k) { add(s.leagues[k].name, 'L', k); });
     Object.keys(s.cups || {}).forEach(function (k) { add(s.cups[k].name, 'C', k); });
-    add('Liga dos Campeões', 'C', 'CL'); ['EL', 'ECL'].forEach(function (k) { if (G.EU_CFG[k]) add(G.EU_CFG[k].name, 'C', k); });
+    add('Taça dos Campeões Europeus', 'C', 'CL'); ['EL', 'ECL'].forEach(function (k) { if (G.EU_CFG[k]) add(G.EU_CFG[k].name, 'C', k); });
     ['Supertaça Europeia', 'Taça Intercontinental', 'Mundial de Clubes', 'Campeonato do Mundo', 'Campeonato da Europa', 'Liga das Nações'].forEach(function (n) { add(n, 'C', 'INTL'); });
     var list = Object.keys(names).sort(function (a, b) { return b.length - a.length; });
     var esc_ = function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
