@@ -4067,6 +4067,7 @@ var G = (function () {
   }
 
   // ---------- início de época ----------
+  var TV_K = [0, 834, 624, 648, 727, 2069, 2263];
   function startSeason(first) {
     S.fx = [];
     Object.keys(S.leagues).forEach(function (k) { makeLeagueFixtures(S.leagues[k]); });
@@ -4076,11 +4077,14 @@ var G = (function () {
     S.eu = {}; var euq = S._euq || euQualifiers(first); delete S._euq; makeEU('EL', euq.EL); makeEU('ECL', euq.ECL);
     if (!first) { makeSuperCup(prevCL, prevEL); makeSupers(); }
     S.clubs.forEach(function (c) {
-      ensureFac(c); c.tv = Math.round(wageBill(c.id) * (0.7 + c.rep / 1000) + (c.tier === 1 ? 40000 * DATA_.countries[c.c].coef : c.tier >= 5 ? (c.tier >= 6 ? 2200 : 3500) * DATA_.countries[c.c].coef : 0));
+      ensureFac(c); c.tv = Math.round(TV_K[Math.min(6, Math.max(1, c.tier || 1))] * Math.exp(0.0762 * c.rep) * ((S.winfT && S.winfT[c.tier]) || 1)); // v119: TV fixa por divisão e reputação (antes dependia da folha salarial)
     });
     // v117: índice de preços da época = folha salarial mediana da 1.ª divisão face à da 1.ª época (1 a 4); escala os prémios de classificação
     var w1 = S.clubs.filter(function (c) { return c.tier === 1 && !c.isB; }).map(function (c) { return wageBill(c.id); }).sort(function (a, b) { return a - b; }), wm = w1.length ? w1[Math.floor(w1.length / 2)] : 0;
     if (!S.w0 && wm) S.w0 = wm; S.winf = S.w0 && wm ? clamp(wm / S.w0, 1, 4) : 1;
+    // v119: o mesmo índice por divisão (a folha de cada divisão sobe a ritmos diferentes)
+    S.w0T = S.w0T || {}; S.winfT = S.winfT || {};
+    for (var tt = 1; tt <= 6; tt++) { var wt = S.clubs.filter(function (c) { return c.tier === tt && !c.isB; }).map(function (c) { return wageBill(c.id); }).sort(function (a, b) { return a - b; }), wmt = wt.length ? wt[Math.floor(wt.length / 2)] : 0; if (!S.w0T[tt] && wmt) S.w0T[tt] = wmt; S.winfT[tt] = S.w0T[tt] && wmt ? clamp(wmt / S.w0T[tt], 1, 4) : 1; }
     S.players && Object.keys(S.players).forEach(function (k) { var p = S.players[k]; p.g = 0; p.as = 0; p.ap = 0; p.rt = 0; p.ylw = 0; p.yg = 0; p.ya = 0; p.yas = 0; p.yrt = 0; p.yc = 0; p.rd = 0; p.mv = 0; p.cs = 0; });
   }
 
@@ -4214,11 +4218,11 @@ var G = (function () {
       h.seasons.push({ s: season, club: c.name, lg: L.name, pos: pos });
       msg(h, 'Fim de época ' + season + '/' + String(season + 1).slice(2), 'Terminaste a ' + L.name + ' em <b>' + pos + 'º lugar</b>. Objetivo: ' + obj.txt + '. ' + (ok ? 'A direção está <b>muito satisfeita</b> com o teu trabalho!' : 'A direção esperava mais, mas continua a confiar em ti.'));
       pzSeasonEnd(h, c, pos, ok);
-      var okPz = 1e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) * (S.winf || 1); c.bal += ok ? okPz : 0; if (ok) led(c, 'prize', okPz);
+      var okPz = 1e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) * ((S.winfT && S.winfT[c.tier]) || 1); c.bal += ok ? okPz : 0; if (ok) led(c, 'prize', okPz);
     });
     // prémios de classificação
     Object.keys(S.leagues).forEach(function (k) {
-      var L = S.leagues[k], base = ([15e6, 3e6, 0.6e6, 0.15e6, 0.03e6, 0.015e6][L.tier - 1] || 0.015e6) * DATA_.countries[L.c].coef * (S.winf || 1);
+      var L = S.leagues[k], base = ([15e6, 3e6, 0.6e6, 0.15e6, 0.03e6, 0.015e6][L.tier - 1] || 0.015e6) * DATA_.countries[L.c].coef * ((S.winfT && S.winfT[L.tier]) || 1);
       L.groups.forEach(function (g, gi) { standings(k, gi).forEach(function (r, i, arr) { var pz = Math.round(base * (arr.length - i) / arr.length); S.clubs[r.id].bal += pz; led(S.clubs[r.id], 'prize', pz); }); });
     });
     updateReps();
@@ -6549,7 +6553,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v118'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v119'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
