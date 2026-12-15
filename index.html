@@ -5210,7 +5210,21 @@ var G = (function () {
     var Z = pzEnsure(h); if (Z.ms[key]) return null;
     Z.ms[key] = S.season; return pzGive(h, 'ms', t, d);
   }
+  // v127: metas de carreira (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
+  var CG = [
+    { id: 't1', ic: '🏆', t: 'Ganhar o 1.º título', k: 't', n: 1 }, { id: 't3', ic: '🏆', t: 'Ganhar 3 títulos', k: 't', n: 3 }, { id: 't10', ic: '🏆', t: 'Ganhar 10 títulos', k: 't', n: 10 },
+    { id: 's3', ic: '📅', t: 'Treinar durante 3 épocas', k: 's', n: 3 }, { id: 's10', ic: '📅', t: 'Treinar durante 10 épocas', k: 's', n: 10 },
+    { id: 'l5', ic: '⭐', t: 'Chegar ao nível 5 de treinador', k: 'l', n: 5 }, { id: 'l10', ic: '⭐', t: 'Chegar ao nível 10 de treinador', k: 'l', n: 10 },
+    { id: 'q120', ic: '💎', t: 'Ter um jogador com qualidade 120', k: 'q', n: 120 }, { id: 'q150', ic: '💎', t: 'Ter um jogador com qualidade 150', k: 'q', n: 150 }
+  ];
+  function cgVal(h, k) {
+    if (k === 't') return (h.trophies || []).length; if (k === 's') return (h.seasons || []).length; if (k === 'l') return coachLv(h);
+    var m = 0; squad(h.club).forEach(function (p) { if (!p.yth && p.ca > m) m = Math.round(p.ca); }); return m;
+  }
+  function cgList(h) { var Z = pzEnsure(h); return CG.map(function (g) { var v = cgVal(h, g.k); return { id: g.id, ic: g.ic, t: g.t, cur: Math.min(v, g.n), n: g.n, done: v >= g.n, paid: !!Z.ms['cg_' + g.id] }; }); }
+  function cgCheck(h) { cgList(h).forEach(function (g) { if (g.done && !g.paid) pzMilestone(h, 'cg_' + g.id, '🏁 Meta de carreira: ' + g.t, 'Cumpriste a meta "' + g.t + '". Ganhas 1 caixa de prémios!'); }); }
   function pzSeasonEnd(h, c, pos, ok) {
+    cgCheck(h);
     var Z = pzEnsure(h), n = (ok ? 1 : 0) + (pos === 1 ? 1 : 0);
     n = Math.min(n, PZ_CAP.se - Z.cnt.se); if (n <= 0) return;
     for (var i = 0; i < n; i++) { Z.cnt.se++; pzGive(h, 'se', i ? 'Campeão da época' : (pos === 1 ? 'Campeão da época' : 'Objetivo da época cumprido'), i ? 'Ganhaste o campeonato!' : 'Terminaste a época em ' + pos + 'º lugar' + (ok ? ', dentro do objetivo da direção.' : '.')); }
@@ -5256,7 +5270,7 @@ var G = (function () {
     if (!f || f.comp === 'YT') return;
     [f.h, f.a].forEach(function (cid, s) {
       var c = S.clubs[cid]; if (!c || c.human < 0) return;
-      var h = S.humans[c.human], g = pzGoals(h), st = g.st, ev = r.ev || [];
+      var h = S.humans[c.human], g = pzGoals(h), st = g.st, ev = r.ev || []; cgCheck(h);
       var gf = s ? f.ag : f.hg, ga = s ? f.hg : f.ag, w = f.ko && gf === ga ? (f.pw === cid ? 1 : -1) : gf > ga ? 1 : gf < ga ? -1 : 0;
       st.n++; st.gf += gf; st.mg = Math.max(st.mg, gf);
       if (w > 0) st.w++; else if (w < 0) st.l++;
@@ -6598,7 +6612,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
@@ -6606,7 +6620,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v126'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v127'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7895,6 +7909,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
+      '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
       '<div class="pzsec"><b>Marcos da carreira</b> <span class="dim">· 1 caixa cada</span><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
       '<div class="pzsec"><b>Fim de época</b> <span class="dim">· objetivo da direção cumprido = 1 caixa, campeão = +1 (' + Z.capSe + '/' + Z.capSeMax + ' nesta época)</span></div></div>';
   }
@@ -8477,6 +8492,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
     if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho', 'squad');
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔁', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
+    (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🎯', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     var w = [], d = 1;
