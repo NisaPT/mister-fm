@@ -4078,6 +4078,9 @@ var G = (function () {
     S.clubs.forEach(function (c) {
       ensureFac(c); c.tv = Math.round(wageBill(c.id) * (0.7 + c.rep / 1000) + (c.tier === 1 ? 40000 * DATA_.countries[c.c].coef : c.tier >= 5 ? (c.tier >= 6 ? 2200 : 3500) * DATA_.countries[c.c].coef : 0));
     });
+    // v117: índice de preços da época = folha salarial mediana da 1.ª divisão face à da 1.ª época (1 a 4); escala os prémios de classificação
+    var w1 = S.clubs.filter(function (c) { return c.tier === 1 && !c.isB; }).map(function (c) { return wageBill(c.id); }).sort(function (a, b) { return a - b; }), wm = w1.length ? w1[Math.floor(w1.length / 2)] : 0;
+    if (!S.w0 && wm) S.w0 = wm; S.winf = S.w0 && wm ? clamp(wm / S.w0, 1, 4) : 1;
     S.players && Object.keys(S.players).forEach(function (k) { var p = S.players[k]; p.g = 0; p.as = 0; p.ap = 0; p.rt = 0; p.ylw = 0; p.yg = 0; p.ya = 0; p.yas = 0; p.yrt = 0; p.yc = 0; p.rd = 0; p.mv = 0; p.cs = 0; });
   }
 
@@ -4211,11 +4214,11 @@ var G = (function () {
       h.seasons.push({ s: season, club: c.name, lg: L.name, pos: pos });
       msg(h, 'Fim de época ' + season + '/' + String(season + 1).slice(2), 'Terminaste a ' + L.name + ' em <b>' + pos + 'º lugar</b>. Objetivo: ' + obj.txt + '. ' + (ok ? 'A direção está <b>muito satisfeita</b> com o teu trabalho!' : 'A direção esperava mais, mas continua a confiar em ti.'));
       pzSeasonEnd(h, c, pos, ok);
-      c.bal += ok ? 1e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) : 0; if (ok) led(c, 'prize', 1e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)));
+      var okPz = 1e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) * (S.winf || 1); c.bal += ok ? okPz : 0; if (ok) led(c, 'prize', okPz);
     });
     // prémios de classificação
     Object.keys(S.leagues).forEach(function (k) {
-      var L = S.leagues[k], base = ([15e6, 3e6, 0.6e6, 0.15e6, 0.03e6, 0.015e6][L.tier - 1] || 0.015e6) * DATA_.countries[L.c].coef;
+      var L = S.leagues[k], base = ([15e6, 3e6, 0.6e6, 0.15e6, 0.03e6, 0.015e6][L.tier - 1] || 0.015e6) * DATA_.countries[L.c].coef * (S.winf || 1);
       L.groups.forEach(function (g, gi) { standings(k, gi).forEach(function (r, i, arr) { var pz = Math.round(base * (arr.length - i) / arr.length); S.clubs[r.id].bal += pz; led(S.clubs[r.id], 'prize', pz); }); });
     });
     updateReps();
@@ -4348,6 +4351,7 @@ var G = (function () {
     });
     buildIndex();
     faMemo = freeAgents(); S.clubs.forEach(aiSquadBalance); faMemo = null; ensureKeepers();
+    aiRelief();
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club], sq = squad(c.id), added = [];
       var gks = sq.filter(function (p) { return p.pos === 'GK'; }).length;
@@ -4365,6 +4369,19 @@ var G = (function () {
     S._dref = null;
   }
   var faMemo = null;
+  // v117: um clube da IA em saldo negativo vende o jogador mais bem pago (até 33 anos) a um clube com caixa, por 85% do valor
+  function aiRelief() {
+    var rich = S.clubs.filter(function (c) { return c.human < 0 && !c.isB && c.bal > 2e6; });
+    S.clubs.forEach(function (c) {
+      if (c.human >= 0 || c.isB || c.bal >= 0) return;
+      var top = squad(c.id).filter(function (p) { return !p.sched && !onTrial(p) && p.age <= 33 && (p.own == null || p.own < 0 || p.own === c.id); }).sort(function (a, b) { return b.wage - a.wage; })[0];
+      if (!top || top.wage * 52 < Math.abs(c.bal) * 0.5) return;
+      var fee = Math.round(top.val * 0.85 / 1e4) * 1e4, bs = rich.filter(function (b) { return b.id !== c.id && b.bal > fee * 2 && squad(b.id).length < 30 && teamLevel(b.rep) + 30 > top.ca && b.rep >= c.rep - 10; });
+      if (!bs.length) return;
+      var b = bs[Math.floor(rnd() * bs.length)];
+      completeTransfer(top.id, b.id, fee, Math.max(wageDemand(top, b.id), 50), ri(2, 4));
+    });
+  }
   function aiSquadBalance(c) {
     if (c.human >= 0) return;
     var sq = squad(c.id);
@@ -6530,7 +6547,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v116'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v117'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
