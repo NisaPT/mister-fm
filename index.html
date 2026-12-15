@@ -3063,7 +3063,7 @@ var G = (function () {
     });
     return S;
   }
-  function newGame(humans) { newWorld(); assignHumans(humans); rarCheck(true); S.rq61 = 1; S.f7 = 1; return S; }
+  function newGame(humans) { newWorld(); assignHumans(humans); rarCheck(true); S.rq61 = 1; S.f7 = 1; S.tzm = 1; return S; }
 
   // ---------- dinheiro ----------
   function money(v) {
@@ -3218,7 +3218,8 @@ var G = (function () {
     if (A.human < 0 || !A.tac.xi.length) autoLineup(A); else validateLineup(A);
     var lh = lineupOf(H), la = lineupOf(A); KO_ = !!f.ko;
     var xg = xgPair(teamStrength(lh, H.tac.form, H.tac.ment, H.tac.ins), teamStrength(la, A.tac.form, A.tac.ment, A.tac.ins), f.n);
-    var gh = poisson(xg[0]), ga = poisson(xg[1]);
+    var hasH = lh.some(function (x) { return x.p; }), hasA = la.some(function (x) { return x.p; }); // v125: sem jogadores disponíveis o clube não marca (antes dava erro)
+    var gh = hasH ? poisson(xg[0]) : 0, ga = hasA ? poisson(xg[1]) : 0;
     var ev = [];
     for (var i = 0; i < gh; i++) { var s = pickScorer(lh); ev.push({ t: 'g', side: 0, min: ri(1, 90), p: s.id, as: (pickAssist(lh, s) || {}).id }); }
     for (i = 0; i < ga; i++) { s = pickScorer(la); ev.push({ t: 'g', side: 1, min: ri(1, 90), p: s.id, as: (pickAssist(la, s) || {}).id }); }
@@ -6513,6 +6514,7 @@ var G = (function () {
       S.clubs.forEach(function (c) { if (c.isB) return; var n = juniors(c.id).length; if (n < ytN()) makeYouth(c, ytN() - n, true, JUN); if (c.human >= 0) seedEsc(c); });
       S.f7 = 1; buildIndex();
     }
+    if (!S.tzm) { S.humans.forEach(function (h) { if (!h.tz) h.tzOld = 1; }); S.tzm = 1; } // v125: saves antigos não repetem os tutoriais de cada zona
     if (!S.rq61) { rarCheck(true); S.rq61 = 1; } // v61: raridades já conhecidas ao carregar não voltam a ficar por descobrir
     S._dref = null; ageSweep(); S.dob = 1; // v81: saves antigos ganham datas de nascimento coerentes com a idade de hoje
     buildIndex(); return S;
@@ -6595,7 +6597,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v124'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v125'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7472,7 +7474,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function lockedFeat(tab) { var s = S(), h = s && s.humans && H(); if (!h) return null; var f = G.featOf(tab); return f && !G.featOpen(h, f.k) ? f : null; }
   function tzOf(tab) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ[TZ_ORDER[i]].tabs.indexOf(tab) >= 0) return TZ_ORDER[i]; return null; }
   function tzOpen(h, z) { return !TZ_FEAT[z] || G.featOpen(h, TZ_FEAT[z]); }
-  function tzSeen(h, z) { return !!(h.tz && h.tz[z]); }
+  function tzSeen(h, z) { return !!(h.tzOld || (h.tz && h.tz[z])); }
   function tzVisible(el) { if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden'; }
   function tzTarget(sel) { if (!sel) return null; var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) if (tzVisible(l[i]) && !l[i].closest('.tzov')) return l[i]; return null; }
   var tzTimer = 0;
@@ -11088,7 +11090,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'ctact': (function () { var r = G.ctAct(S().turn, d.k); toast(r.txt, !r.ok); autosaveSoon(); rerender(); })(); break;
       case 'tut': showTz(d.k, tzOpen(H(), d.k) ? 'review' : 'locked'); break;
       case 'tznext': case 'tzprev': case 'tzskip': case 'tzdone': case 'tzall': tzAct(a); break;
-      case 'tzreset': H().tz = {}; autosaveSoon(); toast('Os tutoriais voltam a abrir quando entrares em cada zona.'); rerender(); break;
+      case 'tzreset': H().tz = {}; H().tzOld = 0; autosaveSoon(); toast('Os tutoriais voltam a abrir quando entrares em cada zona.'); rerender(); break;
       case 'ycpick': ycPickUI(+d.i); break;
       case 'yccont': if (!U.rwBusy && G.ycDone(S().turn)) { rwSave(); closeOv(); render(); } break;
       case 'pzpick': pzPickUI(+d.i); break;
