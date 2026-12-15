@@ -4668,11 +4668,19 @@ var G = (function () {
   function boardLog(B, why, d) { // v103: histórico curto das variações da confiança (aparece no painel da Direção)
     if (!d) return; B.hist = (B.hist || []); B.hist.push({ s: S.season, w: S.week, t: why, d: Math.round(d * 10) / 10 }); if (B.hist.length > 12) { var wi = -1; B.hist.forEach(function (x, i) { if (wi < 0 && /^Semana/.test(x.t)) wi = i; }); B.hist.splice(wi < 0 ? 0 : wi, 1); } // v104: as variações semanais saem primeiro, para os eventos (formação, pedidos, fim da época) ficarem no histórico
   }
+  // v121: regra de sustentabilidade da direção. Receita semanal estimada = TV + bilheteira/hospitalidade/merchandising dos jogos em casa (23 por época);
+  // se a folha for > 85% dessa receita e a caixa não chegar para um ano de salários, a direção penaliza a confiança (quem tem caixa de sobra não é penalizado)
+  function wageRule(c) {
+    ensureFac(c); var dm = demand(c, c.tix || 1), att = Math.min(c.cap, Math.round(c.cap * Math.min(1, dm))), price = basePrice(c, 1) * (c.tix || 1), gate = att * price;
+    var home = gate * (1 + 0.02 + 0.012 * (c.sl || 1) + (0.015 + 0.01 * (c.mk || 1)) * (c.hype || 1)) * 23 / 50, rev = c.tv + home, bill = wageBill(c.id);
+    return { rev: rev, bill: bill, ratio: rev > 0 ? bill / rev : 9, bad: bill > rev * 0.85 && c.bal < bill * 52 };
+  }
   function boardCalc(c, B) { // v103: o que a direção calcula (usado por boardWeek e pelo painel da Direção, para serem sempre coerentes)
     var obj = c._obj || objective(c), r = leagueRank(c), n = r.n, ok = r.rank <= obj.pos, dRes, dFin = 0;
     dRes = ok ? 0.35 + (obj.pos - r.rank) / n * 1.2 : -(r.rank - obj.pos) / n * (2.2 - B.pres.pat * 0.06);
-    if (c.bal < 0) dFin = -(0.4 + B.pres.fin * 0.04);
-    return { obj: obj, rank: r.rank, n: n, pos: obj.pos, ok: ok, dRes: dRes, dFin: dFin, d: dRes + dFin };
+    var wr = wageRule(c);
+    if (c.bal < 0) dFin = -(0.4 + B.pres.fin * 0.04); else if (wr.bad) dFin = -(0.25 + B.pres.fin * 0.02);
+    return { wr: wr, obj: obj, rank: r.rank, n: n, pos: obj.pos, ok: ok, dRes: dRes, dFin: dFin, d: dRes + dFin };
   }
   function boardWeek() {
     S.humans.forEach(function (h) {
@@ -4681,7 +4689,7 @@ var G = (function () {
       if (S.week < 5) return;
       var K = boardCalc(c, B), d = K.d;
       B.last = { s: S.season, w: S.week, rank: K.rank, n: K.n, pos: K.pos, dRes: K.dRes, dFin: K.dFin };
-      var old = B.conf; B.conf = clamp(B.conf + d, 0, 100); boardLog(B, 'Semana (' + K.rank + 'º, objetivo ' + K.pos + 'º' + (K.dFin ? ', saldo negativo' : '') + ')', B.conf - old);
+      var old = B.conf; B.conf = clamp(B.conf + d, 0, 100); boardLog(B, 'Semana (' + K.rank + 'º, objetivo ' + K.pos + 'º' + (K.dFin ? (c.bal < 0 ? ', saldo negativo' : ', folha alta') : '') + ')', B.conf - old);
       if (old >= 30 && B.conf < 30) msg(h, 'A direção está preocupada', 'O presidente ' + stfName(B.pres) + ' mostrou-se desagradado com os resultados. O objetivo era: <b>' + obj.txt + '</b>. Vê o que a direção quer melhorar no separador <b>Direção</b>.');
       if (old >= 12 && B.conf < 12) msg(h, 'Último aviso da direção', 'A confiança da direção está quase no fim. Se a época acabar assim, podes ser despedido.');
       if (old < 85 && B.conf >= 85) msg(h, 'A direção está radiante', 'O presidente ' + stfName(B.pres) + ' elogia publicamente o teu trabalho. Podes pedir-lhe mais verba para reforços.');
@@ -6555,7 +6563,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v121'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v122'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8658,6 +8666,7 @@ if (typeof module !== 'undefined') module.exports = G;
     it.push(K.ok ? ['ok', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. A direção está contente com a posição.']
       : ['bad', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. Tens de subir ' + (K.rank - K.pos) + ' lugar(es) na tabela.']);
     it.push(c.bal < 0 ? ['bad', 'Finanças', 'O saldo está negativo (' + money(c.bal) + '). Este presidente ' + (P.fin >= 12 ? 'é muito rigoroso' : P.fin >= 8 ? 'é exigente' : 'é tolerante') + ' com as contas (rigor ' + P.fin + '): custa ' + f1(-K.dFin).replace('+', '') + '% por semana. Vende, poupa ou pede verba.']
+      : K.wr && K.wr.bad ? ['bad', 'Finanças', 'A folha salarial (' + money(K.wr.bill) + '/semana) passa de 85% da receita estimada (' + money(K.wr.rev) + '/semana) e a caixa não chega para um ano de salários: custa ' + f1(-K.dFin).replace('+', '') + '% por semana. Vende, poupa ou renegoceia.']
       : ['ok', 'Finanças', 'O saldo é positivo (' + money(c.bal) + '). Sem penalização.']);
     if (st.week < 5) it.push(['', 'Avaliação semanal', 'A direção só começa a avaliar o teu trabalho a partir da semana 5 da época.']);
     else it.push([K.d >= 0 ? 'ok' : 'bad', 'Esta semana', 'A confiança deve mudar ' + f1(K.d) + '% por semana (resultados ' + f1(K.dRes) + (K.dFin ? ', finanças ' + f1(K.dFin) : '') + ').' + (L && L.s === st.season ? ' Na última semana mudou ' + f1(L.dRes + L.dFin) + '%.' : '')]);
