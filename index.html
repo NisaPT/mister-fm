@@ -4388,8 +4388,8 @@ var G = (function () {
   function makeYouth(c, n, initial, e) {
     var lvl = teamLevel(c.rep), cn = DATA_.countries[c.c], out = [], ac = acE(c); if (e == null) e = JUN; var E = ESC[e];
     for (var i = 0; i < n; i++) {
-      var wonder = rnd() < 0.012 + ac * 0.0035;
-      var pa = wonder ? ri(160, 195) : clamp(Math.round(lvl + 2 + ac * 1.2 + gauss() * 14), 50, 185);
+      var wonder = rnd() < 0.005 + ac * 0.0015;
+      var pa = wonder ? ri(155, 190) : clamp(Math.round(lvl - 6 + ac * 0.6 + gauss() * 12), 50, 185);
       var age = initial ? ri(E.a0, E.a1) : e === JUN ? ri(16, 17) : E.a0;
       var ca = clamp(lvl - 32 - rnd() * 14 + (age - 15) * 3, 20, Math.min(120, E.cap, Math.max(20, E.f * pa - 3))); ca = Math.min(ca, pa - 4);
       var p = newPlayer({ pos: pick(POS), ca: ca, age: age, pa: pa, origin: rnd() < 0.9 ? cn.nat : foreignOrigin(c.c), club: c.id, yth: 1 });
@@ -6529,7 +6529,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v114'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v115'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
