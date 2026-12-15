@@ -6486,9 +6486,18 @@ var G = (function () {
   }
 
   // ---------- gravação ----------
-  function serialize() { var c = S._sq, y = S._yq, al = S._al; delete S._sq; delete S._yq; delete S._al; var str = JSON.stringify(S); S._sq = c; S._yq = y; if (al) S._al = al; return str; }
+  // v126: gravação mais pequena. Os jogadores vão sem os campos a zero (ficam repostos ao carregar), a moral com 1 casa decimal e sem os prémios da época (S.awards repetia cópias inteiras dos jogadores)
+  var PZ0 = ['yth', 'yg', 'inj', 'sus', 'ylw', 'g', 'as', 'ap', 'rt', 'tg', 'tap', 'ya', 'yas', 'yrt', 'yc', 'rd', 'mv', 'cs', 'xa', 'xg', 'fit'];
+  function serialize() {
+    var c = S._sq, y = S._yq, al = S._al, P = S.players, aw = S.awards, cp = {}, k, p, q, i;
+    for (k in P) { p = P[k]; q = {}; for (var f in p) q[f] = p[f]; for (i = 0; i < PZ0.length; i++) if (q[PZ0[i]] === 0) delete q[PZ0[i]]; if (q.listed === false) delete q.listed; if (q.own === -1) delete q.own; if (typeof q.mor === 'number') q.mor = Math.round(q.mor * 10) / 10; cp[k] = q; }
+    delete S._sq; delete S._yq; delete S._al; S.players = cp; delete S.awards;
+    var str; try { str = JSON.stringify(S); } finally { S.players = P; if (aw) S.awards = aw; S._sq = c; S._yq = y; if (al) S._al = al; }
+    return str;
+  }
   function load(str) {
-    S = JSON.parse(str); S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
+    S = JSON.parse(str); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
     if (!S.tv) { for (var tk in S.players) { var tp = S.players[tk]; if (tp && tp.tal === undefined) genTal(tp, tp.yth && tp.club >= 0); } S.tv = 1; }
@@ -6597,7 +6606,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v125'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v126'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
