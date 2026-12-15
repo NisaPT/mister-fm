@@ -6615,7 +6615,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v128'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v129'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10712,7 +10712,7 @@ if (typeof module !== 'undefined') module.exports = G;
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
       if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; } if (why === 'inj') L.tab = 'rt';
-      render();
+      render(); if (M.done) autoEnd(L);
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
       return;
@@ -10731,7 +10731,12 @@ if (typeof module !== 'undefined') module.exports = G;
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
     while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } M.pauseReq = null; }
-    L.paused = true; L.vt = M.min; render();
+    L.paused = true; L.vt = M.min; render(); autoEnd(L);
+  }
+  // v129: o resumo do jogo abre sozinho 1,6 s depois do apito final (o botão "Ver resumo" continua a servir se quiseres abrir antes)
+  function autoEnd(L) {
+    if (!L || L.endAuto || !L.m.done) return; L.endAuto = 1;
+    setTimeout(function () { if (U.live === L && U.screen === 'match' && L.m.done && !(L.yt ? L.ytEnded : L.m.f.done) && !document.querySelector('.ov')) { L.ytEnded = 1; endMatch(); } }, 1600);
   }
   function prizePop(ic, t, amt, cls) {
     var box = document.getElementById('pzbox'); if (!box) { box = document.createElement('div'); box.id = 'pzbox'; box.className = 'pzbox'; document.body.appendChild(box); }
@@ -11281,7 +11286,7 @@ if (typeof module !== 'undefined') module.exports = G;
         (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
       // jogo ao vivo
       case 'speed': U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
-      case 'playpause': (function () { var L = U.live; if (L.m.done) return endMatch(); if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
+      case 'playpause': (function () { var L = U.live; if (L.m.done) { L.endAuto = 1; return endMatch(); } if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
       case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); L.shown = L.m.log.length; play(); })(); break;
       case 'advno': (function () { var L = U.live; if (L.adv) { L.m.advNo = L.m.advNo || {}; L.m.advNo[L.adv.s + L.adv.key] = 1; } L.adv = null; play(); })(); break;
       case 'advtog': (function () { var L = U.live; L.noadv = !L.noadv; toast(L.noadv ? 'Sugestões do adjunto desligadas.' : 'Sugestões do adjunto ligadas.'); render(); })(); break;
