@@ -1,0 +1,10 @@
+# NUNCA commitar chaves nem segredos
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+*.aab
+*.apk
+build/
+node_modules/

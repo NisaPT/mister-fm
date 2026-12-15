@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.nisapt.mister",
+    "sha256_cert_fingerprints": [
+      "COLA:AQUI:O:SHA-256:DA:CHAVE:DE:ASSINATURA:DA:APP:(Play Console > Integridade da app)"
+    ]
+  }
+}]
