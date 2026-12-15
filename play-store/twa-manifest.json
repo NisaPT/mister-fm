@@ -1,0 +1,29 @@
+{
+  "packageId": "io.github.nisapt.mister",
+  "host": "nisapt.github.io",
+  "name": "Mister – Gestor de Futebol",
+  "launcherName": "Mister",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#0f1a22",
+  "themeColorDark": "#0f1a22",
+  "navigationColor": "#0f1a22",
+  "navigationColorDark": "#0f1a22",
+  "backgroundColor": "#0f1a22",
+  "startUrl": "/mister-fm/",
+  "iconUrl": "https://nisapt.github.io/mister-fm/icon-512.png",
+  "maskableIconUrl": "https://nisapt.github.io/mister-fm/icon-maskable-512.png",
+  "webManifestUrl": "https://nisapt.github.io/mister-fm/manifest.webmanifest",
+  "appVersion": "1",
+  "appVersionCode": 1,
+  "enableNotifications": false,
+  "enableSiteSettingsShortcut": true,
+  "fallbackType": "customtabs",
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "signingKey": {
+    "path": "/CAMINHO/FORA/DO/REPOSITORIO/mister-upload.keystore",
+    "alias": "mister-upload"
+  },
+  "minSdkVersion": 21
+}
