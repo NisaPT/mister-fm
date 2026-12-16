@@ -2224,6 +2224,7 @@ span.fg { font-family: 'TwemojiFlags', 'Apple Color Emoji', 'Segoe UI Emoji', 'N
 .pcard .pq > b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; font: inherit; font-weight: 800; font-size: inherit; line-height: 1; white-space: nowrap; text-align: center; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* v131: jogadores posicionados por transform (compositor), sem layout por imagem */
+#ball { left: 0 !important; top: 0 !important; will-change: transform; }
 #prog { width: 100% !important; transform-origin: 0 50%; transition: none !important; will-change: transform; }
 #dots .dt { left: 0; top: 0; will-change: transform; }
 #dots .dt.new { animation: none; } #dots .dt.new > .dr { animation: dnew2 .8s ease; } @keyframes dnew2 { from { transform: scale(2.2); opacity: 0; } }
@@ -6620,7 +6621,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v132'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v133'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10335,7 +10336,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
   // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
-  var LN_ATT = [null, [0.18, 0.54], [0.3, 0.71], [0.43, 0.85], [0.5, 0.9]], LN_DEF = [null, [0.09, 0.41], [0.19, 0.53], [0.3, 0.62], [0.4, 0.67]];
+  var LN_ATT = [null, [0.22, 0.62], [0.38, 0.78], [0.5, 0.88], [0.56, 0.92]], LN_DEF = [null, [0.1, 0.42], [0.22, 0.56], [0.34, 0.64], [0.44, 0.7]]; // v132b: médios e defesas também sobem (antes só os avançados passavam de 0,6)
   function teamTarget(e, ts) {
     var L = U.live, b = L.ball, s = e.s;
     if (L.kickUntil) return { x: absX(s, Math.min(progOf(s, e.bx), 0.46)), y: e.by };
@@ -10351,7 +10352,7 @@ if (typeof module !== 'undefined') module.exports = G;
         if (dd <= 1) return { x: e.x, y: e.y, sp: 0.05 }; tx = b.x + ex / dd * Rx; ty = b.y + ey / dd * Ry; }
       return { x: tx, y: ty, sp: 0.19 };
     }
-    var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.1) / 0.8, 0, 1);
+    var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.05) / 0.75, 0, 1);
     pg = lerp(R[0], R[1], k) + mentOf(s) * 0.035 + (e.ln === 1 ? (insOf(s, 'line') - 1) * 0.04 : 0);
     var wide = Math.abs(e.by - GY) > 0.3;
     if (inP && e.ln === 1 && wide && bp > 0.45) pg += 0.08; // laterais sobem no ataque
@@ -10360,7 +10361,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (L.pen) pg = Math.min(pg, 0.8); // penálti: todos fora da área
     var wd = [0.85, 1, 1.12][insOf(s, 'width')], yb = GY + (e.by - GY) * (inP ? wd * (bp > 0.5 && e.ln >= 2 && Math.abs(e.by - GY) > 0.15 ? 1.45 : 1.05) : 0.85); // v79: alas abrem no ataque
     y = yb + (b.y - yb) * (inP ? 0.18 : 0.3);
-    x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.012; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.014;
+    x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.02 + Math.sin(ts * 0.37 + e.ph * 2.3) * 0.015; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.022; // v132b: deriva contínua, ninguém fica parado
     return { x: clampN(x, 0.02, 0.98), y: clampN(y, 0.05, 0.95) };
   }
   function stepEnts(pt, ts) {
@@ -10391,7 +10392,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!L.psz || L.psz.n-- <= 0) {
       var dr0 = d.querySelector('.dt .dr'), dn0 = d.querySelector('.dt .dn'), lw = {}, mw = 0;
       Object.keys(L.dots).forEach(function (id) { var el = L.dots[id], n = el && el.lastChild; if (n) { lw[id] = n.offsetWidth; if (lw[id] > mw) mw = lw[id]; } });
-      L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, n: 30, dw: Math.max(46, mw + 4), lh: (dn0 && dn0.offsetHeight) || 10, r: (dr0 && dr0.offsetWidth) || 22, lw: lw };
+      L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, ox: d.offsetLeft || 0, oy: d.offsetTop || 0, n: 30, dw: Math.max(46, mw + 4), lh: (dn0 && dn0.offsetHeight) || 10, r: (dr0 && dr0.offsetWidth) || 22, lw: lw };
     }
     var P = L.psz, W = P.w, H = P.h, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.7, pt * 24), lh = P.lh + 1, hr = P.r / 2;
     var hw = es.map(function (e) { return Math.max(P.r, P.lw[e.id] || 40) / 2 + 1; });
@@ -10435,15 +10436,15 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function paintWorld() {
     var L = U.live, M = L.m, b = L.ball; if (!L.ents || !b) return;
-    var PW = L.psz ? L.psz.w : 0, PH = L.psz ? L.psz.h : 0; // v131: posições por transform (sem layout em cada imagem); só a composição
+    var PW = L.psz ? L.psz.w : 0, PH = L.psz ? L.psz.h : 0, PX = L.psz ? L.psz.ox : 0, PY = L.psz ? L.psz.oy : 0; // v131: posições por transform (sem layout em cada imagem); só a composição
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], el = L.dots[id]; if (!el || !okN(e.x) || !okN(e.y)) return;
       if (PW) el.style.transform = 'translate3d(' + (e.x * PW).toFixed(1) + 'px,' + (e.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%)'; else { el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%'; }
       var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); }
     });
     labelFlip();
-    var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; }
-    var mn = $('#mn'), tx = clockTxt(L); if (mn && mn.textContent !== tx) mn.textContent = tx;
+    var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { if (PW) be.style.transform = 'translate3d(' + (PX + b.x * PW).toFixed(1) + 'px,' + (PY + b.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; else { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; } }
+    var mn = $('#mn'), tx = clockTxt(L), nw = performance.now(); if (mn && mn.textContent !== tx && (!L.ckT || nw - L.ckT > 200 || M.done)) { mn.textContent = tx; L.ckT = nw; } // v132b: o relógio muda no máx. 5×/s (a 60×/s obrigava a recalcular o estilo em cada imagem)
     var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.transform = 'scaleX(' + (Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50) / 100).toFixed(4) + ')'; }
   }
   // ---- lances narrados (fora das oportunidades): bola parada no sítio certo ----
