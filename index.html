@@ -6615,7 +6615,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v129'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v131'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7275,7 +7275,7 @@ if (typeof module !== 'undefined') module.exports = G;
     return lp;
   }
   var autoTimer = null;
-  function autosaveSoon() { if (U.screen === 'editor') return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function () { autoTimer = null; if (S()) saveGame(); }, 6000); } // v127: 6 s (antes 1,5 s) para não serializar 15-25 MB a cada toque; ao esconder a app grava logo
+  function autosaveSoon() { if (U.screen === 'editor') return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function run() { autoTimer = null; if (!S()) return; if (U.screen === 'match' && U.live && U.live.run) { autoTimer = setTimeout(run, 4000); return; } saveGame(); }, 6000); } // v131: com o jogo ao vivo a correr não grava (serialize parava a animação ~0,1 s num jogo novo e muito mais num jogo grande); grava quando o jogo pára // v127: 6 s (antes 1,5 s) para não serializar 15-25 MB a cada toque; ao esconder a app grava logo
   function exportFile() {
     var data = G.serialize(), name = 'mister-' + S().season + '-semana' + S().week + '.json';
     var fallback = function () {
@@ -10180,7 +10180,9 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     return out;
   }
-  function surname(p) { var n = p.ln || ''; return n.length > 9 ? n.slice(0, 8) + '.' : n; }
+  function surname(p, ini) { var n = p.ln || '', lim = 9; if (ini && p.fn) { n = p.fn.charAt(0) + '. ' + n; lim = 11; } return n.length > lim ? n.slice(0, lim - 1).replace(/\s+$/, '') + '.' : n; }
+  // v131: texto da nota legível em qualquer cor de camisola (branco ou preto conforme o fundo)
+  function inkOn(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#fff'; var v = parseInt(m[1], 16), c = [v >> 16 & 255, v >> 8 & 255, v & 255].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); var l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return l > 0.18 ? '#101418' : '#fff'; }
   // ---------- coreografia contínua (jogadores, bola e relógio) ----------
   // v78: o GR fica sempre na sua baliza (e só ele lá dentro), as linhas sobem e descem com a posse, a mentalidade e as instruções,
   // a bola chega à área e cada lance narrado (remate, golo, defesa, canto, livre, penálti, cruzamento, contra-ataque, falta,
@@ -10226,6 +10228,11 @@ if (typeof module !== 'undefined') module.exports = G;
       delete L.ents[id];
     });
     var human = {}; [0, 1].forEach(function (s) { if (ctl(M, s)) human[s] = 1; });
+    // v131: dois jogadores em campo com o mesmo apelido (ou o mesmo nome cortado) ganham a inicial do nome próprio
+    var lbl = {}, lblN = {}; Object.keys(base).forEach(function (id) { var t = surname(base[id].p); lbl[id] = t; lblN[t] = (lblN[t] || 0) + 1; });
+    Object.keys(base).forEach(function (id) { if (lblN[lbl[id]] > 1) lbl[id] = surname(base[id].p, true); });
+    var lbl2 = {}; Object.keys(base).forEach(function (id) { lbl2[lbl[id]] = (lbl2[lbl[id]] || 0) + 1; });
+    Object.keys(base).forEach(function (id) { if (lbl2[lbl[id]] > 1) { var q = base[id].p, t = (q.fn || '').slice(0, 3) + '. ' + (q.ln || ''); lbl[id] = t.length > 11 ? t.slice(0, 10).replace(/\s+$/, '') + '.' : t; } });
     Object.keys(base).forEach(function (id) {
       var p = base[id], en = L.ents[id], el = L.dots[id];
       if (!en) en = L.ents[id] = { id: +id, x: p.x, y: p.y, vx: 0, vy: 0, ph: Math.random() * 6.28 };
@@ -10236,8 +10243,8 @@ if (typeof module !== 'undefined') module.exports = G;
         d.appendChild(el); L.dots[id] = el; en.hb = false; en.up = false;
       }
       var k = kit[p.s], dr = el.firstChild;
-      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : k[1];
-      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = surname(p.p);
+      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = lbl[id]; if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
     });
@@ -10331,7 +10338,13 @@ if (typeof module !== 'undefined') module.exports = G;
       pg = inP ? lerp(0.035, 0.1, bp) : lerp(0.02, 0.075, bp);
       return { x: absX(s, pg), y: GY + (b.y - GY) * (bp < 0.3 ? 0.4 : 0.18), sp: 0.12 };
     }
-    if (!inP && L.press && (L.press[s] === e || L.press2[s] === e)) return { x: b.x - dirOf(s) * 0.02, y: b.y, sp: 0.19 };
+    if (!inP && L.press && (L.press[s] === e || L.press2[s] === e)) {
+      // v131: quem pressiona vai até à bola mas pára a uma distância em que o seu nome e o círculo não tapam os de quem tem a bola
+      var P = L.psz, tx = b.x - dirOf(s) * 0.02, ty = b.y;
+      if (P) { var Rx = P.dw * 0.9 / P.w, Ry = (P.r + P.lh + 3) / P.h, ex = (e.x - b.x) / Rx, ey = (e.y - b.y) / Ry, dd = Math.sqrt(ex * ex + ey * ey);
+        if (dd <= 1) return { x: e.x, y: e.y, sp: 0.05 }; tx = b.x + ex / dd * Rx; ty = b.y + ey / dd * Ry; }
+      return { x: tx, y: ty, sp: 0.19 };
+    }
     var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.1) / 0.8, 0, 1);
     pg = lerp(R[0], R[1], k) + mentOf(s) * 0.035 + (e.ln === 1 ? (insOf(s, 'line') - 1) * 0.04 : 0);
     var wide = Math.abs(e.by - GY) > 0.3;
@@ -10367,32 +10380,45 @@ if (typeof module !== 'undefined') module.exports = G;
   // v78: o GR não é empurrado (só os outros)
   function sepEnts(pt) {
     var L = U.live, d = $('#dots'); if (!d || !L.ents) return;
-    // v74: a distância mínima usa o tamanho real de cada jogador no ecrã (bola + nome), para os nomes não ficarem uns por cima dos outros
-    // v78: o nome passou a absoluto (por baixo ou por cima do círculo), por isso a altura soma a do nome; r = tamanho do círculo (para labelFlip)
-    if (!L.psz || L.psz.n-- <= 0) { var t0 = d.querySelector('.dt'), dr0 = d.querySelector('.dt .dr'), dw = 46, dh = 32; if (t0) { var dns = d.querySelectorAll('.dt .dn'), ws = [].map.call(dns, function (x) { return x.offsetWidth; }).sort(function (a, b) { return a - b; }); dw = Math.max(46, (ws[Math.floor(ws.length * 0.75)] || 40) + 6); dh = Math.max(32, t0.offsetHeight + (dns[0] ? dns[0].offsetHeight : 10) + 3); } L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, n: 30, dw: dw, dh: dh, r: (dr0 && dr0.offsetWidth) || 22 }; }
-    var DX = Math.min(0.24, L.psz.dw / L.psz.w), DY = Math.min(0.32, L.psz.dh / L.psz.h), es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.6, pt * 20);
-    for (var it = 0; it < 2; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
-      var A = es[i], B = es[j], dx = B.x - A.x, dy = B.y - A.y, ax = Math.abs(dx), ay = Math.abs(dy);
-      if (ax >= DX || ay >= DY) continue;
+    // v131: separação em píxeis com a caixa real de cada jogador (círculo + o seu nome, por baixo ou por cima), a largura do nome de cada um
+    // e 3 passagens por imagem; antes usava uma caixa média igual para todos e deixava nomes por cima de círculos vizinhos
+    if (!L.psz || L.psz.n-- <= 0) {
+      var dr0 = d.querySelector('.dt .dr'), dn0 = d.querySelector('.dt .dn'), lw = {}, mw = 0;
+      Object.keys(L.dots).forEach(function (id) { var el = L.dots[id], n = el && el.lastChild; if (n) { lw[id] = n.offsetWidth; if (lw[id] > mw) mw = lw[id]; } });
+      L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, n: 30, dw: Math.max(46, mw + 4), lh: (dn0 && dn0.offsetHeight) || 10, r: (dr0 && dr0.offsetWidth) || 22, lw: lw };
+    }
+    var P = L.psz, W = P.w, H = P.h, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.7, pt * 24), lh = P.lh + 1, hr = P.r / 2;
+    var hw = es.map(function (e) { return Math.max(P.r, P.lw[e.id] || 40) / 2 + 1; });
+    for (var it = 0; it < 3; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
+      var A = es[i], B = es[j], dx = (B.x - A.x) * W, dy = (B.y - A.y) * H, ox = hw[i] + hw[j] - Math.abs(dx);
+      if (ox <= 0) continue;
+      var oy = dy >= 0 ? hr + (A.up ? 0 : lh) + hr + (B.up ? lh : 0) - dy : hr + (B.up ? 0 : lh) + hr + (A.up ? lh : 0) + dy;
+      if (oy <= 0) continue;
       var wa = A.gk ? 0 : (b && b.own === A) ? 0.15 : 1, wb = B.gk ? 0 : (b && b.own === B) ? 0.15 : 1, wt = wa + wb; if (!wt) continue;
-      var ox = (DX - ax) / DX, oy = (DY - ay) / DY;
-      if (oy <= ox * 1.4) { var my = (DY - ay) * k, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
-      else { var mx = (DX - ax) * k, sx = dx > 0 || (dx === 0 && A.id < B.id) ? 1 : -1; A.x -= sx * mx * wa / wt; B.x += sx * mx * wb / wt; }
+      if (oy <= ox * 1.4) { var my = oy * k / H, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
+      else { var mx = ox * k / W, sx = dx > 0 || (dx === 0 && A.id < B.id) ? 1 : -1; A.x -= sx * mx * wa / wt; B.x += sx * mx * wb / wt; }
       A.x = clampN(A.x, 0.01, 0.99); B.x = clampN(B.x, 0.01, 0.99); A.y = clampN(A.y, 0.03, 0.97); B.y = clampN(B.y, 0.03, 0.97);
     }
   }
-  // v78: nomes que tapariam o jogador de baixo passam para cima do círculo (.up), com histerese para não piscar
+  // v131: o nome de cada jogador fica por baixo ou por cima do círculo, conforme tape menos (círculos vizinhos pesam 3, outros nomes 1), com histerese para não piscar
   function labelFlip() {
-    var L = U.live; if (!L.psz || !L.ents) return; if ((L.lfN = (L.lfN || 0) + 1) % 12) return;
-    var es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), W = L.psz.w, H = L.psz.h, want = {};
-    es.forEach(function (e) { want[e.id] = false; });
-    for (var i = 0; i < es.length; i++) for (var j = 0; j < es.length; j++) {
-      if (i === j) continue; var A = es[i], B = es[j], dx = Math.abs(A.x - B.x) * W, dy = (B.y - A.y) * H;
-      if (dx < L.psz.dw && dy > 0 && dy < L.psz.r * 2) want[A.id] = true; // A está por cima de B: o nome de A vai para cima
+    var L = U.live; if (!L.psz || !L.ents) return; if ((L.lfN = (L.lfN || 0) + 1) % 6) return;
+    var P = L.psz, W = P.w, H = P.h, lh = P.lh + 1, hr = P.r / 2, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; });
+    function hwOf(e) { return Math.max(P.r, P.lw[e.id] || 40) / 2; }
+    function pen(A, up, uf) { // custo de pôr o nome de A em cima (up) ou em baixo
+      var ax = A.x * W, ay = A.y * H, y0 = up ? ay - hr - lh : ay + hr, y1 = up ? ay - hr : ay + hr + lh, c = 0, hA = hwOf(A);
+      for (var j = 0; j < es.length; j++) {
+        var B = es[j]; if (B === A) continue; var bx = B.x * W, by = B.y * H, hB = hwOf(B);
+        if (Math.abs(ax - bx) < hA + P.r / 2 && by + hr > y0 && by - hr < y1) c += 3; // tapa o círculo de B
+        var ly0 = B.up ? by - hr - lh : by + hr, ly1 = B.up ? by - hr : by + hr + lh;
+        if (Math.abs(ax - bx) < hA + hB && ly1 > y0 && ly0 < y1) c += 1; // nome contra nome
+      }
+      return c;
     }
+    var now = performance.now();
     es.forEach(function (e) {
-      var el = L.dots[e.id]; if (!el) return; var now = performance.now();
-      if (want[e.id] !== !!e.up && (!e.upT || now - e.upT > 900)) { e.up = want[e.id]; e.upT = now; el.classList.toggle('up', e.up); }
+      var el = L.dots[e.id]; if (!el) return; var cur = !!e.up, pc = pen(e, cur), po = pen(e, !cur);
+      if (po < pc && (!e.upT || now - e.upT > 700)) { e.up = !cur; e.upT = now; el.classList.toggle('up', e.up); }
     });
   }
   function clockTxt(L) {
