@@ -7,7 +7,7 @@ exports.open=async function(vp,opt={}){
   const [W,H]=vp.split('x').map(Number), mob=W<900||H<500;
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:opt.dsf||1,hasTouch:mob,isMobile:mob});
   const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));
-  await pg.route(/gstatic\.com|googleapis\.com/,r=>r.abort()); await pg.goto(exports.file); await sleep(1500); await pg.evaluate(()=>{const g=document.querySelector('[data-act=guest]'); g&&g.click();}); await sleep(600);
+  await pg.route(/gstatic\.com|googleapis\.com/,r=>r.abort()); await pg.goto(exports.file); await sleep(2500); await pg.evaluate(()=>{const g=document.querySelector('[data-act=guest]'); g&&g.click();}); await sleep(600);
   await pg.evaluate(()=>{document.querySelector("[data-act=newgame]").click()}); await sleep(300);
   await pg.selectOption('[data-i="0"][data-f="lg"]','POR1'); await sleep(150);
   const cl=await pg.$eval('[data-i="0"][data-f="club"]',e=>[...e.options].map(o=>o.text)); await pg.selectOption('[data-i="0"][data-f="club"]',{label:cl.find(x=>/Guimar/.test(x))});
