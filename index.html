@@ -2222,6 +2222,11 @@ span.fg { font-family: 'TwemojiFlags', 'Apple Color Emoji', 'Segoe UI Emoji', 'N
 /* v109: o número fica num <b> posicionado em absoluto dentro do círculo (não depende do line-height nem das métricas da fonte do iOS) */
 .pcard .pq { position: relative; display: block; padding: 0; overflow: visible; }
 .pcard .pq > b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; font: inherit; font-weight: 800; font-size: inherit; line-height: 1; white-space: nowrap; text-align: center; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* v131: jogadores posicionados por transform (compositor), sem layout por imagem */
+#prog { width: 100% !important; transform-origin: 0 50%; transition: none !important; will-change: transform; }
+#dots .dt { left: 0; top: 0; will-change: transform; }
+#dots .dt.new { animation: none; } #dots .dt.new > .dr { animation: dnew2 .8s ease; } @keyframes dnew2 { from { transform: scale(2.2); opacity: 0; } }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -6615,7 +6620,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v131'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v132'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10329,7 +10334,8 @@ if (typeof module !== 'undefined') module.exports = G;
     }
   }
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
-  var LN_ATT = [null, [0.17, 0.56], [0.28, 0.72], [0.38, 0.85], [0.44, 0.9]], LN_DEF = [null, [0.08, 0.42], [0.17, 0.55], [0.27, 0.62], [0.36, 0.66]];
+  // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
+  var LN_ATT = [null, [0.18, 0.54], [0.3, 0.71], [0.43, 0.85], [0.5, 0.9]], LN_DEF = [null, [0.09, 0.41], [0.19, 0.53], [0.3, 0.62], [0.4, 0.67]];
   function teamTarget(e, ts) {
     var L = U.live, b = L.ball, s = e.s;
     if (L.kickUntil) return { x: absX(s, Math.min(progOf(s, e.bx), 0.46)), y: e.by };
@@ -10429,15 +10435,16 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function paintWorld() {
     var L = U.live, M = L.m, b = L.ball; if (!L.ents || !b) return;
+    var PW = L.psz ? L.psz.w : 0, PH = L.psz ? L.psz.h : 0; // v131: posições por transform (sem layout em cada imagem); só a composição
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], el = L.dots[id]; if (!el || !okN(e.x) || !okN(e.y)) return;
-      el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%';
+      if (PW) el.style.transform = 'translate3d(' + (e.x * PW).toFixed(1) + 'px,' + (e.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%)'; else { el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%'; }
       var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); }
     });
     labelFlip();
     var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; }
     var mn = $('#mn'), tx = clockTxt(L); if (mn && mn.textContent !== tx) mn.textContent = tx;
-    var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.width = Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50).toFixed(1) + '%'; }
+    var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.transform = 'scaleX(' + (Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50) / 100).toFixed(4) + ')'; }
   }
   // ---- lances narrados (fora das oportunidades): bola parada no sítio certo ----
   function restartAt(s, pt, who, hold) {
