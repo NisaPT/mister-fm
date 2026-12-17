@@ -8,6 +8,121 @@
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Já sei jogar: saltar todos os tutoriais|I already know how to play: skip all tutorials|Ya sé jugar: saltar todos los tutoriales|Je sais déjà jouer : passer tous les tutoriels|Ich kann schon spielen: alle Tutorials überspringen',
+    'Salários/sem|Wages/wk|Salarios/sem|Salaires/sem|Gehälter/Wo.',
+    'forma média #%|average form #%|forma media #%|forme moyenne #%|Durchschnittsform #%',
+    'Saltar tutorial|Skip tutorial|Saltar tutorial|Passer le tutoriel|Tutorial überspringen',
+    'Entendi ✓|Got it ✓|Entendido ✓|Compris ✓|Verstanden ✓',
+    'Entendido|Got it|Entendido|Compris|Verstanden',
+    'Mais tarde|Later|Más tarde|Plus tard|Später',
+    '‹ Anterior|‹ Previous|‹ Anterior|‹ Précédent|‹ Zurück',
+    'Seguinte ›|Next ›|Siguiente ›|Suivant ›|Weiter ›',
+    'Como subir de nível|How to level up|Cómo subir de nivel|Comment monter de niveau|So steigst du auf',
+    // ----- tutoriais, posições, atributos (v140)
+    'O teu Painel|Your Dashboard|Tu Panel|Ton tableau de bord|Deine Übersicht',
+    'É o resumo da semana. Tudo o que precisa da tua atenção aparece aqui, por ordem de importância.|It is the summary of the week. Everything that needs your attention appears here, in order of importance.|Es el resumen de la semana. Todo lo que necesita tu atención aparece aquí, por orden de importancia.|C\'est le résumé de la semaine. Tout ce qui demande ton attention apparaît ici, par ordre d\'importance.|Das ist die Zusammenfassung der Woche. Alles, was deine Aufmerksamkeit braucht, erscheint hier, nach Wichtigkeit geordnet.',
+    'Vê o adversário, a data e a competição. Toca no cartão para preparar o jogo.|See the opponent, the date and the competition. Tap the card to prepare the match.|Mira el rival, la fecha y la competición. Toca la tarjeta para preparar el partido.|Vois l\'adversaire, la date et la compétition. Touche la carte pour préparer le match.|Sieh Gegner, Datum und Wettbewerb. Tippe auf die Karte, um das Spiel vorzubereiten.',
+    'A lista do que está pendente. Toca numa linha para ir direto ao assunto.|The list of what is pending. Tap a line to go straight to it.|La lista de lo pendiente. Toca una línea para ir directo al asunto.|La liste de ce qui est en attente. Touche une ligne pour aller droit au but.|Die Liste dessen, was ansteht. Tippe auf eine Zeile, um direkt dorthin zu gelangen.',
+    'Passa os dias até ao jogo. No dia do jogo carrega em <b>Jogar jornada</b> e vês o jogo ao vivo, com substituições.|Skips the days until the match. On match day press <b>Play matchday</b> and watch the match live, with substitutions.|Pasa los días hasta el partido. El día del partido pulsa <b>Jugar jornada</b> y ves el partido en directo, con sustituciones.|Fait passer les jours jusqu\'au match. Le jour du match, appuie sur <b>Jouer la journée</b> et regarde le match en direct, avec remplacements.|Überspringt die Tage bis zum Spiel. Am Spieltag drücke <b>Spieltag spielen</b> und sieh das Spiel live, mit Auswechslungen.',
+    'A direção, os jogadores e os outros clubes falam contigo aqui.|The board, the players and the other clubs talk to you here.|La directiva, los jugadores y los otros clubes hablan contigo aquí.|La direction, les joueurs et les autres clubs te parlent ici.|Hier sprechen der Vorstand, die Spieler und die anderen Vereine mit dir.',
+    'As mensagens importantes param o avanço automático. Usa o filtro <b>Por ler</b> para não perder nenhuma.|Important messages stop the automatic advance. Use the <b>Unread</b> filter so you miss none.|Los mensajes importantes detienen el avance automático. Usa el filtro <b>Sin leer</b> para no perderte ninguno.|Les messages importants arrêtent l\'avance automatique. Utilise le filtre <b>Non lus</b> pour n\'en manquer aucun.|Wichtige Nachrichten stoppen das automatische Weiterspielen. Nutze den Filter <b>Ungelesen</b>, damit dir keine entgeht.',
+    'Abrir o assunto|Open the topic|Abrir el asunto|Ouvrir le sujet|Thema öffnen',
+    'Cada mensagem tem um botão que te leva diretamente à secção certa.|Each message has a button that takes you straight to the right section.|Cada mensaje tiene un botón que te lleva directamente a la sección correcta.|Chaque message a un bouton qui t\'amène directement à la bonne section.|Jede Nachricht hat eine Schaltfläche, die dich direkt zum passenden Bereich führt.',
+    'O teu plantel|Your squad|Tu plantilla|Ton effectif|Dein Kader',
+    'Todos os jogadores do clube, por posição, com forma, moral e estado.|All the club\'s players, by position, with form, morale and status.|Todos los jugadores del club, por posición, con forma, moral y estado.|Tous les joueurs du club, par poste, avec forme, moral et état.|Alle Spieler des Vereins nach Position, mit Form, Moral und Status.',
+    'Filtrar e ordenar|Filter and sort|Filtrar y ordenar|Filtrer et trier|Filtern und sortieren',
+    'Usa os filtros e a ordenação para encontrar quem está lesionado, com contrato a acabar ou à venda.|Use the filters and sorting to find who is injured, has an expiring contract or is for sale.|Usa los filtros y el orden para encontrar quién está lesionado, con contrato a punto de acabar o en venta.|Utilise les filtres et le tri pour trouver qui est blessé, en fin de contrat ou à vendre.|Mit Filtern und Sortierung findest du, wer verletzt ist, einen auslaufenden Vertrag hat oder zum Verkauf steht.',
+    'Ficha do jogador|Player profile|Ficha del jugador|Fiche du joueur|Spielerprofil',
+    'Toca num jogador para ver a ficha, a evolução, o contrato e renovar.|Tap a player to see the profile, development and contract, and to renew.|Toca un jugador para ver la ficha, la evolución, el contrato y renovar.|Touche un joueur pour voir la fiche, l\'évolution, le contrat et renouveler.|Tippe auf einen Spieler, um Profil, Entwicklung und Vertrag zu sehen und zu verlängern.',
+    'Aqui escolhes como a equipa joga: sistema, mentalidade e onze inicial.|Here you choose how the team plays: formation, mentality and starting XI.|Aquí eliges cómo juega el equipo: sistema, mentalidad y once inicial.|Ici tu choisis comment l\'équipe joue : système, mentalité et onze de départ.|Hier legst du fest, wie die Mannschaft spielt: Formation, Mentalität und Startelf.',
+    'Toca num lugar do campo para trocar o jogador. <b>Escolher melhor onze</b> faz tudo por ti.|Tap a spot on the pitch to swap the player. <b>Pick best XI</b> does it all for you.|Toca un lugar del campo para cambiar al jugador. <b>Elegir mejor once</b> lo hace todo por ti.|Touche un emplacement du terrain pour changer le joueur. <b>Choisir le meilleur onze</b> fait tout pour toi.|Tippe auf einen Platz auf dem Feld, um den Spieler zu tauschen. <b>Beste Elf wählen</b> erledigt alles für dich.',
+    'Sistema e mentalidade|Formation and mentality|Sistema y mentalidad|Système et mentalité|Formation und Mentalität',
+    'O sistema define as linhas; a mentalidade e as instruções mudam o risco e a pressão.|The formation sets the lines; mentality and instructions change the risk and the pressing.|El sistema define las líneas; la mentalidad y las instrucciones cambian el riesgo y la presión.|Le système définit les lignes ; la mentalité et les instructions changent le risque et le pressing.|Die Formation legt die Linien fest; Mentalität und Anweisungen ändern Risiko und Pressing.',
+    'Os teus jogos, as janelas do mercado, as pausas para seleções e os aniversários.|Your matches, the transfer windows, the international breaks and the birthdays.|Tus partidos, las ventanas de mercado, los parones de selecciones y los cumpleaños.|Tes matchs, les fenêtres de transferts, les trêves internationales et les anniversaires.|Deine Spiele, die Transferfenster, die Länderspielpausen und die Geburtstage.',
+    'Mês e época|Month and season|Mes y temporada|Mois et saison|Monat und Saison',
+    'Muda de vista e de mês. Toca num dia para ver os detalhes.|Change the view and the month. Tap a day to see the details.|Cambia de vista y de mes. Toca un día para ver los detalles.|Change de vue et de mois. Touche un jour pour voir les détails.|Wechsle Ansicht und Monat. Tippe auf einen Tag, um Details zu sehen.',
+    'Os filtros servem também de legenda das cores.|The filters also work as a colour legend.|Los filtros sirven también de leyenda de los colores.|Les filtres servent aussi de légende des couleurs.|Die Filter dienen auch als Farblegende.',
+    'As classificações e os resultados de todas as ligas do jogo.|The standings and results of all the leagues in the game.|Las clasificaciones y los resultados de todas las ligas del juego.|Les classements et résultats de toutes les ligues du jeu.|Die Tabellen und Ergebnisse aller Ligen im Spiel.',
+    'As eliminatórias das taças nacionais, europeias e dos torneios.|The knockout rounds of the national and European cups and the tournaments.|Las eliminatorias de las copas nacionales, europeas y de los torneos.|Les tours à élimination des coupes nationales, européennes et des tournois.|Die K.-o.-Runden der nationalen und europäischen Pokale und der Turniere.',
+    'Ganhas experiência com vitórias, títulos e jovens promovidos. Cada nível até ao 10 abre uma função nova.|You gain experience from wins, titles and promoted youngsters. Each level up to 10 unlocks a new feature.|Ganas experiencia con victorias, títulos y jóvenes promocionados. Cada nivel hasta el 10 abre una función nueva.|Tu gagnes de l\'expérience avec les victoires, les titres et les jeunes promus. Chaque niveau jusqu\'au 10 débloque une nouvelle fonction.|Du sammelst Erfahrung durch Siege, Titel und beförderte Talente. Jede Stufe bis zur 10 schaltet eine neue Funktion frei.',
+    'Skills|Skills|Habilidades|Compétences|Fähigkeiten',
+    'Barras em que escolhes onde apostar (por exemplo moral ou condição física). Depois de guardar, só mudam ao fim de algumas semanas.|Bars where you choose what to focus on (for example morale or fitness). Once saved, they only change after a few weeks.|Barras en las que eliges dónde apostar (por ejemplo moral o condición física). Una vez guardadas, solo cambian al cabo de unas semanas.|Des barres où tu choisis sur quoi miser (par exemple le moral ou la condition physique). Une fois enregistrées, elles ne changent qu\'après quelques semaines.|Balken, mit denen du Schwerpunkte setzt (zum Beispiel Moral oder Fitness). Nach dem Speichern ändern sie sich erst nach einigen Wochen.',
+    'O teu salário e a duração do contrato. Podes pedir aumento ou renovar.|Your wage and the length of your contract. You can ask for a raise or renew.|Tu salario y la duración del contrato. Puedes pedir un aumento o renovar.|Ton salaire et la durée de ton contrat. Tu peux demander une augmentation ou renouveler.|Dein Gehalt und die Vertragslaufzeit. Du kannst eine Erhöhung fordern oder verlängern.',
+    'Só abre no verão (até à semana #) e no inverno (semanas #-#). Jogadores livres, em qualquer altura.|Only open in summer (until week #) and in winter (weeks #-#). Free agents, at any time.|Solo abre en verano (hasta la semana #) y en invierno (semanas #-#). Jugadores libres, en cualquier momento.|N\'ouvre qu\'en été (jusqu\'à la semaine #) et en hiver (semaines #-#). Joueurs libres, à tout moment.|Nur im Sommer (bis Woche #) und im Winter (Wochen #-#) geöffnet. Vereinslose Spieler jederzeit.',
+    'Filtra por posição, idade, qualidade e preço. Toca num jogador para ver a ficha e propor.|Filter by position, age, quality and price. Tap a player to see the profile and make an offer.|Filtra por posición, edad, calidad y precio. Toca un jugador para ver la ficha y proponer.|Filtre par poste, âge, qualité et prix. Touche un joueur pour voir la fiche et faire une offre.|Filtere nach Position, Alter, Qualität und Preis. Tippe auf einen Spieler, um das Profil zu sehen und ein Angebot zu machen.',
+    'Primeiro acordas com o clube, depois o contrato com o jogador.|First you agree terms with the club, then the contract with the player.|Primero acuerdas con el club, después el contrato con el jugador.|D\'abord tu t\'accordes avec le club, puis sur le contrat avec le joueur.|Zuerst einigst du dich mit dem Verein, dann über den Vertrag mit dem Spieler.',
+    'Empréstimos e olheiros|Loans and scouts|Cesiones y ojeadores|Prêts et recruteurs|Leihen und Scouts',
+    'Cede jogadores para ganharem minutos e guarda os que te interessam na lista de <b>Observados</b>.|Loan out players so they get minutes and keep the ones you like on the <b>Scouted</b> list.|Cede jugadores para que ganen minutos y guarda los que te interesan en la lista de <b>Observados</b>.|Prête des joueurs pour qu\'ils gagnent des minutes et garde ceux qui t\'intéressent dans la liste des <b>Observés</b>.|Verleihe Spieler, damit sie Einsatzzeit bekommen, und speichere Interessante in der Liste <b>Beobachtet</b>.',
+    'Os teus jovens por escalões: Juniores (16-18) e, com a academia a subir, Juvenis, Iniciados e Infantis.|Your youngsters by age group: Under-19s (16-18) and, as the academy levels up, Under-17s, Under-15s and Under-13s.|Tus jóvenes por categorías: Juveniles (16-18) y, al subir la academia, Cadetes, Infantiles y Alevines.|Tes jeunes par catégorie : Juniors (16-18) et, quand l\'académie monte, Cadets, Minimes et Poussins.|Deine Talente nach Altersklassen: A-Junioren (16-18) und, wenn die Akademie aufsteigt, B-, C- und D-Junioren.',
+    'Treinos|Training|Entrenamientos|Entraînements|Training',
+    'Gasta pontos de evolução na qualidade ou no potencial de cada jovem.|Spend evolution points on each youngster\'s quality or potential.|Gasta puntos de evolución en la calidad o el potencial de cada joven.|Dépense des points d\'évolution sur la qualité ou le potentiel de chaque jeune.|Gib Entwicklungspunkte für Qualität oder Potenzial jedes Talents aus.',
+    'Só os Juniores sobem. Aos 18 sobem normalmente; aos 19 têm de subir ou sair.|Only the Under-19s are promoted. At 18 they move up normally; at 19 they must move up or leave.|Solo suben los Juveniles. A los 18 suben con normalidad; a los 19 tienen que subir o salir.|Seuls les Juniors montent. À 18 ans ils montent normalement ; à 19 ans ils doivent monter ou partir.|Nur die A-Junioren rücken auf. Mit 18 normal; mit 19 müssen sie aufrücken oder gehen.',
+    'Jogos e torneios|Matches and tournaments|Partidos y torneos|Matchs et tournois|Spiele und Turniere',
+    'Juniores e Juvenis jogam <b>futebol de 7</b>; Iniciados e Infantis jogam de 5. Os torneios dão pontos e troféus.|Under-19s and Under-17s play <b>7-a-side</b>; Under-15s and Under-13s play 5-a-side. Tournaments give points and trophies.|Juveniles y Cadetes juegan <b>fútbol 7</b>; Infantiles y Alevines juegan a 5. Los torneos dan puntos y trofeos.|Juniors et Cadets jouent à <b>7</b> ; Minimes et Poussins jouent à 5. Les tournois donnent des points et des trophées.|A- und B-Junioren spielen <b>7 gegen 7</b>; C- und D-Junioren 5 gegen 5. Turniere bringen Punkte und Trophäen.',
+    'Fica escondida até 5 jogos numa época ou 19 anos. Depois aparece <b>Descobrir raridade</b>. Antes, o 🔒 diz o que falta.|It stays hidden until 5 matches in a season or age 19. Then <b>Reveal rarity</b> appears. Before that, the 🔒 shows what is missing.|Queda oculta hasta 5 partidos en una temporada o 19 años. Luego aparece <b>Descubrir rareza</b>. Antes, el 🔒 dice lo que falta.|Elle reste cachée jusqu\'à 5 matchs dans une saison ou 19 ans. Ensuite apparaît <b>Révéler la rareté</b>. Avant, le 🔒 indique ce qui manque.|Sie bleibt verborgen bis zu 5 Spielen in einer Saison oder bis zum Alter von 19. Dann erscheint <b>Seltenheit aufdecken</b>. Davor zeigt das 🔒, was fehlt.',
+    'O ambiente do plantel. Um balneário feliz dá experiência todos os meses.|The squad\'s atmosphere. A happy dressing room gives experience every month.|El ambiente de la plantilla. Un vestuario feliz da experiencia todos los meses.|L\'ambiance de l\'effectif. Un vestiaire heureux donne de l\'expérience chaque mois.|Die Stimmung im Kader. Eine zufriedene Kabine bringt jeden Monat Erfahrung.',
+    'Um bom líder acalma discussões e levanta a moral de todos.|A good leader calms arguments and lifts everyone\'s morale.|Un buen líder calma discusiones y levanta la moral de todos.|Un bon leader calme les disputes et remonte le moral de tous.|Ein guter Anführer beruhigt Streit und hebt die Moral aller.',
+    'Pedidos e promessas|Requests and promises|Peticiones y promesas|Demandes et promesses|Wünsche und Versprechen',
+    'Responde a tempo aos pedidos de aumento e minutos. Se prometeres minutos, cumpre nas 10 semanas seguintes.|Answer raise and playing-time requests in time. If you promise minutes, deliver within the next 10 weeks.|Responde a tiempo a las peticiones de aumento y minutos. Si prometes minutos, cumple en las 10 semanas siguientes.|Réponds à temps aux demandes d\'augmentation et de temps de jeu. Si tu promets des minutes, tiens parole dans les 10 semaines suivantes.|Beantworte Gehalts- und Einsatzzeitwünsche rechtzeitig. Wenn du Einsatzzeit versprichst, halte sie in den nächsten 10 Wochen ein.',
+    'Prepara o próximo jogo com calma.|Prepare the next match calmly.|Prepara con calma el próximo partido.|Prépare tranquillement le prochain match.|Bereite das nächste Spiel in Ruhe vor.',
+    'Relatório do adversário|Opponent report|Informe del rival|Rapport sur l\'adversaire|Gegnerbericht',
+    'O sistema, os pontos fortes e os jogadores perigosos do rival.|The rival\'s formation, strengths and dangerous players.|El sistema, los puntos fuertes y los jugadores peligrosos del rival.|Le système, les points forts et les joueurs dangereux du rival.|Formation, Stärken und gefährliche Spieler des Gegners.',
+    'Bolas paradas e instruções|Set pieces and instructions|Balón parado e instrucciones|Coups de pied arrêtés et instructions|Standards und Anweisungen',
+    'Escolhe quem marca penáltis, livres e cantos, e dá instruções individuais.|Choose who takes penalties, free kicks and corners, and give individual instructions.|Elige quién lanza penaltis, faltas y córners, y da instrucciones individuales.|Choisis qui tire les penalties, les coups francs et les corners, et donne des instructions individuelles.|Wähle, wer Elfmeter, Freistöße und Ecken schießt, und gib individuelle Anweisungen.',
+    'Finanças, estádio e instalações do clube.|The club\'s finances, stadium and facilities.|Finanzas, estadio e instalaciones del club.|Finances, stade et installations du club.|Finanzen, Stadion und Anlagen des Vereins.',
+    'Estádio e bilhetes|Stadium and tickets|Estadio y entradas|Stade et billets|Stadion und Tickets',
+    'Preços mais altos dão mais dinheiro mas enchem menos o estádio.|Higher prices bring more money but fill the stadium less.|Precios más altos dan más dinero pero llenan menos el estadio.|Des prix plus élevés rapportent plus d\'argent mais remplissent moins le stade.|Höhere Preise bringen mehr Geld, füllen aber das Stadion weniger.',
+    'Obras|Works|Obras|Travaux|Bauarbeiten',
+    'As obras demoram e custam dinheiro: a barra mostra quantos dias faltam. Os Relógios da Construção encurtam uma obra em curso.|Works take time and cost money: the bar shows how many days are left. Construction Clocks shorten an ongoing project.|Las obras tardan y cuestan dinero: la barra muestra cuántos días faltan. Los Relojes de Obras acortan una obra en curso.|Les travaux prennent du temps et coûtent de l\'argent : la barre montre combien de jours restent. Les Horloges du Chantier raccourcissent un chantier en cours.|Bauarbeiten dauern und kosten Geld: Der Balken zeigt, wie viele Tage fehlen. Bauuhren verkürzen ein laufendes Projekt.',
+    'O detalhe de cada receita e despesa, semana a semana.|The detail of every income and expense, week by week.|El detalle de cada ingreso y gasto, semana a semana.|Le détail de chaque recette et dépense, semaine par semaine.|Das Detail jeder Einnahme und Ausgabe, Woche für Woche.',
+    'Emprestados|On loan|Cedidos|Prêtés|Verliehen',
+    'Onde estão os jogadores emprestados, quantos jogos fizeram e como evoluem.|Where the loaned players are, how many matches they played and how they develop.|Dónde están los jugadores cedidos, cuántos partidos jugaron y cómo evolucionan.|Où sont les joueurs prêtés, combien de matchs ils ont joués et comment ils évoluent.|Wo die verliehenen Spieler sind, wie viele Spiele sie gemacht haben und wie sie sich entwickeln.',
+    'A confiança da direção depende dos resultados e do objetivo da época.|The board\'s confidence depends on results and the season objective.|La confianza de la directiva depende de los resultados y del objetivo de la temporada.|La confiance de la direction dépend des résultats et de l\'objectif de la saison.|Das Vertrauen des Vorstands hängt von den Ergebnissen und dem Saisonziel ab.',
+    'Contrata adjuntos, preparadores físicos, treinadores de jovens e olheiros. Vê o salário antes de contratar.|Hire assistants, fitness coaches, youth coaches and scouts. Check the wage before hiring.|Contrata ayudantes, preparadores físicos, entrenadores de jóvenes y ojeadores. Mira el salario antes de contratar.|Recrute des adjoints, préparateurs physiques, entraîneurs de jeunes et recruteurs. Vérifie le salaire avant de recruter.|Verpflichte Co-Trainer, Fitnesstrainer, Jugendtrainer und Scouts. Prüfe das Gehalt vor der Einstellung.',
+    'Golos, assistências, notas e homens do jogo de todas as competições.|Goals, assists, ratings and men of the match from all competitions.|Goles, asistencias, notas y jugadores del partido de todas las competiciones.|Buts, passes décisives, notes et hommes du match de toutes les compétitions.|Tore, Vorlagen, Noten und Spieler des Spiels aus allen Wettbewerben.',
+    'No fim da época há gala com Bola de Ouro, Melhor Jovem e outros. Vê a corrida durante a época.|At the end of the season there is a gala with the Golden Ball, Best Young Player and others. Follow the race during the season.|Al final de la temporada hay gala con Balón de Oro, Mejor Joven y otros. Sigue la carrera durante la temporada.|À la fin de la saison, il y a une gala avec le Ballon d\'Or, le Meilleur Jeune et d\'autres. Suis la course pendant la saison.|Am Saisonende gibt es eine Gala mit Goldenem Ball, Bestem Nachwuchsspieler und weiteren. Verfolge das Rennen während der Saison.',
+    'Os campeões, as taças e os melhores marcadores de cada época.|The champions, the cups and the top scorers of each season.|Los campeones, las copas y los máximos goleadores de cada temporada.|Les champions, les coupes et les meilleurs buteurs de chaque saison.|Die Meister, die Pokale und die besten Torschützen jeder Saison.',
+    'Clubes e treinadores|Clubs and managers|Clubes y entrenadores|Clubs et entraîneurs|Vereine und Trainer',
+    'Espreita o plantel de qualquer clube do mundo e os troféus de cada treinador.|Peek at the squad of any club in the world and each manager\'s trophies.|Echa un vistazo a la plantilla de cualquier club del mundo y a los trofeos de cada entrenador.|Jette un œil à l\'effectif de n\'importe quel club du monde et aux trophées de chaque entraîneur.|Wirf einen Blick auf den Kader jedes Vereins der Welt und auf die Trophäen jedes Trainers.',
+    'Vês o jogo a acontecer. Carrega em <b>Começar</b> para o pontapé de saída.|You watch the match happen. Press <b>Start</b> for the kick-off.|Ves el partido mientras ocurre. Pulsa <b>Empezar</b> para el saque inicial.|Tu vois le match se dérouler. Appuie sur <b>Commencer</b> pour le coup d\'envoi.|Du siehst das Spiel live. Drücke <b>Starten</b> für den Anstoß.',
+    'Velocidade|Speed|Velocidad|Vitesse|Geschwindigkeit',
+    'Escolhe Lento, Normal ou Rápido. Podes pausar quando quiseres.|Choose Slow, Normal or Fast. You can pause whenever you like.|Elige Lento, Normal o Rápido. Puedes pausar cuando quieras.|Choisis Lent, Normal ou Rapide. Tu peux mettre en pause quand tu veux.|Wähle Langsam, Normal oder Schnell. Du kannst jederzeit pausieren.',
+    'Substituições e tática|Substitutions and tactics|Sustituciones y táctica|Remplacements et tactique|Auswechslungen und Taktik',
+    'Nos separadores mudas jogadores e instruções durante o jogo. Tocar num jogador no relvado também abre as substituições.|In the tabs you change players and instructions during the match. Tapping a player on the pitch also opens substitutions.|En las pestañas cambias jugadores e instrucciones durante el partido. Tocar un jugador en el césped también abre las sustituciones.|Dans les onglets tu changes joueurs et instructions pendant le match. Toucher un joueur sur la pelouse ouvre aussi les remplacements.|In den Reitern änderst du während des Spiels Spieler und Anweisungen. Ein Tipp auf einen Spieler auf dem Rasen öffnet ebenfalls die Auswechslungen.',
+    'Jogar jornada|Play matchday|Jugar jornada|Jouer la journée|Spieltag spielen',
+    'GR|GK|POR|GB|TW',
+    'DE|LB|LI|LG|LV',
+    'DC|CB|DFC|DC|IV',
+    'DD|RB|LD|LD|RV',
+    'MC|CM|MC|MC|ZM',
+    'MDC|DM|MCD|MDC|DM',
+    'ME|LM|MI|MG|LM',
+    'MD|RM|MD|MD|RM',
+    'EE|LW|EI|AG|LA',
+    'ED|RW|ED|AD|RA',
+    'MO|AM|MP|MO|OM',
+    'PL|ST|DC|BU|ST',
+    'Guarda-redes|Goalkeeper|Portero|Gardien|Torwart',
+    'Defesa esquerdo|Left back|Lateral izquierdo|Latéral gauche|Linker Verteidiger',
+    'Defesa central|Centre back|Defensa central|Défenseur central|Innenverteidiger',
+    'Defesa direito|Right back|Lateral derecho|Latéral droit|Rechter Verteidiger',
+    'Médio defensivo|Defensive midfielder|Mediocentro defensivo|Milieu défensif|Defensiver Mittelfeldspieler',
+    'Médio centro|Central midfielder|Mediocentro|Milieu central|Zentraler Mittelfeldspieler',
+    'Médio esquerdo|Left midfielder|Mediocampista izquierdo|Milieu gauche|Linker Mittelfeldspieler',
+    'Médio direito|Right midfielder|Mediocampista derecho|Milieu droit|Rechter Mittelfeldspieler',
+    'Extremo esquerdo|Left winger|Extremo izquierdo|Ailier gauche|Linker Flügel',
+    'Extremo direito|Right winger|Extremo derecho|Ailier droit|Rechter Flügel',
+    'Médio ofensivo|Attacking midfielder|Mediapunta|Milieu offensif|Offensiver Mittelfeldspieler',
+    'Ponta de lança|Striker|Delantero centro|Avant-centre|Stürmer',
+    'Remate|Shooting|Remate|Tir|Schuss',
+    'Desarme|Tackling|Entrada|Tacle|Zweikampf',
+    'Técnica|Technique|Técnica|Technique|Technik',
+    'Físico|Physical|Físico|Physique|Physis',
+    'Mental|Mental|Mental|Mental|Mental',
+    'Reflexos|Reflexes|Reflejos|Réflexes|Reflexe',
+    'Jogo de mãos|Handling|Juego de manos|Jeu de mains|Fangsicherheit',
+    'Saídas|Rushing out|Salidas|Sorties|Strafraumbeherrschung',
+    'Agilidade|Agility|Agilidad|Agilité|Beweglichkeit',
     // ----- ecrã inicial e novo jogo
     'Língua do jogo. Os textos do menu, botões e janelas mudam logo; o que ainda não estiver traduzido fica em português.|Game language. Menus, buttons and windows change straight away; anything not translated yet stays in Portuguese.|Idioma del juego. Los menús, botones y ventanas cambian al instante; lo que aún no esté traducido queda en portugués.|Langue du jeu. Les menus, boutons et fenêtres changent aussitôt ; ce qui n\'est pas encore traduit reste en portugais.|Sprache des Spiels. Menüs, Schaltflächen und Fenster wechseln sofort; was noch nicht übersetzt ist, bleibt auf Portugiesisch.',
     'O jogo grava automaticamente no fim de cada semana, neste browser. Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.|The game saves automatically at the end of each week, in this browser. To keep a safe copy or move to another computer, export the file.|El juego guarda automáticamente al final de cada semana, en este navegador. Para guardar una copia segura o pasar a otro ordenador, exporta el archivo.|Le jeu sauvegarde automatiquement à la fin de chaque semaine, dans ce navigateur. Pour garder une copie sûre ou passer sur un autre ordinateur, exporte le fichier.|Das Spiel speichert automatisch am Ende jeder Woche in diesem Browser. Für eine sichere Kopie oder den Wechsel auf einen anderen Computer exportiere die Datei.',
@@ -674,11 +789,27 @@
     });
     AT.set(el, rec);
   }
+  var HM = new WeakMap(), INL = /^(B|I|U|EM|STRONG|BR|SMALL)$/;
+  function inlineMixed(el) { // só texto + <b>/<i>/<br>…, com pelo menos uma etiqueta
+    var tag = false;
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1) { if (!INL.test(c.nodeName) || c.children.length) return false; tag = true; }
+      else if (c.nodeType !== 3) return false;
+    }
+    return tag;
+  }
+  function doHtml(el) { // traduz o innerHTML inteiro (frases com negrito)
+    var rec = HM.get(el), v = el.innerHTML, src = (rec && v === rec.out) ? rec.src : v;
+    var out = lang === 'pt' ? src : tr(src.replace(/\s+/g, ' ').trim(), lang);
+    if (out === src.replace(/\s+/g, ' ').trim() || out === src) { if (v !== src) el.innerHTML = src; HM.delete(el); return false; }
+    if (v !== out) el.innerHTML = out; HM.set(el, { src: src, out: out }); return true;
+  }
   function walk(root) {
     if (!root) return;
     if (root.nodeType === 3) { if (!skipEl(root.parentNode)) doText(root); return; }
     if (root.nodeType !== 1 || skipEl(root)) return;
     doAttrs(root);
+    if (HM.has(root) || inlineMixed(root)) { if (doHtml(root)) return; if (HM.has(root)) return; }
     for (var c = root.firstChild; c; c = c.nextSibling) {
       if (c.nodeType === 3) doText(c); else if (c.nodeType === 1 && !skipEl(c)) walk(c);
     }
