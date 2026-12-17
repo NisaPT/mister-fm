@@ -139,3 +139,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 ## v136
 - Vista 2D estilo FM: bolinhas pequenas, nome só no portador da bola, linhas de passe e de corrida, sombra do bloco de cada equipa.
 - Diagnóstico de fluidez: tocar 5x no relógio do jogo; botão Copiar gera relatório.
+
+## v137
+- Adjunto deixa de parar o jogo: sugestao aparece por cima e desaparece sozinha ao fim de 6 min de jogo.
