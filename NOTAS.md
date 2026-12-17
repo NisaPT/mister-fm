@@ -1,5 +1,6 @@
 # Mister – notas do projeto
 Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PWA.
+v144: mensagens longas do jogo traduzidas (obras, taças, finanças, academia, direção, torneios Sub-18, empréstimos, propostas e negócios, olheiros). i18n: modo HTML agora aceita <a>/<span> e partes separadas por <br>; listas de condições de negócios; iniciais (J. Silva) já não cortam frases.
 v143: restantes textos dos menus (barras, treinador, academia, finanças, direção, torneio, nomes de idiomas, tooltips de calendário, talentos) traduzidos em LEX/RULES. Mensagens do jogo mais longas (HTML com listas e ligações) continuam parcialmente em português.
 v142: ~40 mensagens do jogo (boas-vindas, início e fim de época, contratos, obras, subida/descida, taças, aniversários) traduzidas com modelos {a}..{e} em TPL_SRC (título e corpo). Os valores {a}.. também são traduzidos quando têm entrada no dicionário (posições, etc.). Faltam as restantes mensagens (HTML com listas e ligações).
 v141: comentários do jogo ao vivo (modelos {p}/{k}/{t} em TPL_SRC, compilados em regex) e ~50 frases longas da Ajuda e dos menus. i18n parte textos com várias frases (golo + assistência + marcador) e traduz cada parte. Ainda em português: corpo e título das mensagens do jogo (engine.js msg(), HTML com nomes e números).
