@@ -1723,9 +1723,19 @@
     if (why) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(why), false, naBtn()); return; }
     var hm = G.humanFixtures().length > 0;
     if (U.day >= MATCHDAY) { if (hm) { U.autoOn = false; autoUI(); toast('Dia do jogo! Carrega em Jogar jornada.'); } else endTurn(); return; }
-    var nb = vm(H()).length; U.day++; autoUI(); if (vm(H()).length > nb) { render(); toast('📩 Nova mensagem'); }
-    if (U.day >= MATCHDAY && hm) { U.autoOn = false; render(); toast('Dia do jogo! Carrega em Jogar jornada.'); return; }
+    var nb = vm(H()).length; U.day++; autoUI();
+    if (vm(H()).length > nb) {
+      softRender(); toast('📩 Nova mensagem');
+      // v145: a mensagem que acabou de chegar é avaliada já, antes de o dia seguinte (ou o fim da semana) avançar
+      var w2 = needsAction(); if (w2) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(w2), false, naBtn()); return; }
+    }
+    if (U.day >= MATCHDAY && hm) { U.autoOn = false; softRender(); toast('Dia do jogo! Carrega em Jogar jornada.'); return; }
     U.dt = setTimeout(autoTick, 1100);
+  }
+  // v145: redesenha sem repetir as animações de entrada (antes o ecrã inteiro piscava a cada mensagem nova)
+  function softRender() {
+    var b = document.body; b.classList.add('noanim'); render();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.remove('noanim'); }); });
   }
   function autoStart() { if (U.dt) clearTimeout(U.dt); if (U.autoOn && S().humans.length === 1 && U.screen === 'game') U.dt = setTimeout(autoTick, 700); }
   function gameScreen(app) {
