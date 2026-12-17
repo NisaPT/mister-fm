@@ -6634,7 +6634,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v137'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10340,7 +10340,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function stepBall(pt) {
     var L = U.live, b = L.ball;
     if (b.fl) {
-      var f = b.fl; f.t += pt; var k = Math.min(1, f.t / f.dur), ek = 1 - Math.pow(1 - k, 1.7);
+      var f = b.fl; f.t += pt; var k = Math.min(1, f.t / f.dur), ek = k * (1.2 - 0.2 * k); // v138: a bola já não trava no fim do passe (antes parava e arrancava, parecia um soluço)
       var tx = f.to ? f.to.x + dirOf(f.to.s) * 0.01 : f.tx, ty = f.to ? f.to.y : f.ty;
       b.x = lerp(f.ax, tx, ek); b.y = lerp(f.ay, ty, ek); b.z = f.arc * Math.sin(Math.PI * k);
       if (k >= 1) { b.fl = null; b.z = 0; if (f.to) setOwner(f.to, !!L.script); if (f.after) f.after(); }
@@ -10570,7 +10570,7 @@ if (typeof module !== 'undefined') module.exports = G;
         if (ok2 === 'sv' || ok2 === 'weak') launch(kp, dur, 0.08);
         else if (ok2 === 'line') { var cl = nearestTo(defs, { x: absX(s, 0.97), y: ty }); if (cl) { cl.ovr = { x: absX(s, 0.97), y: ty, sp: 0.5 }; launch(cl, dur, 0.05); } else launch(kp, dur, 0.05); }
         else if (ok2 === 'post') launchPt({ x: absX(s, 0.995), y: ty }, dur, 0.05, function () { launchPt({ x: absX(s, 0.86), y: GY + (ty < GY ? -0.2 : 0.2) }, 0.5, 0.2); });
-        else launchPt({ x: absX(s, ok2 === 'g' ? 1 : 1.02), y: ty }, dur, ok2 === 'over' ? 0.9 : kind === 'hd' ? 0.25 : 0.05);
+        else launchPt({ x: absX(s, ok2 === 'g' ? 1.014 : 1.03), y: ty }, dur, ok2 === 'over' ? 0.9 : kind === 'hd' ? 0.25 : 0.05);
       }, done: function () { return !b.fl; } });
     };
     // v79: o remate parte sempre de uma zona realista (área ou pouco fora; remates de longe e livres a ~25 m, nunca do meio-campo).
