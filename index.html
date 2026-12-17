@@ -2241,6 +2241,9 @@ span.fg { font-family: 'TwemojiFlags', 'Apple Color Emoji', 'Segoe UI Emoji', 'N
 .plines line.rln { stroke-width: 1.5; stroke-dasharray: 3 4; animation-duration: 1.6s; }
 @keyframes plf { 0% { opacity: .85; } 100% { opacity: 0; } }
 .blk { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; border-radius: 50%; pointer-events: none; z-index: 0; will-change: transform; }
+
+/* v145: sem animações de entrada num redesenho suave (nova mensagem) */
+body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; transition: none !important; }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8384,9 +8387,19 @@ if (typeof module !== 'undefined') module.exports = G;
     if (why) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(why), false, naBtn()); return; }
     var hm = G.humanFixtures().length > 0;
     if (U.day >= MATCHDAY) { if (hm) { U.autoOn = false; autoUI(); toast('Dia do jogo! Carrega em Jogar jornada.'); } else endTurn(); return; }
-    var nb = vm(H()).length; U.day++; autoUI(); if (vm(H()).length > nb) { render(); toast('📩 Nova mensagem'); }
-    if (U.day >= MATCHDAY && hm) { U.autoOn = false; render(); toast('Dia do jogo! Carrega em Jogar jornada.'); return; }
+    var nb = vm(H()).length; U.day++; autoUI();
+    if (vm(H()).length > nb) {
+      softRender(); toast('📩 Nova mensagem');
+      // v145: a mensagem que acabou de chegar é avaliada já, antes de o dia seguinte (ou o fim da semana) avançar
+      var w2 = needsAction(); if (w2) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(w2), false, naBtn()); return; }
+    }
+    if (U.day >= MATCHDAY && hm) { U.autoOn = false; softRender(); toast('Dia do jogo! Carrega em Jogar jornada.'); return; }
     U.dt = setTimeout(autoTick, 1100);
+  }
+  // v145: redesenha sem repetir as animações de entrada (antes o ecrã inteiro piscava a cada mensagem nova)
+  function softRender() {
+    var b = document.body; b.classList.add('noanim'); render();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.remove('noanim'); }); });
   }
   function autoStart() { if (U.dt) clearTimeout(U.dt); if (U.autoOn && S().humans.length === 1 && U.screen === 'game') U.dt = setTimeout(autoTick, 700); }
   function gameScreen(app) {
