@@ -6621,7 +6621,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v134'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V = 'v135'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10277,7 +10277,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var L = U.live, b = L.ball; if (b.own && b.own !== e && !L.script) b.own.ovr = null;
     b.own = e; b.fl = null; b.team = e.s; b.z = 0; b.fetch = null;
     if (keep) return;
-    L.act = { t: 0, dur: L.nextDur || rr(0.6, 1.5) * [1.25, 1, 0.8][insOf(e.s, 'tempo')] }; L.nextDur = 0;
+    L.act = { t: 0, dur: L.nextDur || rr(0.5, 1.15) * [1.25, 1, 0.8][insOf(e.s, 'tempo')] }; L.nextDur = 0;
     if (L.script || e.gk) { e.ovr = null; return; }
     // conduzir a bola em frente (até perto da área adversária)
     var pg = progOf(e.s, e.x), np = Math.min(0.88, pg + (pg < 0.6 ? rr(0.1, 0.22) : rr(0.04, 0.1)));
@@ -10313,7 +10313,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (r < pl) return loseBall(e);
     if (r < 0.66) {
       var far = direct === 2 ? 0.6 : direct === 0 ? 0.38 : 0.5, c = mates.filter(function (x) { var dd = eDist(e, x); return dd > 0.07 && dd < far && (!x.gk || (e.ln === 1 && pg < 0.3)); });
-      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - pg, dd = eDist(e, x); return (0.15 + Math.max(-0.05, gf) * 5) * (progOf(s, x.x) > 0.84 ? 0.7 : 1) * (pg > 0.45 && progOf(s, x.x) > 0.55 && Math.abs(x.y - GY) > 0.24 ? 2.6 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.22, 2)); }) : null); // v79: no meio-campo ofensivo a bola vai mais vezes para as alas (× 2,6)
+      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - pg, dd = eDist(e, x); return (0.15 + Math.max(-0.05, gf) * 5) * (progOf(s, x.x) > 0.84 ? 0.7 : 1) * (pg > 0.45 && progOf(s, x.x) > 0.55 && Math.abs(x.y - GY) > 0.24 ? 2.6 : 1) * (x.run && x.run.dp > 0 ? 2.4 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.22, 2)); }) : null); // v79: no meio-campo ofensivo a bola vai mais vezes para as alas (× 2,6)
     }
     setOwner(e);
   }
@@ -10361,6 +10361,13 @@ if (typeof module !== 'undefined') module.exports = G;
     if (L.pen) pg = Math.min(pg, 0.8); // penálti: todos fora da área
     var wd = [0.85, 1, 1.12][insOf(s, 'width')], yb = GY + (e.by - GY) * (inP ? wd * (bp > 0.5 && e.ln >= 2 && Math.abs(e.by - GY) > 0.15 ? 1.45 : 1.05) : 0.85); // v79: alas abrem no ataque
     y = yb + (b.y - yb) * (inP ? 0.18 : 0.3);
+    // v135: corrida sem bola (o jogador sobe/abre num canal e volta) e marcação dos defesas (ficam do lado da baliza do avançado mais perto)
+    var rn = e.run;
+    if (rn) { var u = (ts - rn.t0) / rn.dur; if (u >= 1) e.run = null; else { var env = Math.sin(Math.PI * u); pg = Math.min(0.95, pg + rn.dp * env); y += rn.dy * env; } }
+    if (!inP && e.ln === 1 && !L.pen) {
+      if (!e.mkT || ts - e.mkT > 0.9) { e.mkT = ts; var bm = null, bd = 9; fieldEnts(1 - s).forEach(function (o) { if (o.ln < 3) return; var dd = Math.abs(o.y - e.by) + Math.abs(progOf(1 - s, o.x) - (1 - pg)) * 0.5; if (dd < bd) { bd = dd; bm = o; } }); e.mk = bm; }
+      if (e.mk && L.ents[e.mk.id] === e.mk) { var mg = clampN(1 - progOf(1 - s, e.mk.x) - 0.04, 0.06, 0.72); pg = lerp(pg, mg, 0.55); y = lerp(y, e.mk.y, 0.45); }
+    }
     x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.02 + Math.sin(ts * 0.37 + e.ph * 2.3) * 0.015; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.022; // v132b: deriva contínua, ninguém fica parado
     return { x: clampN(x, 0.02, 0.98), y: clampN(y, 0.05, 0.95) };
   }
@@ -10371,6 +10378,14 @@ if (typeof module !== 'undefined') module.exports = G;
       var on = b.team !== s && (ip > 0 || bp < 0.55 || hi), fe = on ? fieldEnts(s) : [];
       L.press[s] = on ? nearestTo(fe, b) : null;
       L.press2[s] = on && (ip === 2 || hi) && bp > 0.45 ? nearestTo(fe.filter(function (x) { return x !== L.press[s]; }), b) : null;
+    });
+    L.tsNow = ts; L.runT = L.runT || [0, 0];
+    [0, 1].forEach(function (s) {
+      if (b.team !== s || !b.own || L.script || L.kickUntil || ts < L.runT[s]) return;
+      L.runT[s] = ts + rr(0.9, 1.9);
+      var cs = fieldEnts(s).filter(function (x) { return x !== b.own && x.ln >= 2 && !x.run; }); if (!cs.length) return;
+      var r = wpickE(cs, function (x) { return x.ln; }), up = progOf(s, r.x) < 0.85;
+      r.run = { t0: ts, dur: rr(1.6, 2.8), dp: up ? rr(0.1, 0.2) : -rr(0.03, 0.08), dy: (r.y < GY ? -1 : 1) * rr(0.04, 0.16) * (Math.random() < 0.3 ? -1 : 1) };
     });
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], tg = e.ovr || teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
@@ -10467,7 +10482,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     if (e.k === 'i') { var ij = E[e.p]; if (ij) restartAt(1 - s, { x: ij.x, y: ij.y < 0.5 ? 0.02 : 0.98 }, null, 1.6); return; }
     if (e.k !== 'fl') return;
-    if (/Pontapé de baliza/.test(t)) { var kp = keeperE(s); if (kp) restartAt(s, { x: absX(s, 0.045), y: GY + rr(-0.08, 0.08) }, kp, 1.5); return; }
+    if (/Pontapé de baliza/.test(t)) { var kp = keeperE(s); if (kp) restartAt(s, { x: absX(s, 0.045), y: GY + rr(-0.08, 0.08) }, kp, 0.9); return; }
     if (/Lançamento lateral/.test(t)) { var lp = { x: clampN(b.x, 0.1, 0.9), y: b.y < GY ? 0.02 : 0.98 }; return restartAt(s, lp, nearestTo(fieldEnts(s), lp), 1.3); }
     if (/Fora de jogo/.test(t)) { var op = { x: absX(1 - s, rr(0.2, 0.3)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(1 - s, op, nearestTo(fieldEnts(1 - s).filter(function (x) { return x.ln === 1; }), op), 1.4); }
     if (/Falta no meio-campo/.test(t)) { var fp = { x: absX(s, rr(0.42, 0.56)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(s, fp, nearestTo(fieldEnts(s), fp), 1.5); }
@@ -10550,16 +10565,16 @@ if (typeof module !== 'undefined') module.exports = G;
     if (kind === 'pen') {
       var sp = at(0.891, GY); spot = { x: sp.x - dirOf(s) * 0.025, y: GY };
       T({ go: function () { L.pen = true; }, done: function () { return true; } });
-      place(sp, sh, 1.6); run(kp, { x: absX(1 - s, 0.012), y: GY }, 0.3); wait(0.6);
+      place(sp, sh, 1.0); run(kp, { x: absX(1 - s, 0.012), y: GY }, 0.3); wait(0.4);
       T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
     } else if (kind === 'fk') {
       var fp = at(rr(0.74, 0.8), rr(0.3, 0.72)), wl = defs.slice().sort(function (a, c) { return eDist(a, fp) - eDist(c, fp); }).slice(0, 3); spot = { x: fp.x - dirOf(s) * 0.025, y: fp.y };
       place(fp, sh, 0.6);
       T({ go: function () { var gx = absX(s, 0.995), k = 0.11 / Math.max(0.05, eDist(fp, { x: gx, y: GY })); wl.forEach(function (w, i) { w.ovr = { x: fp.x + (gx - fp.x) * k, y: fp.y + (GY - fp.y) * k + (i - 1) * 0.045, sp: 0.3 }; }); }, done: function () { return true; } });
-      boxRuns(3); wait(1.3); T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
+      boxRuns(3); wait(0.8); T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
     } else if (kind === 'co') {
       var cp = at(0.995, side < 0.5 ? 0.02 : 0.98), tk = wing !== sh ? wing : mid;
-      place(cp, tk, 0.5); boxRuns(3); wait(1.2);
+      place(cp, tk, 0.4); boxRuns(3); wait(0.7);
       T({ go: function () { setOwner(tk, true); }, done: function () { return true; } });
       deliver(tk, spot, 1.0, 0.9); approach(); shootAt();
     } else if (kind === 'hd' || kind === 'cr') {
@@ -10622,7 +10637,7 @@ if (typeof module !== 'undefined') module.exports = G;
       L.vt = (L.vt == null ? M.min : L.vt) + dt * 1000 / L.speed;
       if (L.vt >= M.min + 1) { tick(); if (!L.run) return; L.vt = Math.min(L.vt, U.live.m.min + 0.999); }
     }
-    if (L.script) pt = dt * clampN(ts, 0.9, 1.3); // v78: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
+    if (L.script) pt = dt * clampN(ts, 1.3, 1.8); // v135: lances mais vivos (antes 0,9–1,3×) // v78: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
     stepScript(pt); if (!U.live || !L.run) return;
     stepBall(pt); stepEnts(pt, t / 1000); paintWorld();
   }
