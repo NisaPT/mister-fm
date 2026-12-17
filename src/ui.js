@@ -1427,6 +1427,7 @@
     document.body.insertAdjacentHTML('beforeend', '<div class="ov hm-ov" data-act="closeov"><div class="modal hm-sheet" data-stop="1" role="dialog" aria-label="Mais opções"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button><h2>Mais</h2>' +
       (u && !u.anon ? '<div class="hm-sec"><div class="hm-sh">Conta</div><div class="hm-acc"><i aria-hidden="true">' + esc(((u.name || u.email || '?').trim()[0] || '?').toUpperCase()) + '</i><span><b>' + esc(u.email || u.name || 'sem email') + '</b><small>' + (u.prov === 'google' ? 'Google' : u.prov === 'password' ? 'Email' : 'Conta') + ' · ' + (CLD.ok ? 'jogos sincronizados nesta conta' : 'sincronização indisponível agora') + '</small></span></div>' +
         '<div class="hm-two"><button data-act="logout">Terminar sessão</button><button class="hm-danger" data-act="delacct">Apagar conta</button></div></div>' : '') +
+      (window.MisterI18n ? MisterI18n.sectionHtml() : '') +
       '<div class="hm-sec"><div class="hm-sh">Ferramentas</div>' +
       '<button class="hm-opt" data-act="openeditor"><i aria-hidden="true">✎</i><span><b>Editor do mundo</b><small>Muda jogadores, clubes e competições antes de começar.</small></span><em aria-hidden="true">›</em></button>' +
       '<button class="hm-opt" data-act="import"><i aria-hidden="true">⤓</i><span><b>Importar cópia de segurança</b><small>Abre um jogo exportado em ficheiro (.json).</small></span><em aria-hidden="true">›</em></button></div>' +
@@ -3185,7 +3186,7 @@
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
