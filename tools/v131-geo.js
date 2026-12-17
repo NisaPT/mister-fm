@@ -12,7 +12,7 @@ const vp=process.argv[2]||'844x390', spd=+(process.argv[3]||400), out=process.ar
    if(!L.started||L.paused) return;
    S.n++; const es=Object.values(L.ents);
    // sobreposições reais no ecrã
-   const ds=[...document.querySelectorAll('#dots .dt:not(.out)')].filter(e=>!e.getAnimations({subtree:true}).some(a=>a.effect&&a.effect.getComputedTiming().progress<1&&(a.animationName==='dnew'||a.animationName==='dnew2'||a.animationName==='hl'))).map(e=>({id:+e.dataset.id,c:rects(e.querySelector('.dr')),n:rects(e.querySelector('.dn')),t:e.querySelector('.dn').textContent}));
+   const ds=[...document.querySelectorAll('#dots .dt:not(.out)')].filter(e=>!e.getAnimations({subtree:true}).some(a=>a.effect&&a.effect.getComputedTiming().progress<1&&(a.animationName==='dnew'||a.animationName==='dnew2'||a.animationName==='hl'))).map(e=>({id:+e.dataset.id,c:rects(e.querySelector('.dr')),n:(getComputedStyle(e.querySelector('.dn')).opacity>0.5?rects(e.querySelector('.dn')):{left:-99,right:-99,top:-99,bottom:-99,width:0,height:0}),t:e.querySelector('.dn').textContent}));
    let cc=0,nc=0,nn=0,grave=0; const ar=r=>Math.max(1,r.width*r.height);
    for(let a=0;a<ds.length;a++)for(let c=0;c<ds.length;c++){ if(a===c) continue;
      if(a<c){const i=ix(ds[a].c,ds[c].c); if(i.x>3&&i.y>3) {cc++;grave++;} const j=ix(ds[a].n,ds[c].n); if(j.x>3&&j.y>3){ nn++; if(j.x*j.y>0.3*Math.min(ar(ds[a].n),ar(ds[c].n))) grave++; }}

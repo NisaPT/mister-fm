@@ -2228,6 +2228,19 @@ span.fg { font-family: 'TwemojiFlags', 'Apple Color Emoji', 'Segoe UI Emoji', 'N
 #prog { width: 100% !important; transform-origin: 0 50%; transition: none !important; will-change: transform; }
 #dots .dt { left: 0; top: 0; will-change: transform; }
 #dots .dt.new { animation: none; } #dots .dt.new > .dr { animation: dnew2 .8s ease; } @keyframes dnew2 { from { transform: scale(2.2); opacity: 0; } }
+
+/* v136: vista 2D de cima estilo FM — pontos pequenos, nome só em quem tem a bola, linhas de passe e de corrida, sombra do bloco de cada equipa */
+#dots .dt .dr { width: 15px; height: 15px; font-size: 0; border-width: 1.5px; box-shadow: 0 1px 3px #000a; }
+@media (min-width: 900px) and (min-height: 600px) { #dots .dt .dr { width: 20px; height: 20px; } }
+#dots .dt .dn { opacity: 0; transition: opacity .2s; font-weight: 700; z-index: 6; }
+#dots .dt.nm .dn { opacity: 1; }
+#dots .dt.tap::before { content: ''; position: absolute; inset: -9px; }
+#dots .dt.hasb .dr { box-shadow: 0 0 0 2px #fff, 0 0 10px #fff8; }
+.plines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+.plines line { stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: 0; animation: plf 1.2s ease-out forwards; }
+.plines line.rln { stroke-width: 1.5; stroke-dasharray: 3 4; animation-duration: 1.6s; }
+@keyframes plf { 0% { opacity: .85; } 100% { opacity: 0; } }
+.blk { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; border-radius: 50%; pointer-events: none; z-index: 0; will-change: transform; }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -6621,7 +6634,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V = 'v135'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v136'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10128,7 +10141,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="mxb"><div class="mxl">' +
       '<div class="ban" id="ban"><div class="bi" id="bi">⏱</div><div class="bt"><div class="bk" id="bk">Pronto</div><div class="bx" id="bx">Carrega em Começar para dar o pontapé de saída.</div></div><div class="cm" id="cm"></div></div>' +
       '<div class="pitchw' + (M.f.yt ? ' f' + G.FORMATIONS[M.form[0]].length : '') + '" id="pitchw">' + lpitchSvg(M.f.yt ? G.FORMATIONS[M.form[0]].length : 11) + '<div class="cc"></div>' + (M.f.yt ? '<span class="pfmt">Futebol de ' + G.FORMATIONS[M.form[0]].length + '</span>' : '') +
-      '<div id="dots"></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
+      '<div id="dots"><svg class="plines" id="plines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><i class="blk" id="blk0"></i><i class="blk" id="blk1"></i></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
       '<div class="stb" id="statl"></div></div>' +
       '<div class="mxs"><div class="mtabs">' + tabs.map(function (t) { return '<button class="tb" data-act="mtab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="mpane" id="p-ev"><div class="feed" id="feed"></div></div>' +
@@ -10223,7 +10236,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function drawPitch(M) {
     var L = U.live, d = $('#dots'); if (!d) return;
-    var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])];
+    var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])]; L.kc = [kit[0][0], kit[1][0]];
     L.ents = L.ents || {}; L.dots = L.dots || {};
     L.ball = L.ball || { x: 0.5, y: GY, z: 0, own: null, fl: null, team: 0 };
     Object.keys(L.ents).forEach(function (id) {
@@ -10250,7 +10263,7 @@ if (typeof module !== 'undefined') module.exports = G;
       }
       var k = kit[p.s], dr = el.firstChild;
       dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
-      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = lbl[id]; if (L.psz) L.psz.n = 0;
+      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
     });
@@ -10286,8 +10299,15 @@ if (typeof module !== 'undefined') module.exports = G;
     if (Math.abs(e.y - GY) > 0.2 && pg > 0.5) { np = Math.min(0.94, pg + rr(0.1, 0.18)); ty = e.y < GY ? rr(0.04, 0.14) : rr(0.88, 0.97); }
     e.ovr = { x: absX(e.s, np), y: clampN(ty, 0.06, 0.94), sp: 0.17 };
   }
-  function launch(to, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: to, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
-  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
+  // v136: vista 2D de cima estilo FM: linhas de passe (cheias) e de corrida (a tracejado) que esmorecem
+  function ln2(ax, ay, bx, by, s, cls) {
+    var L = U.live, sv = $('#plines'); if (!sv || !okN(ax + ay + bx + by) || Math.abs(ax - bx) + Math.abs(ay - by) < 0.02) return;
+    var e = document.createElementNS('http://www.w3.org/2000/svg', 'line'); e.setAttribute('x1', (ax * 100).toFixed(1)); e.setAttribute('y1', (ay * 100).toFixed(1)); e.setAttribute('x2', (bx * 100).toFixed(1)); e.setAttribute('y2', (by * 100).toFixed(1));
+    e.setAttribute('class', cls); e.style.stroke = (L.kc && L.kc[s]) || '#fff'; sv.appendChild(e); setTimeout(function () { e.remove(); }, 1300);
+    while (sv.childNodes.length > 10) sv.firstChild.remove();
+  }
+  function launch(to, dur, arc, after) { var L = U.live, b = L.ball; ln2(b.x, b.y, to.x, to.y, b.own ? b.own.s : b.team, 'pln'); if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: to, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
+  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; ln2(b.x, b.y, pt.x, pt.y, b.own ? b.own.s : b.team, 'pln'); if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
   function wpickE(list, wf) { var tot = 0, ws = list.map(function (x) { var w = Math.max(0.001, wf(x)); tot += w; return w; }), r = Math.random() * tot; for (var i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; } return list[list.length - 1]; }
   function passTo(e, t) { if (!t) return setOwner(e); var dd = eDist(e, t); launch(t, 0.3 + dd * 1.4, dd > 0.35 ? 0.5 : 0.12); U.live.ball.team = e.s; }
   function loseBall(e) {
@@ -10386,6 +10406,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var cs = fieldEnts(s).filter(function (x) { return x !== b.own && x.ln >= 2 && !x.run; }); if (!cs.length) return;
       var r = wpickE(cs, function (x) { return x.ln; }), up = progOf(s, r.x) < 0.85;
       r.run = { t0: ts, dur: rr(1.6, 2.8), dp: up ? rr(0.1, 0.2) : -rr(0.03, 0.08), dy: (r.y < GY ? -1 : 1) * rr(0.04, 0.16) * (Math.random() < 0.3 ? -1 : 1) };
+      if (r.run.dp > 0) ln2(r.x, r.y, absX(s, Math.min(0.95, progOf(s, r.x) + r.run.dp)), r.y + r.run.dy, s, 'rln');
     });
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], tg = e.ovr || teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
@@ -10410,11 +10431,11 @@ if (typeof module !== 'undefined') module.exports = G;
       L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, ox: d.offsetLeft || 0, oy: d.offsetTop || 0, n: 30, dw: Math.max(46, mw + 4), lh: (dn0 && dn0.offsetHeight) || 10, r: (dr0 && dr0.offsetWidth) || 22, lw: lw };
     }
     var P = L.psz, W = P.w, H = P.h, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.7, pt * 24), lh = P.lh + 1, hr = P.r / 2;
-    var hw = es.map(function (e) { return Math.max(P.r, P.lw[e.id] || 40) / 2 + 1; });
+    var shw = es.map(function (e) { return e.nm ? 1 : 0; }), hw = es.map(function (e, i) { return Math.max(P.r, shw[i] ? (P.lw[e.id] || 40) : 0) / 2 + 1; });
     for (var it = 0; it < 3; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
       var A = es[i], B = es[j], dx = (B.x - A.x) * W, dy = (B.y - A.y) * H, ox = hw[i] + hw[j] - Math.abs(dx);
       if (ox <= 0) continue;
-      var oy = dy >= 0 ? hr + (A.up ? 0 : lh) + hr + (B.up ? lh : 0) - dy : hr + (B.up ? 0 : lh) + hr + (A.up ? lh : 0) + dy;
+      var oy = dy >= 0 ? hr + (shw[i] && !A.up ? lh : 0) + hr + (shw[j] && B.up ? lh : 0) - dy : hr + (shw[j] && !B.up ? lh : 0) + hr + (shw[i] && A.up ? lh : 0) + dy;
       if (oy <= 0) continue;
       var wa = A.gk ? 0 : (b && b.own === A) ? 0.15 : 1, wb = B.gk ? 0 : (b && b.own === B) ? 0.15 : 1, wt = wa + wb; if (!wt) continue;
       if (oy <= ox * 1.4) { var my = oy * k / H, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
@@ -10431,6 +10452,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var ax = A.x * W, ay = A.y * H, y0 = up ? ay - hr - lh : ay + hr, y1 = up ? ay - hr : ay + hr + lh, c = 0, hA = hwOf(A);
       for (var j = 0; j < es.length; j++) {
         var B = es[j]; if (B === A) continue; var bx = B.x * W, by = B.y * H, hB = hwOf(B);
+        if (!B.nm) { if (Math.abs(ax - bx) < hA + P.r / 2 && by + hr > y0 && by - hr < y1) c += 3; continue; }
         if (Math.abs(ax - bx) < hA + P.r / 2 && by + hr > y0 && by - hr < y1) c += 3; // tapa o círculo de B
         var ly0 = B.up ? by - hr - lh : by + hr, ly1 = B.up ? by - hr : by + hr + lh;
         if (Math.abs(ax - bx) < hA + hB && ly1 > y0 && ly0 < y1) c += 1; // nome contra nome
@@ -10439,7 +10461,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     var now = performance.now();
     es.forEach(function (e) {
-      var el = L.dots[e.id]; if (!el) return; var cur = !!e.up, pc = pen(e, cur), po = pen(e, !cur);
+      var el = L.dots[e.id]; if (!el || !e.nm) return; var cur = !!e.up, pc = pen(e, cur), po = pen(e, !cur);
       if (po < pc && (!e.upT || now - e.upT > 700)) { e.up = !cur; e.upT = now; el.classList.toggle('up', e.up); }
     });
   }
@@ -10451,13 +10473,21 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function paintWorld() {
     var L = U.live, M = L.m, b = L.ball; if (!L.ents || !b) return;
+    var nowT = performance.now();
     var PW = L.psz ? L.psz.w : 0, PH = L.psz ? L.psz.h : 0, PX = L.psz ? L.psz.ox : 0, PY = L.psz ? L.psz.oy : 0; // v131: posições por transform (sem layout em cada imagem); só a composição
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], el = L.dots[id]; if (!el || !okN(e.x) || !okN(e.y)) return;
       if (PW) el.style.transform = 'translate3d(' + (e.x * PW).toFixed(1) + 'px,' + (e.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%)'; else { el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%'; }
-      var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); }
+      var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); } if (hb) e.nmU = nowT + 1600; var nm = hb || (e.nmU && nowT < e.nmU) || el.classList.contains('hl'); if (nm !== !!e.nm) { e.nm = nm; el.classList.toggle('nm', nm); }
     });
     labelFlip();
+    if (PW && (L.blkN = (L.blkN || 0) + 1) % 3 === 0) [0, 1].forEach(function (s) { // sombra de cada bloco de equipa
+      var bk = $('#blk' + s); if (!bk) return; var x0 = 9, x1 = -9, y0 = 9, y1 = -9, n = 0;
+      Object.keys(L.ents).forEach(function (id) { var e = L.ents[id]; if (e.s !== s || e.gk) return; n++; if (e.x < x0) x0 = e.x; if (e.x > x1) x1 = e.x; if (e.y < y0) y0 = e.y; if (e.y > y1) y1 = e.y; });
+      if (!n) return; var pad = 0.04, w = (x1 - x0 + pad * 2) * PW, h = (y1 - y0 + pad * 2 * 1.6) * PH;
+      bk.style.transform = 'translate3d(' + ((x0 - pad) * PW).toFixed(1) + 'px,' + ((y0 - pad * 1.6) * PH).toFixed(1) + 'px,0) scale(' + (w / 100).toFixed(3) + ',' + (h / 100).toFixed(3) + ')';
+      var c = (L.kc && L.kc[s]) || '#fff'; if (bk.dataset.c !== c) { bk.dataset.c = c; bk.style.background = 'radial-gradient(ellipse at center,' + c + '2e,' + c + '12 70%,transparent 72%)'; }
+    });
     var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { if (PW) be.style.transform = 'translate3d(' + (PX + b.x * PW).toFixed(1) + 'px,' + (PY + b.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; else { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; } }
     var mn = $('#mn'), tx = clockTxt(L), nw = performance.now(); if (mn && mn.textContent !== tx && (!L.ckT || nw - L.ckT > 200 || M.done)) { mn.textContent = tx; L.ckT = nw; } // v132b: o relógio muda no máx. 5×/s (a 60×/s obrigava a recalcular o estilo em cada imagem)
     var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.transform = 'scaleX(' + (Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50) / 100).toFixed(4) + ')'; }
@@ -10632,15 +10662,54 @@ if (typeof module !== 'undefined') module.exports = G;
     var M = L.m, dt = L.lt ? Math.min(0.05, (t - L.lt) / 1000) : 0.016; L.lt = t;
     if (!$('#dots') || !L.ents || !L.ball) return;
     var ts = clampN(Math.sqrt(1000 / L.speed), 0.75, 2.8), pt = dt * ts;
+    var P = U.perfOn ? pfBegin(L, t) : null, j1 = 0, j2 = 0, j3 = 0; // v136: diagnóstico de fluidez (toca 5 vezes no relógio do jogo)
     if (L.kickUntil && performance.now() >= L.kickUntil && !L.script) endKick();
     if (!L.script && !L.kickUntil) {
       L.vt = (L.vt == null ? M.min : L.vt) + dt * 1000 / L.speed;
       if (L.vt >= M.min + 1) { tick(); if (!L.run) return; L.vt = Math.min(L.vt, U.live.m.min + 0.999); }
     }
+    if (P) j1 = performance.now();
     if (L.script) pt = dt * clampN(ts, 1.3, 1.8); // v135: lances mais vivos (antes 0,9–1,3×) // v78: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
     stepScript(pt); if (!U.live || !L.run) return;
-    stepBall(pt); stepEnts(pt, t / 1000); paintWorld();
+    if (P) j2 = performance.now();
+    stepBall(pt); stepEnts(pt, t / 1000); if (P) j3 = performance.now(); paintWorld();
+    if (P) pfEnd(L, P, j1, j2, j3);
   }
+  // ---- v136: diagnóstico de fluidez. Toca 5 vezes no relógio do jogo; no fim toca em "Copiar" e envia o texto ----
+  function pfBegin(L, t) {
+    var P = L.pf = L.pf || { d: [], slow: [], gaps: [], lt: [], j0: 0 }; P.j0 = performance.now();
+    if (L.pfT) { var g = t - L.pfT; P.d.length < 30000 && P.d.push(g); if (g > 45 && P.gaps.length < 60) P.gaps.push({ g: Math.round(g), min: L.m.min, sc: !!L.script, kick: !!L.kickUntil, last: Math.round(P.last || 0), seg: P.lastSeg }); }
+    L.pfT = t; return P;
+  }
+  function pfEnd(L, P, j1, j2, j3) {
+    var j4 = performance.now(), tot = j4 - P.j0; P.last = tot;
+    P.lastSeg = Math.round(j1 - P.j0) + '/' + Math.round(j2 - j1) + '/' + Math.round(j3 - j2) + '/' + Math.round(j4 - j3);
+    if (tot > 14 && P.slow.length < 60) P.slow.push({ ms: Math.round(tot), min: L.m.min, sc: !!L.script, seg: P.lastSeg });
+    if (!pfOv) pfOverlay();
+  }
+  var pfOv = null, pfTaps = [];
+  function pfText() {
+    var L = U.live, P = L && L.pf; if (!P) return 'Sem dados.';
+    var d = P.d.slice().sort(function (a, b) { return a - b; }), q = function (p) { return d.length ? d[Math.min(d.length - 1, Math.floor(d.length * p))].toFixed(1) : '-'; }, c = function (x) { return d.filter(function (v) { return v > x; }).length; };
+    var nav = navigator, o = ['Mister ' + APP_V + ' · relatório de fluidez', 'Aparelho: ' + nav.userAgent, 'Ecrã ' + screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1) + ' · CPUs ' + (nav.hardwareConcurrency || '?') + ' · RAM ' + (nav.deviceMemory || '?') + ' GB · jogo ' + L.speed + ' ms/min',
+      'Imagens ' + d.length + ' · tempo entre imagens p50/p95/p99 = ' + q(0.5) + '/' + q(0.95) + '/' + q(0.99) + ' ms · >33 ms: ' + c(33.4) + ' · >50 ms: ' + c(50) + ' · >100 ms: ' + c(100) + ' · >250 ms: ' + c(250),
+      'Segmentos (ms) = relógio/lance/movimento/desenho'];
+    o.push('Imagens com trabalho >14 ms:'); P.slow.slice(0, 25).forEach(function (x) { o.push('  ' + x.ms + ' ms · min ' + x.min + (x.sc ? ' · lance' : '') + ' · ' + x.seg); });
+    o.push('Paragens >45 ms:'); P.gaps.slice(0, 30).forEach(function (x) { o.push('  ' + x.g + ' ms · min ' + x.min + (x.sc ? ' · lance' : '') + (x.kick ? ' · recomeço' : '') + ' · imagem anterior ' + x.last + ' ms · ' + x.seg); });
+    o.push('Tarefas longas do browser (ms): ' + P.lt.slice(0, 40).join(', ')); return o.join('\n');
+  }
+  function pfOverlay() {
+    pfOv = document.createElement('div'); pfOv.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;background:#000c;color:#fff;font:11px/1.3 monospace;padding:6px 8px;border-radius:8px;max-width:70vw';
+    pfOv.innerHTML = '<span id="pfs">a medir…</span> <button id="pfc" style="font:inherit;margin-left:6px">Copiar</button> <button id="pfx" style="font:inherit">✕</button>'; document.body.appendChild(pfOv);
+    pfOv.querySelector('#pfc').onclick = function () { var t = pfText(); try { navigator.clipboard.writeText(t).then(function () { toast('Relatório copiado. Cola-o numa mensagem.'); }, function () { prompt('Copia este texto:', t); }); } catch (e) { prompt('Copia este texto:', t); } };
+    pfOv.querySelector('#pfx').onclick = function () { U.perfOn = false; pfOv.remove(); pfOv = null; };
+    try { new PerformanceObserver(function (l) { var P = U.live && U.live.pf; if (P) l.getEntries().forEach(function (e) { if (P.lt.length < 80) P.lt.push(Math.round(e.duration)); }); }).observe({ entryTypes: ['longtask'] }); } catch (e) { }
+    setInterval(function () { var P = U.live && U.live.pf, el = document.getElementById('pfs'); if (!P || !el) return; var d = P.d.slice(-120).sort(function (a, b) { return a - b; }); el.textContent = 'p95 ' + (d.length ? d[Math.floor(d.length * 0.95)].toFixed(0) : '-') + ' ms · paragens ' + P.gaps.length; }, 1000);
+  }
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest && e.target.closest('#mn'); if (!m) return; var n = Date.now(); pfTaps = pfTaps.filter(function (x) { return n - x < 3000; }); pfTaps.push(n);
+    if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
+  });
   function startLoop() {
     var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
