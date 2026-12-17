@@ -33,6 +33,104 @@
     'Abrir Treinador ›|Open Manager ›|Abrir Entrenador ›|Ouvrir l\'Entraîneur ›|Trainer öffnen ›',
     'Abrir Balneário ›|Open Dressing room ›|Abrir Vestuario ›|Ouvrir le Vestiaire ›|Kabine öffnen ›',
     // ----- v143: restantes textos dos menus
+    'A força total cresce com o teu nível (agora #%)|Total strength grows with your level (now #%)|La fuerza total crece con tu nivel (ahora #%)|La force totale augmente avec ton niveau (actuellement #%)|Die Gesamtstärke wächst mit deiner Stufe (jetzt #%)',
+    'Aparece mais vezes para finalizar.|Gets more chances to shoot.|Aparece más veces para finalizar.|Se présente plus souvent pour conclure.|Kommt öfter zum Abschluss.',
+    'Faz mais assistências.|Makes more assists.|Da más asistencias.|Fait plus de passes décisives.|Gibt mehr Vorlagen.',
+    'Dá mais solidez à defesa.|Makes the defence more solid.|Da más solidez a la defensa.|Apporte plus de solidité à la défense.|Gibt der Abwehr mehr Stabilität.',
+    'Dá mais perigo ao ataque.|Makes the attack more dangerous.|Da más peligro al ataque.|Rend l\'attaque plus dangereuse.|Macht den Angriff gefährlicher.',
+    'Cansa-se menos nos jogos.|Gets less tired in matches.|Se cansa menos en los partidos.|Se fatigue moins pendant les matchs.|Ermüdet in Spielen weniger.',
+    'Lesiona-se menos.|Gets injured less.|Se lesiona menos.|Se blesse moins.|Verletzt sich seltener.',
+    'Vê menos cartões.|Gets fewer cards.|Ve menos tarjetas.|Prend moins de cartons.|Bekommt weniger Karten.',
+    'Génio|Genius|Genio|Génie|Genie',
+    'Líder nato|Born leader|Líder nato|Leader né|Geborener Anführer',
+    'Decisivo|Decisive|Decisivo|Décisif|Entscheidend',
+    'Gelo nas veias|Ice in the veins|Sangre fría|Sang-froid|Eiskalt',
+    'Talento raro: melhora o meio-campo e o ataque.|Rare talent: improves midfield and attack.|Talento raro: mejora el mediocampo y el ataque.|Talent rare : améliore le milieu et l\'attaque.|Seltenes Talent: verbessert Mittelfeld und Angriff.',
+    'Talento raro: puxa por toda a equipa quando joga.|Rare talent: drives the whole team on when he plays.|Talento raro: tira de todo el equipo cuando juega.|Talent rare : tire toute l\'équipe vers le haut quand il joue.|Seltenes Talent: reißt die ganze Mannschaft mit, wenn er spielt.',
+    'Talento raro: cresce nos jogos a eliminar.|Rare talent: grows in knockout matches.|Talento raro: crece en los partidos eliminatorios.|Talent rare : se révèle dans les matchs à élimination directe.|Seltenes Talent: wächst in K.-o.-Spielen.',
+    'Talento raro: marca mais penáltis e ajuda nos desempates.|Rare talent: scores more penalties and helps in shoot-outs.|Talento raro: marca más penaltis y ayuda en las tandas.|Talent rare : marque plus de penaltys et aide aux tirs au but.|Seltenes Talent: verwandelt mehr Elfmeter und hilft im Elfmeterschießen.',
+    'Força das barras|Bar strength|Fuerza de las barras|Force des barres|Stärke der Balken',
+    'Fim de época|End of season|Fin de temporada|Fin de saison|Saisonende',
+    'Formação|Youth development|Cantera|Formation|Nachwuchs',
+    'a cada jogador|to each player|a cada jugador|à chaque joueur|jedem Spieler',
+    'mentalidade|mentality|mentalidad|mentalité|Mentalität',
+    'plantel principal|first-team squad|plantel principal|effectif principal|Profikader',
+    'Júnior: a partir de agora pode subir à equipa principal sem penalização|Junior: from now on he can move up to the first team without penalty|Juvenil: a partir de ahora puede subir al primer equipo sin penalización|Junior : il peut désormais monter en équipe première sans pénalité|Junior: kann ab jetzt ohne Abzug in die erste Mannschaft aufsteigen',
+    'Júnior: tem de subir ou sair no fim da época|Junior: must move up or leave at the end of the season|Juvenil: tiene que subir o salir al final de la temporada|Junior : doit monter ou partir en fin de saison|Junior: muss am Saisonende aufsteigen oder gehen',
+    'Abre o mercado de verão|Summer market opens|Abre el mercado de verano|Ouverture du marché d\'été|Sommer-Transfermarkt öffnet',
+    'Abre o mercado de inverno|Winter market opens|Abre el mercado de invierno|Ouverture du marché d\'hiver|Winter-Transfermarkt öffnet',
+    'Último dia do mercado de verão|Last day of the summer market|Último día del mercado de verano|Dernier jour du marché d\'été|Letzter Tag des Sommer-Transfermarkts',
+    'Último dia do mercado de inverno|Last day of the winter market|Último día del mercado de invierno|Dernier jour du marché d\'hiver|Letzter Tag des Winter-Transfermarkts',
+    'Início da pré-época|Start of pre-season|Inicio de la pretemporada|Début de la pré-saison|Beginn der Vorbereitung',
+    'Semanas 1-2: jogos de preparação e mercado aberto.|Weeks 1-2: friendlies and open market.|Semanas 1-2: partidos de preparación y mercado abierto.|Semaines 1-2 : matchs de préparation et marché ouvert.|Wochen 1-2: Testspiele und offener Markt.',
+    'Última jornada do campeonato|Last league matchday|Última jornada del campeonato|Dernière journée du championnat|Letzter Spieltag der Liga',
+    'Fim da época|End of the season|Fin de la temporada|Fin de la saison|Ende der Saison',
+    'Prémios, subidas e descidas, contratos e juniores que sobem.|Awards, promotions and relegations, contracts and juniors moving up.|Premios, ascensos y descensos, contratos y juveniles que suben.|Récompenses, montées et descentes, contrats et juniors qui montent.|Preise, Auf- und Abstiege, Verträge und aufsteigende Junioren.',
+    'Pausa para as seleções|International break|Parón de selecciones|Trêve internationale|Länderspielpause',
+    'Sem jogos do campeonato nesta semana; os internacionais vão às seleções.|No league matches this week; internationals join their national teams.|Sin partidos de liga esta semana; los internacionales van con sus selecciones.|Pas de match de championnat cette semaine ; les internationaux rejoignent leurs sélections.|Diese Woche keine Ligaspiele; die Nationalspieler fahren zu ihren Auswahlteams.',
+    'Mercado fechado|Market closed|Mercado cerrado|Marché fermé|Markt geschlossen',
+    'Mercado aberto|Market open|Mercado abierto|Marché ouvert|Markt geöffnet',
+    'O mercado de transferências de verão fechou. Reabre em janeiro.|The summer transfer market has closed. It reopens in January.|El mercado de fichajes de verano ha cerrado. Reabre en enero.|Le marché des transferts d\'été a fermé. Il rouvre en janvier.|Der Sommer-Transfermarkt ist geschlossen. Er öffnet im Januar wieder.',
+    'O mercado de inverno abriu. Fecha no final de janeiro.|The winter market has opened. It closes at the end of January.|El mercado de invierno ha abierto. Cierra a finales de enero.|Le marché d\'hiver a ouvert. Il ferme fin janvier.|Der Wintermarkt ist geöffnet. Er schließt Ende Januar.',
+    'O mercado de inverno fechou.|The winter market has closed.|El mercado de invierno ha cerrado.|Le marché d\'hiver a fermé.|Der Wintermarkt ist geschlossen.',
+    'Fim da época: objetivo cumprido|End of season: objective met|Fin de temporada: objetivo cumplido|Fin de saison : objectif atteint|Saisonende: Ziel erreicht',
+    'Fim da época: objetivo falhado|End of season: objective missed|Fin de temporada: objetivo fallado|Fin de saison : objectif manqué|Saisonende: Ziel verfehlt',
+    'Terreno e licenças aprovados|Land and licences approved|Terreno y licencias aprobados|Terrain et licences approuvés|Grundstück und Genehmigungen bewilligt',
+    'Obras concluídas: estádio ampliado|Works completed: stadium extended|Obras terminadas: estadio ampliado|Travaux terminés : stade agrandi|Bauarbeiten abgeschlossen: Stadion erweitert',
+    'Sorteio da Taça dos Campeões Europeus|European Champions Cup draw|Sorteo de la Copa de Campeones de Europa|Tirage de la Coupe des Champions d\'Europe|Auslosung des Europapokals der Meister',
+    'Supertaça Europeia|European Super Cup|Supercopa de Europa|Supercoupe d\'Europe|Europäischer Supercup',
+    'Taça Intercontinental|Intercontinental Cup|Copa Intercontinental|Coupe intercontinentale|Interkontinentalpokal',
+    '⏱️ Relógio da Construção ganho|⏱️ Construction Clock won|⏱️ Reloj de Obras ganado|⏱️ Horloge du Chantier gagnée|⏱️ Bauuhr gewonnen',
+    'Estádio ampliado com Bilhete de nível|Stadium extended with Level Ticket|Estadio ampliado con Entrada de nivel|Stade agrandi grâce au Billet de niveau|Stadion mit Stufen-Ticket erweitert',
+    'A direção está preocupada|The board is worried|La directiva está preocupada|La direction est inquiète|Der Vorstand ist besorgt',
+    'Último aviso da direção|Final warning from the board|Último aviso de la directiva|Dernier avertissement de la direction|Letzte Warnung des Vorstands',
+    'A direção está radiante|The board is delighted|La directiva está radiante|La direction est ravie|Der Vorstand ist begeistert',
+    'A confiança da direção está quase no fim. Se a época acabar assim, podes ser despedido.|The board\'s confidence is almost gone. If the season ends like this, you could be sacked.|La confianza de la directiva está casi agotada. Si la temporada acaba así, pueden despedirte.|La confiance de la direction est presque épuisée. Si la saison finit ainsi, tu peux être licencié.|Das Vertrauen des Vorstands ist fast aufgebraucht. Wenn die Saison so endet, kannst du entlassen werden.',
+    'A direção quer apostar na formação|The board wants to invest in youth development|La directiva quiere apostar por la cantera|La direction veut miser sur la formation|Der Vorstand will auf die Nachwuchsarbeit setzen',
+    'A direção gostou da tua aposta na formação|The board liked your focus on youth development|A la directiva le gustó tu apuesta por la cantera|La direction a apprécié ton pari sur la formation|Der Vorstand war von deinem Einsatz für die Nachwuchsarbeit angetan',
+    'A direção quer ver trabalho na formação|The board wants to see work in youth development|La directiva quiere ver trabajo en la cantera|La direction veut voir du travail en formation|Der Vorstand will Arbeit im Nachwuchs sehen',
+    'Formação: balanço da época|Youth development: season review|Cantera: balance de la temporada|Formation : bilan de la saison|Nachwuchs: Saisonbilanz',
+    'Foste despedido!|You have been sacked!|¡Te han despedido!|Tu as été licencié !|Du wurdest entlassen!',
+    'Torneio de espera: pontos de evolução|Waiting tournament: evolution points|Torneo de espera: puntos de evolución|Tournoi d\'attente : points d\'évolution|Wartturnier: Entwicklungspunkte',
+    'Discussão no balneário|Dressing-room argument|Discusión en el vestuario|Dispute au vestiaire|Streit in der Kabine',
+    'Conflito no balneário!|Dressing-room conflict!|¡Conflicto en el vestuario!|Conflit au vestiaire !|Konflikt in der Kabine!',
+    'Contrato de treinador renovado|Manager contract renewed|Contrato de entrenador renovado|Contrat d\'entraîneur prolongé|Trainervertrag verlängert',
+    'Renovação por um ano|One-year renewal|Renovación por un año|Prolongation d\'un an|Verlängerung um ein Jahr',
+    'Paragem para seleções|International break|Parón de selecciones|Trêve internationale|Länderspielpause',
+    'Cláusula de rescisão ativada!|Release clause triggered!|¡Cláusula de rescisión activada!|Clause libératoire activée !|Ausstiegsklausel gezogen!',
+    'Proposta recusada|Offer rejected|Propuesta rechazada|Offre refusée|Angebot abgelehnt',
+    'Proposta aceite!|Offer accepted!|¡Propuesta aceptada!|Offre acceptée !|Angebot angenommen!',
+    'Proposta recusada.|Offer rejected.|Propuesta rechazada.|Offre refusée.|Angebot abgelehnt.',
+    'Subidas de escalão na academia|Academy age-group promotions|Ascensos de categoría en la academia|Montées de catégorie à l\'académie|Altersstufen-Aufstiege in der Akademie',
+    'Juniores que fizeram 19 anos|Juniors who turned 19|Juveniles que cumplieron 19 años|Juniors qui ont fêté leurs 19 ans|Junioren, die 19 geworden sind',
+    'Nova fornada na academia|New intake at the academy|Nueva hornada en la academia|Nouvelle fournée à l\'académie|Neuer Jahrgang in der Akademie',
+    'Juniores promovidos|Juniors promoted|Juveniles ascendidos|Juniors promus|Junioren befördert',
+    'Escalões de formação: pontos de evolução|Youth age groups: evolution points|Categorías de cantera: puntos de evolución|Catégories de formation : points d\'évolution|Nachwuchsstufen: Entwicklungspunkte',
+    'Cada jovem sobe um escalão de cada vez, quando tem idade para isso.|Each youngster moves up one age group at a time, when old enough.|Cada joven sube una categoría cada vez, cuando tiene edad para ello.|Chaque jeune monte d\'une catégorie à la fois, quand il a l\'âge.|Jedes Talent steigt jeweils eine Altersstufe auf, wenn es alt genug ist.',
+    'Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.|The U16s play 7-a-side and the U14s and U12s 5-a-side; substitutes also play and earn half the points. In the younger age groups matches give fewer points and youngsters have a quality ceiling until they move up.|Los Cadetes juegan a fútbol 7 y los Infantiles y Alevines a fútbol 5; los suplentes también entran y ganan la mitad de los puntos. En las categorías más jóvenes los partidos dan menos puntos y los jóvenes tienen un techo de calidad hasta que suben de categoría.|Les U16 jouent à 7 et les U14 et U12 à 5 ; les remplaçants entrent aussi et gagnent moitié moins de points. Dans les catégories les plus jeunes, les matchs rapportent moins de points et les jeunes ont un plafond de qualité jusqu\'à leur montée.|Die U16 spielen Siebener-Fußball, die U14 und U12 Fünfer-Fußball; Ersatzspieler kommen auch zum Einsatz und erhalten die Hälfte der Punkte. In den jüngeren Stufen bringen Spiele weniger Punkte und die Talente haben eine Qualitätsgrenze, bis sie aufsteigen.',
+    'Futebol de 7: # titulares e # suplentes (os suplentes ganham metade dos pontos). Gasta os pontos na ficha de cada jovem (treino intensivo ou de potencial).|7-a-side: # starters and # substitutes (substitutes earn half the points). Spend the points on each youngster\'s profile (intensive or potential training).|Fútbol 7: # titulares y # suplentes (los suplentes ganan la mitad de los puntos). Gasta los puntos en la ficha de cada joven (entrenamiento intensivo o de potencial).|Foot à 7 : # titulaires et # remplaçants (les remplaçants gagnent moitié moins de points). Dépense les points sur la fiche de chaque jeune (entraînement intensif ou de potentiel).|Siebener-Fußball: # Startspieler und # Ersatzspieler (Ersatzspieler erhalten die Hälfte der Punkte). Gib die Punkte im Profil jedes Talents aus (Intensiv- oder Potenzialtraining).',
+    '(suplente)|(substitute)|(suplente)|(remplaçant)|(Ersatz)',
+    'Jogador|Player|Jugador|Joueur|Spieler',
+    'Pontos|Points|Puntos|Points|Punkte',
+    'Quartos-de-final|Quarter-finals|Cuartos de final|Quarts de finale|Viertelfinale',
+    'Meias-finais|Semi-finals|Semifinales|Demi-finales|Halbfinale',
+    'Final|Final|Final|Finale|Finale',
+    'quartos-de-final|quarter-finals|cuartos de final|quarts de finale|Viertelfinale',
+    'meias-finais|semi-finals|semifinales|demi-finales|Halbfinale',
+    'final|final|final|finale|Finale',
+    'Baliza inviolada|Clean sheet|Portería a cero|Cage inviolée|Weiße Weste',
+    'Hospitalidade e camarotes|Hospitality and boxes|Hospitalidad y palcos|Hospitalité et loges|Hospitality und Logen',
+    'Bónus de vitória (patrocinadores)|Win bonus (sponsors)|Prima por victoria (patrocinadores)|Prime de victoire (sponsors)|Siegprämie (Sponsoren)',
+    'Bónus de empate|Draw bonus|Prima por empate|Prime de match nul|Unentschieden-Prämie',
+    'Penalização dos patrocinadores pela goleada sofrida|Sponsors\' penalty for the heavy defeat|Penalización de los patrocinadores por la goleada sufrida|Pénalité des sponsors pour la lourde défaite|Strafe der Sponsoren wegen der hohen Niederlage',
+    'Acabou de chegar|Just arrived|Acaba de llegar|Vient d\'arriver|Gerade angekommen',
+    'A brilhar: joga sempre e com boas notas|Shining: always plays and with good ratings|Brillando: juega siempre y con buenas notas|Il brille : joue toujours et avec de bonnes notes|Glänzt: spielt immer und mit guten Noten',
+    'Titular, a ganhar rodagem|Starter, gaining experience|Titular, ganando rodaje|Titulaire, il prend du rythme|Stammspieler, sammelt Spielpraxis',
+    'Joga às vezes|Plays sometimes|Juega a veces|Joue parfois|Spielt manchmal',
+    'Joga pouco: considera chamá-lo de volta|Plays little: consider calling him back|Juega poco: considera llamarlo de vuelta|Joue peu : envisage de le rappeler|Spielt wenig: überlege, ihn zurückzuholen',
+    'Rotação|Rotation|Rotación|Rotation|Rotation',
+    'Pouco utilizado|Rarely used|Poco utilizado|Peu utilisé|Selten eingesetzt',
+    'livre|free agent|libre|libre|vereinslos',
     'ataque|attack|ataque|attaque|Angriff',
     'defesa|defence|defensa|défense|Abwehr',
     'meio-campo|midfield|mediocampo|milieu|Mittelfeld',
@@ -1068,11 +1166,219 @@
     '🏅 Homem do jogo: {p} ({k}), nota #.|🏅 Man of the match: {p} ({k}), rating #.|🏅 Jugador del partido: {p} ({k}), nota #.|🏅 Homme du match : {p} ({k}), note #.|🏅 Spieler des Spiels: {p} ({k}), Note #.',
     '{p} passa a jogar em {k}.|{p} switch to {k}.|{p} pasa a jugar con {k}.|{p} passe en {k}.|{p} stellt auf {k} um.',
     'o guarda-redes|the goalkeeper|el portero|le gardien|dem Torwart',
+    // ----- v144: mensagens longas do jogo
+    '◆ {a} subiu a {b}|◆ {a} moves up to {b}|◆ {a} sube a {b}|◆ {a} passe en {b}|◆ {a} steigt auf zu {b}',
+    '{a} passou de <b>{b}</b> a <b>{c}</b> ({d}). O teto de qualidade dele sobe para <b>#</b>.|{a} went from <b>{b}</b> to <b>{c}</b> ({d}). His quality ceiling rises to <b>#</b>.|{a} pasó de <b>{b}</b> a <b>{c}</b> ({d}). Su techo de calidad sube a <b>#</b>.|{a} est passé de <b>{b}</b> à <b>{c}</b> ({d}). Son plafond de qualité monte à <b>#</b>.|{a} ist von <b>{b}</b> auf <b>{c}</b> aufgestiegen ({d}). Seine Qualitätsgrenze steigt auf <b>#</b>.',
+    '{a} evoluiu o talento <b>{b}</b> para o nível <b>{c}</b>. {d}|{a} improved the <b>{b}</b> talent to level <b>{c}</b>. {d}|{a} ha mejorado el talento <b>{b}</b> al nivel <b>{c}</b>. {d}|{a} a fait progresser le talent <b>{b}</b> au niveau <b>{c}</b>. {d}|{a} hat das Talent <b>{b}</b> auf Stufe <b>{c}</b> verbessert. {d}',
+    'Nos jogos, {a} revelou um talento raro: <b>{b}</b>. {c} Vai evoluir à medida que joga.|In matches, {a} revealed a rare talent: <b>{b}</b>. {c} It will develop as he plays.|En los partidos, {a} reveló un talento raro: <b>{b}</b>. {c} Evolucionará a medida que juegue.|Pendant les matchs, {a} a révélé un talent rare : <b>{b}</b>. {c} Il progressera au fil de ses matchs.|In den Spielen hat {a} ein seltenes Talent gezeigt: <b>{b}</b>. {c} Es entwickelt sich, je mehr er spielt.',
+    'Obras concluídas: {a}|Works completed: {a}|Obras terminadas: {a}|Travaux terminés : {a}|Bauarbeiten abgeschlossen: {a}',
+    '{a} sobe para o <b>nível #</b>. {b} Abriu o escalão de <b>{c}</b> (#-# anos) e chegaram os primeiros jovens.|{a} goes up to <b>level #</b>. {b} The <b>{c}</b> age group (#-# years) has opened and the first youngsters have arrived.|{a} sube al <b>nivel #</b>. {b} Se abrió la categoría <b>{c}</b> (#-# años) y llegaron los primeros jóvenes.|{a} passe au <b>niveau #</b>. {b} La catégorie <b>{c}</b> (#-# ans) est ouverte et les premiers jeunes sont arrivés.|{a} steigt auf <b>Stufe #</b>. {b} Die Altersstufe <b>{c}</b> (#-# Jahre) ist geöffnet und die ersten Talente sind da.',
+    '{a} sobe para o <b>nível #</b>. {b}|{a} goes up to <b>level #</b>. {b}|{a} sube al <b>nivel #</b>. {b}|{a} passe au <b>niveau #</b>. {b}|{a} steigt auf <b>Stufe #</b>. {b}',
+    '<b>{a}</b> marcou # golos contra o {b}.|<b>{a}</b> scored # goals against {b}.|<b>{a}</b> marcó # goles contra el {b}.|<b>{a}</b> a marqué # buts contre {b}.|<b>{a}</b> erzielte # Tore gegen {b}.',
+    '<b>{a}</b> fez um hat-trick contra o {b}.|<b>{a}</b> scored a hat-trick against {b}.|<b>{a}</b> hizo un hat-trick contra el {b}.|<b>{a}</b> a fait un triplé contre {b}.|<b>{a}</b> erzielte einen Hattrick gegen {b}.',
+    '<b>{a}</b> fez # assistências contra o {b}.|<b>{a}</b> made # assists against {b}.|<b>{a}</b> dio # asistencias contra el {b}.|<b>{a}</b> a fait # passes décisives contre {b}.|<b>{a}</b> gab # Vorlagen gegen {b}.',
+    'Ganhaste um Relógio da Construção de <b>1 dia</b>. Está no inventário (👔 Treinador) e usa-se numa obra em curso, em Clube → Instalações.|You won a <b>1-day</b> Construction Clock. It is in your inventory (👔 Coach) and is used on a work in progress, in Club → Facilities.|Has ganado un Reloj de Obras de <b>1 día</b>. Está en el inventario (👔 Entrenador) y se usa en una obra en curso, en Club → Instalaciones.|Tu as gagné une Horloge du Chantier de <b>1 jour</b>. Elle est dans l\'inventaire (👔 Entraîneur) et s\'utilise sur un chantier en cours, dans Club → Installations.|Du hast eine Bauuhr über <b>1 Tag</b> gewonnen. Sie liegt im Inventar (👔 Trainer) und wird bei einer laufenden Baustelle eingesetzt, unter Verein → Anlagen.',
+    'Ganhaste # Relógios da Construção de <b>1 dia</b>. Estão no inventário (👔 Treinador) e usam-se numa obra em curso, em Clube → Instalações.|You won # Construction Clocks of <b>1 day</b>. They are in your inventory (👔 Coach) and are used on a work in progress, in Club → Facilities.|Has ganado # Relojes de Obras de <b>1 día</b>. Están en el inventario (👔 Entrenador) y se usan en una obra en curso, en Club → Instalaciones.|Tu as gagné # Horloges du Chantier de <b>1 jour</b>. Elles sont dans l\'inventaire (👔 Entraîneur) et s\'utilisent sur un chantier en cours, dans Club → Installations.|Du hast # Bauuhren über <b>1 Tag</b> gewonnen. Sie liegen im Inventar (👔 Trainer) und werden bei einer laufenden Baustelle eingesetzt, unter Verein → Anlagen.',
+    'Contas do jogo: {a}|Match accounts: {a}|Cuentas del partido: {a}|Comptes du match : {a}|Spielabrechnung: {a}',
+    '{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b} : <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> gegen <b>{d}</b> ({e}).',
+    'O teu clube ficou no <b>Grupo {a}</b>: {b}.|Your club is in <b>Group {a}</b>: {b}.|Tu club quedó en el <b>Grupo {a}</b>: {b}.|Ton club est dans le <b>Groupe {a}</b> : {b}.|Dein Verein ist in <b>Gruppe {a}</b>: {b}.',
+    'O teu clube está na {a}, <b>Grupo {b}</b>: {c}.|Your club is in the {a}, <b>Group {b}</b>: {c}.|Tu club está en la {a}, <b>Grupo {b}</b>: {c}.|Ton club est dans la {a}, <b>Groupe {b}</b> : {c}.|Dein Verein ist in der {a}, <b>Gruppe {b}</b>: {c}.',
+    'Taça dos Campeões Europeus: {a}|European Champions Cup: {a}|Copa de Campeones de Europa: {a}|Coupe des Champions d\'Europe : {a}|Europapokal der Meister: {a}',
+    '<b>{a}</b> (Taça dos Campeões Europeus) defronta <b>{b}</b> (Taça Europa) na Supertaça Europeia, semana #.|<b>{a}</b> (European Champions Cup) face <b>{b}</b> (Europa Cup) in the European Super Cup, week #.|<b>{a}</b> (Copa de Campeones de Europa) se enfrenta a <b>{b}</b> (Copa Europa) en la Supercopa de Europa, semana #.|<b>{a}</b> (Coupe des Champions d\'Europe) affronte <b>{b}</b> (Coupe Europe) en Supercoupe d\'Europe, semaine #.|<b>{a}</b> (Europapokal der Meister) trifft auf <b>{b}</b> (Europa-Pokal) im Europäischen Supercup, Woche #.',
+    '<b>{a}</b> defronta <b>{b}</b> na {c} (semana #).|<b>{a}</b> face <b>{b}</b> in the {c} (week #).|<b>{a}</b> se enfrenta a <b>{b}</b> en la {c} (semana #).|<b>{a}</b> affronte <b>{b}</b> en {c} (semaine #).|<b>{a}</b> trifft in der {c} auf <b>{b}</b> (Woche #).',
+    '{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a} : <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> gegen <b>{c}</b> ({d}).',
+    '{a} #-# {b} — vencemos!|{a} #-# {b} — we won!|{a} #-# {b} — ¡ganamos!|{a} #-# {b} — nous avons gagné !|{a} #-# {b} — wir haben gewonnen!',
+    '{a} #-# {b} — perdemos.|{a} #-# {b} — we lost.|{a} #-# {b} — perdimos.|{a} #-# {b} — nous avons perdu.|{a} #-# {b} — wir haben verloren.',
+    '{a} marcou # golos no {b} e valorizou-se.|{a} scored # goals in the {b} and his value rose.|{a} marcó # goles en la {b} y se revalorizó.|{a} a marqué # buts en {b} et a pris de la valeur.|{a} erzielte # Tore im {b} und ist im Wert gestiegen.',
+    '{a}: {b} campeã|{a}: {b} champions|{a}: {b} campeona|{a} : {b} championne|{a}: {b} ist Meister',
+    '{a} são campeões pela seleção e voltam com a moral em alta.|{a} are champions with their national team and come back with high morale.|{a} son campeones con la selección y vuelven con la moral por las nubes.|{a} sont champions avec leur sélection et reviennent avec un moral au top.|{a} sind mit ihrer Nationalmannschaft Meister geworden und kommen hoch motiviert zurück.',
+    '{a} é campeão pela seleção e voltam com a moral em alta.|{a} is a champion with the national team and comes back with high morale.|{a} es campeón con la selección y vuelve con la moral por las nubes.|{a} est champion avec sa sélection et revient avec un moral au top.|{a} ist mit der Nationalmannschaft Meister geworden und kommt hoch motiviert zurück.',
+    'Subiram à equipa principal: {a}. Libertados por não terem nível: {b}. Ficam disponíveis no mercado de jovens.|Promoted to the first team: {a}. Released for not being good enough: {b}. They are available on the youth market.|Han subido al primer equipo: {a}. Liberados por falta de nivel: {b}. Quedan disponibles en el mercado de jóvenes.|Montés en équipe première : {a}. Libérés faute de niveau : {b}. Ils sont disponibles sur le marché des jeunes.|In die erste Mannschaft aufgestiegen: {a}. Freigegeben, weil das Niveau nicht reicht: {b}. Sie sind auf dem Jugendmarkt verfügbar.',
+    'Subiram à equipa principal: {a}.|Promoted to the first team: {a}.|Han subido al primer equipo: {a}.|Montés en équipe première : {a}.|In die erste Mannschaft aufgestiegen: {a}.',
+    'Libertados por não terem nível: {a}. Ficam disponíveis no mercado de jovens.|Released for not being good enough: {a}. They are available on the youth market.|Liberados por falta de nivel: {a}. Quedan disponibles en el mercado de jóvenes.|Libérés faute de niveau : {a}. Ils sont disponibles sur le marché des jeunes.|Freigegeben, weil das Niveau nicht reicht: {a}. Sie sind auf dem Jugendmarkt verfügbar.',
+    'Chegaram # jovens aos {a} (academia nível #). Os mais promissores: {b}.|# youngsters have arrived in the {a} (academy level #). The most promising: {b}.|Han llegado # jóvenes a {a} (academia nivel #). Los más prometedores: {b}.|# jeunes sont arrivés chez les {a} (académie niveau #). Les plus prometteurs : {b}.|# Talente sind bei den {a} angekommen (Akademie Stufe #). Die vielversprechendsten: {b}.',
+    'O plantel estava curto, por isso a direção promoveu # juniores: {a}.|The squad was short, so the board promoted # juniors: {a}.|La plantilla estaba corta, así que la directiva promovió a # juveniles: {a}.|L\'effectif était réduit, la direction a donc promu # juniors : {a}.|Der Kader war zu klein, deshalb hat die Vereinsführung # Junioren befördert: {a}.',
+    '<b>{a} → {b}:</b> {c}|<b>{a} → {b}:</b> {c}|<b>{a} → {b}:</b> {c}|<b>{a} → {b} :</b> {c}|<b>{a} → {b}:</b> {c}',
+    '{a} marcou # golos nos juniores ({b}). Está a crescer a olhos vistos!|{a} scored # goals for the juniors ({b}). He is growing before our eyes!|{a} marcó # goles con los juveniles ({b}). ¡Está creciendo a ojos vistas!|{a} a marqué # buts avec les juniors ({b}). Il progresse à vue d\'œil !|{a} hat # Tore für die Junioren erzielt ({b}). Er macht rasante Fortschritte!',
+    'Pronto para a equipa principal: {a}|Ready for the first team: {a}|Listo para el primer equipo: {a}|Prêt pour l\'équipe première : {a}|Bereit für die erste Mannschaft: {a}',
+    '{a} ({b}, # anos) já tem nível para treinar com os mais velhos. Vê o separador Academia.|{a} ({b}, # years) is now good enough to train with the seniors. See the Academy tab.|{a} ({b}, # años) ya tiene nivel para entrenar con los mayores. Mira la pestaña Academia.|{a} ({b}, # ans) a désormais le niveau pour s\'entraîner avec les aînés. Consulte l\'onglet Académie.|{a} ({b}, # Jahre) hat jetzt das Niveau, mit den Älteren zu trainieren. Sieh dir den Reiter Akademie an.',
+    'Lista mensal dos olheiros: # jovens|Scouts\' monthly list: # youngsters|Lista mensual de los ojeadores: # jóvenes|Liste mensuelle des recruteurs : # jeunes|Monatliche Scout-Liste: # Talente',
+    'Os teus olheiros entregaram a lista deste mês (despesas {a}). Abre <b>Academia → Olheiros</b> para ver os jovens e decidir quem queres contratar. Os talentos ficam disponíveis durante 10 semanas.|Your scouts have handed in this month\'s list (expenses {a}). Open <b>Academy → Scouts</b> to see the youngsters and decide who you want to sign. The talents stay available for 10 weeks.|Tus ojeadores han entregado la lista de este mes (gastos {a}). Abre <b>Academia → Ojeadores</b> para ver a los jóvenes y decidir a quién quieres fichar. Los talentos quedan disponibles durante 10 semanas.|Tes recruteurs ont remis la liste de ce mois (dépenses {a}). Ouvre <b>Académie → Recruteurs</b> pour voir les jeunes et décider qui recruter. Les talents restent disponibles pendant 10 semaines.|Deine Scouts haben die Liste dieses Monats abgegeben (Kosten {a}). Öffne <b>Akademie → Scouts</b>, um die Talente zu sehen und zu entscheiden, wen du verpflichten willst. Die Talente bleiben 10 Wochen verfügbar.',
+    '• {a} ({b}, # anos, {c})|• {a} ({b}, # years, {c})|• {a} ({b}, # años, {c})|• {a} ({b}, # ans, {c})|• {a} ({b}, # Jahre, {c})',
+    'O presidente {a} mostrou-se desagradado com os resultados. O objetivo era: <b>{b}</b>. Vê o que a direção quer melhorar no separador <b>Direção</b>.|President {a} has shown his displeasure with the results. The objective was: <b>{b}</b>. See what the board wants improved in the <b>Board</b> tab.|El presidente {a} se ha mostrado descontento con los resultados. El objetivo era: <b>{b}</b>. Mira qué quiere mejorar la directiva en la pestaña <b>Directiva</b>.|Le président {a} s\'est montré mécontent des résultats. L\'objectif était : <b>{b}</b>. Vois ce que la direction veut améliorer dans l\'onglet <b>Direction</b>.|Präsident {a} zeigte sich mit den Ergebnissen unzufrieden. Das Ziel war: <b>{b}</b>. Sieh im Reiter <b>Vorstand</b> nach, was der Vorstand verbessert haben will.',
+    'O presidente {a} elogia publicamente o teu trabalho. Podes pedir-lhe mais verba para reforços.|President {a} publicly praises your work. You can ask him for more money for signings.|El presidente {a} elogia públicamente tu trabajo. Puedes pedirle más dinero para fichajes.|Le président {a} salue publiquement ton travail. Tu peux lui demander plus d\'argent pour des renforts.|Präsident {a} lobt deine Arbeit öffentlich. Du kannst ihn um mehr Geld für Verstärkungen bitten.',
+    'O presidente {a} definiu dois objetivos para a formação desta época:|President {a} has set two youth development objectives for this season:|El presidente {a} ha fijado dos objetivos de formación para esta temporada:|Le président {a} a fixé deux objectifs de formation pour cette saison :|Präsident {a} hat zwei Nachwuchsziele für diese Saison festgelegt:',
+    'O presidente {a} definiu dois objetivos para a formação até ao fim desta época:|President {a} has set two youth development objectives until the end of this season:|El presidente {a} ha fijado dos objetivos de formación hasta el final de esta temporada:|Le président {a} a fixé deux objectifs de formation d\'ici la fin de cette saison :|Präsident {a} hat zwei Nachwuchsziele bis zum Ende dieser Saison festgelegt:',
+    'O presidente {a} definiu um objetivo para a formação desta época:|President {a} has set one youth development objective for this season:|El presidente {a} ha fijado un objetivo de formación para esta temporada:|Le président {a} a fixé un objectif de formation pour cette saison :|Präsident {a} hat ein Nachwuchsziel für diese Saison festgelegt:',
+    'O presidente {a} definiu um objetivo para a formação até ao fim desta época:|President {a} has set one youth development objective until the end of this season:|El presidente {a} ha fijado un objetivo de formación hasta el final de esta temporada:|Le président {a} a fixé un objectif de formation d\'ici la fin de cette saison :|Präsident {a} hat ein Nachwuchsziel bis zum Ende dieser Saison festgelegt:',
+    '• <b>{a}</b>|• <b>{a}</b>|• <b>{a}</b>|• <b>{a}</b>|• <b>{a}</b>',
+    'Subir # jogador da academia à equipa principal|Promote # player from the academy to the first team|Subir # jugador de la academia al primer equipo|Faire monter # joueur de l\'académie en équipe première|# Spieler aus der Akademie in die erste Mannschaft befördern',
+    'Subir # jogadores da academia à equipa principal|Promote # players from the academy to the first team|Subir # jugadores de la academia al primer equipo|Faire monter # joueurs de l\'académie en équipe première|# Spieler aus der Akademie in die erste Mannschaft befördern',
+    'Recrutar # jovem para a academia (olheiros)|Recruit # youngster for the academy (scouts)|Reclutar # joven para la academia (ojeadores)|Recruter # jeune pour l\'académie (recruteurs)|# Talent für die Akademie verpflichten (Scouts)',
+    'Recrutar # jovens para a academia (olheiros)|Recruit # youngsters for the academy (scouts)|Reclutar # jóvenes para la academia (ojeadores)|Recruter # jeunes pour l\'académie (recruteurs)|# Talente für die Akademie verpflichten (Scouts)',
+    'Melhorar a academia (subir 1 nível)|Improve the academy (go up 1 level)|Mejorar la academia (subir 1 nivel)|Améliorer l\'académie (monter de 1 niveau)|Akademie verbessern (1 Stufe aufsteigen)',
+    'Melhorar a academia (subir # níveis)|Improve the academy (go up # levels)|Mejorar la academia (subir # niveles)|Améliorer l\'académie (monter de # niveaux)|Akademie verbessern (# Stufen aufsteigen)',
+    'Cumprir dá confiança (+2% logo e +2% no fim da época); não fazer nada custa confiança no fim. Vê o progresso em <b>Direção</b>.|Meeting them earns confidence (+2% now and +2% at the end of the season); doing nothing costs confidence at the end. Check the progress in <b>Board</b>.|Cumplirlos da confianza (+2% al momento y +2% al final de la temporada); no hacer nada cuesta confianza al final. Mira el progreso en <b>Directiva</b>.|Les atteindre donne de la confiance (+2 % tout de suite et +2 % en fin de saison) ; ne rien faire coûte de la confiance à la fin. Suis la progression dans <b>Direction</b>.|Das Erreichen bringt Vertrauen (+2 % sofort und +2 % am Saisonende); nichts zu tun kostet am Ende Vertrauen. Den Fortschritt siehst du unter <b>Vorstand</b>.',
+    'Objetivo cumprido: <b>{a}</b>. A confiança da direção subiu 2% e sobe mais 2% no fim da época.|Objective met: <b>{a}</b>. The board\'s confidence rose 2% and will rise another 2% at the end of the season.|Objetivo cumplido: <b>{a}</b>. La confianza de la directiva ha subido un 2% y subirá otro 2% al final de la temporada.|Objectif atteint : <b>{a}</b>. La confiance de la direction a augmenté de 2 % et augmentera encore de 2 % en fin de saison.|Ziel erreicht: <b>{a}</b>. Das Vertrauen des Vorstands ist um 2 % gestiegen und steigt am Saisonende um weitere 2 %.',
+    'Estamos a meio da época e ainda não cumpriste: <b>{a}</b>. A confiança desceu 1%. Se continuar assim, perde mais no fim da época.|We are halfway through the season and you have not yet met: <b>{a}</b>. Confidence dropped 1%. If it stays like this, you lose more at the end of the season.|Estamos a mitad de temporada y todavía no has cumplido: <b>{a}</b>. La confianza ha bajado un 1%. Si sigue así, perderás más al final de la temporada.|Nous sommes à la moitié de la saison et tu n\'as pas encore atteint : <b>{a}</b>. La confiance a baissé de 1 %. Si cela continue, tu en perdras davantage en fin de saison.|Die Saison ist zur Hälfte vorbei und du hast noch nicht erreicht: <b>{a}</b>. Das Vertrauen ist um 1 % gesunken. Wenn es so bleibt, verlierst du am Saisonende mehr.',
+    'A direção do <b>{a}</b> despediu-te. Recebeste uma proposta do <b>{b}</b> e aceitaste. Nova oportunidade!|The board of <b>{a}</b> has sacked you. You received an offer from <b>{b}</b> and accepted. A new chance!|La directiva del <b>{a}</b> te ha despedido. Recibiste una oferta del <b>{b}</b> y la aceptaste. ¡Nueva oportunidad!|La direction de <b>{a}</b> t\'a licencié. Tu as reçu une offre de <b>{b}</b> et tu l\'as acceptée. Une nouvelle chance !|Der Vorstand von <b>{a}</b> hat dich entlassen. Du hast ein Angebot von <b>{b}</b> erhalten und angenommen. Eine neue Chance!',
+    'A direção fez as contas à formação:|The board has done the sums on youth development:|La directiva ha hecho cuentas de la formación:|La direction a fait les comptes de la formation :|Der Vorstand hat die Nachwuchsarbeit ausgewertet:',
+    '{a}: fim do torneio|{a}: end of the tournament|{a}: fin del torneo|{a} : fin du tournoi|{a}: Turnierende',
+    '{a}: eliminados|{a}: eliminated|{a}: eliminados|{a} : éliminés|{a}: ausgeschieden',
+    '{a}: campeões!|{a}: champions!|{a}: ¡campeones!|{a} : champions !|{a}: Meister!',
+    'Os juniores perderam com o {a} (#-#, nos penáltis) nos {b}.|The juniors lost to {a} (#-#, on penalties) in the {b}.|Los juveniles perdieron con el {a} (#-#, en los penaltis) en los {b}.|Les juniors ont perdu contre {a} (#-#, aux tirs au but) en {b}.|Die Junioren haben gegen {a} (#-#, im Elfmeterschießen) im {b} verloren.',
+    'Os juniores perderam com o {a} (#-#) nos {b}.|The juniors lost to {a} (#-#) in the {b}.|Los juveniles perdieron con el {a} (#-#) en los {b}.|Les juniors ont perdu contre {a} (#-#) en {b}.|Die Junioren haben gegen {a} (#-#) im {b} verloren.',
+    'Os teus juniores venceram o {a} (#-#) na final! Prémio de {b}. O troféu já está no museu do clube.|Your juniors beat {a} (#-#) in the final! Prize of {b}. The trophy is already in the club museum.|¡Tus juveniles vencieron al {a} (#-#) en la final! Premio de {b}. El trofeo ya está en el museo del club.|Tes juniors ont battu {a} (#-#) en finale ! Prime de {b}. Le trophée est déjà au musée du club.|Deine Junioren haben {a} (#-#) im Finale besiegt! Prämie von {b}. Der Pokal steht schon im Vereinsmuseum.',
+    'Os teus juniores venceram o {a} (#-#) na final! O troféu já está no museu do clube.|Your juniors beat {a} (#-#) in the final! The trophy is already in the club museum.|¡Tus juveniles vencieron al {a} (#-#) en la final! El trofeo ya está en el museo del club.|Tes juniors ont battu {a} (#-#) en finale ! Le trophée est déjà au musée du club.|Deine Junioren haben {a} (#-#) im Finale besiegt! Der Pokal steht schon im Vereinsmuseum.',
+    'Vitória sobre o {a} (#-#, nos penáltis). Seguem para {b}.|Win over {a} (#-#, on penalties). They go through to the {b}.|Victoria sobre el {a} (#-#, en los penaltis). Pasan a {b}.|Victoire contre {a} (#-#, aux tirs au but). Ils passent en {b}.|Sieg gegen {a} (#-#, im Elfmeterschießen). Sie ziehen ins {b} ein.',
+    'Vitória sobre o {a} (#-#). Seguem para {b}.|Win over {a} (#-#). They go through to the {b}.|Victoria sobre el {a} (#-#). Pasan a {b}.|Victoire contre {a} (#-#). Ils passent en {b}.|Sieg gegen {a} (#-#). Sie ziehen ins {b} ein.',
+    'Não tens juniores suficientes (#) para participar no torneio. Os torneios Sub-18 são só para os Juniores e jogam-se em futebol de 7.|You do not have enough juniors (#) to enter the tournament. The U18 tournaments are for Juniors only and are played 7-a-side.|No tienes suficientes juveniles (#) para participar en el torneo. Los torneos Sub-18 son solo para los Juveniles y se juegan en fútbol 7.|Tu n\'as pas assez de juniors (#) pour participer au tournoi. Les tournois U18 sont réservés aux Juniors et se jouent à 7.|Du hast nicht genug Junioren (#) für das Turnier. Die U18-Turniere sind nur für die Junioren und werden im 7er-Fußball gespielt.',
+    '🏆 Campeão: <b>{a}</b>|🏆 Champion: <b>{a}</b>|🏆 Campeón: <b>{a}</b>|🏆 Champion : <b>{a}</b>|🏆 Meister: <b>{a}</b>',
+    '🌟 Melhor Jovem do Torneio: <b>{a}</b> ({b})|🌟 Best Young Player of the Tournament: <b>{a}</b> ({b})|🌟 Mejor Joven del Torneo: <b>{a}</b> ({b})|🌟 Meilleur jeune du tournoi : <b>{a}</b> ({b})|🌟 Bester Nachwuchsspieler des Turniers: <b>{a}</b> ({b})',
+    'O teu jovem ganha <b>+# pontos</b> extra.|Your youngster gets <b>+# extra points</b>.|Tu joven gana <b>+# puntos</b> extra.|Ton jeune gagne <b>+# points</b> en plus.|Dein Talent erhält <b>+# Extrapunkte</b>.',
+    'E subiu de raridade!|And he moved up in rarity!|¡Y ha subido de rareza!|Et il a gagné en rareté !|Und er ist in der Seltenheit aufgestiegen!',
+    '{a} Aplicados a <b>#</b> jovens (máx. 12 pontos por jovem de cada vez e 40 por época).|{a} Applied to <b>#</b> youngsters (max. 12 points per youngster at a time and 40 per season).|{a} Aplicados a <b>#</b> jóvenes (máx. 12 puntos por joven cada vez y 40 por temporada).|{a} Appliqués à <b>#</b> jeunes (max. 12 points par jeune à la fois et 40 par saison).|{a} Auf <b>#</b> Talente angewendet (max. 12 Punkte pro Talent auf einmal und 40 pro Saison).',
+    '{a} ficou desagradado por ignorares o pedido de aumento.|{a} is unhappy that you ignored his pay-rise request.|{a} está descontento porque ignoraste su petición de aumento.|{a} est mécontent que tu aies ignoré sa demande d\'augmentation.|{a} ist verärgert, dass du seine Gehaltsforderung ignoriert hast.',
+    '{a} ficou desagradado por ignorares o pedido de minutos de jogo.|{a} is unhappy that you ignored his request for playing time.|{a} está descontento porque ignoraste su petición de minutos de juego.|{a} est mécontent que tu aies ignoré sa demande de temps de jeu.|{a} ist verärgert, dass du seine Forderung nach Spielzeit ignoriert hast.',
+    'Sem resposta: {a}|No reply: {a}|Sin respuesta: {a}|Sans réponse : {a}|Keine Antwort: {a}',
+    'Pedido de aumento: {a}|Pay-rise request: {a}|Petición de aumento: {a}|Demande d\'augmentation : {a}|Gehaltsforderung: {a}',
+    'Quer jogar: {a}|Wants to play: {a}|Quiere jugar: {a}|Veut jouer : {a}|Will spielen: {a}',
+    '{a} ganha {b}/sem. e quer {c}. Responde no separador <b>Balneário</b>.|{a} earns {b}/wk and wants {c}. Reply in the <b>Dressing room</b> tab.|{a} gana {b}/sem. y quiere {c}. Responde en la pestaña <b>Vestuario</b>.|{a} gagne {b}/sem. et veut {c}. Réponds dans l\'onglet <b>Vestiaire</b>.|{a} verdient {b}/Wo. und will {c}. Antworte im Reiter <b>Kabine</b>.',
+    '{a} está descontente com os poucos minutos. Responde no separador <b>Balneário</b>.|{a} is unhappy about his lack of minutes. Reply in the <b>Dressing room</b> tab.|{a} está descontento con los pocos minutos. Responde en la pestaña <b>Vestuario</b>.|{a} est mécontent de son faible temps de jeu. Réponds dans l\'onglet <b>Vestiaire</b>.|{a} ist unzufrieden mit seiner geringen Spielzeit. Antworte im Reiter <b>Kabine</b>.',
+    '{a} e {b} discutiram no treino, mas o capitão {c} acalmou os ânimos.|{a} and {b} argued in training, but captain {c} calmed things down.|{a} y {b} discutieron en el entrenamiento, pero el capitán {c} calmó los ánimos.|{a} et {b} se sont disputés à l\'entraînement, mais le capitaine {c} a calmé les esprits.|{a} und {b} haben im Training gestritten, aber Kapitän {c} hat die Gemüter beruhigt.',
+    '{a} e {b} envolveram-se numa discussão feia e o ambiente ressentiu-se. Sem capitão, ninguém interveio.|{a} and {b} got into an ugly argument and the atmosphere suffered. With no captain, nobody stepped in.|{a} y {b} tuvieron una discusión fea y el ambiente se resintió. Sin capitán, nadie intervino.|{a} et {b} se sont embrouillés violemment et l\'ambiance s\'en est ressentie. Sans capitaine, personne n\'est intervenu.|{a} und {b} gerieten in einen hässlichen Streit und die Stimmung hat gelitten. Ohne Kapitän ist niemand dazwischengegangen.',
+    '{a} e {b} envolveram-se numa discussão feia e o ambiente ressentiu-se.|{a} and {b} got into an ugly argument and the atmosphere suffered.|{a} y {b} tuvieron una discusión fea y el ambiente se resintió.|{a} et {b} se sont embrouillés violemment et l\'ambiance s\'en est ressentie.|{a} und {b} gerieten in einen hässlichen Streit und die Stimmung hat gelitten.',
+    'Promessa cumprida: {a}|Promise kept: {a}|Promesa cumplida: {a}|Promesse tenue : {a}|Versprechen gehalten: {a}',
+    'Promessa falhada: {a}|Promise broken: {a}|Promesa incumplida: {a}|Promesse non tenue : {a}|Versprechen gebrochen: {a}',
+    'Deste minutos a {a} e ele reconhece-o.|You gave {a} minutes and he appreciates it.|Diste minutos a {a} y él lo reconoce.|Tu as donné du temps de jeu à {a} et il le reconnaît.|Du hast {a} Spielzeit gegeben und er weiß das zu schätzen.',
+    'Prometeste mais minutos a {a} e ele só jogou # jogo. Está furioso.|You promised {a} more minutes and he only played # match. He is furious.|Prometiste más minutos a {a} y solo jugó # partido. Está furioso.|Tu as promis plus de temps de jeu à {a} et il n\'a joué que # match. Il est furieux.|Du hast {a} mehr Spielzeit versprochen und er hat nur # Spiel gemacht. Er ist wütend.',
+    'Prometeste mais minutos a {a} e ele só jogou # jogos. Está furioso.|You promised {a} more minutes and he only played # matches. He is furious.|Prometiste más minutos a {a} y solo jugó # partidos. Está furioso.|Tu as promis plus de temps de jeu à {a} et il n\'a joué que # matchs. Il est furieux.|Du hast {a} mehr Spielzeit versprochen und er hat nur # Spiele gemacht. Er ist wütend.',
+    '⭐ Subiste ao nível # de treinador!|⭐ You reached coach level #!|⭐ ¡Has subido al nivel # de entrenador!|⭐ Tu es passé au niveau # d\'entraîneur !|⭐ Du bist auf Trainerstufe # aufgestiegen!',
+    'Desbloqueaste: <b>{a}</b>. Vê o mini tutorial em <b>Ajuda</b>.|You unlocked: <b>{a}</b>. See the mini tutorial in <b>Help</b>.|Has desbloqueado: <b>{a}</b>. Mira el minitutorial en <b>Ayuda</b>.|Tu as débloqué : <b>{a}</b>. Consulte le mini-tutoriel dans <b>Aide</b>.|Du hast freigeschaltet: <b>{a}</b>. Sieh dir das Mini-Tutorial unter <b>Hilfe</b> an.',
+    'Os jogadores confiam mais em ti: {a}.|The players trust you more: {a}.|Los jugadores confían más en ti: {a}.|Les joueurs te font davantage confiance : {a}.|Die Spieler vertrauen dir mehr: {a}.',
+    '🃏 Carta de jogador: {a}|🃏 Player card: {a}|🃏 Carta de jugador: {a}|🃏 Carte de joueur : {a}|🃏 Spielerkarte: {a}',
+    'Na recompensa do nível # saiu <b>{a}</b> ({b}, # anos). Já está no {c}.|The level # reward gave you <b>{a}</b> ({b}, # years). He is already in the {c}.|En la recompensa del nivel # salió <b>{a}</b> ({b}, # años). Ya está en el {c}.|La récompense du niveau # a donné <b>{a}</b> ({b}, # ans). Il est déjà dans {c}.|Die Belohnung von Stufe # brachte <b>{a}</b> ({b}, # Jahre). Er ist schon im {c}.',
+    '🃏 Júnior escolhido: {a}|🃏 Junior chosen: {a}|🃏 Juvenil elegido: {a}|🃏 Junior choisi : {a}|🃏 Junior gewählt: {a}',
+    'Das 20 cartas da Academia saiu <b>{a}</b> ({b}, # anos). Já está nos Juniores.|From the 20 Academy cards came <b>{a}</b> ({b}, # years). He is already in the Juniors.|De las 20 cartas de la Academia salió <b>{a}</b> ({b}, # años). Ya está en los Juveniles.|Parmi les 20 cartes de l\'Académie, <b>{a}</b> ({b}, # ans) est sorti. Il est déjà chez les Juniors.|Aus den 20 Karten der Akademie kam <b>{a}</b> ({b}, # Jahre). Er ist schon bei den Junioren.',
+    '🎁 Caixa de prémios: {a}|🎁 Prize box: {a}|🎁 Caja de premios: {a}|🎁 Boîte à récompenses : {a}|🎁 Preisbox: {a}',
+    'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.|Look at the 7 face-down cards and open <b>one</b>. If you leave the game, it waits for you in <b>Coach → Inventory</b>.|Mira las 7 cartas boca abajo y abre <b>una</b>. Si sales del juego, te espera en <b>Entrenador → Inventario</b>.|Regarde les 7 cartes retournées et ouvre-en <b>une</b>. Si tu quittes le jeu, elle t\'attend dans <b>Entraîneur → Inventaire</b>.|Sieh dir die 7 verdeckten Karten an und öffne <b>eine</b>. Wenn du das Spiel verlässt, wartet sie in <b>Trainer → Inventar</b> auf dich.',
+    '🎁 Prémio da caixa: {a}|🎁 Box prize: {a}|🎁 Premio de la caja: {a}|🎁 Récompense de la boîte : {a}|🎁 Preis aus der Box: {a}',
+    'Da caixa «{a}» saiu: <b>{b}</b>. {c}|The box "{a}" gave: <b>{b}</b>. {c}|De la caja «{a}» salió: <b>{b}</b>. {c}|La boîte « {a} » a donné : <b>{b}</b>. {c}|Aus der Box „{a}“ kam: <b>{b}</b>. {c}',
+    'Tens +20 pontos de evolução no inventário.|You have +20 evolution points in your inventory.|Tienes +20 puntos de evolución en el inventario.|Tu as +20 points d\'évolution dans l\'inventaire.|Du hast +20 Entwicklungspunkte im Inventar.',
+    'Tens um Relógio da Construção de 5 dias no inventário.|You have a 5-day Construction Clock in your inventory.|Tienes un Reloj de Obras de 5 días en el inventario.|Tu as une Horloge du Chantier de 5 jours dans l\'inventaire.|Du hast eine Bauuhr über 5 Tage im Inventar.',
+    'Entraram {a} no saldo do clube.|{a} was added to the club balance.|Han entrado {a} en el saldo del club.|{a} ont été ajoutés au solde du club.|{a} wurden dem Vereinskonto gutgeschrieben.',
+    '{a} ({b}, # anos, qualidade #) já está no {c}.|{a} ({b}, # years, quality #) is already in the {c}.|{a} ({b}, # años, calidad #) ya está en el {c}.|{a} ({b}, # ans, qualité #) est déjà dans {c}.|{a} ({b}, # Jahre, Qualität #) ist schon im {c}.',
+    'O {a} ganhou <b>{b} lugares</b> na hora e sem custos, e passa a ter {c}.|{a} gained <b>{b} seats</b> on the spot at no cost, and now holds {c}.|El {a} ganó <b>{b} plazas</b> al instante y sin costes, y pasa a tener {c}.|Le {a} a gagné <b>{b} places</b> immédiatement et sans frais, et en compte désormais {c}.|Das {a} hat sofort und kostenlos <b>{b} Plätze</b> dazubekommen und fasst nun {c}.',
+    'A direção renovou o teu contrato por mais duas épocas, com <b>{a}/sem.</b>|The board has renewed your contract for two more seasons, on <b>{a}/wk</b>.|La directiva ha renovado tu contrato por dos temporadas más, con <b>{a}/sem.</b>|La direction a prolongé ton contrat de deux saisons, à <b>{a}/sem.</b>|Der Vorstand hat deinen Vertrag um zwei Spielzeiten verlängert, mit <b>{a}/Wo.</b>',
+    'O teu contrato acabou e a direção só te deu <b>mais uma época</b>, sem aumento. Tens de convencer o presidente.|Your contract ran out and the board only gave you <b>one more season</b>, with no raise. You have to convince the president.|Tu contrato terminó y la directiva solo te dio <b>una temporada más</b>, sin aumento. Tienes que convencer al presidente.|Ton contrat est arrivé à terme et la direction ne t\'a accordé qu\'<b>une saison de plus</b>, sans augmentation. Tu dois convaincre le président.|Dein Vertrag ist ausgelaufen und der Vorstand hat dir nur <b>eine weitere Saison</b> ohne Gehaltserhöhung gegeben. Du musst den Präsidenten überzeugen.',
+    'Convocados pelas seleções esta semana (falham o jogo): <b>{a}</b>. Voltam cansados e podem lesionar-se.|Called up by their national teams this week (they miss the match): <b>{a}</b>. They come back tired and may get injured.|Convocados por las selecciones esta semana (se pierden el partido): <b>{a}</b>. Vuelven cansados y pueden lesionarse.|Convoqués en sélection cette semaine (ils manquent le match) : <b>{a}</b>. Ils reviennent fatigués et peuvent se blesser.|Diese Woche für die Nationalmannschaften nominiert (sie fehlen im Spiel): <b>{a}</b>. Sie kommen müde zurück und können sich verletzen.',
+    'Esta semana há jogos de seleções, mas nenhum dos teus jogadores foi chamado.|There are international matches this week, but none of your players was called up.|Esta semana hay partidos de selecciones, pero ninguno de tus jugadores ha sido convocado.|Il y a des matchs de sélections cette semaine, mais aucun de tes joueurs n\'a été convoqué.|Diese Woche gibt es Länderspiele, aber keiner deiner Spieler wurde nominiert.',
+    'Regresso de empréstimo: {a}|Return from loan: {a}|Regreso de cesión: {a}|Retour de prêt : {a}|Rückkehr aus der Leihe: {a}',
+    'Fim de empréstimo: {a}|End of loan: {a}|Fin de la cesión: {a}|Fin du prêt : {a}|Leihe beendet: {a}',
+    '{a} voltou do {b}: {c} Os pontos ficam com ele e já os podes usar nos treinos.|{a} is back from {b}: {c} The points stay with him and you can already use them in training.|{a} ha vuelto del {b}: {c} Los puntos se quedan con él y ya puedes usarlos en los entrenamientos.|{a} est revenu de {b} : {c} Les points restent avec lui et tu peux déjà les utiliser à l\'entraînement.|{a} ist von {b} zurück: {c} Die Punkte bleiben bei ihm und du kannst sie schon im Training einsetzen.',
+    '{a} voltou do {b}: {c}|{a} is back from {b}: {c}|{a} ha vuelto del {b}: {c}|{a} est revenu de {b} : {c}|{a} ist von {b} zurück: {c}',
+    '{a} regressou ao {b}.|{a} has gone back to {b}.|{a} ha regresado al {b}.|{a} est retourné à {b}.|{a} ist zu {b} zurückgekehrt.',
+    'Proposta de empréstimo: {a}|Loan offer: {a}|Propuesta de cesión: {a}|Proposition de prêt : {a}|Leihangebot: {a}',
+    'O <b>{a}</b> ({b}) quer {c} por empréstimo até ao fim da época. Ele paga o salário todo. Responde em <b>Mercado → Empréstimos</b> nas próximas 2 semanas.|<b>{a}</b> ({b}) want {c} on loan until the end of the season. They pay his full wage. Reply in <b>Market → Loans</b> within the next 2 weeks.|El <b>{a}</b> ({b}) quiere a {c} cedido hasta final de temporada. Paga todo el salario. Responde en <b>Mercado → Cesiones</b> en las próximas 2 semanas.|<b>{a}</b> ({b}) veut {c} en prêt jusqu\'à la fin de la saison. Il paie tout le salaire. Réponds dans <b>Marché → Prêts</b> dans les 2 prochaines semaines.|<b>{a}</b> ({b}) möchte {c} bis zum Saisonende ausleihen. Er zahlt das volle Gehalt. Antworte innerhalb der nächsten 2 Wochen unter <b>Markt → Leihen</b>.',
+    '📋 Relatório mensal de empréstimos|📋 Monthly loan report|📋 Informe mensual de cesiones|📋 Rapport mensuel des prêts|📋 Monatlicher Leihbericht',
+    '{a} · {b} (prometido: {c})|{a} · {b} (promised: {c})|{a} · {b} (prometido: {c})|{a} · {b} (promis : {c})|{a} · {b} (versprochen: {c})',
+    'Os olheiros do <b>{a}</b> (nível #) recomendam:|The scouts of <b>{a}</b> (level #) recommend:|Los ojeadores del <b>{a}</b> (nivel #) recomiendan:|Les recruteurs de <b>{a}</b> (niveau #) recommandent :|Die Scouts von <b>{a}</b> (Stufe #) empfehlen:',
+    'Relatório dos olheiros (#)|Scouting report (#)|Informe de los ojeadores (#)|Rapport des recruteurs (#)|Scout-Bericht (#)',
+    '• {a} – {b}, # anos, {c}, qualidade #, potencial {d}, valor {e}|• {a} – {b}, # years, {c}, quality #, potential {d}, value {e}|• {a} – {b}, # años, {c}, calidad #, potencial {d}, valor {e}|• {a} – {b}, # ans, {c}, qualité #, potentiel {d}, valeur {e}|• {a} – {b}, # Jahre, {c}, Qualität #, Potenzial {d}, Wert {e}',
+    'Ajusta o foco em Transferências → Olheiros. Melhores olheiros dão relatórios mais certeiros.|Adjust the focus in Transfers → Scouts. Better scouts give more accurate reports.|Ajusta el enfoque en Traspasos → Ojeadores. Mejores ojeadores dan informes más certeros.|Ajuste l\'orientation dans Transferts → Recruteurs. De meilleurs recruteurs donnent des rapports plus justes.|Passe den Fokus unter Transfers → Scouts an. Bessere Scouts liefern treffsicherere Berichte.',
+    'Observado: {a} está livre!|Spotted: {a} is a free agent!|Observado: ¡{a} está libre!|Repéré : {a} est libre !|Beobachtet: {a} ist ablösefrei!',
+    'Observado: {a} à venda|Spotted: {a} is for sale|Observado: {a} en venta|Repéré : {a} est à vendre|Beobachtet: {a} steht zum Verkauf',
+    'Observado: contrato a terminar|Spotted: contract running out|Observado: contrato a punto de terminar|Repéré : contrat bientôt terminé|Beobachtet: Vertrag läuft aus',
+    '{a} ficou sem clube. Podes contratá-lo sem pagar transferência.|{a} is without a club. You can sign him without paying a transfer fee.|{a} se ha quedado sin club. Puedes ficharlo sin pagar traspaso.|{a} est sans club. Tu peux le recruter sans payer d\'indemnité de transfert.|{a} ist vereinslos. Du kannst ihn ohne Ablöse verpflichten.',
+    '{a} foi colocado na lista de transferências do {b}. O preço desceu.|{a} has been put on {b}\'s transfer list. The price has dropped.|{a} ha sido puesto en la lista de traspasos del {b}. El precio ha bajado.|{a} a été placé sur la liste de transferts de {b}. Le prix a baissé.|{a} wurde auf die Transferliste von {b} gesetzt. Der Preis ist gesunken.',
+    '{a} está no último ano de contrato. Pode sair mais barato.|{a} is in the last year of his contract. He may come cheaper.|{a} está en el último año de contrato. Puede salir más barato.|{a} est dans la dernière année de son contrat. Il peut coûter moins cher.|{a} ist im letzten Vertragsjahr. Er könnte günstiger zu haben sein.',
+    'Rumor: {a} quer {b}|Rumour: {a} want {b}|Rumor: {a} quiere a {b}|Rumeur : {a} veut {b}|Gerücht: {a} will {b}',
+    'Segundo a imprensa, o <b>{a}</b> está atento a {b}. Pode haver proposta nos próximos dias.|According to the press, <b>{a}</b> have their eye on {b}. There may be an offer in the coming days.|Según la prensa, el <b>{a}</b> sigue de cerca a {b}. Puede haber una oferta en los próximos días.|Selon la presse, <b>{a}</b> suit {b} de près. Une offre pourrait arriver dans les prochains jours.|Laut Presse hat <b>{a}</b> {b} im Visier. In den nächsten Tagen könnte ein Angebot kommen.',
+    'Proposta do {a}|Offer from {a}|Propuesta del {a}|Offre de {a}|Angebot von {a}',
+    'O <b>{a}</b> avançou: {b} por {c}.|<b>{a}</b> have made a move: {b} for {c}.|El <b>{a}</b> ha dado el paso: {b} por {c}.|<b>{a}</b> ont avancé : {b} pour {c}.|<b>{a}</b> hat zugeschlagen: {b} für {c}.',
+    'O <b>{a}</b> oferece {b} por {c} ({d}, valor {e}).|<b>{a}</b> offer {b} for {c} ({d}, value {e}).|El <b>{a}</b> ofrece {b} por {c} ({d}, valor {e}).|<b>{a}</b> offrent {b} pour {c} ({d}, valeur {e}).|<b>{a}</b> bietet {b} für {c} ({d}, Wert {e}).',
+    'O <b>{a}</b> viu {b} na lista de transferências e oferece {c} ({d}, valor {e}).|<b>{a}</b> saw {b} on the transfer list and offer {c} ({d}, value {e}).|El <b>{a}</b> vio a {b} en la lista de traspasos y ofrece {c} ({d}, valor {e}).|<b>{a}</b> ont vu {b} sur la liste de transferts et offrent {c} ({d}, valeur {e}).|<b>{a}</b> hat {b} auf der Transferliste gesehen und bietet {c} ({d}, Wert {e}).',
+    'Proposta de {a} ({b})|Offer from {a} ({b})|Propuesta de {a} ({b})|Offre de {a} ({b})|Angebot von {a} ({b})',
+    '{a} oferece <b>{b}</b> por {c}.|{a} offers <b>{b}</b> for {c}.|{a} ofrece <b>{b}</b> por {c}.|{a} offre <b>{b}</b> pour {c}.|{a} bietet <b>{b}</b> für {c}.',
+    '{a} propõe {b} por {c}.|{a} proposes {b} for {c}.|{a} propone {b} por {c}.|{a} propose {b} pour {c}.|{a} schlägt {b} für {c} vor.',
+    '{a} vendido|{a} sold|{a} vendido|{a} vendu|{a} verkauft',
+    '{a} foi vendido ao {b} por {c}.|{a} was sold to {b} for {c}.|{a} fue vendido al {b} por {c}.|{a} a été vendu à {b} pour {c}.|{a} wurde für {c} an {b} verkauft.',
+    'A tua proposta de {a} por {b} foi recusada.|Your offer of {a} for {b} was turned down.|Tu propuesta de {a} por {b} fue rechazada.|Ton offre de {a} pour {b} a été refusée.|Dein Angebot von {a} für {b} wurde abgelehnt.',
+    'A tua proposta de {a} foi aceite. {b} é teu jogador!|Your offer of {a} was accepted. {b} is your player!|Tu propuesta de {a} fue aceptada. ¡{b} es tu jugador!|Ton offre de {a} a été acceptée. {b} est ton joueur !|Dein Angebot von {a} wurde angenommen. {b} ist dein Spieler!',
+    'Mercado: {a} no {b}|Market: {a} at {b}|Mercado: {a} en el {b}|Marché : {a} à {b}|Markt: {a} bei {b}',
+    '{a} trocou o {b} pelo {c} por {d}.|{a} moved from {b} to {c} for {d}.|{a} dejó el {b} por el {c} por {d}.|{a} a quitté {b} pour {c} pour {d}.|{a} wechselte von {b} zu {c} für {d}.',
+    '{a} trocou o {b} pelo {c}.|{a} moved from {b} to {c}.|{a} dejó el {b} por el {c}.|{a} a quitté {b} pour {c}.|{a} wechselte von {b} zu {c}.',
+    'Venda agendada: {a}|Sale scheduled: {a}|Venta programada: {a}|Vente programmée : {a}|Verkauf vorgemerkt: {a}',
+    'Compra agendada: {a}|Purchase scheduled: {a}|Compra programada: {a}|Achat programmé : {a}|Kauf vorgemerkt: {a}',
+    'Negócio fechado: {a} vai do {b} para o {c}. Com o mercado fechado, a transferência só se concretiza na {d}. Até lá o jogador continua no {b}.|Deal done: {a} goes from {b} to {c}. With the market closed, the transfer only happens in {d}. Until then the player stays at {b}.|Negocio cerrado: {a} pasa del {b} al {c}. Con el mercado cerrado, el traspaso solo se concreta en la {d}. Hasta entonces el jugador sigue en el {b}.|Accord conclu : {a} passe de {b} à {c}. Le marché étant fermé, le transfert ne se fait qu\'à la {d}. D\'ici là, le joueur reste à {b}.|Deal perfekt: {a} wechselt von {b} zu {c}. Da der Markt geschlossen ist, wird der Transfer erst zur {d} vollzogen. Bis dahin bleibt der Spieler bei {b}.',
+    '{a} vendido ao {b}|{a} sold to {b}|{a} vendido al {b}|{a} vendu à {b}|{a} an {b} verkauft',
+    'Acordo fechado: {a}. Chegam {b}. O resto chega nas próximas épocas.|Deal agreed: {a}. {b} arrive. The rest comes over the next seasons.|Acuerdo cerrado: {a}. Llegan {b}. El resto llega en las próximas temporadas.|Accord conclu : {a}. {b} arrivent. Le reste arrive les saisons suivantes.|Einigung erzielt: {a}. {b} kommen. Der Rest folgt in den nächsten Spielzeiten.',
+    'Acordo fechado: {a}. Chegam {b}.|Deal agreed: {a}. {b} arrive.|Acuerdo cerrado: {a}. Llegan {b}.|Accord conclu : {a}. {b} arrivent.|Einigung erzielt: {a}. {b} kommen.',
+    'Acordo fechado: {a}. O resto chega nas próximas épocas.|Deal agreed: {a}. The rest comes over the next seasons.|Acuerdo cerrado: {a}. El resto llega en las próximas temporadas.|Accord conclu : {a}. Le reste arrive les saisons suivantes.|Einigung erzielt: {a}. Der Rest folgt in den nächsten Spielzeiten.',
+    'Acordo fechado: {a}.|Deal agreed: {a}.|Acuerdo cerrado: {a}.|Accord conclu : {a}.|Einigung erzielt: {a}.',
+    'Negócio concluído|Deal completed|Negocio concluido|Transaction conclue|Geschäft abgeschlossen',
+    '{a} é teu jogador.|{a} is your player.|{a} es tu jugador.|{a} est ton joueur.|{a} ist dein Spieler.',
+    '{a} recusou a proposta por {b}.|{a} turned down the offer for {b}.|{a} rechazó la propuesta por {b}.|{a} a refusé l\'offre pour {b}.|{a} hat das Angebot für {b} abgelehnt.',
+    '{a} aceitou: {b} por {c}. Negoceia o contrato com o jogador (Transferências → Negócios).|{a} accepted: {b} for {c}. Negotiate the contract with the player (Transfers → Deals).|{a} aceptó: {b} por {c}. Negocia el contrato con el jugador (Traspasos → Negocios).|{a} a accepté : {b} pour {c}. Négocie le contrat avec le joueur (Transferts → Affaires).|{a} hat angenommen: {b} für {c}. Verhandle den Vertrag mit dem Spieler (Transfers → Deals).',
+    'Contraproposta de {a}|Counter-offer from {a}|Contraoferta de {a}|Contre-offre de {a}|Gegenangebot von {a}',
+    '{a} responde: {b} por {c}.|{a} replies: {b} for {c}.|{a} responde: {b} por {c}.|{a} répond : {b} pour {c}.|{a} antwortet: {b} für {c}.',
+    'O <b>{a}</b> pagou a cláusula de <b>{b}</b> e levou {c}. Não houve negociação possível.|<b>{a}</b> paid the <b>{b}</b> release clause and took {c}. No negotiation was possible.|El <b>{a}</b> pagó la cláusula de <b>{b}</b> y se llevó a {c}. No hubo negociación posible.|<b>{a}</b> a payé la clause de <b>{b}</b> et a pris {c}. Aucune négociation n\'était possible.|<b>{a}</b> hat die Ausstiegsklausel von <b>{b}</b> gezahlt und {c} geholt. Verhandeln war nicht möglich.',
+    '{a} reclama de minutos|{a} complains about minutes|{a} se queja de los minutos|{a} se plaint de son temps de jeu|{a} beklagt sich über Spielzeit',
+    '{a} tinha a promessa de ser <b>{b}</b> e só jogou #% dos jogos. Está descontente. Dá-lhe mais jogos ou paga as consequências no fim da época.|{a} had been promised he would be <b>{b}</b> and has only played #% of the matches. He is unhappy. Give him more games or face the consequences at the end of the season.|A {a} se le prometió que sería <b>{b}</b> y solo ha jugado el #% de los partidos. Está descontento. Dale más partidos o paga las consecuencias al final de la temporada.|{a} s\'était vu promettre d\'être <b>{b}</b> et n\'a joué que #% des matchs. Il est mécontent. Donne-lui plus de matchs ou assume les conséquences en fin de saison.|{a} war versprochen worden, <b>{b}</b> zu sein, und er hat nur #% der Spiele gemacht. Er ist unzufrieden. Gib ihm mehr Einsätze oder trage am Saisonende die Folgen.',
+    '{a} tinha a promessa de ser <b>{b}</b> e só jogou #% dos jogos. Quer sair!|{a} had been promised he would be <b>{b}</b> and has only played #% of the matches. He wants out!|A {a} se le prometió que sería <b>{b}</b> y solo ha jugado el #% de los partidos. ¡Quiere irse!|{a} s\'était vu promettre d\'être <b>{b}</b> et n\'a joué que #% des matchs. Il veut partir !|{a} war versprochen worden, <b>{b}</b> zu sein, und er hat nur #% der Spiele gemacht. Er will weg!',
+    'Prémios individuais da época: {a}|Individual awards of the season: {a}|Premios individuales de la temporada: {a}|Prix individuels de la saison : {a}|Individuelle Saisonpreise: {a}',
+    '+{a} · #º em "{b}": {c} ({d})|+{a} · #th in "{b}": {c} ({d})|+{a} · #º en "{b}": {c} ({d})|+{a} · #e en « {b} » : {c} ({d})|+{a} · #. in „{b}“: {c} ({d})',
+    '🏆 Gala de prémios {a}|🏆 Awards gala {a}|🏆 Gala de premios {a}|🏆 Gala des récompenses {a}|🏆 Preisgala {a}',
+    'Prémios para o teu clube:|Awards for your club:|Premios para tu club:|Récompenses pour ton club :|Preise für deinen Verein:',
+    'A direção reviu a avaliação|The board reviewed its assessment|La directiva revisó la evaluación|La direction a revu son évaluation|Der Vorstand hat die Bewertung überprüft',
+    'A direção reviu o objetivo|The board reviewed the objective|La directiva revisó el objetivo|La direction a revu l\'objectif|Der Vorstand hat das Ziel überprüft',
+    'Novos escalões na academia|New age groups in the academy|Nuevas categorías en la academia|Nouvelles catégories à l\'académie|Neue Altersstufen in der Akademie',
+    'A academia passa a ter escalões: os teus antigos juvenis são agora os <b>Juniores</b> (#-# anos). Com a academia no nível # abriram também: <b>{a}</b>, e chegaram os primeiros jovens. Vê o separador Academia.|The academy now has age groups: your former youth players are now the <b>Juniors</b> (#-# years). With the academy at level # these also opened: <b>{a}</b>, and the first youngsters have arrived. See the Academy tab.|La academia pasa a tener categorías: tus antiguos juveniles son ahora los <b>Juveniles</b> (#-# años). Con la academia en el nivel # también se abrieron: <b>{a}</b>, y llegaron los primeros jóvenes. Mira la pestaña Academia.|L\'académie a désormais des catégories : tes anciens jeunes sont maintenant les <b>Juniors</b> (#-# ans). Avec l\'académie au niveau #, ont aussi ouvert : <b>{a}</b>, et les premiers jeunes sont arrivés. Consulte l\'onglet Académie.|Die Akademie hat jetzt Altersstufen: deine bisherigen Nachwuchsspieler sind nun die <b>Junioren</b> (#-# Jahre). Mit der Akademie auf Stufe # sind auch geöffnet: <b>{a}</b>, und die ersten Talente sind angekommen. Sieh dir den Reiter Akademie an.',
+    'Novo clube: {a}|New club: {a}|Nuevo club: {a}|Nouveau club : {a}|Neuer Verein: {a}',
+    'Assinaste pelo <b>{a}</b>. Objetivo: <b>{b}</b>. Orçamento: <b>{c}</b>.|You have signed for <b>{a}</b>. Objective: <b>{b}</b>. Budget: <b>{c}</b>.|Has fichado por el <b>{a}</b>. Objetivo: <b>{b}</b>. Presupuesto: <b>{c}</b>.|Tu as signé à <b>{a}</b>. Objectif : <b>{b}</b>. Budget : <b>{c}</b>.|Du hast bei <b>{a}</b> unterschrieben. Ziel: <b>{b}</b>. Budget: <b>{c}</b>.',
+    'Objetivo para esta época: <b>{a}</b>. Orçamento: <b>{b}</b>.|Objective for this season: <b>{a}</b>. Budget: <b>{b}</b>.|Objetivo para esta temporada: <b>{a}</b>. Presupuesto: <b>{b}</b>.|Objectif pour cette saison : <b>{a}</b>. Budget : <b>{b}</b>.|Ziel für diese Saison: <b>{a}</b>. Budget: <b>{b}</b>.',
+    'Havia um erro no cálculo da confiança: a direção olhava para a reputação do clube e não para a classificação real. Foi corrigido e a confiança voltou aos <b>65%</b>.|There was an error in the confidence calculation: the board was looking at the club\'s reputation rather than the real league position. It has been fixed and confidence is back to <b>65%</b>.|Había un error en el cálculo de la confianza: la directiva miraba la reputación del club y no la clasificación real. Se ha corregido y la confianza vuelve al <b>65%</b>.|Il y avait une erreur dans le calcul de la confiance : la direction regardait la réputation du club et non le classement réel. C\'est corrigé et la confiance est revenue à <b>65 %</b>.|Bei der Berechnung des Vertrauens gab es einen Fehler: Der Vorstand hat auf den Ruf des Vereins statt auf die echte Platzierung geschaut. Das ist behoben und das Vertrauen liegt wieder bei <b>65 %</b>.',
+    'O objetivo da época estava mal calculado e a direção achava que estavas sempre abaixo dele. Foi corrigido e a confiança voltou aos <b>65%</b>.|The season objective was miscalculated and the board thought you were always below it. It has been fixed and confidence is back to <b>65%</b>.|El objetivo de la temporada estaba mal calculado y la directiva pensaba que siempre estabas por debajo. Se ha corregido y la confianza vuelve al <b>65%</b>.|L\'objectif de la saison était mal calculé et la direction pensait que tu étais toujours en dessous. C\'est corrigé et la confiance est revenue à <b>65 %</b>.|Das Saisonziel war falsch berechnet und der Vorstand dachte, du lägest immer darunter. Das ist behoben und das Vertrauen liegt wieder bei <b>65 %</b>.',
+    'Bilheteira: {a} adeptos × {b} ({c})|Gate receipts: {a} fans × {b} ({c})|Taquilla: {a} aficionados × {b} ({c})|Billetterie : {a} supporters × {b} ({c})|Ticketeinnahmen: {a} Fans × {b} ({c})',
+    'Bilheteira: {a} adeptos × {b}|Gate receipts: {a} fans × {b}|Taquilla: {a} aficionados × {b}|Billetterie : {a} supporters × {b}|Ticketeinnahmen: {a} Fans × {b}',
+    'estádio a #%|stadium at #%|estadio al #%|stade à #%|Stadion zu #% gefüllt',
+    'lotação esgotada|sold out|aforo completo|stade plein|ausverkauft',
+    'Prémio de golos (# × {a})|Goal bonus (# × {a})|Prima por goles (# × {a})|Prime de buts (# × {a})|Torprämie (# × {a})',
+    'Prémio de assistências (# × {a})|Assist bonus (# × {a})|Prima por asistencias (# × {a})|Prime de passes décisives (# × {a})|Vorlagenprämie (# × {a})',
+    'Multa por amarelos (# × {a})|Fine for yellow cards (# × {a})|Multa por amarillas (# × {a})|Amende pour cartons jaunes (# × {a})|Strafe für Gelbe Karten (# × {a})',
+    'Multa por expulsão (# × {a})|Fine for sending-off (# × {a})|Multa por expulsión (# × {a})|Amende pour expulsion (# × {a})|Strafe für Platzverweis (# × {a})',
+    '🎟️ Bilhete Duplo: prémios a dobrar (+{a})|🎟️ Double Ticket: bonuses doubled (+{a})|🎟️ Entrada Doble: premios duplicados (+{a})|🎟️ Billet Double : primes doublées (+{a})|🎟️ Doppelticket: Prämien verdoppelt (+{a})',
+    '🏅 Homem do jogo: {a} (nota #)|🏅 Man of the match: {a} (rating #)|🏅 Jugador del partido: {a} (nota #)|🏅 Homme du match : {a} (note #)|🏅 Spieler des Spiels: {a} (Note #)',
   ];
   var WORDW = { 'Seg': 1, 'Ter': 1, 'Qua': 1, 'Qui': 1, 'Sex': 1, 'Sáb': 1, 'Dom': 1, 'Jan': 1, 'Fev': 1, 'Mar': 1, 'Abr': 1, 'Mai': 1, 'Jun': 1, 'Jul': 1, 'Ago': 1, 'Set': 1, 'Out': 1, 'Nov': 1, 'Dez': 1, 'de': 1, 'Segunda': 1, 'Sábado': 1, 'Janeiro': 1, 'Fevereiro': 1, 'Março': 1, 'Abril': 1, 'Maio': 1, 'Junho': 1, 'Julho': 1, 'Agosto': 1, 'Setembro': 1, 'Outubro': 1, 'Novembro': 1, 'Dezembro': 1, 'Semana': 1, 'Época': 1, 'Jornada': 1, 'dias': 1, 'dia': 1, 'Alas': 1, 'Extremos': 1, 'Losango': 1, 'Falso': 1, 'Largo': 1, 'Equilibrada': 1, 'anos': 1, 'ano': 1 };
 
   // frases com partes variáveis: [regex, en, es, fr, de]; $1.. = grupos (já traduzidos se forem texto conhecido)
   var RULES = [
+    [/^(.+) · ([\d ]+) lugares$/, '$1 · $2 seats', '$1 · $2 plazas', '$1 · $2 places', '$1 · $2 Plätze'],
+    [/^(\d+)-(\d+) anos · futebol de (\d+)$/, '$1-$2 years · $3-a-side football', '$1-$2 años · fútbol $3', '$1-$2 ans · football à $3', '$1-$2 Jahre · $3er-Fußball'],
+    [/^limite \+(\d+)%$/, 'limit +$1%', 'límite +$1%', 'limite +$1 %', 'Limit +$1 %'],
+    [/^(\d+) sem\.$/, '$1 wk.', '$1 sem.', '$1 sem.', '$1 Wo.'],
+    [/^Podes contratar e vender até (.+)\.$/, 'You can sign and sell until $1.', 'Puedes fichar y vender hasta el $1.', 'Tu peux recruter et vendre jusqu\'au $1.', 'Du kannst bis zum $1 verpflichten und verkaufen.'],
+    [/^Depois de hoje só reabre (em .+|na próxima época)\.$/, 'After today it only reopens $1.', 'Después de hoy solo reabre $1.', 'Après aujourd\'hui, il ne rouvre que $1.', 'Nach heute öffnet er erst $1 wieder.'],
+    [/^Torneio de juniores · semanas (\d+)-(\d+)$/, 'Junior tournament · weeks $1-$2', 'Torneo de juveniles · semanas $1-$2', 'Tournoi de juniors · semaines $1-$2', 'Junioren-Turnier · Wochen $1-$2'],
+    [/^, conforme as exibições dele \(golos, assistências, nota\)\. Gasta-os na ficha do próprio jovem para subir a qualidade ou o potencial\. Próximo: (.+?)\.?$/, ', depending on his performances (goals, assists, rating). Spend them on the youngster\'s own profile to raise quality or potential. Next: $1.', ', según sus actuaciones (goles, asistencias, nota). Gástalos en la ficha del propio joven para subir la calidad o el potencial. Próximo: $1.', ', selon ses prestations (buts, passes décisives, note). Dépense-les sur la fiche du jeune pour augmenter la qualité ou le potentiel. Prochain : $1.', ', je nach seinen Leistungen (Tore, Vorlagen, Note). Gib sie im Profil des Talents aus, um Qualität oder Potenzial zu steigern. Nächstes: $1.'],
+    [/^• (.+): <b>(\d+\/\d+)<\/b> \((.+)\)$/, '• $1: <b>$2</b> ($3)', '• $1: <b>$2</b> ($3)', '• $1 : <b>$2</b> ($3)', '• $1: <b>$2</b> ($3)'],
+    [/^Fim da época, formação: (.+) \((\d+\/\d+)\)$/, 'End of season, youth development: $1 ($2)', 'Fin de temporada, cantera: $1 ($2)', 'Fin de saison, formation : $1 ($2)', 'Saisonende, Nachwuchs: $1 ($2)'],
+    [/^Academia · (.+)$/, 'Academy · $1', 'Academia · $1', 'Académie · $1', 'Akademie · $1'],
+    [/^academia \((.+)\)$/, 'academy ($1)', 'academia ($1)', 'académie ($1)', 'Akademie ($1)'],
+    [/^([+−][^·]+?) · (.+)$/, '$1 · $2', '$1 · $2', '$1 · $2', '$1 · $2'],
+    [/^<b>(.+?)<\/b> · (.+?) \(prometido: (.+)\)$/, '<b>$1</b> · $2 (promised: $3)', '<b>$1</b> · $2 (prometido: $3)', '<b>$1</b> · $2 (promis : $3)', '<b>$1</b> · $2 (versprochen: $3)'],
+    [/^(\d+) jogos?, (\d+) golos?\.$/, '$1 matches, $2 goals.', '$1 partidos, $2 goles.', '$1 matchs, $2 buts.', '$1 Spiele, $2 Tore.'],
+    [/^(\d+) jogos?, (\d+) golos?, (\d+) assist\.$/, 'Matches $1, goals $2, assists $3', 'Partidos $1, goles $2, asistencias $3', 'Matchs $1, buts $2, passes déc. $3', 'Spiele $1, Tore $2, Vorlagen $3'],
+    [/^(\d+) jogos?, (\d+) golos?, (\d+) assist\., nota média ([\d.,]+)$/, 'Matches $1, goals $2, assists $3, average rating $4', 'Partidos $1, goles $2, asistencias $3, nota media $4', 'Matchs $1, buts $2, passes déc. $3, note moyenne $4', 'Spiele $1, Tore $2, Vorlagen $3, Durchschnittsnote $4'],
+    [/^qualidade ([+−-]?[\d.,]+) desde que saiu$/, 'quality $1 since he left', 'calidad $1 desde que se fue', 'qualité $1 depuis son départ', 'Qualität $1 seit seinem Abgang'],
+    [/^<b>\+([\d.,]+) pontos de evolução<\/b>$/, '<b>+$1 evolution points</b>', '<b>+$1 puntos de evolución</b>', '<b>+$1 points d\'évolution</b>', '<b>+$1 Entwicklungspunkte</b>'],
+    [/^<b>\+([\d.,]+) pontos de evolução<\/b> \(em (\d+) jogos?\)$/, '<b>+$1 evolution points</b> (in $2 matches)', '<b>+$1 puntos de evolución</b> (en $2 partidos)', '<b>+$1 points d\'évolution</b> (en $2 matchs)', '<b>+$1 Entwicklungspunkte</b> (in $2 Spielen)'],
+    [/^(<b>[^<]+<\/b>) em (\d+) prestações anuais$/, '$1 in $2 annual instalments', '$1 en $2 plazos anuales', '$1 en $2 versements annuels', '$1 in $2 Jahresraten'],
+    [/^\+ (.+?) aos (\d+) jogos$/, '+ $1 after $2 matches', '+ $1 a los $2 partidos', '+ $1 après $2 matchs', '+ $1 nach $2 Spielen'],
+    [/^\+ (.+?) aos (\d+) golos$/, '+ $1 after $2 goals', '+ $1 a los $2 goles', '+ $1 après $2 buts', '+ $1 nach $2 Toren'],
+    [/^(\d+)% de venda futura$/, '$1% of a future sale', '$1% de una venta futura', '$1 % d\'une vente future', '$1 % eines späteren Verkaufs'],
+    [/^mais ([A-ZÀ-Ý].*)$/, 'plus $1', 'más $1', 'plus $1', 'plus $1'],
     [/^é forte (?:no|na) (ataque|meio-campo|defesa) e fraco (?:no|na) (ataque|meio-campo|defesa): (.+)$/, 'is strong in $1 and weak in $2: $3', 'es fuerte en $1 y débil en $2: $3', 'est fort en $1 et faible en $2 : $3', 'ist stark in $1 und schwach in $2: $3'],
     [/^(.+?): jogo com (.+), aniversário de (.+)$/, '$1: match against $2, birthday of $3', '$1: partido contra $2, cumpleaños de $3', '$1 : match contre $2, anniversaire de $3', '$1: Spiel gegen $2, Geburtstag von $3'],
     [/^(.+) definiu dois objetivos para a formação desta época:$/, '$1 has set two youth development objectives for this season:', '$1 ha fijado dos objetivos de formación para esta temporada:', '$1 a fixé deux objectifs de formation pour cette saison :', '$1 hat zwei Nachwuchsziele für diese Saison festgelegt:'],
@@ -1085,6 +1391,7 @@
     [/^(.+?): jogo com (.+)$/, '$1: match against $2', '$1: partido contra $2', '$1 : match contre $2', '$1: Spiel gegen $2'],
     [/^(.+?): aniversário de (.+)$/, '$1: birthday of $2', '$1: cumpleaños de $2', '$1 : anniversaire de $2', '$1: Geburtstag von $2'],
     [/^(.+?): (Abre o mercado de verão, Início da pré-época|Início da pré-época|Abre o mercado de verão)$/, '$1: $2', '$1: $2', '$1 : $2', '$1: $2'],
+    [/^(?:Joga em|Joga) <b>(.+?)<\/b>, mentalidade <b>(.+?)<\/b>\.$/, 'Plays <b>$1</b>, mentality <b>$2</b>.', 'Juega con <b>$1</b>, mentalidad <b>$2</b>.', 'Joue en <b>$1</b>, mentalité <b>$2</b>.', 'Spielt <b>$1</b>, Mentalität <b>$2</b>.'],
     [/^É a vez de (.+)!$/, 'It\'s $1\'s turn!', '¡Es el turno de $1!', 'C\'est à $1 de jouer !', '$1 ist am Zug!'],
     [/^Tens (\d+) mensagens? nova\(s\)\.$/, 'You have $1 new message(s).', 'Tienes $1 mensaje(s) nuevo(s).', 'Tu as $1 nouveau(x) message(s).', 'Du hast $1 neue Nachricht(en).'],
     [/^Mercado aberto até à semana (\d+) \((.+)\)$/, 'Market open until week $1 ($2)', 'Mercado abierto hasta la semana $1 ($2)', 'Marché ouvert jusqu\'à la semaine $1 ($2)', 'Transfermarkt offen bis Woche $1 ($2)'],
@@ -1122,9 +1429,10 @@
       var vals = {}, nums = [], gi = 1, pos = [];
       // grupos em ordem de aparição: {p}/{k}/{t} e #; reconstrói pela ordem do modelo original
       var orig = TPL_SRC[i].split('|')[0], toks = orig.match(/\{[a-z]\}|#/g) || [];
-      toks.forEach(function (tk) { var g = m[gi++]; if (tk === '#') nums.push(g); else vals[tk[1]] = g; });
+      var bad = false; toks.forEach(function (tk) { var g = m[gi++]; if (tk === '#') nums.push(g); else { vals[tk[1]] = g; if (/<br>/.test(g)) bad = true; } });
+      if (bad) continue;
       var ni = 0;
-      return t.to[IDX[l]].replace(/\{([a-z])\}|#/g, function (x, n) { if (!n) return nums[ni++]; var v = vals[n], tv = v.length < 60 ? trCore(v, l) : null; return tv != null ? tv : v; }).replace(/ de le /g, ' du ').replace(/ de el /g, ' del ');
+      return t.to[IDX[l]].replace(/\{([a-z])\}|#/g, function (x, n) { if (!n) return nums[ni++]; var v = vals[n], tv = v.length < 200 ? trCore(v, l) : null; return tv != null ? tv : v; }).replace(/ de le /g, ' du ').replace(/ de el /g, ' del ');
     }
     return null;
   }
@@ -1132,7 +1440,7 @@
 
   var lang = 'pt';
   try { var sv = localStorage.getItem(KEY); if (sv && (sv === 'pt' || T[sv])) lang = sv; } catch (e) {}
-  var cache = { en: {}, es: {}, fr: {}, de: {} };
+  var cache = { en: {}, es: {}, fr: {}, de: {} }, cacheS = { en: {}, es: {}, fr: {}, de: {} }, strict = false; // strict: só aceita traduções completas (modo HTML)
   var NUM = /\d+(?:[.,]\d+)*/g;
 
   function sym(norm, dict) { // tira símbolos/emojis/pontuação das pontas e procura o miolo
@@ -1156,36 +1464,55 @@
     return ok && hit ? r.join('').replace(/\s{2,}/g, ' ').trim() : null;
   }
   function trCore(core, l) {
-    var c = cache[l]; if (core in c) return c[core];
+    var c = (strict ? cacheS : cache)[l]; if (core in c) return c[core];
     var dict = T[l], nums = [], out = null;
     out = trTpl(core, l);
     for (var i = 0; i < RULES.length && out == null; i++) {
       var mm = RULES[i][0].exec(core);
       if (mm) out = RULES[i][IDX[l]].replace(/\$(\d)/g, function (_, k) { var g = mm[+k] || ''; return trCore(g, l) || g; });
     }
+    if (out == null && /<br>|<span[^>]*>|<\/span>/.test(core)) { // partes separadas por <br> / <span>
+      var ps0 = core.split(/(<br>|<span[^>]*>|<\/span>)/), any0 = false, miss0 = false;
+      var ps1 = ps0.map(function (x, i) { if (i % 2 || !x.trim()) return x; var r = trCore(x.trim(), l); if (r != null) { any0 = true; return r; } miss0 = true; return x; });
+      if (any0 && !(strict && miss0)) out = ps1.join('');
+    }
+    if (out == null && core.indexOf(', ') > 0 && /<b>|\+ |mais /.test(core)) { // lista de condições: "<b>x</b> em n prestações, + y aos n golos"
+      var all2 = true, ls = core.split(', ').map(function (x) { var r = trCore(x, l); if (r == null) all2 = false; return r; });
+      if (all2) out = ls.join(', ');
+    }
     if (out == null) {
       var norm = core.replace(NUM, function (m) { nums.push(m); return '#'; });
       out = sym(norm, dict);
       if (out == null && norm.indexOf(' · ') > 0) {
-        var any = false, ps = norm.split(' · ').map(function (x) { var r = sym(x, dict); if (r == null) r = dateWords(x, dict); if (r != null) { any = true; return r; } return x; });
-        if (any) out = ps.join(' · ');
+        var any = false, miss = false, ps = norm.split(' · ').map(function (x) { var r = sym(x, dict); if (r == null) r = dateWords(x, dict); if (r != null) { any = true; return r; } miss = true; return x; });
+        if (any && !(strict && miss)) out = ps.join(' · ');
+      }
+      if (out == null && core.indexOf(' · ') > 0) { // partes com números (ex.: jogos, golos, pontos)
+        var any3 = false, miss3 = false, p3 = core.split(' · ').map(function (x) { var r = trCore(x, l); if (r != null) { any3 = true; return r; } miss3 = true; return x; });
+        if (any3 && !(strict && miss3)) { c[core] = p3.join(' · '); return c[core]; }
       }
       if (out == null) out = dateWords(norm, dict);
       if (out == null && /[.!?)] \S/.test(core)) { // várias frases no mesmo texto (ex.: golo + assistência + marcador)
-        var cuts = [], rg = /[.!?)]\s+(?=\S)/g, mm2; while ((mm2 = rg.exec(core))) cuts.push(mm2.index + 1);
+        var cuts = [], rg = /(?<!(?:^|\s)[A-ZÀ-Ý])[.!?)]\s+(?=\S)/g, mm2; while ((mm2 = rg.exec(core))) cuts.push(mm2.index + 1);
         for (var ci = cuts.length - 1; ci >= 0 && out == null; ci--) {
           var left = core.slice(0, cuts[ci]).trim(), right = core.slice(cuts[ci]).trim(), lt = trCore(left, l);
-          if (lt != null) { var rt = trCore(right, l); return (c[core] = lt + ' ' + (rt == null ? right : rt)); }
+          if (lt != null) { var rt = trCore(right, l); if (strict && rt == null) { out = null; break; } return (c[core] = lt + ' ' + (rt == null ? right : rt)); }
         }
-        var any2 = false, pcs = core.split(/(?<=[.!?)])\s+/).map(function (x) { var r = trCore(x, l); if (r != null) { any2 = true; return r; } return x; });
-        if (any2) return (c[core] = pcs.join(' '));
+        var any2 = false, pcs0 = core.split(/(?<=(?<!(?:^|\s)[A-ZÀ-Ý])[.!?)])\s+/);
+        if (pcs0.length > 1) {
+          var miss2 = false, pcs = pcs0.map(function (x) { var r = trCore(x, l); if (r != null) { any2 = true; return r; } miss2 = true; return x; });
+          if (any2 && !(strict && miss2)) return (c[core] = pcs.join(' '));
+        }
       }
       if (out != null) { var k = 0; out = out.replace(/#/g, function () { return k < nums.length ? nums[k++] : '#'; }); }
     }
     c[core] = out; return out;
   }
-  function tr(s, l) {
+  function tr(s, l, st) {
     if (!s || l === 'pt') return s;
+    var prevS = strict; strict = !!st; try { return tr0(s, l); } finally { strict = prevS; }
+  }
+  function tr0(s, l) {
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); if (!m[2]) return s;
     var core = m[2].replace(/\s+/g, ' ');
     var r = trCore(core, l); return r == null ? s : m[1] + r + m[3];
@@ -1212,18 +1539,20 @@
     });
     AT.set(el, rec);
   }
-  var HM = new WeakMap(), INL = /^(B|I|U|EM|STRONG|BR|SMALL)$/;
-  function inlineMixed(el) { // só texto + <b>/<i>/<br>…, com pelo menos uma etiqueta
-    var tag = false;
+  var HM = new WeakMap(), INL = /^(B|I|U|EM|STRONG|BR|SMALL|A|SPAN)$/;
+  function inlineOnly(el) { // só texto + etiquetas de linha (também aninhadas)
     for (var c = el.firstChild; c; c = c.nextSibling) {
-      if (c.nodeType === 1) { if (!INL.test(c.nodeName) || c.children.length) return false; tag = true; }
+      if (c.nodeType === 1) { if (!INL.test(c.nodeName) || !inlineOnly(c)) return false; }
       else if (c.nodeType !== 3) return false;
     }
-    return tag;
+    return true;
+  }
+  function inlineMixed(el) { // só texto + <b>/<i>/<a>/<span>/<br>…, com pelo menos uma etiqueta
+    return !!el.firstElementChild && inlineOnly(el);
   }
   function doHtml(el) { // traduz o innerHTML inteiro (frases com negrito)
     var rec = HM.get(el), v = el.innerHTML, src = (rec && v === rec.out) ? rec.src : v;
-    var out = lang === 'pt' ? src : tr(src.replace(/\s+/g, ' ').trim(), lang);
+    var out = lang === 'pt' ? src : tr(src.replace(/\s+/g, ' ').trim(), lang, true);
     if (out === src.replace(/\s+/g, ' ').trim() || out === src) { if (v !== src) el.innerHTML = src; HM.delete(el); return false; }
     if (v !== out) el.innerHTML = out; HM.set(el, { src: src, out: out }); return true;
   }
