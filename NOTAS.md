@@ -152,3 +152,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 ## v138
 - A bola entra mesmo na baliza nos golos (antes parava na linha).
 - Passes e remates sem travão no fim (menos soluço).
+
+## v146
+- Loja e Ouro Mister (estrutura, só modo de teste, sem pagamento real): separador Loja (ui.js tabShop/shopBuy, PACKS), saldo por conta em Firestore wallets/{uid} (só as funções escrevem: functions/loja.js; regras em firestore.rules), carteira no firebase-adapter (MISTER_AUTH.wallet). Documentação: play-store/08-compras-na-app.md. Teste: tools/v146-loja.js.

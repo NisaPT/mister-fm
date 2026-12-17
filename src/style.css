@@ -2209,3 +2209,15 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 
 /* v145: sem animações de entrada num redesenho suave (nova mensagem) */
 body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; transition: none !important; }
+
+/* v146: Loja e Ouro Mister */
+.shop-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+.shop-pack { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(217, 184, 101, .45); background: rgba(217, 184, 101, .08); color: inherit; cursor: pointer; text-align: center; }
+.shop-pack:hover:not(:disabled) { background: rgba(217, 184, 101, .16); }
+.shop-pack:disabled { opacity: .55; cursor: default; }
+.shop-pack .sp-ic { font-size: 26px; line-height: 1; }
+.shop-pack b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.shop-pack small { opacity: .75; }
+.shop-pack .sp-bonus { font-style: normal; font-size: 12px; color: #7fd18b; min-height: 16px; }
+.shop-pack .sp-price { margin-top: 4px; padding: 4px 12px; border-radius: 999px; background: #d9b865; color: #111; font-weight: 700; }
+.shop-err { color: #ff8a80; }

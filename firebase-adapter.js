@@ -85,8 +85,16 @@
           }).catch(function () {});
         });
       });
+      chain = chain.then(function () { return fnCall('apagarCarteira').catch(function () {}); });
       return chain.then(function () { return u.delete(); }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} });
     }
+  };
+  // v146: carteira do Ouro Mister. Só se lê aqui; quem escreve é o servidor (functions/loja.js, regras: wallets/{uid} só leitura).
+  var fnCall = function (name, data) { try { return firebase.app().functions('europe-west1').httpsCallable(name)(data || {}).then(function (r) { return r.data; }); } catch (e) { return Promise.reject(e); } };
+  window.MISTER_AUTH.wallet = {
+    get: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('wallets/' + u.uid).get().then(function (d) { return { gold: d.exists ? (d.data().gold || 0) : 0 }; }); },
+    buyTest: function (packId) { return fnCall('comprarOuroTeste', { pack: packId }).catch(function (e) { throw new Error(e && e.code === 'functions/failed-precondition' ? 'A compra de teste está desligada no servidor.' : (e && e.message) || 'A compra não correu bem.'); }); },
+    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
   var dbApi = { doc: function (p) { return db.doc(p); }, collection: function (p) { return db.collection(p); } };
   // os dados na nuvem só ficam disponíveis com sessão iniciada (Google ou email); sessões anónimas antigas só servem para ligar à conta

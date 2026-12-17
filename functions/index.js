@@ -23,3 +23,6 @@ exports.avisarVez = onDocumentUpdated({ document: 'rooms/{code}', region: 'europ
     if (e.code === 'messaging/registration-token-not-registered') await tok.ref.delete();
   }
 });
+
+// v146: loja e Ouro Mister (ver loja.js)
+Object.assign(exports, require('./loja'));

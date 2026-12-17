@@ -1674,7 +1674,7 @@
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
-    ['opts', 'Opções do Jogo', [['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']]]
+    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']]]
   ];
   var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
@@ -1683,7 +1683,7 @@
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
-    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['menu', '⚙️', 'Opções']]]
+    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['menu', '⚙️', 'Opções']]]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
   function navBtn(t, cls) {
@@ -1763,7 +1763,7 @@
     var sheet = U.more ? '<div class="sheet2" data-act="more"><div class="sheet-in" data-stop="1">' + more.map(function (t) { return navBtn(t, 'sb2'); }).join('') + '</div></div>' : '';
     app.innerHTML = '<div class="shell2">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     var m = $('#main');
-    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach }[U.tab] || tabHome)(m);
+    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave();
@@ -2879,6 +2879,50 @@
         return '<tr class="' + (hum[f.h] || hum[f.a] ? 'hum' : '') + '"><td class="n ' + (w === f.h ? 'acc' : '') + '">' + esc(club(f.h).name) + ' <span class="dim">(' + club(f.h).tier + 'ª)</span></td><td style="text-align:center"><b>' + (f.done ? f.hg + ' - ' + f.ag : 'vs') + '</b>' + (f.pt ? '<br><span class="dim">pen. ' + f.pt + '</span>' : '') + '</td><td class="' + (w === f.a ? 'acc' : '') + '">' + esc(club(f.a).name) + ' <span class="dim">(' + club(f.a).tier + 'ª)</span></td></tr>';
       }).join('') + '</table></div>' + (ties.length > show.length ? '<p class="dim">… e mais ' + (ties.length - show.length) + ' jogos.</p>' : '') + '</div>';
     }).join('');
+  }
+
+  // ---------- v146: Loja e Ouro Mister (estrutura; ainda sem pagamento real) ----------
+  // Ouro Mister = moeda premium da CONTA (distinta do dinheiro do clube em M€). O saldo vive no servidor (Firestore wallets/{uid},
+  // só as Cloud Functions escrevem). Sem sessão iniciada (convidado / sem Firebase) há um saldo de teste só neste aparelho.
+  // Os pacotes têm de bater com functions/loja.js. Preços provisórios até o Nelson confirmar. Ver play-store/08-compras-na-app.md.
+  var SHOP_TEST = true; // enquanto não houver Play Billing, comprar = receber Ouro de teste (o servidor só aceita com LOJA_MODO_TESTE=1)
+  var PACKS = [
+    { id: 'ouro_100', g: 100, eur: 0.99, bonus: '' },
+    { id: 'ouro_550', g: 550, eur: 4.99, bonus: '+10%' },
+    { id: 'ouro_1200', g: 1200, eur: 9.99, bonus: '+20%' },
+    { id: 'ouro_2600', g: 2600, eur: 19.99, bonus: '+30%' }
+  ];
+  var SHOP = { bal: null, busy: false, err: '', loaded: false };
+  function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
+  function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
+  function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
+  var SHOPAPI = {
+    get: function () {
+      if (shopRemote()) return AUTH().wallet.get();
+      try { return Promise.resolve({ gold: +(localStorage.getItem('mfm_gold_test') || 0) }); } catch (e) { return Promise.resolve({ gold: 0 }); }
+    },
+    buy: function (p) { // fornecedor de pagamento: hoje só o de teste. O Play Billing entra aqui (ver documento 08).
+      if (shopRemote()) return AUTH().wallet.buyTest(p.id);
+      try { var g = +(localStorage.getItem('mfm_gold_test') || 0) + p.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
+    }
+  };
+  function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
+  function tabShop(m) {
+    if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
+    var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
+    var kp = nxKpi('🪙', 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Pacotes', String(PACKS.length));
+    var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
+      return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">🪙</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
+    }).join('') + '</div>';
+    var note = '<p class="nx-sub">Pagamento real ainda <b>não está ligado</b>: tocar num pacote dá Ouro de teste, sem cobrar nada. Os preços são provisórios.' + (remote ? '' : ' Para o saldo ficar na tua conta, entra com a conta Google.') + '</p>';
+    var items = nxEmpty('🛒', 'Itens em breve', 'Aqui vão aparecer as coisas que se compram com Ouro Mister. Ainda não há nenhuma.');
+    m.innerHTML = '<div class="nx">' + nxHead('🪙', 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
+      '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
+  }
+  function shopBuy(id) {
+    var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
+    SHOP.busy = true; SHOP.err = ''; render();
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast('🪙 +' + goldFmt(p.g) + ' Ouro Mister (teste). Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
   // ---------- transferências (v66: Mercado redesenhado com os componentes nx-*, reutilizáveis nos outros menus) ----------
@@ -4482,6 +4526,7 @@
       case 'tlist': U.tlist = !U.tlist; rerender(); break;
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
+      case 'shopbuy': shopBuy(d.k); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
