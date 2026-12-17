@@ -142,3 +142,7 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v137
 - Adjunto deixa de parar o jogo: sugestao aparece por cima e desaparece sozinha ao fim de 6 min de jogo.
+
+## v138
+- A bola entra mesmo na baliza nos golos (antes parava na linha).
+- Passes e remates sem travão no fim (menos soluço).
