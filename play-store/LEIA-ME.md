@@ -12,6 +12,7 @@ Esta pasta contém **só documentação, textos e imagens**. Não altera o jogo,
 | 5 | [05-recursos-graficos.md](05-recursos-graficos.md) + `graficos/` | Ícone, imagem de destaque e capturas já geradas |
 | 6 | [06-marcas-registadas.md](06-marcas-registadas.md) | Risco de nomes reais de clubes e jogadores, com recomendação |
 | 7 | [07-login-google-e-firebase-na-twa.md](07-login-google-e-firebase-na-twa.md) | Se o login Google e o Firebase funcionam na app e o que configurar |
+| 8 | [08-compras-na-app.md](08-compras-na-app.md) | Ouro Mister e loja: o que já existe (modo de teste) e o que falta para o Play Billing |
 
 `twa-manifest.json` e `assetlinks.exemplo.json` são modelos de configuração. `.gitignore` impede que chaves e `.aab` sejam commitados por engano.
 
