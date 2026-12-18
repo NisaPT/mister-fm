@@ -35,7 +35,14 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - **Limites desta fase** (honestos): o estado no aparelho é uma cópia; o resultado de coisas aleatórias (olheiros, caixas, negociações) pode ser diferente no servidor, que é quem manda. Os ids criados no aparelho durante o dia (por exemplo uma proposta feita e respondida no mesmo dia) podem não bater com os do servidor. O estado completo do mundo é legível por qualquer conta com sessão (inclui dados de outros treinadores); fechar isto pede uma versão "só o teu clube". Propostas a jogadores de treinadores reais: o servidor deixa passar o que o motor permitir; não há limite por par de contas nesta fase (a vigiar, ver anti-batota).
 - Se o motor ganhar funções novas com o treinador como 1.º parâmetro, acrescentá-las a `MD.H` (o servidor deteta-as sozinho). `tools/v152-dia.js` testa o ecrã com um mundo real; `tools/v150-passo.js` testa as ações no servidor (ação válida, da Loja, de jogador alheio e inexistente).
 
-## Por fazer (fase 3)
+## Fase 3 (v153): cada jogador só recebe o que é seu
+- O servidor guarda três coisas por passo: `estado/*` (mundo completo, **só o servidor lê**), `publico/*` (o mundo sem os dados privados dos treinadores reais: mensagens, vigilância, olheiros, direção, academia, pessoal, prémios) e `privado/{uid}` (o registo completo desse treinador, só ele lê).
+- O jogo descarrega `publico/*` e o seu `privado/{uid}` e junta os dois (`G.mundoSetPrivado`). Os outros treinadores aparecem só com nome, clube, cor, títulos e épocas.
+- `privado/{uid}` é apagado no passo seguinte a quem deixa de ter clube (largou, inativo, conta apagada).
+- Ler `publico/*` exige já ter clube no mundo (`firestore.rules`).
+- **Limite que fica:** negociações, ofertas e dívidas entre clubes (`S.offers`, `S.neg`, `S.debts`) continuam no estado público, como parte do mercado do mundo. Os jogadores e clubes são públicos por natureza.
+- Testes: `node tools/v150-passo.js 3` (verifica que o público não leva mensagens e que cada treinador tem o registo), `node tools/v152-dia.js` (o jogo abre com público + privado e o segredo de outro treinador não chega ao aparelho) e `tools/regras/test.js` (regras).
+
+## Por fazer
 - Limites por par de treinadores e por época nos negócios entre treinadores reais.
-- Versão do estado só com o teu clube (privacidade) e ids estáveis entre o aparelho e o servidor.
-- Moderação humana das denúncias e lista de nomes maior.
+- Ids estáveis entre o aparelho e o servidor.

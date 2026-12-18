@@ -33,5 +33,12 @@ Module._load = function (r, ...a) {
   console.log('historico', [...store.keys()].filter((k) => k.includes('/historico/')).length, 'titulos u0', store.get(B + '/treinadores/u0').titulos, 'epocas', store.get(B + '/treinadores/u0').epocas);
   console.log('ações em fila depois:', store.has(B + '/acoes/u0'));
   const t = store.get(B + '/treinadores/u0'); console.log('ultimo', JSON.stringify(t.ultimo));
+  // v153: o estado público não leva dados privados e cada treinador tem o seu registo
+  { const zl = require('zlib'), pm = store.get(B + '/publico/meta'), em = store.get(B + '/estado/meta');
+    const buf = Buffer.concat(Array.from({ length: pm.n }, (_, k) => Buffer.from(store.get(B + '/publico/p_' + pm.g + '_' + k).d)));
+    const pub = JSON.parse(zl.gunzipSync(buf).toString()), priv = store.get(B + '/privado/u0');
+    const msgsPub = pub.humans.reduce((s, h) => s + h.msgs.length, 0), mine = JSON.parse(zl.gunzipSync(Buffer.from(priv.d)).toString());
+    console.log('publico: humanos', pub.humans.length, 'mensagens no público', msgsPub, '| privado u0 mensagens', mine.msgs.length, '| erro no meta público?', 'erro' in pm || 'ocupado' in pm, '| g igual', pm.g === em.g && priv.g === em.g);
+    if (msgsPub || !mine.msgs.length || 'ocupado' in pm) { console.log('FALHA'); process.exit(1); } }
   console.log('classificacoes', [...store.keys()].filter((k) => k.includes('/classificacao/')).length, 'partes', [...store.keys()].filter((k) => k.includes('/estado/p_')).length);
 })().catch((e) => { console.error(e); process.exit(1); });
