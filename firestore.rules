@@ -19,8 +19,10 @@ service cloud.firestore {
     match /mundo/{w} { allow get: if signedIn(); allow write: if false; }
     match /mundo/{w}/clubes/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/treinadores/{uid} { allow read: if ownerOk(uid); allow write: if false; }
-    // o jogo do Mundo Livre abre o estado do mundo (meta + partes) no aparelho; escrever é só do servidor
-    match /mundo/{w}/estado/{id} { allow read: if signedIn(); allow write: if false; }
+    // o jogo do Mundo Livre abre o estado do mundo (meta + partes) no aparelho; só quem já tem clube no mundo o pode ler; escrever é só do servidor
+    match /mundo/{w}/estado/{id} { allow read, write: if false; } // estado completo: só o servidor
+    match /mundo/{w}/publico/{id} { allow read: if signedIn() && exists(/databases/$(database)/documents/mundo/$(w)/treinadores/$(request.auth.uid)); allow write: if false; } // cópia do mundo sem os dados privados dos treinadores
+    match /mundo/{w}/privado/{uid} { allow read: if ownerOk(uid); allow write: if false; } // registo do próprio treinador
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
