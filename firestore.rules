@@ -1,25 +1,64 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // gravações pessoais: só o próprio
-    match /data/users/{uid}/{rest=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    // só contas com sessão a sério (Google/email); as sessões anónimas antigas só serviam para ligar à conta Google
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function ownerOk(uid) { return signedIn() && request.auth.uid == uid; }
+    // tamanho de uma parte de gravação (o jogo parte em blocos de 200 000 caracteres)
+    function partOk() { return !('d' in request.resource.data) || (request.resource.data.d is string && request.resource.data.d.size() <= 250000); }
+
+    // gravações pessoais: só o próprio, com limites de tamanho
+    match /data/users/{uid}/{rest=**} {
+      allow read, delete: if ownerOk(uid);
+      allow create, update: if ownerOk(uid) && request.resource.data.keys().size() <= 20 && partOk();
+    }
     // Ouro Mister (moeda premium da conta): o dono só lê; escrever é só das Cloud Functions (functions/loja.js)
-    match /wallets/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
-    match /wallets/{uid}/ledger/{id} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    match /wallets/{uid} { allow read: if ownerOk(uid); allow write: if false; }
+    match /wallets/{uid}/ledger/{id} { allow read: if ownerOk(uid); allow write: if false; }
     // Mundo Livre (v149): qualquer conta com sessão lê; só as Cloud Functions escrevem (functions/mundo.js)
-    match /mundo/{w} { allow get: if request.auth != null; allow write: if false; }
-    match /mundo/{w}/clubes/{id} { allow read: if request.auth != null; allow write: if false; }
-    match /mundo/{w}/treinadores/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    match /mundo/{w} { allow get: if signedIn(); allow write: if false; }
+    match /mundo/{w}/clubes/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/treinadores/{uid} { allow read: if ownerOk(uid); allow write: if false; }
     // o jogo do Mundo Livre abre o estado do mundo (meta + partes) no aparelho; escrever é só do servidor
-    match /mundo/{w}/estado/{id} { allow read: if request.auth != null; allow write: if false; }
-    match /mundo/{w}/classificacao/{id} { allow read: if request.auth != null; allow write: if false; }
-    match /mundo/{w}/historico/{id} { allow read: if request.auth != null; allow write: if false; }
+    match /mundo/{w}/estado/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
-    // salas online: qualquer pessoa com sessão (anónima ou Google) que saiba o código
-    match /rooms/{code} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
-    match /rooms/{code}/c/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
-    // estado do torneio de juvenis de cada treinador e tokens dos avisos push
-    match /rooms/{code}/w/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
-    match /rooms/{code}/tok/{id} { allow get, create, update, delete: if request.auth != null; allow list: if false; }
+
+    // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (5 letras); listar é proibido.
+    // Salas criadas antes desta versão não têm "uids": ficam como estavam até acabarem.
+    function room(code) { return get(/databases/$(database)/documents/rooms/$(code)).data; }
+    function isMember(r) { return r.get('uids', null) == null || request.auth.uid in r.uids; }
+    match /rooms/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      // criar: o anfitrião é o próprio e é o único membro (no máximo 4 lugares)
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid
+        && request.resource.data.uids == [request.auth.uid] && request.resource.data.slots.size() <= 4 && request.resource.data.keys().size() <= 20;
+      // alterar: um membro; ou quem se junta (acrescenta só o próprio uid, sem tirar ninguém). O anfitrião não muda.
+      allow update: if signedIn() && request.resource.data.keys().size() <= 20 && request.resource.data.slots.size() <= 4
+        && (request.resource.data.host == resource.data.host || request.auth.uid == resource.data.host)
+        && (isMember(resource.data)
+            || (request.resource.data.uids.hasAll(resource.data.uids) && request.auth.uid in request.resource.data.uids
+                && request.resource.data.uids.size() <= resource.data.uids.size() + 1 && request.resource.data.uids.size() <= 4));
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+    }
+    // partes do estado do jogo: ler com o código; escrever só membros (ou, ao criar a sala, antes de a sala existir)
+    match /rooms/{code}/c/{id} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && partOk() && (!exists(/databases/$(database)/documents/rooms/$(code)) || isMember(room(code)));
+      allow delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+    }
+    // estado do torneio de juvenis de cada treinador e tokens dos avisos push: só membros
+    match /rooms/{code}/w/{id} {
+      allow get, create, update, delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+      allow list: if false;
+    }
+    match /rooms/{code}/tok/{id} {
+      allow get, delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+      allow list: if false;
+    }
   }
 }

@@ -6,6 +6,8 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
+  var FEATURES = { shop: false, mundo: false };
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -410,7 +412,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var st = S(); ON.code = ON.mk(); ON.slot = slot; ON.g = 0;
       return ON.putSnap().then(function (r) {
         var slots = st.humans.map(function (h, i) { return { name: h.name, club: h.club, cn: club(h.club).name, uid: i === slot ? CLD.uid : null }; });
-        return ON.ref().set({ code: ON.code, host: CLD.uid, g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
+        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
       }).catch(function () { ON.code = null; ON.slot = -1; return false; });
     },
     push: function () {
@@ -503,7 +505,10 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return r.get().then(function (m) {
         var d = m.data(), sl = d.slots; if (sl[i].uid && sl[i].uid !== CLD.uid) throw new Error('Esse treinador já foi escolhido por outra pessoa.');
         sl.forEach(function (x, k) { if (k !== i && x.uid === CLD.uid) x.uid = null; });
-        sl[i].uid = CLD.uid; return r.update({ slots: sl }).then(function () { return r.get(); });
+        sl[i].uid = CLD.uid;
+        // v153: quem pode escrever na sala (as regras do Firestore usam 'uids'); salas antigas passam a ter a lista com quem já lá estava
+        var uids = (d.uids || sl.map(function (x) { return x.uid; }).filter(Boolean)).filter(function (x) { return x !== CLD.uid; }).concat(CLD.uid);
+        return r.update({ slots: sl, uids: uids }).then(function () { return r.get(); });
       }).then(function (m) {
         var d = m.data(); if (d.slots[i].uid !== CLD.uid) throw new Error('Alguém foi mais rápido a escolher esse treinador.');
         return ON.getSnap(code, d).then(function (str) {
@@ -1407,7 +1412,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var MD = {
     cat: null, taken: {}, me: null, cl: null, hist: null, tac: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
     api: function () { return AUTH() && AUTH().mundo; },
-    open: function () { U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.load(); render(); },
+    open: function () { if (!FEATURES.mundo) return; U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.load(); render(); },
     load: function () {
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
@@ -1582,7 +1587,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<section class="hm-col"><div id="saves" class="hm-in" style="--d:2"><div class="hm-cont hm-skel"><span class="hm-k">A procurar jogos gravados…</span><b>&nbsp;</b><small>&nbsp;</small></div></div>' +
       '<div class="hm-acts hm-in" style="--d:3"><button class="hm-tile hm-new" data-act="newgame"><i aria-hidden="true">＋</i><b>Novo jogo</b><small>Escolhe o clube e começa</small></button>' +
       (CLD.ok ? '<button class="hm-tile hm-net" data-act="onnew"><i aria-hidden="true">⇄</i><b>Criar sala online</b><small>Joga com amigos, à vez</small></button>' : '') +
-      (CLD.ok && AUTH() && AUTH().mundo ? '<button class="hm-tile hm-world" data-act="mdopen"><i aria-hidden="true">🌍</i><b>Mundo Livre</b><small>Um mundo aberto: escolhe um clube sem treinador</small></button>' : '') + '</div>' +
+      (FEATURES.mundo && CLD.ok && AUTH() && AUTH().mundo ? '<button class="hm-tile hm-world" data-act="mdopen"><i aria-hidden="true">🌍</i><b>Mundo Livre</b><small>Um mundo aberto: escolhe um clube sem treinador</small></button>' : '') + '</div>' +
       '<div class="hm-on hm-in" style="--d:4"><div class="hm-onh"><b>Jogar online com amigos</b><small>' + (CLD.ok ? 'Cada um joga no seu telemóvel ou PC, à vez.' : 'Sem ligação ao servidor') + '</small></div>' +
       (CLD.ok ? (sv ? '<button class="hm-resume" data-act="onresume"><span>Voltar à sala</span><b>' + esc(sv.code) + '</b><i aria-hidden="true">›</i></button>' : '') +
         '<label class="hm-code"><span class="hm-cdl">Tenho um código</span><span class="hm-cr"><input id="oncode" placeholder="ABCDE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="pri" data-act="onjoin">Entrar na sala</button></span></label>'
@@ -1868,16 +1873,16 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
-    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']]]
+    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return FEATURES.shop || x[0] !== 'shop'; })]
   ];
   var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if (t === 'shop' && !FEATURES.shop) return; var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
-    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['menu', '⚙️', 'Opções']]]
+    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['menu', '⚙️', 'Opções']].filter(function (x) { return FEATURES.shop || x[0] !== 'shop'; })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
   function navBtn(t, cls) {
@@ -3169,6 +3174,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function shopSeen() { try { return !!localStorage.getItem('mfm_shop_seen'); } catch (e) { return true; } }
   // botão sempre visível na barra de cima: moeda verde com brilho; pulsa mais até abrires a Loja pela primeira vez
   function shopBtn() {
+    if (!FEATURES.shop) return '';
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function () {}).then(function () { SHOP.busy = false; SHOP.loaded = true; var b = document.querySelector('.shopb .sb-n'); if (b && SHOP.bal != null) b.textContent = goldFmt(SHOP.bal); }); }
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
@@ -3192,6 +3198,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   };
   function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
   function tabShop(m) {
+    if (!FEATURES.shop) { U.tab = 'home'; return render(); }
     if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
