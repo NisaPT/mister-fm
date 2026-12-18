@@ -1,0 +1,16 @@
+name: Verificar sincronia (src, index.html e motor do servidor)
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  sincronia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: index.html tem de ser igual ao que sai de src/
+        run: cd src && CHECK=1 python3 build.py
+      - name: functions/motor tem de ser igual ao index.html
+        run: CHECK=1 node tools/mk-motor.js
