@@ -1,3 +1,4 @@
+var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -223,7 +224,29 @@
   }
   function avFor(p, px) { var c = p.club >= 0 ? S().clubs[p.club] : null; return avatar(p, px, c ? clubColors(c) : null, rarI(p)); }
   function cnC(c, px) { return crest(c, px || 16) + '<span class="cnm">' + esc(c.name) + '</span>'; }
-  function flag(n) { return '<span class="dim" style="font-size:11px">' + n + '</span>'; }
+  // v100: bandeiras (fonte Twemoji embutida, funciona também no Windows); Inglaterra e Escócia desenhadas à mão
+  var FLAGISO = { POR: 'PT', ENG: 'ENG', SCO: 'SCO', ESP: 'ES', ITA: 'IT', GER: 'DE', FRA: 'FR', BRA: 'BR', NED: 'NL', BEL: 'BE', COL: 'CO', ARG: 'AR', GHA: 'GH', CHI: 'CL', CIV: 'CI', URU: 'UY', SEN: 'SN', NGA: 'NG', MLI: 'ML', SWE: 'SE', CMR: 'CM', NOR: 'NO', DEN: 'DK', SRB: 'RS', BIH: 'BA', CRO: 'HR', SVN: 'SI', UKR: 'UA', AUS: 'AU', MAR: 'MA', LUX: 'LU', POL: 'PL', GRE: 'GR', KOR: 'KR', MEX: 'MX', MOZ: 'MZ', GEO: 'GE', ALB: 'AL', SUI: 'CH', AUT: 'AT', TUR: 'TR', CZE: 'CZ', HUN: 'HU', ROU: 'RO', JPN: 'JP', USA: 'US', EUA: 'US', EGY: 'EG', ECU: 'EC', IRN: 'IR', PAR: 'PY', GUI: 'GN', CPV: 'CV', ANG: 'AO', COD: 'CD', GNB: 'GW', ISL: 'IS', FIN: 'FI', IRL: 'IE', WAL: 'GB-WLS', SVK: 'SK', BUL: 'BG', MNE: 'ME', MKD: 'MK', ISR: 'IL', CAN: 'CA', VEN: 'VE', PER: 'PE', BOL: 'BO', CRC: 'CR', ALG: 'DZ', TUN: 'TN', GAB: 'GA', BFA: 'BF', TOG: 'TG', BEN: 'BJ', ZAM: 'ZM', ZIM: 'ZW', KEN: 'KE', GAM: 'GM', SLE: 'SL', LBR: 'LR', JAM: 'JM', NZL: 'NZ', UZB: 'UZ', KVX: 'XK', LTU: 'LT', LVA: 'LV', EST: 'EE', CYP: 'CY', ARM: 'AM', AZE: 'AZ', KSA: 'SA', QAT: 'QA', CGO: 'CG', TAN: 'TZ', UGA: 'UG', ETH: 'ET' };
+  var FLAGSVG = { ENG: '<svg class="fgs" viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="3" fill="#fff"/><rect x="2.1" width=".8" height="3" fill="#cf142b"/><rect y="1.1" width="5" height=".8" fill="#cf142b"/></svg>', SCO: '<svg class="fgs" viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="3" fill="#0a50a1"/><path d="M0 0L5 3M5 0L0 3" stroke="#fff" stroke-width=".6"/></svg>', 'GB-WLS': '<svg class="fgs" viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1.5" fill="#fff"/><rect y="1.5" width="5" height="1.5" fill="#00873e"/><circle cx="2.5" cy="1.5" r=".7" fill="#d4213d"/></svg>' };
+  function flagGlyph(n) {
+    var i = FLAGISO[n]; if (!i) return '';
+    if (FLAGSVG[i]) return FLAGSVG[i];
+    if (i.length !== 2) return '';
+    return String.fromCodePoint(0x1F1E6 + i.charCodeAt(0) - 65, 0x1F1E6 + i.charCodeAt(1) - 65);
+  }
+  // bandeira (com o código ao lado se code=1); sem bandeira conhecida mostra só o código
+  function flagH(n, code) {
+    var g = flagGlyph(n), nm = (G.NAT_PT && G.NAT_PT[n]) || n;
+    if (!g) return '<span class="dim" style="font-size:11px">' + esc(n) + '</span>';
+    return '<span class="fg" title="' + esc(nm) + '">' + g + '</span>' + (code ? '<span class="fgc">' + esc(n) + '</span>' : '');
+  }
+  function flag(n) { return flagH(n, 0); }
+  // v100: tempo que falta ao contrato (acaba em Junho do ano cy+1)
+  function ctLeft(p) {
+    if (p.club < 0) return null;
+    var left = Math.round(Date.UTC(p.cy + 1, 5, 30) / 864e5) - G.today(), m = Math.max(0, Math.round(left / 30.44));
+    var t = m >= 12 ? Math.floor(m / 12) + (Math.floor(m / 12) === 1 ? ' ano' : ' anos') + (m % 12 ? ' e ' + (m % 12) + (m % 12 === 1 ? ' mês' : ' meses') : '') : m > 1 ? m + ' meses' : m === 1 ? '1 mês' : 'menos de 1 mês';
+    return { m: m, txt: t, warn: m <= 12 };
+  }
 
   // ---------- gravação (IndexedDB com alternativa) ----------
   var DB = {
@@ -503,7 +526,7 @@
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
     if (a === 'ctopen' && d.mode !== 'renew') return 'hire';
-    if (a === 'ctopen' || a === 'ctsend' || a === 'ctacc') { var pid = a === 'ctopen' ? +d.p : U.ct && U.ct.pid, p = S().players[pid]; if (p && p.trial) return 'hire'; if (a !== 'ctopen' && U.ct && U.ct.mode !== 'renew') return 'hire'; }
+    if (a === 'ctopen' || a === 'ctsend' || a === 'ctacc') { var pid = a === 'ctopen' ? +d.p : U.ct && U.ct.pid, p = S().players[pid]; if (p && p.trial) return 'hire'; if (a !== 'ctopen' && U.ct && U.ct.mode !== 'renew' && U.ct.mode !== 'pro') return 'hire'; }
     if (a === 'dealsend' && (!U.deal || U.deal.side !== 'sell')) return 'hire';
     if (a === 'invuse' && d.k === 'gold') return 'hire';
     return 0;
@@ -602,7 +625,7 @@
   function cloudPush(id, title, label, str, force) {
     if (!CLD.ok) { cloudChip(); return Promise.resolve(false); }
     cloudPend = { id: id, title: title, label: label, str: str };
-    var wait = force ? 0 : Math.max(0, 60000 - (Date.now() - cloudLast));
+    var wait = force ? 0 : Math.max(0, 300000 - (Date.now() - cloudLast)); // v127: na nuvem de 5 em 5 minutos (antes 1 em 1), para poupar escritas; ao sair ou gravar à mão envia logo
     if (cloudTimer) clearTimeout(cloudTimer);
     cloudTimer = setTimeout(cloudRun, wait);
     if (!force) return Promise.resolve(true);
@@ -636,7 +659,7 @@
     return lp;
   }
   var autoTimer = null;
-  function autosaveSoon() { if (U.screen === 'editor') return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function () { autoTimer = null; if (S()) saveGame(); }, 1500); }
+  function autosaveSoon() { if (U.screen === 'editor') return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function run() { autoTimer = null; if (!S()) return; if (U.screen === 'match' && U.live && U.live.run) { autoTimer = setTimeout(run, 4000); return; } saveGame(); }, 6000); } // v131: com o jogo ao vivo a correr não grava (serialize parava a animação ~0,1 s num jogo novo e muito mais num jogo grande); grava quando o jogo pára // v127: 6 s (antes 1,5 s) para não serializar 15-25 MB a cada toque; ao esconder a app grava logo
   function exportFile() {
     var data = G.serialize(), name = 'mister-' + S().season + '-semana' + S().week + '.json';
     var fallback = function () {
@@ -752,7 +775,7 @@
     var v = e.target && e.target.closest && e.target.closest('.hm-ver'); if (!v) return;
     clearTimeout(t); t = setTimeout(function () { n = 0; }, 1500); if (++n < 5) return; n = 0;
     var vv = window.visualViewport, ml = document.querySelector('.nx-ml'), mr = document.querySelector('.nx-mr2'), bx = function (el) { return el ? Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height) : '-'; };
-    var txt = 'v99 · janela ' + innerWidth + 'x' + innerHeight + ' · visual ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : '-') + ' · ecrã ' + screen.width + 'x' + screen.height + ' · dpr ' + devicePixelRatio + ' · ' + (matchMedia('(orientation: landscape)').matches ? 'horizontal' : 'vertical') + ' · lista ' + bx(ml) + ' · leitura ' + bx(mr);
+    var txt = APP_V + ' · janela ' + innerWidth + 'x' + innerHeight + ' · visual ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : '-') + ' · ecrã ' + screen.width + 'x' + screen.height + ' · dpr ' + devicePixelRatio + ' · ' + (matchMedia('(orientation: landscape)').matches ? 'horizontal' : 'vertical') + ' · lista ' + bx(ml) + ' · leitura ' + bx(mr);
     var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#000d;color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;border:1px solid #fff4'; d.textContent = txt; d.onclick = function () { d.remove(); }; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 30000);
   }); })();
   function render() {
@@ -854,7 +877,7 @@
   function lockedFeat(tab) { var s = S(), h = s && s.humans && H(); if (!h) return null; var f = G.featOf(tab); return f && !G.featOpen(h, f.k) ? f : null; }
   function tzOf(tab) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ[TZ_ORDER[i]].tabs.indexOf(tab) >= 0) return TZ_ORDER[i]; return null; }
   function tzOpen(h, z) { return !TZ_FEAT[z] || G.featOpen(h, TZ_FEAT[z]); }
-  function tzSeen(h, z) { return !!(h.tz && h.tz[z]); }
+  function tzSeen(h, z) { return !!(h.tzOld || (h.tz && h.tz[z])); }
   function tzVisible(el) { if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden'; }
   function tzTarget(sel) { if (!sel) return null; var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) if (tzVisible(l[i]) && !l[i].closest('.tzov')) return l[i]; return null; }
   var tzTimer = 0;
@@ -1037,7 +1060,7 @@
     var seq = !reduce; // v66/v72: os dados do jogador entram um a um (raridade, contratação e cartas)
     var stats = lb.map(function (l, i) { return '<span style="--i:' + i + '"><b' + (seq ? ' data-v="' + at[i] + '">0' : '>' + at[i]) + '</b><small>' + l + '</small>' + (seq ? '<em><i style="--v:' + Math.max(4, Math.min(100, at[i])) + '%"></i></em>' : '') + '</span>'; }).join('');
     var nm = esc(G.pname(p)), nmH = seq ? Array.from(G.pname(p)).map(function (ch, i) { return '<i style="--k:' + i + '">' + (ch === ' ' ? '&nbsp;' : esc(ch)) + '</i>'; }).join('') : nm;
-    var meta = seq ? '<i>' + p.age + ' anos</i><i> · ' + esc(p.nat) + '</i><i> · ' + starStr(G.starsPA(p, c.id)) + '</i>' : p.age + ' anos · ' + esc(p.nat) + ' · ' + starStr(G.starsPA(p, c.id));
+    var meta = seq ? '<i>' + p.age + ' anos</i><i> · ' + flagH(p.nat, 1) + '</i><i> · ' + starStr(G.starsPA(p, c.id)) + '</i>' : p.age + ' anos · ' + flagH(p.nat, 1) + ' · ' + starStr(G.starsPA(p, c.id));
     var html = '<div class="sgov rr' + rr + (rr >= 3 ? ' hot' : '') + (kind === 'reveal' ? ' rv' : '') + (seq ? ' seq' : '') + '" data-p="' + p.id + '" role="dialog" aria-modal="true" aria-label="' + esc(hd.replace(/^\S+\s/, '') + ': ' + G.fullName(p)) + '" tabindex="-1">' +
       '<div class="sgrays"></div>' +
       '<div class="sgwrap"><div class="sghd">' + esc(hd) + '</div>' +
@@ -1141,13 +1164,13 @@
   }
   function showRw() {
     var h = H(), R = G.rwCur(h); if (!R) return;
-    var n = h.rwq.length, ph2 = R.pk.length >= G.RW_PICK;
-    var hd = '<div class="rwhd"><span class="lvst">⭐</span><div><div class="dim">Nível ' + R.L + ' de treinador' + (n > 1 ? ' · recompensa 1 de ' + n : '') + '</div><h2 style="margin:0">' + (ph2 ? 'Carta de jogador' : 'Recompensa de nível') + '</h2></div></div>', body, foot;
+    var n = h.rwq.length, ph2 = false;
+    var hd = '<div class="rwhd"><span class="lvst">⭐</span><div><div class="dim">Nível ' + R.L + ' de treinador' + (n > 1 ? ' · recompensa 1 de ' + n : '') + '</div><h2 style="margin:0">' + 'Recompensa de nível' + '</h2></div></div>', body, foot;
     if (!ph2) {
       var done = R.pk.length >= G.RW_PICK;
-      body = '<p class="rwtip">' + (done ? 'Ficaste com estas duas. Agora vem a carta de jogador!' : 'Escolhe <b>' + G.RW_PICK + '</b> cartas. ' + (R.pk.length ? 'Falta 1.' : '')) + '</p><div class="rwgrid rwi">' +
+      body = '<p class="rwtip">' + (done ? 'Ficaste com estas duas.' : 'Escolhe <b>' + G.RW_PICK + '</b> cartas. ' + (R.pk.length ? 'Falta 1.' : '')) + '</p><div class="rwgrid rwi">' +
         R.it.map(function (k, i) { var on = R.pk.indexOf(i) >= 0; return rwCard(i, 'rwpick', on || done ? rwItFace(k) : '', on ? 'on nt' : done ? 'on rv nt' : '', 'it'); }).join('') + '</div>';
-      foot = '<button class="pri" data-act="rwnext"' + (done ? '' : ' disabled') + '>Cartas de jogador ▶</button>';
+      foot = '<button class="pri" data-act="rwdone"' + (done ? '' : ' disabled') + '>' + (n > 1 ? 'Próxima recompensa ▶' : 'Continuar') + '</button>';
     } else {
       var pl = R.pid != null ? S().players[R.pid] : null;
       body = '<p class="rwtip">' + (pl ? 'Saiu <b>' + esc(G.fullName(pl)) + '</b>! Já está no teu clube.' : 'Vira <b>uma</b> das 10 cartas. Há 5 comuns, 2 raras, 2 épicas e 1 lendária. Idades de 10 a 28 anos, só dos escalões que a tua academia já tem.') + '</p><div class="rwgrid rwp">' +
@@ -1162,13 +1185,13 @@
     var h = H(), R = G.rwCur(h); if (!R || U.rwBusy) return;
     var r = G.rwPick(S().turn, i); if (!r.ok) return; rwSave();
     var b = document.querySelector('.rwc[data-i="' + i + '"]'); if (b) rwFlipEl(b, rwItFace(r.k));
-    if (r.k === 'cash') toast('💶 +' + money(50000) + ' no saldo do clube.');
+    if (r.k === 'cash') toast('💶 +' + money(G.rwCash(myClub())) + ' no saldo do clube.');
     if (R.pk.length >= G.RW_PICK) {
       U.rwBusy = 1;
       setTimeout(function () {
         document.querySelectorAll('.rwc:not(.on)').forEach(function (x, j) { setTimeout(function () { x.classList.add('rv'); rwFlipEl(x, rwItFace(R.it[+x.dataset.i])); }, j * 120); });
-        var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Ficaste com estas duas. Agora vem a carta de jogador!';
-        var nb = document.querySelector('[data-act="rwnext"]'); if (nb) nb.disabled = false; U.rwBusy = 0;
+        var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Ficaste com estas duas.';
+        var nb = document.querySelector('[data-act="rwdone"]'); if (nb) nb.disabled = false; U.rwBusy = 0;
       }, 750);
     } else { var t = document.querySelector('.rwtip'); if (t) t.innerHTML = 'Escolhe <b>' + G.RW_PICK + '</b> cartas. Falta 1.'; }
   }
@@ -1263,9 +1286,10 @@
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 1 jogador Comum, 1 jogador Raro) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
+      '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
       '<div class="pzsec"><b>Marcos da carreira</b> <span class="dim">· 1 caixa cada</span><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
       '<div class="pzsec"><b>Fim de época</b> <span class="dim">· objetivo da direção cumprido = 1 caixa, campeão = +1 (' + Z.capSe + '/' + Z.capSeMax + ' nesta época)</span></div></div>';
   }
@@ -1274,7 +1298,7 @@
     var inv = G.invOf(h), R = h.rwq ? h.rwq.length : 0;
     var it = function (k, n, extra) { var I = G.RW_IT[k]; return '<button class="invt' + (n ? '' : ' none') + '" data-act="invuse" data-k="' + k + '"><span class="rwic">' + I.ic + '</span><span class="grow"><b>' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</b><small>' + (extra || esc(I.d)) + '</small></span><b class="invn">' + n + '</b></button>'; };
     return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 8px">Cada subida de nível dá cartas: escolhes 2 itens e viras 1 carta de jogador. Os bilhetes ficam aqui guardados até os usares.</p><div class="invg">' +
+      '<p class="dim" style="margin:4px 0 8px">Cada subida de nível dá cartas: escolhes 2 itens. Os bilhetes ficam aqui guardados até os usares.</p><div class="invg">' +
       it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div><p class="dim" style="margin:8px 0 0">⏱️ Hat-trick ou 3 assistências de um jogador teu num jogo = Relógio da Construção de 1 dia.</p></div>';
   }
   function invUse(k) {
@@ -1312,6 +1336,7 @@
   function AUTH() { return window.MISTER_AUTH || null; }
   function needLogin() {
     var A = AUTH(); if (!A) return false;
+    try { if (localStorage.getItem('mfm_guest')) return false; } catch (e) {} // v126: jogar sem conta, só neste aparelho
     if (A.offline) { try { return !localStorage.getItem('mfm_login'); } catch (e) { return true; } }
     return !A.signedIn();
   }
@@ -1319,14 +1344,14 @@
   function logoSrc() { if (LOGO_SRC == null) { var m = /src="(data:image\/[a-z+]+;base64,[^"]+)"/.exec(titleScreen.toString()); LOGO_SRC = m ? m[1] : 'icon-192.png'; } return LOGO_SRC; }
   function loginScreen(app) {
     var A = AUTH(), off = A.offline, old = A.anon && A.anon();
-    app.innerHTML = '<div class="title"><div class="card tcard logincard"><div class="tc-l"><div class="logo logoimg"><img alt="Mister – Futebol Manager" src="' + logoSrc() + '"><small>2026/27 · v85</small></div></div><div class="tc-r">' +
+    app.innerHTML = '<div class="title"><div class="card tcard logincard"><div class="tc-l"><div class="logo logoimg"><img alt="Mister – Futebol Manager" src="' + logoSrc() + '"><small>2026/27 · ' + APP_V + '</small></div></div><div class="tc-r">' +
       '<h2 style="margin-top:6px">Entra para jogar</h2>' +
-      (off ? '<p>Sem ligação à internet. Liga-te para entrares pela primeira vez neste aparelho.</p><div class="row"><button class="pri" data-act="reload">Tentar de novo</button></div>'
+      (off ? '<p>Sem ligação à internet. Liga-te para entrares pela primeira vez neste aparelho.</p><div class="row"><button class="pri" data-act="reload">Tentar de novo</button><button data-act="guest">Jogar sem conta</button></div><p class="dim" style="font-size:11px">Sem conta, os jogos ficam só neste aparelho (sem nuvem nem jogo online).</p>'
         : '<p class="dim">' + (old ? 'Agora é preciso entrar com uma conta. Os jogos que já tens neste aparelho continuam cá e passam a ficar guardados na tua conta.' : 'Os teus jogos ficam guardados na tua conta e abrem no telemóvel e no PC.') + '</p>' +
         '<button class="pri gbtn" data-act="glogin"><span class="gg"><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg></span>Entrar com Google</button>' +
         (A.email ? '<div class="orl"><span>ou com email</span></div><label class="fld"><span>Email</span><input id="lem" type="email" autocomplete="email"></label><label class="fld"><span>Palavra-passe</span><input id="lpw" type="password" autocomplete="current-password"></label>' +
           '<div class="row"><button data-act="elogin">Entrar</button><button data-act="ecreate">Criar conta</button><span class="grow"></span><button class="sm" data-act="ereset">Esqueci-me da palavra-passe</button></div>' : '') +
-        '<p class="dim" style="margin-top:14px;font-size:11px">Ao entrar, guardamos o teu identificador, email e jogos gravados para poderes jogar em vários aparelhos. Podes apagar a conta e todos os dados a qualquer momento em Opções → Conta.</p>') +
+        '<div class="row" style="margin-top:10px"><button data-act="guest">Jogar sem conta (só neste aparelho)</button></div><p class="dim" style="margin-top:14px;font-size:11px">Ao entrar, guardamos o teu identificador, email e jogos gravados para poderes jogar em vários aparelhos. Podes apagar a conta e todos os dados a qualquer momento em Opções → Conta.</p>') +
       '</div></div></div>';
     var re = A.redirectError && A.redirectError(); if (re && !U.reShown) { U.reShown = 1; toast(authErr(re), true); }
   }
@@ -1553,7 +1578,7 @@
       (u ? '<button class="hm-av" data-act="hmore" title="Conta: ' + esc(nm) + '" aria-label="Conta e opções">' + esc((nm.trim()[0] || '?').toUpperCase()) + '</button>' : '') +
       '<button class="hm-more" data-act="hmore" aria-label="Mais opções"><span aria-hidden="true">☰</span> Mais</button></header>' +
       '<div class="hm-main"><section class="hm-hero hm-in" style="--d:1"><div class="hm-logo"><img alt="Mister – Futebol Manager" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE0IDAgMzcyIDQzMiI+PGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icmltIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYzhmZjdlIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiM0NmQxNmEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYjY2MzMiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9InJpbTIiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwZTRhMmEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNDE5MGQiLz48L2xpbmVhckdyYWRpZW50Pgo8cmFkaWFsR3JhZGllbnQgaWQ9ImJvZHkiIGN4PSIuNSIgY3k9Ii4zOCIgcj0iLjciPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFhNTUzNSIvPjxzdG9wIG9mZnNldD0iLjYiIHN0b3AtY29sb3I9IiMwZDJmMWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNjFhMGYiLz48L3JhZGlhbEdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9Im1nIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTRmZjljIi8+PHN0b3Agb2Zmc2V0PSIuNDUiIHN0b3AtY29sb3I9IiM1ZmRjNmMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNTgxM2YiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9Im1kIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2ZiMzVhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGM1YTJjIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJ3b3JkIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZjZmZmQ4Ii8+PHN0b3Agb2Zmc2V0PSIuNDIiIHN0b3AtY29sb3I9IiNiNGYzNzciLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjNGZjZjYyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTY4MjNmIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwaXRjaCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNhYTg1NyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFjNmUzNyIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iY29hdCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzJmOWE1MiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjMWM2YzNhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGY0NjI2Ii8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJyaWIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDQwMmEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNzFhMTAiLz48L2xpbmVhckdyYWRpZW50Pgo8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ciIGN4PSIuNSIgY3k9Ii41IiByPSIuNSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOWRmZjhhIiBzdG9wLW9wYWNpdHk9Ii4zNSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzlkZmY4YSIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD4KPGNsaXBQYXRoIGlkPSJpbm5lciI+PHBhdGggZD0iTTIwMCAxNiBMMjYyIDMzIEwzMjggMzkgUTM0NSA0MC41IDM0NSA1NyBMMzQ1IDE4NiBDMzQ1IDI4NiAyODIgMzU2IDIwMCA0MTggQzExOCAzNTYgNTUgMjg2IDU1IDE4NiBMNTUgNTcgUTU1IDQwLjUgNzIgMzkgTDEzOCAzMyBaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMDAgMjEwKSBzY2FsZSgwLjg2KSB0cmFuc2xhdGUoLTIwMCAtMjEwKSIvPjwvY2xpcFBhdGg+CjxtYXJrZXIgaWQ9ImFoIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjYiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI0LjIiIG1hcmtlckhlaWdodD0iNC4yIiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTAgNSBMMCAxMCBaIiBmaWxsPSIjZmZmIi8+PC9tYXJrZXI+CjwvZGVmcz48cGF0aCBkPSJNMjAwIDE2IEwyNjIgMzMgTDMyOCAzOSBRMzQ1IDQwLjUgMzQ1IDU3IEwzNDUgMTg2IEMzNDUgMjg2IDI4MiAzNTYgMjAwIDQxOCBDMTE4IDM1NiA1NSAyODYgNTUgMTg2IEw1NSA1NyBRNTUgNDAuNSA3MiAzOSBMMTM4IDMzIFoiIGZpbGw9IiMwMzEzMGEiIHN0cm9rZT0iIzAzMTMwYSIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDAgMTYgTDI2MiAzMyBMMzI4IDM5IFEzNDUgNDAuNSAzNDUgNTcgTDM0NSAxODYgQzM0NSAyODYgMjgyIDM1NiAyMDAgNDE4IEMxMTggMzU2IDU1IDI4NiA1NSAxODYgTDU1IDU3IFE1NSA0MC41IDcyIDM5IEwxMzggMzMgWiIgZmlsbD0idXJsKCNyaW0pIi8+PHBhdGggZD0iTTIwMCAxNiBMMjYyIDMzIEwzMjggMzkgUTM0NSA0MC41IDM0NSA1NyBMMzQ1IDE4NiBDMzQ1IDI4NiAyODIgMzU2IDIwMCA0MTggQzExOCAzNTYgNTUgMjg2IDU1IDE4NiBMNTUgNTcgUTU1IDQwLjUgNzIgMzkgTDEzOCAzMyBaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMDAgMjEwKSBzY2FsZSgwLjkzKSB0cmFuc2xhdGUoLTIwMCAtMjEwKSIgZmlsbD0idXJsKCNyaW0yKSIvPjxwYXRoIGQ9Ik0yMDAgMTYgTDI2MiAzMyBMMzI4IDM5IFEzNDUgNDAuNSAzNDUgNTcgTDM0NSAxODYgQzM0NSAyODYgMjgyIDM1NiAyMDAgNDE4IEMxMTggMzU2IDU1IDI4NiA1NSAxODYgTDU1IDU3IFE1NSA0MC41IDcyIDM5IEwxMzggMzMgWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAwIDIxMCkgc2NhbGUoMC44OTUpIHRyYW5zbGF0ZSgtMjAwIC0yMTApIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ZWYwOGEiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0yMDAgMTYgTDI2MiAzMyBMMzI4IDM5IFEzNDUgNDAuNSAzNDUgNTcgTDM0NSAxODYgQzM0NSAyODYgMjgyIDM1NiAyMDAgNDE4IEMxMTggMzU2IDU1IDI4NiA1NSAxODYgTDU1IDU3IFE1NSA0MC41IDcyIDM5IEwxMzggMzMgWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAwIDIxMCkgc2NhbGUoMC44NikgdHJhbnNsYXRlKC0yMDAgLTIxMCkiIGZpbGw9InVybCgjYm9keSkiLz48cGF0aCBkPSJNNzIgNDYgTDEzOCA0MCBMMjAwIDIzIEwyNjIgNDAgTDMyOCA0NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjBmZmMwIiBzdHJva2Utb3BhY2l0eT0iLjciIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48ZyBjbGlwLXBhdGg9InVybCgjaW5uZXIpIiBmaWxsPSJub25lIiBzdHJva2U9IiM1ZmQ4NzciIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNODYgMTk2IFE4MCAxNTAgOTggMTEyIiBtYXJrZXItZW5kPSJ1cmwoI2FoKSIvPjxwYXRoIGQ9Ik0zMTQgMTk2IFEzMjAgMTUwIDMwMiAxMTIiIG1hcmtlci1lbmQ9InVybCgjYWgpIi8+PGNpcmNsZSBjeD0iMjAwIiBjeT0iMTQwIiByPSIxMjAiIGZpbGw9InVybCgjZ2xvdykiIHN0cm9rZT0ibm9uZSIvPjwvZz48ZyBzdHJva2U9IiMwMzEzMGEiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgcGFpbnQtb3JkZXI9InN0cm9rZSI+PHBhdGggZD0iTTEwMCAxODYgTDEwMCA2NiBMMTMyIDY2IEwxNjIgMTI0IEwxOTIgNjYgTDIyNCA2NiBMMjI0IDE4NiBMMTk4IDE4NiBMMTk4IDExOCBMMTcwIDE3MCBMMTU0IDE3MCBMMTI2IDExOCBMMTI2IDE4NiBaIiBmaWxsPSJ1cmwoI21nKSIvPjwvZz48cGF0aCBkPSJNMTI2IDExOCBMMTU0IDE3MCBMMTYyIDE1NCBMMTMyIDk4IFoiIGZpbGw9IiMwZjZhMzMiIG9wYWNpdHk9Ii41NSIvPjxwYXRoIGQ9Ik0xNjIgMTI0IEwxOTIgNjYgTDIwOCA2NiBMMTk4IDExOCBMMTcwIDE3MCBaIiBmaWxsPSIjMGY2YTMzIiBvcGFjaXR5PSIuNCIvPjxwYXRoIGQ9Ik0yMTQgNzAgTDIyNCA2NiBMMjI0IDE4NiBMMjE0IDE4MiBaIiBmaWxsPSIjMGI1MjI5IiBvcGFjaXR5PSIuNDUiLz48cGF0aCBkPSJNMTAwIDcwIEwxMDAgNjYgTDEzMiA2NiBMMTYyIDEyNCBMMTkyIDY2IEwyMjQgNjYgTDIyNCA3MCBMMTk0IDcwIEwxNjIgMTMwIEwxMzAgNzAgWiIgZmlsbD0iI2ZiZmZlNiIgb3BhY2l0eT0iLjU1Ii8+PGcgc3Ryb2tlPSIjMDMxMzBhIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBwYWludC1vcmRlcj0ic3Ryb2tlIj48cGF0aCBkPSJNMjM4IDE3NiBMMjM0IDIwNCBMMjQ2IDIwNCBMMjUwIDE3OCBaIiBmaWxsPSIjMGUzZDIyIi8+PHBhdGggZD0iTTI1OCAxNzYgTDI2NiAyMDQgTDI3OCAyMDQgTDI3MCAxNzQgWiIgZmlsbD0iIzBlM2QyMiIvPjxwYXRoIGQ9Ik0yMzAgMjA0IEwyNDggMjA0IEwyNDggMjA5IEwyMjggMjA5IFogTTI2MiAyMDQgTDI4MiAyMDQgTDI4NCAyMDkgTDI2NCAyMDkgWiIgZmlsbD0iIzA2MTgwZCIvPjxwYXRoIGQ9Ik0yMzYgMTA4IFEyMjYgMTM0IDIzMCAxNjAgTDIzOCAxNjAgUTIzNiAxMzYgMjQ0IDExMiBaIiBmaWxsPSIjMTc2MDNhIi8+PHBhdGggZD0iTTI1NSA5MCBMMjU1IDk4IEwyNjIgOTggTDI2MiA5MCBaIiBmaWxsPSIjYzQ5YTc0Ii8+PHBhdGggZD0iTTI0MiA5OCBRMjU2IDkyIDI3MiA5OCBMMjgwIDEyMCBMMjg0IDE4MiBRMjYyIDE4OCAyMzIgMTgyIEwyMzYgMTIwIFoiIGZpbGw9InVybCgjY29hdCkiLz48cGF0aCBkPSJNMjUwIDk3IEwyNTggMTE2IEwyNjYgOTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4ZjU5YSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI1OCAxMTYgTDI1NiAxODIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBhM2ExZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTIzNiAxNDYgTDI4MiAxNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBhM2ExZiIgc3Ryb2tlLXdpZHRoPSIyLjQiLz48cGF0aCBkPSJNMjY4IDEwMiBMMzEyIDg4IFEzMTggODcgMzE5IDkyIFEzMjAgOTcgMzE0IDk5IEwyNzYgMTE2IFoiIGZpbGw9IiMyYThjNGMiLz48cGF0aCBkPSJNMzE0IDg3IEwzMzAgODQgUTMzMyA4NCAzMzMgODcgUTMzMyA5MCAzMzAgOTAgTDMxOCA5NCBaIiBmaWxsPSIjZDhiMzhhIi8+PHBhdGggZD0iTTI1MCA3NCBRMjU4IDY2IDI2NiA3NCBMMjY2IDg4IFEyNTggOTYgMjUwIDg4IFoiIGZpbGw9IiNkOGIzOGEiLz48cGF0aCBkPSJNMjQ4IDc2IFEyNTAgNjIgMjYyIDYyIFEyNzIgNjMgMjcwIDc2IFoiIGZpbGw9IiMxZjdhNDMiLz48cGF0aCBkPSJNMjYyIDc0IEwyODAgNzYgUTI3OCA4MCAyNjYgNzkgWiIgZmlsbD0iIzE0NWEzMSIvPjwvZz48cGF0aCBkPSJNMjM2IDEyMiBMMjMzIDE4MCIgc3Ryb2tlPSIjYjlmZjljIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLW9wYWNpdHk9Ii44IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTExMiAxOTYgTDI4OCAxOTYgTDMxNiAyODIgTDg0IDI4MiBaIiBmaWxsPSJ1cmwoI3BpdGNoKSIgc3Ryb2tlPSIjMDMxMzBhIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHBhaW50LW9yZGVyPSJzdHJva2UiLz48cGF0aCBkPSJNMTM0IDE5NiBMMTU2IDE5NiBMMTQyIDI4MiBMMTEzIDI4MiBaIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDgiLz48cGF0aCBkPSJNMTc4IDE5NiBMMjAwIDE5NiBMMjAwIDI4MiBMMTcxIDI4MiBaIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDgiLz48cGF0aCBkPSJNMjIyIDE5NiBMMjQ0IDE5NiBMMjU4IDI4MiBMMjI5IDI4MiBaIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDgiLz48cGF0aCBkPSJNMjY2IDE5NiBMMjg4IDE5NiBMMzE2IDI4MiBMMjg3IDI4MiBaIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDgiLz48cGF0aCBkPSJNMTE3IDIwMSBMMjgzIDIwMSBMMzA5IDI3NyBMOTEgMjc3IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y0ZmZmMCIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1vcGFjaXR5PSIuOTIiLz48cGF0aCBkPSJNMjAwIDIwMSBMMjAwIDI3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjRmZmYwIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLW9wYWNpdHk9Ii45MiIvPjxlbGxpcHNlIGN4PSIyMDAiIGN5PSIyMzkiIHJ4PSIyNSIgcnk9IjIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmNGZmZjAiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2Utb3BhY2l0eT0iLjkyIi8+PHBhdGggZD0iTTExMi4xNCAyMTQgTDEzOC4xNCAyMTQgTDEyNy44NiAyNjQgTDk3Ljg2MDUgMjY0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmNGZmZjAiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2Utb3BhY2l0eT0iLjkyIi8+PHBhdGggZD0iTTI4Ny44NiAyMTQgTDI2MS44NiAyMTQgTDI3Mi4xNCAyNjQgTDMwMi4xNCAyNjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y0ZmZmMCIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1vcGFjaXR5PSIuOTIiLz48cGF0aCBkPSJNMTMyIDIwOCBMMTQwIDIxNiBNMTQwIDIwOCBMMTMyIDIxNiIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE0NCAyNjIgTDE1MiAyNzAgTTE1MiAyNjIgTDE0NCAyNzAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yNjIgMjY0IEwyNzAgMjcyIE0yNzAgMjY0IEwyNjIgMjcyIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIxNjYiIGN5PSIyMjgiIHI9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48Y2lyY2xlIGN4PSIyNDAiIGN5PSIyMTQiIHI9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSIyNjIiIHI9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMTUwIDI1NCBRMTU2IDIzNiAxNzIgMjQyIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG1hcmtlci1lbmQ9InVybCgjYWgpIi8+PHBhdGggZD0iTTIyOCAyMjYgUTI0OCAyMTQgMjYyIDIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBtYXJrZXItZW5kPSJ1cmwoI2FoKSIvPjxwYXRoIGQ9Ik0yMjIgMjYyIFEyNDYgMjY2IDI3MiAyNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgbWFya2VyLWVuZD0idXJsKCNhaCkiLz48cGF0aCBkPSJNMTc2IDIxMCBRMTg2IDIwNCAxOTQgMjA4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG1hcmtlci1lbmQ9InVybCgjYWgpIi8+PGNsaXBQYXRoIGlkPSJiYzEiPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjIzOSIgcj0iMTUiLz48L2NsaXBQYXRoPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjIzOSIgcj0iMTguMjgxMiIgZmlsbD0iIzAzMTMwYSIvPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjIzOSIgcj0iMTUiIGZpbGw9IiNmZmYiLz48ZyBjbGlwLXBhdGg9InVybCgjYmMxKSI+PHBhdGggZD0iTTIwMC4wMCAyMzMuNzUgTDIwNC45OSAyMzcuMzggTDIwMy4wOSAyNDMuMjUgTDE5Ni45MSAyNDMuMjUgTDE5NS4wMSAyMzcuMzhaIiBmaWxsPSIjMTUxODFhIi8+PHBhdGggZD0iTTIwMC4wMCAyMzMuNzUgTDIwMC4wMCAyMjYuODEiIHN0cm9rZT0iIzE1MTgxYSIgc3Ryb2tlLXdpZHRoPSIxLjQwNjI1Ii8+PHBhdGggZD0iTTIwMC4wMCAyMjcuNzUgTDE5NC42NSAyMjMuODYgTDE5Ni42OSAyMTcuNTcgTDIwMy4zMSAyMTcuNTcgTDIwNS4zNSAyMjMuODZaIiBmaWxsPSIjMTUxODFhIi8+PHBhdGggZD0iTTIwNC45OSAyMzcuMzggTDIxMS41OSAyMzUuMjMiIHN0cm9rZT0iIzE1MTgxYSIgc3Ryb2tlLXdpZHRoPSIxLjQwNjI1Ii8+PHBhdGggZD0iTTIxMC43MCAyMzUuNTIgTDIxMi43NCAyMjkuMjMgTDIxOS4zNiAyMjkuMjMgTDIyMS40MCAyMzUuNTIgTDIxNi4wNSAyMzkuNDFaIiBmaWxsPSIjMTUxODFhIi8+PHBhdGggZD0iTTIwMy4wOSAyNDMuMjUgTDIwNy4xNiAyNDguODYiIHN0cm9rZT0iIzE1MTgxYSIgc3Ryb2tlLXdpZHRoPSIxLjQwNjI1Ii8+PHBhdGggZD0iTTIwNi42MSAyNDguMTAgTDIxMy4yMyAyNDguMTAgTDIxNS4yNyAyNTQuMzkgTDIwOS45MiAyNTguMjggTDIwNC41NyAyNTQuMzlaIiBmaWxsPSIjMTUxODFhIi8+PHBhdGggZD0iTTE5Ni45MSAyNDMuMjUgTDE5Mi44NCAyNDguODYiIHN0cm9rZT0iIzE1MTgxYSIgc3Ryb2tlLXdpZHRoPSIxLjQwNjI1Ii8+PHBhdGggZD0iTTE5My4zOSAyNDguMTAgTDE5NS40MyAyNTQuMzkgTDE5MC4wOCAyNTguMjggTDE4NC43MyAyNTQuMzkgTDE4Ni43NyAyNDguMTBaIiBmaWxsPSIjMTUxODFhIi8+PHBhdGggZD0iTTE5NS4wMSAyMzcuMzggTDE4OC40MSAyMzUuMjMiIHN0cm9rZT0iIzE1MTgxYSIgc3Ryb2tlLXdpZHRoPSIxLjQwNjI1Ii8+PHBhdGggZD0iTTE4OS4zMCAyMzUuNTIgTDE4My45NSAyMzkuNDEgTDE3OC42MCAyMzUuNTIgTDE4MC42NCAyMjkuMjMgTDE4Ny4yNiAyMjkuMjNaIiBmaWxsPSIjMTUxODFhIi8+PGNpcmNsZSBjeD0iMjAxLjQwNiIgY3k9IjI0MC40MDYiIHI9IjE1IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAiIHN0cm9rZS1vcGFjaXR5PSIuMjgiIHN0cm9rZS13aWR0aD0iMy43NSIvPjwvZz48ZWxsaXBzZSBjeD0iMTk0LjM3NSIgY3k9IjIzMS41IiByeD0iMy4yODEyNSIgcnk9IjEuODc1IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDE5NC4zNzUgMjMxLjUpIi8+PHBhdGggZD0iTTQ2LjA5NjY4OTQzNzcyOTkgMzUyLjBWMjg4LjcwNEg2OS41NzQ4ODE3NjU2MzMyMUw3OC40MzE0MjQwNjcyNjIyMSAzMjIuMUg3OS4wOTk4NDIzNTQxNzc2MUw4Ny43ODkyODAwODQwNzc3NyAyODguNzA0SDExMS4yNjc0NzI0MTE5ODEwN1YzNTIuMEg5NC44MDc2NzIwOTY2ODk0M1YzMTMuODJIOTQuMDU1NzAxNTIzOTA5NjJMODQuMTk2NTMxNzkxOTA3NTIgMzUyLjBINzIuNjY2MzE2MzQyNjE2OTJMNjIuODA3MTQ2NjEwNjE0ODIgMzEzLjgySDYyLjA1NTE3NjAzNzgzNVYzNTIuMFpNMTIzLjEzMTg5NzAwNDcyOTM4IDM1Mi4wVjI4OC43MDRIMTQwLjM0MzY2Nzg5MjgwMDg1VjM1Mi4wWk0xNzMuODQ4MTM0NTI0NDM1MTIgMzUyLjczNlExNzAuNDIyNDkwODAzOTkzNyAzNTIuNzM2IDE2Ni40MTE5ODEwODI1MDEzIDM1Mi41MDZRMTYyLjQwMTQ3MTM2MTAwODk2IDM1Mi4yNzYgMTU4LjY0MTYxODQ5NzEwOTg1IDM1MS45NTRRMTU0Ljg4MTc2NTYzMzIxMDczIDM1MS42MzIgMTUxLjk1NzQzNTYyNzk1NTg3IDM1MS4xNzJWMzM3LjgzMlExNTUuMDQ4ODcwMjA0OTM5NiAzMzguMTA4IDE1OC4wOTg1Mjg2Mzg5OTEwNyAzMzguMzM3OTk5OTk5OTk5OTdRMTYxLjE0ODE4NzA3MzA0MjU4IDMzOC41NjggMTYzLjg2MzYzNjM2MzYzNjM3IDMzOC43MDZRMTY2LjU3OTA4NTY1NDIzMDE3IDMzOC44NDQgMTY4LjUwMDc4ODIyOTExMTk1IDMzOC44NDRRMTcyLjA5MzUzNjUyMTI4MjIgMzM4Ljg0NCAxNzMuOTczNDYyOTUzMjMxNzcgMzM4LjYxNDAwMDAwMDAwMDAzUTE3NS44NTMzODkzODUxODEzMiAzMzguMzg0IDE3Ni42MDUzNTk5NTc5NjExMyAzMzcuNzRRMTc3LjE5MDIyNTk1OTAxMjEgMzM3LjI4IDE3Ny4zOTkxMDY2NzM2NzMxNSAzMzYuNjgyUTE3Ny42MDc5ODczODgzMzQyIDMzNi4wODQgMTc3LjY5MTUzOTY3NDE5ODYyIDMzNS4yNTZRMTc3Ljc3NTA5MTk2MDA2MzA3IDMzNC40MjggMTc3Ljc3NTA5MTk2MDA2MzA3IDMzMy40MTZRMTc3Ljc3NTA5MTk2MDA2MzA3IDMzMS44NTIgMTc3LjUyNDQzNTEwMjQ2OTggMzMwLjkzMlExNzcuMjczNzc4MjQ0ODc2NTIgMzMwLjAxMiAxNzYuNjA1MzU5OTU3OTYxMTMgMzI5LjQ2MDAwMDAwMDAwMDA0UTE3NS45MzY5NDE2NzEwNDU3MyAzMjguOTA4IDE3NC41NTgzMjg5NTQyODI3MyAzMjguNTg2UTE3My4xNzk3MTYyMzc1MTk3MyAzMjguMjY0IDE3MC44NDAyNTIyMzMzMTU4MiAzMjcuOTg4TDE2MC4xNDU1NTk2NDI2Njk1IDMyNi41MTZRMTU3LjEzNzY3NzM1MTU1MDIgMzI2LjA1NiAxNTUuMjU3NzUwOTE5NjAwNjUgMzI0LjU4NFExNTMuMzc3ODI0NDg3NjUxMDggMzIzLjExMiAxNTIuMjQ5ODY4NjI4NDgxMzUgMzIwLjY3NFExNTEuMTIxOTEyNzY5MzExNjIgMzE4LjIzNiAxNTAuNzA0MTUxMzM5OTg5NSAzMTQuNzg2UTE1MC4yODYzODk5MTA2Njc0IDMxMS4zMzYgMTUwLjI4NjM4OTkxMDY2NzQgMzA3LjE5NlExNTAuMjg2Mzg5OTEwNjY3NCAzMDAuOTQgMTUxLjk5OTIxMTc3MDg4ODEgMjk3LjEyMTk5OTk5OTk5OTk2UTE1My43MTIwMzM2MzExMDg4IDI5My4zMDQgMTU2Ljc2MTY5MjA2NTE2MDI4IDI5MS4zMjZRMTU5LjgxMTM1MDQ5OTIxMTc4IDI4OS4zNDggMTYzLjg2MzYzNjM2MzYzNjM3IDI4OC42NThRMTY3LjkxNTkyMjIyODA2MDk2IDI4Ny45NjggMTcyLjU5NDg1MDIzNjQ2ODc0IDI4Ny45NjhRMTc2LjEwNDA0NjI0Mjc3NDYgMjg3Ljk2OCAxNzkuNzM4NTcwNjc3ODc3MDUgMjg4LjI0NFExODMuMzczMDk1MTEyOTc5NSAyODguNTIgMTg2LjYzMTYzNDI2MTY5MjA2IDI4OC44ODhRMTg5Ljg5MDE3MzQxMDQwNDYzIDI4OS4yNTYgMTkxLjk3ODk4MDU1NzAxNTI2IDI4OS44MDhWMzAyLjk2NFExODkuODkwMTczNDEwNDA0NjMgMzAyLjY4OCAxODcuMDQ5Mzk1NjkxMDE0MTggMzAyLjQxMjAwMDAwMDAwMDAzUTE4NC4yMDg2MTc5NzE2MjM3NyAzMDIuMTM2IDE4MS4yMDA3MzU2ODA1MDQ0NyAzMDEuOTk4MDAwMDAwMDAwMDVRMTc4LjE5Mjg1MzM4OTM4NTIgMzAxLjg2IDE3NS41MTkxODAyNDE3MjM2IDMwMS44NlExNzIuOTI5MDU5Mzc5OTI2NDYgMzAxLjg2IDE3MS4zODMzNDIwOTE0MzQ2IDMwMi4wNDRRMTY5LjgzNzYyNDgwMjk0Mjc0IDMwMi4yMjggMTY5LjAwMjEwMTk0NDI5ODUgMzAyLjc4UTE2OC4wODMwMjY3OTk3ODk4MiAzMDMuMzMyIDE2Ny43OTA1OTM3OTkyNjQzNCAzMDQuMjk4UTE2Ny40OTgxNjA3OTg3Mzg4NCAzMDUuMjY0IDE2Ny40OTgxNjA3OTg3Mzg4NCAzMDYuNjQ0UTE2Ny40OTgxNjA3OTg3Mzg4NCAzMDguNTc2IDE2Ny43NDg4MTc2NTYzMzIxIDMwOS41ODhRMTY3Ljk5OTQ3NDUxMzkyNTQgMzEwLjYgMTY5LjA4NTY1NDIzMDE2MjkgMzEwLjk2OFExNzAuMTcxODMzOTQ2NDAwNDMgMzExLjMzNiAxNzIuNTExMjk3OTUwNjA0MzMgMzExLjcwNEwxODIuNTM3NTcyMjU0MzM1MjYgMzEyLjk5MlExODQuNzA5OTMxNjg2ODEwMyAzMTMuMjY4MDAwMDAwMDAwMDMgMTg2LjY3MzQxMDQwNDYyNDMgMzEzLjkxMjAwMDAwMDAwMDAzUTE4OC42MzY4ODkxMjI0MzgyOCAzMTQuNTU2IDE5MC4yNjYxNTg2OTY3OTQ1NSAzMTUuOTM2MDAwMDAwMDAwMDRRMTkxLjg5NTQyODI3MTE1MDgyIDMxNy4zMTYwMDAwMDAwMDAwMyAxOTMuMTQ4NzEyNTU5MTE3MiAzMTkuODkyUTE5My43MzM1Nzg1NjAxNjgxNiAzMjEuMDg4IDE5NC4wNjc3ODc3MDM2MjU4NyAzMjIuNzlRMTk0LjQwMTk5Njg0NzA4MzU4IDMyNC40OTIgMTk0LjY1MjY1MzcwNDY3Njg1IDMyNi43OTIwMDAwMDAwMDAwM1ExOTQuOTAzMzEwNTYyMjcwMTIgMzI5LjA5MiAxOTQuOTAzMzEwNTYyMjcwMTIgMzMyLjAzNlExOTQuOTAzMzEwNTYyMjcwMTIgMzM3LjY0OCAxOTMuOTAwNjgzMTMxODk3MDQgMzQxLjQyUTE5Mi44OTgwNTU3MDE1MjM5MyAzNDUuMTkyIDE5MC45NzYzNTMxMjY2NDIxNSAzNDcuNDQ2UTE4OS4wNTQ2NTA1NTE3NjA0IDM0OS43IDE4Ni40MjI3NTM1NDcwMzEwMiAzNTAuODVRMTgzLjc5MDg1NjU0MjMwMTY0IDM1Mi4wIDE4MC42MTU4Njk2Nzk0NTM1IDM1Mi4zNjhRMTc3LjQ0MDg4MjgxNjYwNTM4IDM1Mi43MzYgMTczLjg0ODEzNDUyNDQzNTEyIDM1Mi43MzZaTTIxNS45NTg0ODY2MDAxMDUxIDM1Mi4wVjMwMy4zMzJIMjAxLjA4NjE3OTcxNjIzNzUyVjI4OC43MDRIMjQ4LjA0MjU2NDM3MjA0NDEzVjMwMy4zMzJIMjMzLjE3MDI1NzQ4ODE3NjU2VjM1Mi4wWk0yNTYuMTQ3MTM2MTAwODkzMyAzNTIuMFYyODguNzA0SDI5Ny4zMzg0MTMwMzIwNTQ2M1YzMDIuNTk2SDI3My4yNzUzNTQ3MDMxMDA0VjMxMy4xNzZIMjkzLjQxMTQ1NTU5NjQyNjdWMzI2Ljg4NEgyNzMuMjc1MzU0NzAzMTAwNFYzMzguMTA4SDI5Ny4zMzg0MTMwMzIwNTQ2M1YzNTIuMFpNMzA4LjI4Mzc2MjQ4MDI5NDIzIDM1Mi4wVjI4OC43MDRIMzM3LjYxMDYxNDgxODcwNzNRMzQzLjM3NTcyMjU0MzM1MjYgMjg4LjcwNCAzNDYuODg0OTE4NTQ5NjU4NDQgMjkwLjAzOFEzNTAuMzk0MTE0NTU1OTY0MiAyOTEuMzcyIDM1Mi4xOTA0ODg3MDIwNDk0IDI5My45OTRRMzUzLjk4Njg2Mjg0ODEzNDUgMjk2LjYxNiAzNTQuNjEzNTA0OTkyMTE3NjcgMzAwLjUyNTk5OTk5OTk5OTk1UTM1NS4yNDAxNDcxMzYxMDA4NiAzMDQuNDM2IDM1NS4yNDAxNDcxMzYxMDA4NiAzMDkuNDk2UTM1NS4yNDAxNDcxMzYxMDA4NiAzMTMuNTQ0IDM1NC43ODA2MDk1NjM4NDY1IDMxNy4xMzJRMzU0LjMyMTA3MTk5MTU5MjIgMzIwLjcyIDM1Mi43NzUzNTQ3MDMxMDAzMyAzMjMuNTI2UTM1MS4yMjk2Mzc0MTQ2MDg1IDMyNi4zMzIgMzQ4LjIyMTc1NTEyMzQ4OTIgMzI3Ljk4OEwzNTYuNDA5ODc5MTM4MjAyOCAzNTIuMEgzMzguNjk2Nzk0NTM0OTQ0OEwzMzEuMjYwNjQxMDkzMDExMDMgMzI2Ljg4NEwzMzUuNTIxODA3NjcyMDk2NjYgMzI5LjQ2UTMzNC43Njk4MzcwOTkzMTY5IDMzMC4wMTIgMzMzLjkzNDMxNDI0MDY3MjYgMzMwLjE1UTMzMy4wOTg3OTEzODIwMjgzNyAzMzAuMjg4IDMzMS43NjE5NTQ4MDgxOTc2IDMzMC4yODhIMzI1LjQ5NTUzMzM2ODM2NTdWMzUyLjBaTTMyNS40OTU1MzMzNjgzNjU3IDMxNy4xMzJIMzMxLjE3NzA4ODgwNzE0NjU2UTMzMy41MTY1NTI4MTEzNTA1IDMxNy4xMzIgMzM0Ljg1MzM4OTM4NTE4MTMgMzE2LjkwMjAwMDAwMDAwMDA0UTMzNi4xOTAyMjU5NTkwMTIxIDMxNi42NzIgMzM2LjkwMDQyMDM4ODg1OTcgMzE1LjkzNjAwMDAwMDAwMDA0UTMzNy42MTA2MTQ4MTg3MDczIDMxNS4yIDMzNy44MTk0OTU1MzMzNjgzNSAzMTMuNzI3OTk5OTk5OTk5OTVRMzM4LjAyODM3NjI0ODAyOTQgMzEyLjI1NiAzMzguMDI4Mzc2MjQ4MDI5NCAzMDkuNzcyUTMzOC4wMjgzNzYyNDgwMjk0IDMwNy4zOCAzMzcuOTAzMDQ3ODE5MjMyNzcgMzA1LjkwOFEzMzcuNzc3NzE5MzkwNDM2MSAzMDQuNDM2IDMzNy4xNTEwNzcyNDY0NTI5IDMwMy43UTMzNi41MjQ0MzUxMDI0Njk3NCAzMDIuOTY0IDMzNS4xMDQwNDYyNDI3NzQ1MyAzMDIuNjQyUTMzMy42ODM2NTczODMwNzkzIDMwMi4zMiAzMzEuMTc3MDg4ODA3MTQ2NTYgMzAyLjMySDMyNS40OTU1MzMzNjgzNjU3WiIgZmlsbD0iIzAzMTMwYSIgc3Ryb2tlPSIjMDMxMzBhIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTQ2LjA5NjY4OTQzNzcyOTkgMzUyLjBWMjg4LjcwNEg2OS41NzQ4ODE3NjU2MzMyMUw3OC40MzE0MjQwNjcyNjIyMSAzMjIuMUg3OS4wOTk4NDIzNTQxNzc2MUw4Ny43ODkyODAwODQwNzc3NyAyODguNzA0SDExMS4yNjc0NzI0MTE5ODEwN1YzNTIuMEg5NC44MDc2NzIwOTY2ODk0M1YzMTMuODJIOTQuMDU1NzAxNTIzOTA5NjJMODQuMTk2NTMxNzkxOTA3NTIgMzUyLjBINzIuNjY2MzE2MzQyNjE2OTJMNjIuODA3MTQ2NjEwNjE0ODIgMzEzLjgySDYyLjA1NTE3NjAzNzgzNVYzNTIuMFpNMTIzLjEzMTg5NzAwNDcyOTM4IDM1Mi4wVjI4OC43MDRIMTQwLjM0MzY2Nzg5MjgwMDg1VjM1Mi4wWk0xNzMuODQ4MTM0NTI0NDM1MTIgMzUyLjczNlExNzAuNDIyNDkwODAzOTkzNyAzNTIuNzM2IDE2Ni40MTE5ODEwODI1MDEzIDM1Mi41MDZRMTYyLjQwMTQ3MTM2MTAwODk2IDM1Mi4yNzYgMTU4LjY0MTYxODQ5NzEwOTg1IDM1MS45NTRRMTU0Ljg4MTc2NTYzMzIxMDczIDM1MS42MzIgMTUxLjk1NzQzNTYyNzk1NTg3IDM1MS4xNzJWMzM3LjgzMlExNTUuMDQ4ODcwMjA0OTM5NiAzMzguMTA4IDE1OC4wOTg1Mjg2Mzg5OTEwNyAzMzguMzM3OTk5OTk5OTk5OTdRMTYxLjE0ODE4NzA3MzA0MjU4IDMzOC41NjggMTYzLjg2MzYzNjM2MzYzNjM3IDMzOC43MDZRMTY2LjU3OTA4NTY1NDIzMDE3IDMzOC44NDQgMTY4LjUwMDc4ODIyOTExMTk1IDMzOC44NDRRMTcyLjA5MzUzNjUyMTI4MjIgMzM4Ljg0NCAxNzMuOTczNDYyOTUzMjMxNzcgMzM4LjYxNDAwMDAwMDAwMDAzUTE3NS44NTMzODkzODUxODEzMiAzMzguMzg0IDE3Ni42MDUzNTk5NTc5NjExMyAzMzcuNzRRMTc3LjE5MDIyNTk1OTAxMjEgMzM3LjI4IDE3Ny4zOTkxMDY2NzM2NzMxNSAzMzYuNjgyUTE3Ny42MDc5ODczODgzMzQyIDMzNi4wODQgMTc3LjY5MTUzOTY3NDE5ODYyIDMzNS4yNTZRMTc3Ljc3NTA5MTk2MDA2MzA3IDMzNC40MjggMTc3Ljc3NTA5MTk2MDA2MzA3IDMzMy40MTZRMTc3Ljc3NTA5MTk2MDA2MzA3IDMzMS44NTIgMTc3LjUyNDQzNTEwMjQ2OTggMzMwLjkzMlExNzcuMjczNzc4MjQ0ODc2NTIgMzMwLjAxMiAxNzYuNjA1MzU5OTU3OTYxMTMgMzI5LjQ2MDAwMDAwMDAwMDA0UTE3NS45MzY5NDE2NzEwNDU3MyAzMjguOTA4IDE3NC41NTgzMjg5NTQyODI3MyAzMjguNTg2UTE3My4xNzk3MTYyMzc1MTk3MyAzMjguMjY0IDE3MC44NDAyNTIyMzMzMTU4MiAzMjcuOTg4TDE2MC4xNDU1NTk2NDI2Njk1IDMyNi41MTZRMTU3LjEzNzY3NzM1MTU1MDIgMzI2LjA1NiAxNTUuMjU3NzUwOTE5NjAwNjUgMzI0LjU4NFExNTMuMzc3ODI0NDg3NjUxMDggMzIzLjExMiAxNTIuMjQ5ODY4NjI4NDgxMzUgMzIwLjY3NFExNTEuMTIxOTEyNzY5MzExNjIgMzE4LjIzNiAxNTAuNzA0MTUxMzM5OTg5NSAzMTQuNzg2UTE1MC4yODYzODk5MTA2Njc0IDMxMS4zMzYgMTUwLjI4NjM4OTkxMDY2NzQgMzA3LjE5NlExNTAuMjg2Mzg5OTEwNjY3NCAzMDAuOTQgMTUxLjk5OTIxMTc3MDg4ODEgMjk3LjEyMTk5OTk5OTk5OTk2UTE1My43MTIwMzM2MzExMDg4IDI5My4zMDQgMTU2Ljc2MTY5MjA2NTE2MDI4IDI5MS4zMjZRMTU5LjgxMTM1MDQ5OTIxMTc4IDI4OS4zNDggMTYzLjg2MzYzNjM2MzYzNjM3IDI4OC42NThRMTY3LjkxNTkyMjIyODA2MDk2IDI4Ny45NjggMTcyLjU5NDg1MDIzNjQ2ODc0IDI4Ny45NjhRMTc2LjEwNDA0NjI0Mjc3NDYgMjg3Ljk2OCAxNzkuNzM4NTcwNjc3ODc3MDUgMjg4LjI0NFExODMuMzczMDk1MTEyOTc5NSAyODguNTIgMTg2LjYzMTYzNDI2MTY5MjA2IDI4OC44ODhRMTg5Ljg5MDE3MzQxMDQwNDYzIDI4OS4yNTYgMTkxLjk3ODk4MDU1NzAxNTI2IDI4OS44MDhWMzAyLjk2NFExODkuODkwMTczNDEwNDA0NjMgMzAyLjY4OCAxODcuMDQ5Mzk1NjkxMDE0MTggMzAyLjQxMjAwMDAwMDAwMDAzUTE4NC4yMDg2MTc5NzE2MjM3NyAzMDIuMTM2IDE4MS4yMDA3MzU2ODA1MDQ0NyAzMDEuOTk4MDAwMDAwMDAwMDVRMTc4LjE5Mjg1MzM4OTM4NTIgMzAxLjg2IDE3NS41MTkxODAyNDE3MjM2IDMwMS44NlExNzIuOTI5MDU5Mzc5OTI2NDYgMzAxLjg2IDE3MS4zODMzNDIwOTE0MzQ2IDMwMi4wNDRRMTY5LjgzNzYyNDgwMjk0Mjc0IDMwMi4yMjggMTY5LjAwMjEwMTk0NDI5ODUgMzAyLjc4UTE2OC4wODMwMjY3OTk3ODk4MiAzMDMuMzMyIDE2Ny43OTA1OTM3OTkyNjQzNCAzMDQuMjk4UTE2Ny40OTgxNjA3OTg3Mzg4NCAzMDUuMjY0IDE2Ny40OTgxNjA3OTg3Mzg4NCAzMDYuNjQ0UTE2Ny40OTgxNjA3OTg3Mzg4NCAzMDguNTc2IDE2Ny43NDg4MTc2NTYzMzIxIDMwOS41ODhRMTY3Ljk5OTQ3NDUxMzkyNTQgMzEwLjYgMTY5LjA4NTY1NDIzMDE2MjkgMzEwLjk2OFExNzAuMTcxODMzOTQ2NDAwNDMgMzExLjMzNiAxNzIuNTExMjk3OTUwNjA0MzMgMzExLjcwNEwxODIuNTM3NTcyMjU0MzM1MjYgMzEyLjk5MlExODQuNzA5OTMxNjg2ODEwMyAzMTMuMjY4MDAwMDAwMDAwMDMgMTg2LjY3MzQxMDQwNDYyNDMgMzEzLjkxMjAwMDAwMDAwMDAzUTE4OC42MzY4ODkxMjI0MzgyOCAzMTQuNTU2IDE5MC4yNjYxNTg2OTY3OTQ1NSAzMTUuOTM2MDAwMDAwMDAwMDRRMTkxLjg5NTQyODI3MTE1MDgyIDMxNy4zMTYwMDAwMDAwMDAwMyAxOTMuMTQ4NzEyNTU5MTE3MiAzMTkuODkyUTE5My43MzM1Nzg1NjAxNjgxNiAzMjEuMDg4IDE5NC4wNjc3ODc3MDM2MjU4NyAzMjIuNzlRMTk0LjQwMTk5Njg0NzA4MzU4IDMyNC40OTIgMTk0LjY1MjY1MzcwNDY3Njg1IDMyNi43OTIwMDAwMDAwMDAwM1ExOTQuOTAzMzEwNTYyMjcwMTIgMzI5LjA5MiAxOTQuOTAzMzEwNTYyMjcwMTIgMzMyLjAzNlExOTQuOTAzMzEwNTYyMjcwMTIgMzM3LjY0OCAxOTMuOTAwNjgzMTMxODk3MDQgMzQxLjQyUTE5Mi44OTgwNTU3MDE1MjM5MyAzNDUuMTkyIDE5MC45NzYzNTMxMjY2NDIxNSAzNDcuNDQ2UTE4OS4wNTQ2NTA1NTE3NjA0IDM0OS43IDE4Ni40MjI3NTM1NDcwMzEwMiAzNTAuODVRMTgzLjc5MDg1NjU0MjMwMTY0IDM1Mi4wIDE4MC42MTU4Njk2Nzk0NTM1IDM1Mi4zNjhRMTc3LjQ0MDg4MjgxNjYwNTM4IDM1Mi43MzYgMTczLjg0ODEzNDUyNDQzNTEyIDM1Mi43MzZaTTIxNS45NTg0ODY2MDAxMDUxIDM1Mi4wVjMwMy4zMzJIMjAxLjA4NjE3OTcxNjIzNzUyVjI4OC43MDRIMjQ4LjA0MjU2NDM3MjA0NDEzVjMwMy4zMzJIMjMzLjE3MDI1NzQ4ODE3NjU2VjM1Mi4wWk0yNTYuMTQ3MTM2MTAwODkzMyAzNTIuMFYyODguNzA0SDI5Ny4zMzg0MTMwMzIwNTQ2M1YzMDIuNTk2SDI3My4yNzUzNTQ3MDMxMDA0VjMxMy4xNzZIMjkzLjQxMTQ1NTU5NjQyNjdWMzI2Ljg4NEgyNzMuMjc1MzU0NzAzMTAwNFYzMzguMTA4SDI5Ny4zMzg0MTMwMzIwNTQ2M1YzNTIuMFpNMzA4LjI4Mzc2MjQ4MDI5NDIzIDM1Mi4wVjI4OC43MDRIMzM3LjYxMDYxNDgxODcwNzNRMzQzLjM3NTcyMjU0MzM1MjYgMjg4LjcwNCAzNDYuODg0OTE4NTQ5NjU4NDQgMjkwLjAzOFEzNTAuMzk0MTE0NTU1OTY0MiAyOTEuMzcyIDM1Mi4xOTA0ODg3MDIwNDk0IDI5My45OTRRMzUzLjk4Njg2Mjg0ODEzNDUgMjk2LjYxNiAzNTQuNjEzNTA0OTkyMTE3NjcgMzAwLjUyNTk5OTk5OTk5OTk1UTM1NS4yNDAxNDcxMzYxMDA4NiAzMDQuNDM2IDM1NS4yNDAxNDcxMzYxMDA4NiAzMDkuNDk2UTM1NS4yNDAxNDcxMzYxMDA4NiAzMTMuNTQ0IDM1NC43ODA2MDk1NjM4NDY1IDMxNy4xMzJRMzU0LjMyMTA3MTk5MTU5MjIgMzIwLjcyIDM1Mi43NzUzNTQ3MDMxMDAzMyAzMjMuNTI2UTM1MS4yMjk2Mzc0MTQ2MDg1IDMyNi4zMzIgMzQ4LjIyMTc1NTEyMzQ4OTIgMzI3Ljk4OEwzNTYuNDA5ODc5MTM4MjAyOCAzNTIuMEgzMzguNjk2Nzk0NTM0OTQ0OEwzMzEuMjYwNjQxMDkzMDExMDMgMzI2Ljg4NEwzMzUuNTIxODA3NjcyMDk2NjYgMzI5LjQ2UTMzNC43Njk4MzcwOTkzMTY5IDMzMC4wMTIgMzMzLjkzNDMxNDI0MDY3MjYgMzMwLjE1UTMzMy4wOTg3OTEzODIwMjgzNyAzMzAuMjg4IDMzMS43NjE5NTQ4MDgxOTc2IDMzMC4yODhIMzI1LjQ5NTUzMzM2ODM2NTdWMzUyLjBaTTMyNS40OTU1MzMzNjgzNjU3IDMxNy4xMzJIMzMxLjE3NzA4ODgwNzE0NjU2UTMzMy41MTY1NTI4MTEzNTA1IDMxNy4xMzIgMzM0Ljg1MzM4OTM4NTE4MTMgMzE2LjkwMjAwMDAwMDAwMDA0UTMzNi4xOTAyMjU5NTkwMTIxIDMxNi42NzIgMzM2LjkwMDQyMDM4ODg1OTcgMzE1LjkzNjAwMDAwMDAwMDA0UTMzNy42MTA2MTQ4MTg3MDczIDMxNS4yIDMzNy44MTk0OTU1MzMzNjgzNSAzMTMuNzI3OTk5OTk5OTk5OTVRMzM4LjAyODM3NjI0ODAyOTQgMzEyLjI1NiAzMzguMDI4Mzc2MjQ4MDI5NCAzMDkuNzcyUTMzOC4wMjgzNzYyNDgwMjk0IDMwNy4zOCAzMzcuOTAzMDQ3ODE5MjMyNzcgMzA1LjkwOFEzMzcuNzc3NzE5MzkwNDM2MSAzMDQuNDM2IDMzNy4xNTEwNzcyNDY0NTI5IDMwMy43UTMzNi41MjQ0MzUxMDI0Njk3NCAzMDIuOTY0IDMzNS4xMDQwNDYyNDI3NzQ1MyAzMDIuNjQyUTMzMy42ODM2NTczODMwNzkzIDMwMi4zMiAzMzEuMTc3MDg4ODA3MTQ2NTYgMzAyLjMySDMyNS40OTU1MzMzNjgzNjU3WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmZiZjVhIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNDYuMDk2Njg5NDM3NzI5OSAzNTIuMFYyODguNzA0SDY5LjU3NDg4MTc2NTYzMzIxTDc4LjQzMTQyNDA2NzI2MjIxIDMyMi4xSDc5LjA5OTg0MjM1NDE3NzYxTDg3Ljc4OTI4MDA4NDA3Nzc3IDI4OC43MDRIMTExLjI2NzQ3MjQxMTk4MTA3VjM1Mi4wSDk0LjgwNzY3MjA5NjY4OTQzVjMxMy44Mkg5NC4wNTU3MDE1MjM5MDk2Mkw4NC4xOTY1MzE3OTE5MDc1MiAzNTIuMEg3Mi42NjYzMTYzNDI2MTY5Mkw2Mi44MDcxNDY2MTA2MTQ4MiAzMTMuODJINjIuMDU1MTc2MDM3ODM1VjM1Mi4wWk0xMjMuMTMxODk3MDA0NzI5MzggMzUyLjBWMjg4LjcwNEgxNDAuMzQzNjY3ODkyODAwODVWMzUyLjBaTTE3My44NDgxMzQ1MjQ0MzUxMiAzNTIuNzM2UTE3MC40MjI0OTA4MDM5OTM3IDM1Mi43MzYgMTY2LjQxMTk4MTA4MjUwMTMgMzUyLjUwNlExNjIuNDAxNDcxMzYxMDA4OTYgMzUyLjI3NiAxNTguNjQxNjE4NDk3MTA5ODUgMzUxLjk1NFExNTQuODgxNzY1NjMzMjEwNzMgMzUxLjYzMiAxNTEuOTU3NDM1NjI3OTU1ODcgMzUxLjE3MlYzMzcuODMyUTE1NS4wNDg4NzAyMDQ5Mzk2IDMzOC4xMDggMTU4LjA5ODUyODYzODk5MTA3IDMzOC4zMzc5OTk5OTk5OTk5N1ExNjEuMTQ4MTg3MDczMDQyNTggMzM4LjU2OCAxNjMuODYzNjM2MzYzNjM2MzcgMzM4LjcwNlExNjYuNTc5MDg1NjU0MjMwMTcgMzM4Ljg0NCAxNjguNTAwNzg4MjI5MTExOTUgMzM4Ljg0NFExNzIuMDkzNTM2NTIxMjgyMiAzMzguODQ0IDE3My45NzM0NjI5NTMyMzE3NyAzMzguNjE0MDAwMDAwMDAwMDNRMTc1Ljg1MzM4OTM4NTE4MTMyIDMzOC4zODQgMTc2LjYwNTM1OTk1Nzk2MTEzIDMzNy43NFExNzcuMTkwMjI1OTU5MDEyMSAzMzcuMjggMTc3LjM5OTEwNjY3MzY3MzE1IDMzNi42ODJRMTc3LjYwNzk4NzM4ODMzNDIgMzM2LjA4NCAxNzcuNjkxNTM5Njc0MTk4NjIgMzM1LjI1NlExNzcuNzc1MDkxOTYwMDYzMDcgMzM0LjQyOCAxNzcuNzc1MDkxOTYwMDYzMDcgMzMzLjQxNlExNzcuNzc1MDkxOTYwMDYzMDcgMzMxLjg1MiAxNzcuNTI0NDM1MTAyNDY5OCAzMzAuOTMyUTE3Ny4yNzM3NzgyNDQ4NzY1MiAzMzAuMDEyIDE3Ni42MDUzNTk5NTc5NjExMyAzMjkuNDYwMDAwMDAwMDAwMDRRMTc1LjkzNjk0MTY3MTA0NTczIDMyOC45MDggMTc0LjU1ODMyODk1NDI4MjczIDMyOC41ODZRMTczLjE3OTcxNjIzNzUxOTczIDMyOC4yNjQgMTcwLjg0MDI1MjIzMzMxNTgyIDMyNy45ODhMMTYwLjE0NTU1OTY0MjY2OTUgMzI2LjUxNlExNTcuMTM3Njc3MzUxNTUwMiAzMjYuMDU2IDE1NS4yNTc3NTA5MTk2MDA2NSAzMjQuNTg0UTE1My4zNzc4MjQ0ODc2NTEwOCAzMjMuMTEyIDE1Mi4yNDk4Njg2Mjg0ODEzNSAzMjAuNjc0UTE1MS4xMjE5MTI3NjkzMTE2MiAzMTguMjM2IDE1MC43MDQxNTEzMzk5ODk1IDMxNC43ODZRMTUwLjI4NjM4OTkxMDY2NzQgMzExLjMzNiAxNTAuMjg2Mzg5OTEwNjY3NCAzMDcuMTk2UTE1MC4yODYzODk5MTA2Njc0IDMwMC45NCAxNTEuOTk5MjExNzcwODg4MSAyOTcuMTIxOTk5OTk5OTk5OTZRMTUzLjcxMjAzMzYzMTEwODggMjkzLjMwNCAxNTYuNzYxNjkyMDY1MTYwMjggMjkxLjMyNlExNTkuODExMzUwNDk5MjExNzggMjg5LjM0OCAxNjMuODYzNjM2MzYzNjM2MzcgMjg4LjY1OFExNjcuOTE1OTIyMjI4MDYwOTYgMjg3Ljk2OCAxNzIuNTk0ODUwMjM2NDY4NzQgMjg3Ljk2OFExNzYuMTA0MDQ2MjQyNzc0NiAyODcuOTY4IDE3OS43Mzg1NzA2Nzc4NzcwNSAyODguMjQ0UTE4My4zNzMwOTUxMTI5Nzk1IDI4OC41MiAxODYuNjMxNjM0MjYxNjkyMDYgMjg4Ljg4OFExODkuODkwMTczNDEwNDA0NjMgMjg5LjI1NiAxOTEuOTc4OTgwNTU3MDE1MjYgMjg5LjgwOFYzMDIuOTY0UTE4OS44OTAxNzM0MTA0MDQ2MyAzMDIuNjg4IDE4Ny4wNDkzOTU2OTEwMTQxOCAzMDIuNDEyMDAwMDAwMDAwMDNRMTg0LjIwODYxNzk3MTYyMzc3IDMwMi4xMzYgMTgxLjIwMDczNTY4MDUwNDQ3IDMwMS45OTgwMDAwMDAwMDAwNVExNzguMTkyODUzMzg5Mzg1MiAzMDEuODYgMTc1LjUxOTE4MDI0MTcyMzYgMzAxLjg2UTE3Mi45MjkwNTkzNzk5MjY0NiAzMDEuODYgMTcxLjM4MzM0MjA5MTQzNDYgMzAyLjA0NFExNjkuODM3NjI0ODAyOTQyNzQgMzAyLjIyOCAxNjkuMDAyMTAxOTQ0Mjk4NSAzMDIuNzhRMTY4LjA4MzAyNjc5OTc4OTgyIDMwMy4zMzIgMTY3Ljc5MDU5Mzc5OTI2NDM0IDMwNC4yOThRMTY3LjQ5ODE2MDc5ODczODg0IDMwNS4yNjQgMTY3LjQ5ODE2MDc5ODczODg0IDMwNi42NDRRMTY3LjQ5ODE2MDc5ODczODg0IDMwOC41NzYgMTY3Ljc0ODgxNzY1NjMzMjEgMzA5LjU4OFExNjcuOTk5NDc0NTEzOTI1NCAzMTAuNiAxNjkuMDg1NjU0MjMwMTYyOSAzMTAuOTY4UTE3MC4xNzE4MzM5NDY0MDA0MyAzMTEuMzM2IDE3Mi41MTEyOTc5NTA2MDQzMyAzMTEuNzA0TDE4Mi41Mzc1NzIyNTQzMzUyNiAzMTIuOTkyUTE4NC43MDk5MzE2ODY4MTAzIDMxMy4yNjgwMDAwMDAwMDAwMyAxODYuNjczNDEwNDA0NjI0MyAzMTMuOTEyMDAwMDAwMDAwMDNRMTg4LjYzNjg4OTEyMjQzODI4IDMxNC41NTYgMTkwLjI2NjE1ODY5Njc5NDU1IDMxNS45MzYwMDAwMDAwMDAwNFExOTEuODk1NDI4MjcxMTUwODIgMzE3LjMxNjAwMDAwMDAwMDAzIDE5My4xNDg3MTI1NTkxMTcyIDMxOS44OTJRMTkzLjczMzU3ODU2MDE2ODE2IDMyMS4wODggMTk0LjA2Nzc4NzcwMzYyNTg3IDMyMi43OVExOTQuNDAxOTk2ODQ3MDgzNTggMzI0LjQ5MiAxOTQuNjUyNjUzNzA0Njc2ODUgMzI2Ljc5MjAwMDAwMDAwMDAzUTE5NC45MDMzMTA1NjIyNzAxMiAzMjkuMDkyIDE5NC45MDMzMTA1NjIyNzAxMiAzMzIuMDM2UTE5NC45MDMzMTA1NjIyNzAxMiAzMzcuNjQ4IDE5My45MDA2ODMxMzE4OTcwNCAzNDEuNDJRMTkyLjg5ODA1NTcwMTUyMzkzIDM0NS4xOTIgMTkwLjk3NjM1MzEyNjY0MjE1IDM0Ny40NDZRMTg5LjA1NDY1MDU1MTc2MDQgMzQ5LjcgMTg2LjQyMjc1MzU0NzAzMTAyIDM1MC44NVExODMuNzkwODU2NTQyMzAxNjQgMzUyLjAgMTgwLjYxNTg2OTY3OTQ1MzUgMzUyLjM2OFExNzcuNDQwODgyODE2NjA1MzggMzUyLjczNiAxNzMuODQ4MTM0NTI0NDM1MTIgMzUyLjczNlpNMjE1Ljk1ODQ4NjYwMDEwNTEgMzUyLjBWMzAzLjMzMkgyMDEuMDg2MTc5NzE2MjM3NTJWMjg4LjcwNEgyNDguMDQyNTY0MzcyMDQ0MTNWMzAzLjMzMkgyMzMuMTcwMjU3NDg4MTc2NTZWMzUyLjBaTTI1Ni4xNDcxMzYxMDA4OTMzIDM1Mi4wVjI4OC43MDRIMjk3LjMzODQxMzAzMjA1NDYzVjMwMi41OTZIMjczLjI3NTM1NDcwMzEwMDRWMzEzLjE3NkgyOTMuNDExNDU1NTk2NDI2N1YzMjYuODg0SDI3My4yNzUzNTQ3MDMxMDA0VjMzOC4xMDhIMjk3LjMzODQxMzAzMjA1NDYzVjM1Mi4wWk0zMDguMjgzNzYyNDgwMjk0MjMgMzUyLjBWMjg4LjcwNEgzMzcuNjEwNjE0ODE4NzA3M1EzNDMuMzc1NzIyNTQzMzUyNiAyODguNzA0IDM0Ni44ODQ5MTg1NDk2NTg0NCAyOTAuMDM4UTM1MC4zOTQxMTQ1NTU5NjQyIDI5MS4zNzIgMzUyLjE5MDQ4ODcwMjA0OTQgMjkzLjk5NFEzNTMuOTg2ODYyODQ4MTM0NSAyOTYuNjE2IDM1NC42MTM1MDQ5OTIxMTc2NyAzMDAuNTI1OTk5OTk5OTk5OTVRMzU1LjI0MDE0NzEzNjEwMDg2IDMwNC40MzYgMzU1LjI0MDE0NzEzNjEwMDg2IDMwOS40OTZRMzU1LjI0MDE0NzEzNjEwMDg2IDMxMy41NDQgMzU0Ljc4MDYwOTU2Mzg0NjUgMzE3LjEzMlEzNTQuMzIxMDcxOTkxNTkyMiAzMjAuNzIgMzUyLjc3NTM1NDcwMzEwMDMzIDMyMy41MjZRMzUxLjIyOTYzNzQxNDYwODUgMzI2LjMzMiAzNDguMjIxNzU1MTIzNDg5MiAzMjcuOTg4TDM1Ni40MDk4NzkxMzgyMDI4IDM1Mi4wSDMzOC42OTY3OTQ1MzQ5NDQ4TDMzMS4yNjA2NDEwOTMwMTEwMyAzMjYuODg0TDMzNS41MjE4MDc2NzIwOTY2NiAzMjkuNDZRMzM0Ljc2OTgzNzA5OTMxNjkgMzMwLjAxMiAzMzMuOTM0MzE0MjQwNjcyNiAzMzAuMTVRMzMzLjA5ODc5MTM4MjAyODM3IDMzMC4yODggMzMxLjc2MTk1NDgwODE5NzYgMzMwLjI4OEgzMjUuNDk1NTMzMzY4MzY1N1YzNTIuMFpNMzI1LjQ5NTUzMzM2ODM2NTcgMzE3LjEzMkgzMzEuMTc3MDg4ODA3MTQ2NTZRMzMzLjUxNjU1MjgxMTM1MDUgMzE3LjEzMiAzMzQuODUzMzg5Mzg1MTgxMyAzMTYuOTAyMDAwMDAwMDAwMDRRMzM2LjE5MDIyNTk1OTAxMjEgMzE2LjY3MiAzMzYuOTAwNDIwMzg4ODU5NyAzMTUuOTM2MDAwMDAwMDAwMDRRMzM3LjYxMDYxNDgxODcwNzMgMzE1LjIgMzM3LjgxOTQ5NTUzMzM2ODM1IDMxMy43Mjc5OTk5OTk5OTk5NVEzMzguMDI4Mzc2MjQ4MDI5NCAzMTIuMjU2IDMzOC4wMjgzNzYyNDgwMjk0IDMwOS43NzJRMzM4LjAyODM3NjI0ODAyOTQgMzA3LjM4IDMzNy45MDMwNDc4MTkyMzI3NyAzMDUuOTA4UTMzNy43Nzc3MTkzOTA0MzYxIDMwNC40MzYgMzM3LjE1MTA3NzI0NjQ1MjkgMzAzLjdRMzM2LjUyNDQzNTEwMjQ2OTc0IDMwMi45NjQgMzM1LjEwNDA0NjI0Mjc3NDUzIDMwMi42NDJRMzMzLjY4MzY1NzM4MzA3OTMgMzAyLjMyIDMzMS4xNzcwODg4MDcxNDY1NiAzMDIuMzJIMzI1LjQ5NTUzMzM2ODM2NTdaIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMzEzMGEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik00Ni4wOTY2ODk0Mzc3Mjk5IDM1Mi4wVjI4OC43MDRINjkuNTc0ODgxNzY1NjMzMjFMNzguNDMxNDI0MDY3MjYyMjEgMzIyLjFINzkuMDk5ODQyMzU0MTc3NjFMODcuNzg5MjgwMDg0MDc3NzcgMjg4LjcwNEgxMTEuMjY3NDcyNDExOTgxMDdWMzUyLjBIOTQuODA3NjcyMDk2Njg5NDNWMzEzLjgySDk0LjA1NTcwMTUyMzkwOTYyTDg0LjE5NjUzMTc5MTkwNzUyIDM1Mi4wSDcyLjY2NjMxNjM0MjYxNjkyTDYyLjgwNzE0NjYxMDYxNDgyIDMxMy44Mkg2Mi4wNTUxNzYwMzc4MzVWMzUyLjBaTTEyMy4xMzE4OTcwMDQ3MjkzOCAzNTIuMFYyODguNzA0SDE0MC4zNDM2Njc4OTI4MDA4NVYzNTIuMFpNMTczLjg0ODEzNDUyNDQzNTEyIDM1Mi43MzZRMTcwLjQyMjQ5MDgwMzk5MzcgMzUyLjczNiAxNjYuNDExOTgxMDgyNTAxMyAzNTIuNTA2UTE2Mi40MDE0NzEzNjEwMDg5NiAzNTIuMjc2IDE1OC42NDE2MTg0OTcxMDk4NSAzNTEuOTU0UTE1NC44ODE3NjU2MzMyMTA3MyAzNTEuNjMyIDE1MS45NTc0MzU2Mjc5NTU4NyAzNTEuMTcyVjMzNy44MzJRMTU1LjA0ODg3MDIwNDkzOTYgMzM4LjEwOCAxNTguMDk4NTI4NjM4OTkxMDcgMzM4LjMzNzk5OTk5OTk5OTk3UTE2MS4xNDgxODcwNzMwNDI1OCAzMzguNTY4IDE2My44NjM2MzYzNjM2MzYzNyAzMzguNzA2UTE2Ni41NzkwODU2NTQyMzAxNyAzMzguODQ0IDE2OC41MDA3ODgyMjkxMTE5NSAzMzguODQ0UTE3Mi4wOTM1MzY1MjEyODIyIDMzOC44NDQgMTczLjk3MzQ2Mjk1MzIzMTc3IDMzOC42MTQwMDAwMDAwMDAwM1ExNzUuODUzMzg5Mzg1MTgxMzIgMzM4LjM4NCAxNzYuNjA1MzU5OTU3OTYxMTMgMzM3Ljc0UTE3Ny4xOTAyMjU5NTkwMTIxIDMzNy4yOCAxNzcuMzk5MTA2NjczNjczMTUgMzM2LjY4MlExNzcuNjA3OTg3Mzg4MzM0MiAzMzYuMDg0IDE3Ny42OTE1Mzk2NzQxOTg2MiAzMzUuMjU2UTE3Ny43NzUwOTE5NjAwNjMwNyAzMzQuNDI4IDE3Ny43NzUwOTE5NjAwNjMwNyAzMzMuNDE2UTE3Ny43NzUwOTE5NjAwNjMwNyAzMzEuODUyIDE3Ny41MjQ0MzUxMDI0Njk4IDMzMC45MzJRMTc3LjI3Mzc3ODI0NDg3NjUyIDMzMC4wMTIgMTc2LjYwNTM1OTk1Nzk2MTEzIDMyOS40NjAwMDAwMDAwMDAwNFExNzUuOTM2OTQxNjcxMDQ1NzMgMzI4LjkwOCAxNzQuNTU4MzI4OTU0MjgyNzMgMzI4LjU4NlExNzMuMTc5NzE2MjM3NTE5NzMgMzI4LjI2NCAxNzAuODQwMjUyMjMzMzE1ODIgMzI3Ljk4OEwxNjAuMTQ1NTU5NjQyNjY5NSAzMjYuNTE2UTE1Ny4xMzc2NzczNTE1NTAyIDMyNi4wNTYgMTU1LjI1Nzc1MDkxOTYwMDY1IDMyNC41ODRRMTUzLjM3NzgyNDQ4NzY1MTA4IDMyMy4xMTIgMTUyLjI0OTg2ODYyODQ4MTM1IDMyMC42NzRRMTUxLjEyMTkxMjc2OTMxMTYyIDMxOC4yMzYgMTUwLjcwNDE1MTMzOTk4OTUgMzE0Ljc4NlExNTAuMjg2Mzg5OTEwNjY3NCAzMTEuMzM2IDE1MC4yODYzODk5MTA2Njc0IDMwNy4xOTZRMTUwLjI4NjM4OTkxMDY2NzQgMzAwLjk0IDE1MS45OTkyMTE3NzA4ODgxIDI5Ny4xMjE5OTk5OTk5OTk5NlExNTMuNzEyMDMzNjMxMTA4OCAyOTMuMzA0IDE1Ni43NjE2OTIwNjUxNjAyOCAyOTEuMzI2UTE1OS44MTEzNTA0OTkyMTE3OCAyODkuMzQ4IDE2My44NjM2MzYzNjM2MzYzNyAyODguNjU4UTE2Ny45MTU5MjIyMjgwNjA5NiAyODcuOTY4IDE3Mi41OTQ4NTAyMzY0Njg3NCAyODcuOTY4UTE3Ni4xMDQwNDYyNDI3NzQ2IDI4Ny45NjggMTc5LjczODU3MDY3Nzg3NzA1IDI4OC4yNDRRMTgzLjM3MzA5NTExMjk3OTUgMjg4LjUyIDE4Ni42MzE2MzQyNjE2OTIwNiAyODguODg4UTE4OS44OTAxNzM0MTA0MDQ2MyAyODkuMjU2IDE5MS45Nzg5ODA1NTcwMTUyNiAyODkuODA4VjMwMi45NjRRMTg5Ljg5MDE3MzQxMDQwNDYzIDMwMi42ODggMTg3LjA0OTM5NTY5MTAxNDE4IDMwMi40MTIwMDAwMDAwMDAwM1ExODQuMjA4NjE3OTcxNjIzNzcgMzAyLjEzNiAxODEuMjAwNzM1NjgwNTA0NDcgMzAxLjk5ODAwMDAwMDAwMDA1UTE3OC4xOTI4NTMzODkzODUyIDMwMS44NiAxNzUuNTE5MTgwMjQxNzIzNiAzMDEuODZRMTcyLjkyOTA1OTM3OTkyNjQ2IDMwMS44NiAxNzEuMzgzMzQyMDkxNDM0NiAzMDIuMDQ0UTE2OS44Mzc2MjQ4MDI5NDI3NCAzMDIuMjI4IDE2OS4wMDIxMDE5NDQyOTg1IDMwMi43OFExNjguMDgzMDI2Nzk5Nzg5ODIgMzAzLjMzMiAxNjcuNzkwNTkzNzk5MjY0MzQgMzA0LjI5OFExNjcuNDk4MTYwNzk4NzM4ODQgMzA1LjI2NCAxNjcuNDk4MTYwNzk4NzM4ODQgMzA2LjY0NFExNjcuNDk4MTYwNzk4NzM4ODQgMzA4LjU3NiAxNjcuNzQ4ODE3NjU2MzMyMSAzMDkuNTg4UTE2Ny45OTk0NzQ1MTM5MjU0IDMxMC42IDE2OS4wODU2NTQyMzAxNjI5IDMxMC45NjhRMTcwLjE3MTgzMzk0NjQwMDQzIDMxMS4zMzYgMTcyLjUxMTI5Nzk1MDYwNDMzIDMxMS43MDRMMTgyLjUzNzU3MjI1NDMzNTI2IDMxMi45OTJRMTg0LjcwOTkzMTY4NjgxMDMgMzEzLjI2ODAwMDAwMDAwMDAzIDE4Ni42NzM0MTA0MDQ2MjQzIDMxMy45MTIwMDAwMDAwMDAwM1ExODguNjM2ODg5MTIyNDM4MjggMzE0LjU1NiAxOTAuMjY2MTU4Njk2Nzk0NTUgMzE1LjkzNjAwMDAwMDAwMDA0UTE5MS44OTU0MjgyNzExNTA4MiAzMTcuMzE2MDAwMDAwMDAwMDMgMTkzLjE0ODcxMjU1OTExNzIgMzE5Ljg5MlExOTMuNzMzNTc4NTYwMTY4MTYgMzIxLjA4OCAxOTQuMDY3Nzg3NzAzNjI1ODcgMzIyLjc5UTE5NC40MDE5OTY4NDcwODM1OCAzMjQuNDkyIDE5NC42NTI2NTM3MDQ2NzY4NSAzMjYuNzkyMDAwMDAwMDAwMDNRMTk0LjkwMzMxMDU2MjI3MDEyIDMyOS4wOTIgMTk0LjkwMzMxMDU2MjI3MDEyIDMzMi4wMzZRMTk0LjkwMzMxMDU2MjI3MDEyIDMzNy42NDggMTkzLjkwMDY4MzEzMTg5NzA0IDM0MS40MlExOTIuODk4MDU1NzAxNTIzOTMgMzQ1LjE5MiAxOTAuOTc2MzUzMTI2NjQyMTUgMzQ3LjQ0NlExODkuMDU0NjUwNTUxNzYwNCAzNDkuNyAxODYuNDIyNzUzNTQ3MDMxMDIgMzUwLjg1UTE4My43OTA4NTY1NDIzMDE2NCAzNTIuMCAxODAuNjE1ODY5Njc5NDUzNSAzNTIuMzY4UTE3Ny40NDA4ODI4MTY2MDUzOCAzNTIuNzM2IDE3My44NDgxMzQ1MjQ0MzUxMiAzNTIuNzM2Wk0yMTUuOTU4NDg2NjAwMTA1MSAzNTIuMFYzMDMuMzMySDIwMS4wODYxNzk3MTYyMzc1MlYyODguNzA0SDI0OC4wNDI1NjQzNzIwNDQxM1YzMDMuMzMySDIzMy4xNzAyNTc0ODgxNzY1NlYzNTIuMFpNMjU2LjE0NzEzNjEwMDg5MzMgMzUyLjBWMjg4LjcwNEgyOTcuMzM4NDEzMDMyMDU0NjNWMzAyLjU5NkgyNzMuMjc1MzU0NzAzMTAwNFYzMTMuMTc2SDI5My40MTE0NTU1OTY0MjY3VjMyNi44ODRIMjczLjI3NTM1NDcwMzEwMDRWMzM4LjEwOEgyOTcuMzM4NDEzMDMyMDU0NjNWMzUyLjBaTTMwOC4yODM3NjI0ODAyOTQyMyAzNTIuMFYyODguNzA0SDMzNy42MTA2MTQ4MTg3MDczUTM0My4zNzU3MjI1NDMzNTI2IDI4OC43MDQgMzQ2Ljg4NDkxODU0OTY1ODQ0IDI5MC4wMzhRMzUwLjM5NDExNDU1NTk2NDIgMjkxLjM3MiAzNTIuMTkwNDg4NzAyMDQ5NCAyOTMuOTk0UTM1My45ODY4NjI4NDgxMzQ1IDI5Ni42MTYgMzU0LjYxMzUwNDk5MjExNzY3IDMwMC41MjU5OTk5OTk5OTk5NVEzNTUuMjQwMTQ3MTM2MTAwODYgMzA0LjQzNiAzNTUuMjQwMTQ3MTM2MTAwODYgMzA5LjQ5NlEzNTUuMjQwMTQ3MTM2MTAwODYgMzEzLjU0NCAzNTQuNzgwNjA5NTYzODQ2NSAzMTcuMTMyUTM1NC4zMjEwNzE5OTE1OTIyIDMyMC43MiAzNTIuNzc1MzU0NzAzMTAwMzMgMzIzLjUyNlEzNTEuMjI5NjM3NDE0NjA4NSAzMjYuMzMyIDM0OC4yMjE3NTUxMjM0ODkyIDMyNy45ODhMMzU2LjQwOTg3OTEzODIwMjggMzUyLjBIMzM4LjY5Njc5NDUzNDk0NDhMMzMxLjI2MDY0MTA5MzAxMTAzIDMyNi44ODRMMzM1LjUyMTgwNzY3MjA5NjY2IDMyOS40NlEzMzQuNzY5ODM3MDk5MzE2OSAzMzAuMDEyIDMzMy45MzQzMTQyNDA2NzI2IDMzMC4xNVEzMzMuMDk4NzkxMzgyMDI4MzcgMzMwLjI4OCAzMzEuNzYxOTU0ODA4MTk3NiAzMzAuMjg4SDMyNS40OTU1MzMzNjgzNjU3VjM1Mi4wWk0zMjUuNDk1NTMzMzY4MzY1NyAzMTcuMTMySDMzMS4xNzcwODg4MDcxNDY1NlEzMzMuNTE2NTUyODExMzUwNSAzMTcuMTMyIDMzNC44NTMzODkzODUxODEzIDMxNi45MDIwMDAwMDAwMDAwNFEzMzYuMTkwMjI1OTU5MDEyMSAzMTYuNjcyIDMzNi45MDA0MjAzODg4NTk3IDMxNS45MzYwMDAwMDAwMDAwNFEzMzcuNjEwNjE0ODE4NzA3MyAzMTUuMiAzMzcuODE5NDk1NTMzMzY4MzUgMzEzLjcyNzk5OTk5OTk5OTk1UTMzOC4wMjgzNzYyNDgwMjk0IDMxMi4yNTYgMzM4LjAyODM3NjI0ODAyOTQgMzA5Ljc3MlEzMzguMDI4Mzc2MjQ4MDI5NCAzMDcuMzggMzM3LjkwMzA0NzgxOTIzMjc3IDMwNS45MDhRMzM3Ljc3NzcxOTM5MDQzNjEgMzA0LjQzNiAzMzcuMTUxMDc3MjQ2NDUyOSAzMDMuN1EzMzYuNTI0NDM1MTAyNDY5NzQgMzAyLjk2NCAzMzUuMTA0MDQ2MjQyNzc0NTMgMzAyLjY0MlEzMzMuNjgzNjU3MzgzMDc5MyAzMDIuMzIgMzMxLjE3NzA4ODgwNzE0NjU2IDMwMi4zMkgzMjUuNDk1NTMzMzY4MzY1N1oiIGZpbGw9InVybCgjd29yZCkiLz48cGF0aCBkPSJNODQgMzYyIEwzMTYgMzYyIEwzMDYgMzc3IEwzMTYgMzkyIEw4NCAzOTIgTDk0IDM3NyBaIiBmaWxsPSJ1cmwoI3JpYikiIHN0cm9rZT0iIzAzMTMwYSIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBwYWludC1vcmRlcj0ic3Ryb2tlIi8+PHBhdGggZD0iTTg0IDM2MiBMMzE2IDM2MiBMMzA2IDM3NyBMMzE2IDM5MiBMODQgMzkyIEw5NCAzNzcgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2ZjMTYzIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMTA1LjMwNzcwMDc1Nzk5MTg3IDM4NC4wVjM3MC41ODRIMTEzLjU5NjgzNjIwNzg0MzU3VjM3Mi45NjNIMTA4LjUzNDc2ODc1NzU1MjQ2VjM3Ni40MzRIMTEyLjk2NDA3Nzc3NjU1NzE4VjM3OC44MTNIMTA4LjUzNDc2ODc1NzU1MjQ2VjM4NC4wWk0xMjEuODAxNjAzODY2ODU3MDggMzg0LjE1NlExMjAuMzg4NDQzMzcwMzE3NDggMzg0LjE1NiAxMTkuNDYwMzk3NjcxMDk3NDQgMzgzLjk4MDVRMTE4LjUzMjM1MTk3MTg3NzQgMzgzLjgwNSAxMTcuOTgzOTYxMzMxNDI5MiAzODMuNDA1MjVRMTE3LjQzNTU3MDY5MDk4MSAzODMuMDA1NSAxMTcuMTYxMzc1MzcwNzU2OSAzODIuMzAzNVExMTYuODg3MTgwMDUwNTMyNzkgMzgxLjYwMTUgMTE2LjgwMjgxMjI1OTY5NDYgMzgwLjUzODc1UTExNi43MTg0NDQ0Njg4NTY0MiAzNzkuNDc2IDExNi43MTg0NDQ0Njg4NTY0MiAzNzguMDEzNVYzNzAuNTg0SDExOS45NDU1MTI0Njg0MTcwMVYzNzguNzc0UTExOS45NDU1MTI0Njg0MTcwMSAzNzkuNzY4NSAxMTkuOTk4MjQyMzM3NjkwODcgMzgwLjM3MzAwMDAwMDAwMDA1UTEyMC4wNTA5NzIyMDY5NjQ3NCAzODAuOTc3NSAxMjAuMjE5NzA3Nzg4NjQxMSAzODEuMjdRMTIwLjM4ODQ0MzM3MDMxNzQ4IDM4MS41NjI1IDEyMC43NjgwOTg0MjkwODkzMiAzODEuNjU5OTk5OTk5OTk5OTdRMTIxLjE0Nzc1MzQ4Nzg2MTE1IDM4MS43NTc1IDEyMS44MDE2MDM4NjY4NTcwOCAzODEuNzU3NVExMjIuNDc2NTQ2MTkzNTYyNTcgMzgxLjc1NzUgMTIyLjg1NjIwMTI1MjMzNDQgMzgxLjY1OTk5OTk5OTk5OTk3UTEyMy4yMzU4NTYzMTExMDYyMyAzODEuNTYyNSAxMjMuNDE1MTM3ODY2NjM3MzcgMzgxLjI3UTEyMy41OTQ0MTk0MjIxNjg1MSAzODAuOTc3NSAxMjMuNjI2MDU3MzQzNzMyODQgMzgwLjM3MzAwMDAwMDAwMDA1UTEyMy42NTc2OTUyNjUyOTcxNSAzNzkuNzY4NSAxMjMuNjU3Njk1MjY1Mjk3MTUgMzc4Ljc3NFYzNzAuNTg0SDEyNi44ODQ3NjMyNjQ4NTc3NFYzNzguMDEzNVExMjYuODg0NzYzMjY0ODU3NzQgMzc5LjQ3NiAxMjYuODEwOTQxNDQ3ODc0MzMgMzgwLjUzODc1UTEyNi43MzcxMTk2MzA4OTA5MiAzODEuNjAxNSAxMjYuNDYyOTI0MzEwNjY2OCAzODIuMzAzNVExMjYuMTg4NzI4OTkwNDQyNzEgMzgzLjAwNTUgMTI1LjY0MDMzODM0OTk5NDUxIDM4My40MDUyNVExMjUuMDkxOTQ3NzA5NTQ2MyAzODMuODA1IDEyNC4xNTMzNTYwMzY0NzE1IDM4My45ODA1UTEyMy4yMTQ3NjQzNjMzOTY2OCAzODQuMTU2IDEyMS44MDE2MDM4NjY4NTcwOCAzODQuMTU2Wk0xMzMuMTA2ODg3ODM5MTczOSAzODQuMFYzNzMuMDYwNUgxMjkuNzExMDg0MjU3OTM2OTZWMzcwLjU4NEgxMzkuNzI5NzU5NDE5OTcxNDZWMzczLjA2MDVIMTM2LjMzMzk1NTgzODczNDVWMzg0LjBaTTE0Mi42MTkzNTYyNTYxNzkzIDM4NC4wVjM3MC41ODRIMTUxLjI4ODE0Njc2NDgwMjhWMzcyLjk2M0gxNDUuODQ2NDI0MjU1NzM5ODZWMzc2LjA0NEgxNTAuNDg2NjUyNzUxODQwMDRWMzc4LjQwMzVIMTQ1Ljg0NjQyNDI1NTczOTg2VjM4MS42MjFIMTUxLjI4ODE0Njc2NDgwMjhWMzg0LjBaTTE1NC43ODk0MTAwODQ1ODc1IDM4NC4wVjM3MC41ODRIMTYwLjkyNzE2Njg2ODA2NTQ2UTE2Mi4yMTM3NzU2NzgzNDc4IDM3MC41ODQgMTYzLjA1NzQ1MzU4NjcyOTY1IDM3MC45NjQyNVExNjMuOTAxMTMxNDk1MTExNDkgMzcxLjM0NDUgMTY0LjMxMjQyNDQ3NTQ0NzY0IDM3Mi4wODU1UTE2NC43MjM3MTc0NTU3ODM4IDM3Mi44MjY1IDE2NC43MjM3MTc0NTU3ODM4IDM3My45NTc1UTE2NC43MjM3MTc0NTU3ODM4IDM3NC44OTM1IDE2NC40NzA2MTQwODMyNjkyNSAzNzUuNTM3MDAwMDAwMDAwMDNRMTY0LjIxNzUxMDcxMDc1NDY4IDM3Ni4xODA1IDE2My43MjE4NDk5Mzk1ODAzNSAzNzYuNTYwNzVRMTYzLjIyNjE4OTE2ODQwNjAyIDM3Ni45NDEgMTYyLjQ0NTc4NzEwMzE1MjggMzc3LjExNjVWMzc3LjE5NDVRMTYzLjI4OTQ2NTAxMTUzNDY1IDM3Ny4zNTA1IDE2My44MTY3NjM3MDQyNzMyOCAzNzcuNzMwNzVRMTY0LjM0NDA2MjM5NzAxMTk1IDM3OC4xMTEgMTY0LjU4NjYxOTc5NTY3MTc0IDM3OC43NjQyNVExNjQuODI5MTc3MTk0MzMxNTIgMzc5LjQxNzUgMTY0LjgyOTE3NzE5NDMzMTUyIDM4MC40MzE1UTE2NC44MjkxNzcxOTQzMzE1MiAzODEuMjg5NSAxNjQuNjE4MjU3NzE3MjM2MDggMzgxLjk1MjVRMTY0LjQwNzMzODI0MDE0MDYgMzgyLjYxNTUgMTYzLjk0MzMxNTM5MDUzMDU5IDM4My4wNzM3NVExNjMuNDc5MjkyNTQwOTIwNTcgMzgzLjUzMiAxNjIuNzMwNTI4Mzk3MjMxNyAzODMuNzY1OTk5OTk5OTk5OTZRMTYxLjk4MTc2NDI1MzU0MjggMzg0LjAgMTYwLjkwNjA3NDkyMDM1NTkgMzg0LjBaTTE1Ny45OTUzODYxMzY0Mzg1MyAzODEuNjZIMTU5Ljg5MzY2MTQzMDI5NzdRMTYwLjYxMDc4NzY1MjQyMjI2IDM4MS42NiAxNjAuOTY5MzUwNzYzNDg0NTYgMzgxLjUyMzVRMTYxLjMyNzkxMzg3NDU0Njg1IDM4MS4zODcgMTYxLjQ2NTAxMTUzNDY1ODkgMzgxLjAxNjVRMTYxLjYwMjEwOTE5NDc3MDk1IDM4MC42NDYgMTYxLjYwMjEwOTE5NDc3MDk1IDM4MC4wMDI1UTE2MS42MDIxMDkxOTQ3NzA5NSAzNzkuMzM5NSAxNjEuNDU0NDY1NTYwODA0MTIgMzc4Ljk2OVExNjEuMzA2ODIxOTI2ODM3MyAzNzguNTk4NSAxNjAuOTQ4MjU4ODE1Nzc1IDM3OC40NTIyNVExNjAuNTg5Njk1NzA0NzEyNyAzNzguMzA2IDE1OS44OTM2NjE0MzAyOTc3IDM3OC4zMDZIMTU3Ljk5NTM4NjEzNjQzODUzWk0xNTcuOTk1Mzg2MTM2NDM4NTMgMzc2LjEyMkgxNTkuODUxNDc3NTM0ODc4NlExNjAuNTA1MzI3OTEzODc0NTQgMzc2LjEyMiAxNjAuODYzODkxMDI0OTM2ODMgMzc1Ljk4NTVRMTYxLjIyMjQ1NDEzNTk5OTEgMzc1Ljg0OSAxNjEuMzcwMDk3NzY5OTY1OTIgMzc1LjQ5OFExNjEuNTE3NzQxNDAzOTMyNzcgMzc1LjE0NyAxNjEuNTE3NzQxNDAzOTMyNzcgMzc0LjU0MjVRMTYxLjUxNzc0MTQwMzkzMjc3IDM3My44Nzk1IDE2MS4zOTExODk3MTc2NzU1IDM3My41MzgyNVExNjEuMjY0NjM4MDMxNDE4MiAzNzMuMTk3IDE2MC45MTY2MjA4OTQyMTA3IDM3My4wNjA1UTE2MC41Njg2MDM3NTcwMDMyIDM3Mi45MjQgMTU5Ljg1MTQ3NzUzNDg3ODYgMzcyLjkyNEgxNTcuOTk1Mzg2MTM2NDM4NTNaTTE3My4zNzE0MTYwMTY2OTc4IDM4NC4xNTZRMTcxLjg3Mzg4NzcyOTMyMDAyIDM4NC4xNTYgMTcwLjg4MjU2NjE4Njk3MTMzIDM4My45OTAyNVExNjkuODkxMjQ0NjQ0NjIyNjUgMzgzLjgyNDUgMTY5LjMxMTIxNjA4MjYxMDE0IDM4My4zODU3NTAwMDAwMDAwM1ExNjguNzMxMTg3NTIwNTk3NjIgMzgyLjk0NyAxNjguNDQ2NDQ2MjI2NTE4NzMgMzgyLjE3Njc0OTk5OTk5OTk3UTE2OC4xNjE3MDQ5MzI0Mzk4NSAzODEuNDA2NSAxNjguMDc3MzM3MTQxNjAxNjcgMzgwLjIwNzI1UTE2Ny45OTI5NjkzNTA3NjM1IDM3OS4wMDggMTY3Ljk5Mjk2OTM1MDc2MzUgMzc3LjI5MlExNjcuOTkyOTY5MzUwNzYzNSAzNzUuNTc2IDE2OC4wNzczMzcxNDE2MDE2NyAzNzQuMzc2NzVRMTY4LjE2MTcwNDkzMjQzOTg1IDM3My4xNzc1IDE2OC40NDY0NDYyMjY1MTg3MyAzNzIuNDA3MjVRMTY4LjczMTE4NzUyMDU5NzYyIDM3MS42MzcgMTY5LjMxMTIxNjA4MjYxMDE0IDM3MS4xOTgyNTAwMDAwMDAwM1ExNjkuODkxMjQ0NjQ0NjIyNjUgMzcwLjc1OTUgMTcwLjg4MjU2NjE4Njk3MTMzIDM3MC41OTM3NVExNzEuODczODg3NzI5MzIwMDIgMzcwLjQyOCAxNzMuMzcxNDE2MDE2Njk3OCAzNzAuNDI4UTE3NC44OTAwMzYyNTE3ODUxMiAzNzAuNDI4IDE3NS44ODEzNTc3OTQxMzM4IDM3MC41OTM3NVExNzYuODcyNjc5MzM2NDgyNSAzNzAuNzU5NSAxNzcuNDUyNzA3ODk4NDk1MDIgMzcxLjE5ODI1MDAwMDAwMDAzUTE3OC4wMzI3MzY0NjA1MDc1MiAzNzEuNjM3IDE3OC4zMTc0Nzc3NTQ1ODY0IDM3Mi40MDcyNVExNzguNjAyMjE5MDQ4NjY1MyAzNzMuMTc3NSAxNzguNjg2NTg2ODM5NTAzNDYgMzc0LjM3Njc1UTE3OC43NzA5NTQ2MzAzNDE2MyAzNzUuNTc2IDE3OC43NzA5NTQ2MzAzNDE2MyAzNzcuMjkyUTE3OC43NzA5NTQ2MzAzNDE2MyAzNzkuMDA4IDE3OC42ODY1ODY4Mzk1MDM0NiAzODAuMjA3MjVRMTc4LjYwMjIxOTA0ODY2NTMgMzgxLjQwNjUgMTc4LjMxNzQ3Nzc1NDU4NjQgMzgyLjE3Njc0OTk5OTk5OTk3UTE3OC4wMzI3MzY0NjA1MDc1MiAzODIuOTQ3IDE3Ny40NTI3MDc4OTg0OTUwMiAzODMuMzg1NzUwMDAwMDAwMDNRMTc2Ljg3MjY3OTMzNjQ4MjUgMzgzLjgyNDUgMTc1Ljg4MTM1Nzc5NDEzMzggMzgzLjk5MDI1UTE3NC44OTAwMzYyNTE3ODUxMiAzODQuMTU2IDE3My4zNzE0MTYwMTY2OTc4IDM4NC4xNTZaTTE3My4zNzE0MTYwMTY2OTc4IDM4MS43NzdRMTc0LjAwNDE3NDQ0Nzk4NDE4IDM4MS43NzcgMTc0LjQwNDkyMTQ1NDQ2NTU4IDM4MS43MTg1UTE3NC44MDU2Njg0NjA5NDY5NSAzODEuNjYgMTc1LjAzNzY3OTg4NTc1MTk3IDM4MS40NDU1MDAwMDAwMDAwNFExNzUuMjY5NjkxMzEwNTU2OTYgMzgxLjIzMSAxNzUuMzg1Njk3MDIyOTU5NDUgMzgwLjc1MzI1UTE3NS41MDE3MDI3MzUzNjE5NiAzODAuMjc1NSAxNzUuNTIyNzk0NjgzMDcxNSAzNzkuNDM3UTE3NS41NDM4ODY2MzA3ODEwNiAzNzguNTk4NSAxNzUuNTQzODg2NjMwNzgxMDYgMzc3LjI5MlExNzUuNTQzODg2NjMwNzgxMDYgMzc1Ljk4NTUgMTc1LjUyMjc5NDY4MzA3MTUgMzc1LjE0N1ExNzUuNTAxNzAyNzM1MzYxOTYgMzc0LjMwODUgMTc1LjM4NTY5NzAyMjk1OTQ1IDM3My44MzA3NDk5OTk5OTk5N1ExNzUuMjY5NjkxMzEwNTU2OTYgMzczLjM1MyAxNzUuMDM3Njc5ODg1NzUxOTcgMzczLjEzODVRMTc0LjgwNTY2ODQ2MDk0Njk1IDM3Mi45MjQgMTc0LjQwNDkyMTQ1NDQ2NTU4IDM3Mi44NjU1UTE3NC4wMDQxNzQ0NDc5ODQxOCAzNzIuODA3IDE3My4zNzE0MTYwMTY2OTc4IDM3Mi44MDdRMTcyLjc1OTc0OTUzMzEyMDk1IDM3Mi44MDcgMTcyLjM1OTAwMjUyNjYzOTU5IDM3Mi44NjU1UTE3MS45NTgyNTU1MjAxNTgyIDM3Mi45MjQgMTcxLjcyNjI0NDA5NTM1MzIgMzczLjEzODVRMTcxLjQ5NDIzMjY3MDU0ODE3IDM3My4zNTMgMTcxLjM4ODc3MjkzMjAwMDQ1IDM3My44MzA3NDk5OTk5OTk5N1ExNzEuMjgzMzEzMTkzNDUyNyAzNzQuMzA4NSAxNzEuMjUxNjc1MjcxODg4NCAzNzUuMTQ3UTE3MS4yMjAwMzczNTAzMjQwOCAzNzUuOTg1NSAxNzEuMjIwMDM3MzUwMzI0MDggMzc3LjI5MlExNzEuMjIwMDM3MzUwMzI0MDggMzc4LjU5ODUgMTcxLjI1MTY3NTI3MTg4ODQgMzc5LjQzN1ExNzEuMjgzMzEzMTkzNDUyNyAzODAuMjc1NSAxNzEuMzg4NzcyOTMyMDAwNDUgMzgwLjc1MzI1UTE3MS40OTQyMzI2NzA1NDgxNyAzODEuMjMxIDE3MS43MjYyNDQwOTUzNTMyIDM4MS40NDU1MDAwMDAwMDAwNFExNzEuOTU4MjU1NTIwMTU4MiAzODEuNjYgMTcyLjM1OTAwMjUyNjYzOTU5IDM4MS43MTg1UTE3Mi43NTk3NDk1MzMxMjA5NSAzODEuNzc3IDE3My4zNzE0MTYwMTY2OTc4IDM4MS43NzdaTTE4Mi4zNzc2Nzc2ODg2NzQwNSAzODQuMFYzNzAuNTg0SDE4NS42MDQ3NDU2ODgyMzQ2M1YzODEuNTIzNUgxOTAuMzcxNTI1ODcwNTkyMDhWMzg0LjBaTTE5OS4yMzAxNDM5MDg2MDE1OCAzODQuMFYzNzAuNTg0SDIwMy44MDcwOTY1NjE1NzMxTDIwNi4yNzQ4NTQ0NDM1OTAwNCAzNzkuMjYxNUgyMDYuNDIyNDk4MDc3NTU2ODdMMjA4Ljg5MDI1NTk1OTU3Mzc4IDM3MC41ODRIMjEzLjQyNTAyNDcxNzEyNjIzVjM4NC4wSDIxMC4zMjQ1MDg0MDM4MjI5M1YzNzQuNjk4NUgyMTAuMTc2ODY0NzY5ODU2MUwyMDcuNTE5Mjc5MzU4NDUzMjggMzg0LjBIMjA1LjA1MTUyMTQ3NjQzNjMzTDIwMi40MTUwMjgwMTI3NDMwNSAzNzQuNjk4NUgyMDIuMjQ2MjkyNDMxMDY2NjhWMzg0LjBaTTIxNi4xNjY5Nzc5MTkzNjcyNCAzODQuMCAyMjAuMDQ3ODk2Mjk3OTIzNzYgMzcwLjU4NEgyMjQuNTQwNDgxMTYwMDU3MUwyMjguNDIxMzk5NTM4NjEzNjMgMzg0LjBIMjI1LjE3MzIzOTU5MTM0MzVMMjI0LjQxMzkyOTQ3Mzc5OTg0IDM4MS4yMTE1SDIyMC4wOTAwODAxOTMzNDI4NkwyMTkuMzUxODYyMDIzNTA4NzQgMzg0LjBaTTIyMC43MDE3NDY2NzY5MTk3IDM3OC44OTFIMjIzLjgwMjI2Mjk5MDIyM0wyMjIuMzA0NzM0NzAyODQ1MjIgMzczLjI3NUgyMjIuMTc4MTgzMDE2NTg3OTJaTTIzMS4xNjMzNTI3NDA4NTQ3IDM4NC4wVjM3MC41ODRIMjM0LjQzMjYwNDYzNTgzNDM3TDIzOC40NjExNjY2NDgzNTc3IDM3Ny45MTZIMjM4LjU2NjYyNjM4NjkwNTQzVjM3MC41ODRIMjQxLjY0NjA1MDc1MjQ5OTJWMzg0LjBIMjM4LjY1MDk5NDE3Nzc0MzYzTDIzNC4zNDgyMzY4NDQ5OTYxNyAzNzYuMDYzNUgyMzQuMjYzODY5MDU0MTU4VjM4NC4wWk0yNDQuMzg4MDAzOTU0NzQwMTkgMzg0LjAgMjQ4LjI2ODkyMjMzMzI5NjcgMzcwLjU4NEgyNTIuNzYxNTA3MTk1NDMwMDZMMjU2LjY0MjQyNTU3Mzk4NjYgMzg0LjBIMjUzLjM5NDI2NTYyNjcxNjQ1TDI1Mi42MzQ5NTU1MDkxNzI3OCAzODEuMjExNUgyNDguMzExMTA2MjI4NzE1OEwyNDcuNTcyODg4MDU4ODgxNyAzODQuMFpNMjQ4LjkyMjc3MjcxMjI5MjY0IDM3OC44OTFIMjUyLjAyMzI4OTAyNTU5NTk0TDI1MC41MjU3NjA3MzgyMTgxNyAzNzMuMjc1SDI1MC4zOTkyMDkwNTE5NjA4N1pNMjY0LjY3ODQ1NzY1MTMyMzcgMzg0LjE1NlEyNjMuMzA3NDgxMDUwMjAzMiAzODQuMTU2IDI2Mi4zMzcyNTE0NTU1NjQwNiAzODMuOTcwNzVRMjYxLjM2NzAyMTg2MDkyNDkgMzgzLjc4NTUgMjYwLjcyMzcxNzQ1NTc4MzggMzgzLjMyNzI1MDAwMDAwMDA1UTI2MC4wODA0MTMwNTA2NDI2IDM4Mi44NjkgMjU5LjcyMTg0OTkzOTU4MDM1IDM4Mi4wODkwMDAwMDAwMDAwNlEyNTkuMzYzMjg2ODI4NTE4IDM4MS4zMDkgMjU5LjIyNjE4OTE2ODQwNiAzODAuMTI5MjVRMjU5LjA4OTA5MTUwODI5Mzk2IDM3OC45NDk1IDI1OS4wODkwOTE1MDgyOTM5NiAzNzcuMjkyUTI1OS4wODkwOTE1MDgyOTM5NiAzNzUuNjM0NSAyNTkuMjM2NzM1MTQyMjYwOCAzNzQuNDU0NzVRMjU5LjM4NDM3ODc3NjIyNzYgMzczLjI3NSAyNTkuNzQyOTQxODg3Mjg5OTMgMzcyLjQ4NTI0OTk5OTk5OTk1UTI2MC4xMDE1MDQ5OTgzNTIyIDM3MS42OTU1IDI2MC43NDQ4MDk0MDM0OTM0IDM3MS4yNDY5OTk5OTk5OTk5NlEyNjEuMzg4MTEzODA4NjM0NSAzNzAuNzk4NSAyNjIuMzY4ODg5Mzc3MTI4NCAzNzAuNjEzMjVRMjYzLjM0OTY2NDk0NTYyMjMgMzcwLjQyOCAyNjQuNzYyODI1NDQyMTYxOSAzNzAuNDI4UTI2NS4zOTU1ODM4NzM0NDgzIDM3MC40MjggMjY2LjE1NDg5Mzk5MDk5MTkgMzcwLjQ4NjVRMjY2LjkxNDIwNDEwODUzNTYgMzcwLjU0NSAyNjcuNjczNTE0MjI2MDc5MyAzNzAuNjMyNzVRMjY4LjQzMjgyNDM0MzYyMjk0IDM3MC43MjA1IDI2OS4wNDQ0OTA4MjcxOTk4IDM3MC44NTY5OTk5OTk5OTk5N1YzNzMuMDYwNVEyNjguMzY5NTQ4NTAwNDk0MyAzNzIuOTgyNSAyNjcuNzY4NDI3OTkwNzcyMjQgMzcyLjkyNFEyNjcuMTY3MzA3NDgxMDUwMTYgMzcyLjg2NTUgMjY2LjY3MTY0NjcwOTg3NTg2IDM3Mi44MzYyNVEyNjYuMTc1OTg1OTM4NzAxNSAzNzIuODA3IDI2NS44Mzg1MTQ3NzUzNDg3NiAzNzIuODA3UTI2NC44ODkzNzcxMjg0MTkyIDM3Mi44MDcgMjY0LjI0NjA3MjcyMzI3OCAzNzIuODU1NzVRMjYzLjYwMjc2ODMxODEzNjg0IDM3Mi45MDQ1IDI2My4yMTI1NjcyODU1MTAyIDM3My4xMDkyNVEyNjIuODIyMzY2MjUyODgzNiAzNzMuMzE0IDI2Mi42MjE5OTI3NDk2NDI5IDM3My43OTE3NVEyNjIuNDIxNjE5MjQ2NDAyMjYgMzc0LjI2OTUgMjYyLjM0Nzc5NzQyOTQxODg1IDM3NS4xMTc3NVEyNjIuMjczOTc1NjEyNDM1NDQgMzc1Ljk2NiAyNjIuMjczOTc1NjEyNDM1NDQgMzc3LjI5MlEyNjIuMjczOTc1NjEyNDM1NDQgMzc4LjUwMSAyNjIuMzI2NzA1NDgxNzA5MjcgMzc5LjMyUTI2Mi4zNzk0MzUzNTA5ODMxNiAzODAuMTM5IDI2Mi41MjcwNzg5ODQ5NSAzODAuNjQ2UTI2Mi42NzQ3MjI2MTg5MTY4IDM4MS4xNTMgMjYyLjk0ODkxNzkzOTE0MDkgMzgxLjQwNjUwMDAwMDAwMDA1UTI2My4yMjMxMTMyNTkzNjUwNSAzODEuNjYgMjYzLjY3NjU5MDEzNTEyMDI1IDM4MS43NDc3NVEyNjQuMTMwMDY3MDEwODc1NSAzODEuODM1NSAyNjQuNzgzOTE3Mzg5ODcxNSAzODEuODM1NVEyNjUuMDE1OTI4ODE0Njc2NDQgMzgxLjgzNTUgMjY1LjI1ODQ4NjIxMzMzNjI1IDM4MS44MjU3NDk5OTk5OTk5N1EyNjUuNTAxMDQzNjExOTk2IDM4MS44MTYgMjY1LjczMzA1NTAzNjgwMTAzIDM4MS43OTY1UTI2NS45NjUwNjY0NjE2MDYwNiAzODEuNzc3IDI2Ni4xNTQ4OTM5OTA5OTIgMzgxLjc1NzVWMzc4LjU0SDI2NC4zODMxNzAzODMzOTAwNVYzNzYuMjc4SDI2OS4wODY2NzQ3MjI2MTg5VjM4My43NDY1UTI2OC40NTM5MTYyOTEzMzI1IDM4My44NjM1IDI2Ny42NzM1MTQyMjYwNzkzIDM4My45NTEyNDk5OTk5OTk5NlEyNjYuODkzMTEyMTYwODI2MSAzODQuMDM5IDI2Ni4xMjMyNTYwNjk0Mjc2IDM4NC4wOTc0OTk5OTk5OTk5N1EyNjUuMzUzMzk5OTc4MDI5MiAzODQuMTU2IDI2NC42Nzg0NTc2NTEzMjM3IDM4NC4xNTZaTTI3Mi44MTk5NDk0NjcyMDg2MyAzODQuMFYzNzAuNTg0SDI4MS40ODg3Mzk5NzU4MzIyVjM3Mi45NjNIMjc2LjA0NzAxNzQ2Njc2OTJWMzc2LjA0NEgyODAuNjg3MjQ1OTYyODY5NFYzNzguNDAzNUgyNzYuMDQ3MDE3NDY2NzY5MlYzODEuNjIxSDI4MS40ODg3Mzk5NzU4MzIyVjM4NC4wWk0yODQuOTkwMDAzMjk1NjE2OSAzODQuMFYzNzAuNTg0SDI5MS4wNDMzOTIyODgyNTY2NVEyOTIuMzUxMDkzMDQ2MjQ4NTQgMzcwLjU4NCAyOTMuMTUyNTg3MDU5MjExMyAzNzAuODY2NzVRMjkzLjk1NDA4MTA3MjE3NDA2IDM3MS4xNDk1IDI5NC4zNjUzNzQwNTI1MTAyIDM3MS43MDUyNVEyOTQuNzc2NjY3MDMyODQ2NCAzNzIuMjYxIDI5NC45MTM3NjQ2OTI5NTg0IDM3My4wNjA1MDAwMDAwMDAwNVEyOTUuMDUwODYyMzUzMDcwNDQgMzczLjg2IDI5NS4wNTA4NjIzNTMwNzA0NCAzNzQuODkzNVEyOTUuMDUwODYyMzUzMDcwNDQgMzc1LjY3MzUgMjk0LjkzNDg1NjY0MDY2NzkzIDM3Ni40MzM5OTk5OTk5OTk5N1EyOTQuODE4ODUwOTI4MjY1NCAzNzcuMTk0NSAyOTQuNDYwMjg3ODE3MjAzMTUgMzc3Ljc5OVEyOTQuMTAxNzI0NzA2MTQwOSAzNzguNDAzNSAyOTMuMzQyNDE0NTg4NTk3MiAzNzguNzU0NUwyOTUuMzI1MDU3NjczMjk0NTcgMzg0LjBIMjkxLjk5MjUyOTkzNTE4NjJMMjkwLjE5OTcxNDM3OTg3NDggMzc4Ljc1NDVMMjkwLjkzNzkzMjU0OTcwODkzIDM3OS4wODZRMjkwLjc5MDI4ODkxNTc0MjEgMzc5LjE2NCAyOTAuNjAwNDYxMzg2MzU2MiAzNzkuMTgzNVEyOTAuNDEwNjMzODU2OTcwMjYgMzc5LjIwMyAyOTAuMTU3NTMwNDg0NDU1NyAzNzkuMjAzSDI4OC4yMTcwNzEyOTUxNzc0NVYzODQuMFpNMjg4LjIxNzA3MTI5NTE3NzQ1IDM3Ni45MDJIMjg5Ljk4ODc5NDkwMjc3OTNRMjkwLjYyMTU1MzMzNDA2NTcgMzc2LjkwMiAyOTAuOTkwNjYyNDE4OTgyNzcgMzc2LjgwNDQ5OTk5OTk5OTk2UTI5MS4zNTk3NzE1MDM4OTk4IDM3Ni43MDcgMjkxLjUzOTA1MzA1OTQzMSAzNzYuNDkyNVEyOTEuNzE4MzM0NjE0OTYyMTUgMzc2LjI3OCAyOTEuNzcxMDY0NDg0MjM2MDQgMzc1Ljg4ODAwMDAwMDAwMDAzUTI5MS44MjM3OTQzNTM1MDk4NyAzNzUuNDk4IDI5MS44MjM3OTQzNTM1MDk4NyAzNzQuOTEzUTI5MS44MjM3OTQzNTM1MDk4NyAzNzQuMzA4NSAyOTEuNzcxMDY0NDg0MjM2MDQgMzczLjkyODI1UTI5MS43MTgzMzQ2MTQ5NjIxNSAzNzMuNTQ4IDI5MS41NDk1OTkwMzMyODU3NCAzNzMuMzMzNVEyOTEuMzgwODYzNDUxNjA5NCAzNzMuMTE5IDI5MS4wMTE3NTQzNjY2OTIzNCAzNzMuMDMxMjVRMjkwLjY0MjY0NTI4MTc3NTMgMzcyLjk0MzUgMjg5Ljk4ODc5NDkwMjc3OTMgMzcyLjk0MzVIMjg4LjIxNzA3MTI5NTE3NzQ1WiIgZmlsbD0iI2M5ZjdhOCIvPjwvc3ZnPg=="></div>' +
-      '<div class="hm-tag"><span>6 países</span><span>700+ clubes</span><span>1 a 4 treinadores</span></div><div class="hm-ver">Época 2026/27 · v99</div></section>' +
+      '<div class="hm-tag"><span>6 países</span><span>700+ clubes</span><span>1 a 4 treinadores</span></div><div class="hm-ver">Época 2026/27 · ' + APP_V + '</div></section>' +
       '<section class="hm-col"><div id="saves" class="hm-in" style="--d:2"><div class="hm-cont hm-skel"><span class="hm-k">A procurar jogos gravados…</span><b>&nbsp;</b><small>&nbsp;</small></div></div>' +
       '<div class="hm-acts hm-in" style="--d:3"><button class="hm-tile hm-new" data-act="newgame"><i aria-hidden="true">＋</i><b>Novo jogo</b><small>Escolhe o clube e começa</small></button>' +
       (CLD.ok ? '<button class="hm-tile hm-net" data-act="onnew"><i aria-hidden="true">⇄</i><b>Criar sala online</b><small>Joga com amigos, à vez</small></button>' : '') +
@@ -1624,7 +1649,7 @@
   }
   function setupScreen(app) {
     if (!setup) setup = { n: U.onNew ? 2 : 1, rows: [] };
-    while (setup.rows.length < 4) setup.rows.push({ name: ['Pai', 'Rui', 'Tomás', 'Inês', 'Mãe', 'Avô', 'Tio', 'Primo'][setup.rows.length], c: 'POR', lg: 'POR1', club: '' });
+    while (setup.rows.length < 4) setup.rows.push({ name: ['Treinador 1', 'Treinador 2', 'Treinador 3', 'Treinador 4', 'Treinador 5', 'Treinador 6', 'Treinador 7', 'Treinador 8'][setup.rows.length], c: 'POR', lg: 'POR1', club: '' });
     var html = '<div class="title"><div class="card scard" style="width:min(1000px,96vw)"><h2>' + (U.onNew ? '🌐 Nova sala online' : 'Novo jogo') + '</h2>' + (U.onNew ? '<p class="dim">Cria um treinador por pessoa e escolhe qual deles és tu neste aparelho. Ao carregar em Começar, a sala é criada e aparece o código para dares aos outros.</p>' : '') +
       '<div class="row"><span>Quantos treinadores?</span><div class="seg nseg">' + [1, 2, 3, 4].map(function (n) { return '<button class="' + (setup.n === n ? 'on' : '') + '" data-act="setn" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div></div><div class="mgrid2">';
     for (var i = 0; i < setup.n; i++) {
@@ -1833,7 +1858,7 @@
       '<div class="big" style="color:' + COLORS[h.color % 8] + '">É a vez de ' + esc(h.name) + '!</div>' +
       '<div class="hocrest">' + crest(c, 64) + '</div><div style="font-size:20px;margin:8px 0">' + esc(c.name) + ' <span class="dim">· ' + esc(S().leagues[c.lg].name) + '</span></div>' +
       (nf ? '<p>Próximo jogo: <b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b> <span class="dim">(' + esc(G.compName(nf)) + ', ' + G.weekDate(S().season, nf.w) + ')</span></p>' : '') +
-      (unread ? '<p class="acc">Tens ' + unread + ' mensage' + (unread === 1 ? 'm' : 'ns') + ' nova(s).</p>' : '') +
+      (unread ? '<p class="acc">Tens ' + unread + ' mensage' + (unread === 1 ? 'm nova' : 'ns novas') + '.</p>' : '') +
       '<button class="pri" style="font-size:18px;padding:12px 26px" data-act="beginturn">Começar a minha vez ▶</button><br><br>' +
       '<button class="sm" data-act="menu">Menu</button></div></div>';
   }
@@ -2025,6 +2050,7 @@
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
     if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho', 'squad');
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔁', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
+    (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🎯', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     var w = [], d = 1;
@@ -2148,14 +2174,24 @@
     opts = opts || {};
     var st = (p.sus > 0 ? ' <span class="susb" title="' + esc(p.susWhy || 'Suspenso') + ': falta(m) ' + p.sus + ' jogo' + (p.sus === 1 ? '' : 's') + '">🟥 ' + p.sus + '</span>' : '') + (p.inj ? ' <span title="' + esc(p.injT || 'Lesionado') + ' (' + p.inj + ' sem.)">🚑</span>' : '') + (p.rust > 0 ? ' <span title="A recuperar o ritmo (' + p.rust + ' sem.)">🐢</span>' : '') + (p.call === S().week ? ' <span title="Convocado pela seleção">🌍</span>' : '') + (p.sus ? ' <span title="Castigado">🟥</span>' : '') + (p.trial ? ' <span class="chip" title="À experiência">🧪</span>' : '') + (p.listed ? ' <span title="Na lista de transferências" class="acc">✱</span>' : '') + (p.cy <= S().season ? ' <span title="Contrato a terminar" class="loss">✎</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (H().watch && H().watch.indexOf(p.id) >= 0 ? ' <span class="acc" title="Observado">👁</span>' : '');
     var mine = p.club === H().club;
-    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + talIcons(p) + st + (opts.club ? '<span class="clsub">' + (p.club >= 0 ? esc(club(p.club).name) : 'Livre') + '</span>' : '') + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td>' +
+    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + talIcons(p) + st + (opts.club ? '<span class="clsub">' + (p.club >= 0 ? esc(club(p.club).name) : 'Livre') + '</span>' : '') + '</td><td class="n">' + p.age + '</td>' + (opts.sq ? '' : '<td>' + flag(p.nat) + '</td>') +
       (opts.club ? '<td>' + cname(p.club) + '</td>' : '') +
       '<td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td>' +
-      (opts.club ? '' : '<td class="n">' + Math.round(p.fit) + '%</td><td class="n">' + Math.round(p.mor) + '</td><td class="n">' + p.ap + '</td><td class="n">' + p.g + '</td><td class="n">' + (p.ap ? (p.rt / p.ap).toFixed(1) : '-') + '</td>') +
-      '<td class="n">' + money(p.val) + '</td>' + (opts.club ? '' : '<td class="n">' + money(p.wage) + '</td><td class="n">' + (p.cy + 1) + '</td>') + '</tr>';
+      (opts.club ? '' : '<td class="n">' + Math.round(p.fit) + '%</td><td class="n">' + Math.round(p.mor) + '</td><td class="n">' + p.ap + '</td><td class="n">' + p.g + '</td>' + (opts.sq ? '<td class="n">' + (p.as || 0) + '</td>' : '') + '<td class="n">' + (p.ap ? (p.rt / p.ap).toFixed(1) : '-') + '</td>') +
+      (opts.sq ? '' : '<td class="n">' + money(p.val) + '</td>') + (opts.club || opts.sq ? '' : '<td class="n">' + money(p.wage) + '</td><td class="n">' + (p.cy + 1) + '</td>') + '</tr>';
+  }
+  // v105: linha da tabela do Plantel no modo Contrato (nacionalidade, valor, salário, contrato, cláusula, estatuto, prémios)
+  function sqRowC(p) {
+    var left = ctLeft(p), tg = (p.sus > 0 ? ' 🟥' : '') + (p.inj ? ' 🚑' : '') + (p.trial ? ' 🧪' : '') + (p.listed ? ' <span class="acc" title="Na lista de transferências">✱</span>' : '') + (p.own >= 0 ? ' <span class="chip" title="Emprestado">E</span>' : '') + (p.yth ? ' <span class="chip" title="Equipa jovem">J</span>' : '');
+    var bon = (p.ab ? money(p.ab) + '/jogo' : '') + (p.ab && p.gb ? ' · ' : '') + (p.gb ? money(p.gb) + '/golo' : '');
+    return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + gem(p) + '<b>' + esc(G.fullName(p)) + '</b>' + tg + '</td>' +
+      '<td class="n"><b class="gold">' + money(p.wage) + '</b></td>' +
+      '<td class="n' + (left && left.warn ? ' loss' : '') + '" title="' + (left ? 'Falta ' + esc(left.txt) : '') + '">' + (p.cy + 1) + (left ? '<small class="dim"> · ' + esc(left.txt) + '</small>' : '') + '</td><td class="n">' + money(p.val) + '</td>' +
+      '<td class="nat">' + flagH(p.nat, 1) + '</td><td class="n">' + p.age + '</td><td class="n q">' + q(p) + '</td>' +
+      '<td class="n">' + (p.rc ? money(p.rc) : '<span class="dim">—</span>') + '</td><td>' + (p.role ? esc(G.ROLE_PT[p.role] || '') : '<span class="dim">—</span>') + '</td><td>' + (bon || '<span class="dim">—</span>') + '</td></tr>';
   }
   // v67: Plantel com o estilo nx-* (cartões por posição ou tabela; filtros rápidos; ordenar)
-  var SQ_MORE = [['pos', 'Posição'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qualidade'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'Jogos'], ['g', 'Golos'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário'], ['cy', 'Contrato']];
+  var SQ_MORE = [['pos', 'Posição'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qualidade'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'Jogos'], ['g', 'Golos'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário'], ['cy', 'Contrato'], ['nat', 'Nacionalidade'], ['as', 'Assistências'], ['rc', 'Cláusula']];
   var SQ_CHIP = [['out', 'Indisponíveis', '🚑'], ['exp', 'Fim de contrato', '✎'], ['lst', 'Listados', '✱'], ['yth', 'Jovens', '🌱']];
   var SQ_GRP = [['GK', 'Guarda-redes', '🧤'], ['DEF', 'Defesas', '🛡️'], ['MID', 'Médios', '🎯'], ['ATT', 'Avançados', '⚽']];
   function sqLine(p) { var G4 = { GK: 'GK', DL: 'DEF', DC: 'DEF', DR: 'DEF', HM: 'MID', ML: 'MID', MC: 'MID', MR: 'MID', WL: 'ATT', AM: 'MID', WR: 'ATT', ST: 'ATT' }; return G4[p.pos] || 'MID'; }
@@ -2179,14 +2215,14 @@
     return '<div class="nx-pc nx-sq tapc' + (r >= 0 ? ' rr' + r + ' rk' : '') + (p.inj || p.sus > 0 ? ' out' : '') + '" data-act="player" data-p="' + p.id + '" role="button" tabindex="0" style="--d:' + Math.min(i, 12) + '" aria-label="' + esc(G.fullName(p)) + ', ' + G.POS_PT[p.pos] + ', ' + p.age + ' anos, qualidade ' + q(p) + '">' +
       '<span class="nx-av">' + avFor(p, 46) + '</span>' +
       '<span class="nx-pm"><b class="nx-pn">' + esc(G.fullName(p)) + talIcons(p) + '</b>' +
-      '<span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + esc(p.nat) + '</span></span>' +
+      '<span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + flagH(p.nat, 1) + '</span></span>' +
       '<span class="nx-st"><span class="nx-mt" title="Forma ' + fit + '%"><i style="--v:' + fit + '%" class="' + (fit < 70 ? 'lo' : fit < 85 ? 'md' : '') + '"></i><small>⚡' + fit + '%</small></span><span class="nx-mt" title="Moral ' + mor + '"><i style="--v:' + mor + '%" class="' + (mor < 45 ? 'lo' : mor < 65 ? 'md' : '') + '"></i><small>🙂' + mor + '</small></span></span>' +
       '<span class="nx-tags">' + sqTags(p, xi, sb) + '</span></span>' +
       '<span class="nx-pr"><span class="nx-q"><b>' + q(p) + '</b><small>QUAL.</small></span>' + starStr(G.starsPA(p, H().club)) + '<span class="nx-val">' + money(p.val) + '</span></span>' +
       '<span class="nx-sl"><span><small>J</small><b>' + p.ap + '</b></span><span><small>G</small><b>' + p.g + '</b></span><span><small>A</small><b>' + (p.as || 0) + '</b></span><span><small>Nota</small><b>' + nt + '</b></span><span title="Salário por semana"><small>Sal./sem</small><b>' + money(p.wage) + '</b></span><span title="Contrato até"><small>Até</small><b>' + (p.cy + 1) + '</b></span></span></div>';
   }
   function tabSquad(m) {
-    var c = myClub(), all = G.squad(c.id).slice(), key = U.sqSort || 'pos', F = U.sqF || {}, view = U.sqView || 'cards';
+    var c = myClub(), all = G.squad(c.id).slice(), key = U.sqSort || 'pos', F = U.sqF || {}, view = U.sqView || 'cards', cols = U.sqCols === 'ct' ? 'ct' : 'game';
     var xiSet = {}, sbSet = {}; c.tac.xi.forEach(function (id) { xiSet[id] = 1; }); (c.tac.subs || []).forEach(function (id) { sbSet[id] = 1; });
     var tst = { out: function (p) { return p.inj > 0 || p.sus > 0; }, exp: function (p) { return p.cy <= S().season; }, lst: function (p) { return !!p.listed; }, yth: function (p) { return !!p.yth; } };
     var sq = all.filter(function (p) { for (var k in tst) if (F[k] && !tst[k](p)) return false; return true; });
@@ -2194,6 +2230,8 @@
       if (key === 'pos') return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca;
       if (key === 'name') return a.ln.localeCompare(b.ln);
       if (key === 'rt') return (b.ap ? b.rt / b.ap : 0) - (a.ap ? a.rt / a.ap : 0);
+      if (key === 'nat') return String(a.nat).localeCompare(String(b.nat)) || b.ca - a.ca;
+      if (key === 'role') return G.ROLE_ORD.indexOf(b.role || '') - G.ROLE_ORD.indexOf(a.role || '');
       return (key === 'age' || key === 'cy' ? a[key] - b[key] : (b[key] || 0) - (a[key] || 0));
     });
     if (U.sqDir) sq.reverse();
@@ -2203,12 +2241,13 @@
         nxKpi('👥', 'Jogadores', all.length) + nxKpi('💶', 'Salários/sem', money(G.wageBill(c.id)), 'gold') + nxKpi('🚑', 'Indisponíveis', out, out ? 'hot' : ''));
     html += '<section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
       '</section>';
-    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + '</div>';
+    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
-      var head = [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['', 'Nac'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['rt', 'Nota'], ['val', 'Valor'], ['wage', 'Salário/sem'], ['cy', 'Contrato']];
-      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'rt', 'val', 'wage', 'cy'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
-        sq.map(function (p) { return playerRow(p); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
+      var head = cols === 'ct' ? [['pos', 'Pos'], ['name', 'Nome'], ['wage', 'Sal./sem.'], ['cy', 'Contrato até'], ['val', 'Valor'], ['nat', 'Nac.'], ['age', 'Idade'], ['ca', 'Qual.'], ['rc', 'Cláusula'], ['role', 'Estatuto'], ['', 'Prémios']]
+        : [['pos', 'Pos'], ['name', 'Nome'], ['age', 'Idade'], ['ca', 'Qual.'], ['pa', 'Potencial'], ['fit', 'Forma'], ['mor', 'Moral'], ['ap', 'J'], ['g', 'G'], ['as', 'A'], ['rt', 'Nota']];
+      html += nxCard('<div class="tbl-wrap"><table><tr>' + head.map(function (h) { return '<th class="s' + (['age', 'ca', 'fit', 'mor', 'ap', 'g', 'as', 'rt', 'val', 'wage', 'cy', 'rc'].indexOf(h[0]) >= 0 ? ' n' : '') + (h[0] && h[0] === key ? ' on' : '') + '" data-act="sqsort" data-k="' + h[0] + '"' + (h[0] && h[0] === key ? ' data-sd="' + (U.sqDir ? 'd' : 'a') + '"' : '') + '>' + h[1] + '</th>'; }).join('') + '</tr>' +
+        sq.map(function (p) { return cols === 'ct' ? sqRowC(p) : playerRow(p, { sq: 1 }); }).join('') + '</table></div>', { cls: 'nx-tblc', d: 1 });
     } else if (key === 'pos') {
       var i = 0;
       SQ_GRP.forEach(function (g, gi) { var L = sq.filter(function (p) { return sqLine(p) === g[0]; }); if (!L.length) return;
@@ -2239,6 +2278,33 @@
       '<div class="panel"><div class="row"><h2 class="grow">Lista mensal' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
   }
   // ---------- direção e equipa técnica ----------
+  function boardView(c, B) { // v103: o que a direção acha que tem de melhorar (mesmos dados que a confiança usa)
+    var K = G.boardCalc(c, B), P = B.pres, conf = Math.round(B.conf), L = B.last, f1 = function (x) { return (x > 0 ? '+' : '') + x.toFixed(1).replace('.', ','); }, it = [], st = S();
+    var ord = function (n) { return n + 'º'; };
+    it.push(K.ok ? ['ok', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. A direção está contente com a posição.']
+      : ['bad', 'Resultados', 'Estás em ' + ord(K.rank) + ' e o objetivo (' + K.obj.txt.toLowerCase() + ') pede o ' + ord(K.pos) + ' lugar ou melhor. Tens de subir ' + (K.rank - K.pos) + ' lugar(es) na tabela.']);
+    it.push(c.bal < 0 ? ['bad', 'Finanças', 'O saldo está negativo (' + money(c.bal) + '). Este presidente ' + (P.fin >= 12 ? 'é muito rigoroso' : P.fin >= 8 ? 'é exigente' : 'é tolerante') + ' com as contas (rigor ' + P.fin + '): custa ' + f1(-K.dFin).replace('+', '') + '% por semana. Vende, poupa ou pede verba.']
+      : K.wr && K.wr.bad ? ['bad', 'Finanças', 'A folha salarial (' + money(K.wr.bill) + '/semana) passa de 85% da receita estimada (' + money(K.wr.rev) + '/semana) e a caixa não chega para um ano de salários: custa ' + f1(-K.dFin).replace('+', '') + '% por semana. Vende, poupa ou renegoceia.']
+      : ['ok', 'Finanças', 'O saldo é positivo (' + money(c.bal) + '). Sem penalização.']);
+    if (st.week < 5) it.push(['', 'Avaliação semanal', 'A direção só começa a avaliar o teu trabalho a partir da semana 5 da época.']);
+    else it.push([K.d >= 0 ? 'ok' : 'bad', 'Esta semana', 'A confiança deve mudar ' + f1(K.d) + '% por semana (resultados ' + f1(K.dRes) + (K.dFin ? ', finanças ' + f1(K.dFin) : '') + ').' + (L && L.s === st.season ? ' Na última semana mudou ' + f1(L.dRes + L.dFin) + '%.' : '')]);
+    it.push([K.ok ? 'ok' : 'bad', 'Fim da época', K.ok ? 'Se a época acabasse hoje, o objetivo estaria cumprido: +12% de confiança.' : 'Se a época acabasse hoje, o objetivo estaria falhado: −14% de confiança' + (conf - 14 < 12 ? ' e serias despedido.' : '.')]);
+    if (B.askS === st.season) it.push(['', 'Pedidos', 'Já pediste verba esta época: custou 14% de confiança.']);
+    var FM = G.fmInfo(c, B);
+    if (!FM.open) it.push(['', 'Formação e academia', 'A academia ainda está bloqueada (abre no nível 3 de treinador). Quando abrir, a direção passa a propor objetivos de formação e a confiança também depende deles.']);
+    else if (!FM.l.length) it.push(['', 'Formação e academia', 'Este ano a direção não pede nada à formação (sem juniores, sem lugares livres e academia no nível máximo). Não há bónus nem penalização.']);
+    else {
+      FM.l.forEach(function (x) { it.push([x.d ? 'ok' : x.late ? 'bad' : '', '🌱 ' + x.txt, x.v + '/' + x.n + (x.d ? '. Cumprido: +2% já dado e +2% no fim da época.' : x.v > 0 ? '. Se a época acabasse hoje: ' + f1(x.end) + '% de confiança.' : '. Ainda nada. ' + (x.late ? 'A meio da época já custou 1%; ' : 'Se não fizeres nada a direção tira 1% a meio da época e ') + (x.late ? 'se acabar assim: ' : 'no fim: ') + f1(x.end) + '%.'), Math.min(1, x.v / x.n)]); });
+      it.push([FM.end >= 0 ? 'ok' : 'bad', 'Formação no fim da época', 'Se a época acabasse hoje, a formação mudaria a confiança em ' + f1(FM.end) + '%. Esta variação soma-se à dos resultados e das finanças.']);
+    }
+    var hs = (B.hist || []).slice(-6).reverse();
+    var main = conf >= 60 ? 'A direção está satisfeita. Mantém a posição e as contas em ordem.' : K.ok && c.bal >= 0 ? 'A confiança está baixa mas já só pode subir: tens a posição pedida e o saldo positivo. Aguenta o ritmo e ela recupera ' + f1(K.d) + '% por semana.' : !K.ok ? 'O que mais pesa é a posição: estás abaixo do objetivo.' : 'O que mais pesa são as finanças: o saldo está negativo.';
+    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function fmLines(c, B) { // v104: objetivos de formação da direção (resumo; o detalhe está em "O que a direção acha")
+    var FM = G.fmInfo(c, B); if (!FM.open) return '<p class="dim">🌱 Formação: a academia ainda está bloqueada, por isso a direção não pede nada.</p>'; if (!FM.l.length) return '<p class="dim">🌱 Formação: este ano a direção não pede nada.</p>';
+    return '<div class="fmo"><b>🌱 Formação:</b>' + FM.l.map(function (x) { return '<div class="fmr' + (x.d ? ' ok' : x.late ? ' bad' : '') + '"><span>' + (x.d ? '✔ ' : '') + esc(x.txt) + '</span><b>' + x.v + '/' + x.n + '</b></div>'; }).join('') + '</div>';
+  }
   function tabBoard(m) {
     var c = myClub(), h = H(); G.ensureBoard(h); var B = h.board, P = B.pres, obj = c._obj || G.objective(c), conf = Math.round(B.conf);
     var cc = conf >= 60 ? 'win' : conf >= 30 ? 'acc' : 'loss', lbl = conf >= 80 ? 'Muito satisfeita' : conf >= 60 ? 'Satisfeita' : conf >= 40 ? 'Neutra' : conf >= 20 ? 'Preocupada' : 'À beira de te despedir';
@@ -2256,13 +2322,14 @@
     var cand = '<div class="panel"><div class="row"><h3 class="grow">🔁 Mercado de equipa técnica</h3><select id="stfflt"><option value="">Todos os cargos</option>' + G.STAFF_ORDER.map(function (r) { return '<option value="' + r + '"' + (filt === r ? ' selected' : '') + '>' + G.STAFF_ROLES[r].n + '</option>'; }).join('') + '</select></div>' +
       '<p class="dim">Treinadores livres e profissionais ao serviço de outros clubes (pagas uma indemnização ao clube de origem). A lista renova-se em cada janela de transferências.</p><div class="tbl-wrap"><table><tr><th>Cargo</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th>Nível</th><th>Clube</th><th class="n">Salário/sem.</th><th class="n">Custo total</th><th></th></tr>' +
       all.map(function (x) { var s = x.s, B = G.stfBuy(s, c), R = G.STAFF_ROLES[x.r]; return '<tr><td>' + R.ic + ' ' + R.n + '</td><td><b>' + esc(G.stfName(s)) + '</b></td><td class="n">' + s.age + '</td><td>' + flag(s.nat) + '</td><td><span class="stb"><i class="abar"><u class="' + acls(s.ab) + '" style="width:' + s.ab * 5 + '%"></u></i><b class="' + acls(s.ab) + '">' + s.ab + '</b></span></td><td>' + (s.from >= 0 ? esc(club(s.from).name) : '<span class="dim">Livre</span>') + '</td><td class="n">' + money(B.w) + '</td><td class="n">' + money(B.cost) + '</td><td><button class="pri sm" data-act="stfhire" data-r="' + x.r + '" data-i="' + s.id + '"' + (c.bal < B.cost ? ' disabled' : '') + '>Contratar</button></td></tr>'; }).join('') + '</table></div><p class="dim">Ao substituir alguém pagas 10 semanas de salário ao atual.</p></div>';
+    var bv = boardView(c, B);
     m.innerHTML = '<div class="grid2"><div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
       '<div class="confb"><div class="row"><span>Confiança da direção</span><b class="' + cc + ' grow" style="text-align:right">' + conf + '% · ' + lbl + '</b></div><div class="bar"><i style="width:' + conf + '%"></i></div></div>' +
       '<div class="pgrid pgb">' + [['Ambição', P.amb], ['Paciência', P.pat], ['Rigor financeiro', P.fin]].map(function (x) { return '<div class="pq"><span>' + x[0] + '</span><b class="' + acls(x[1]) + '">' + x[1] + '</b></div>'; }).join('') + '</div>' +
-      '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' +
+      '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' + fmLines(c, B) +
       '<div class="row"><button class="pri" data-act="bask" data-k="cash"' + (askWhy ? ' disabled' : '') + '>Pedir verba para reforços (+' + money(amt) + ')</button></div>' + (askWhy ? '<p class="dim">' + askWhy + '.</p>' : '<p class="dim">Gasta 14% da confiança.</p>') +
       '<p class="dim">Bons resultados e finanças saudáveis aumentam a confiança. Se acabares a época abaixo do objetivo com a confiança no fim, o presidente despede-te.</p></div>' +
-      '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana. O efeito depende do nível (1-20); 8 é a média.</p></div></div>' + cand;
+      bv + '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana. O efeito depende do nível (1-20); 8 é a média.</p></div></div>' + cand;
     var sf = $('#stfflt'); if (sf) sf.onchange = function () { U.stfRole = sf.value || null; render(); };
   }
   function ytHist() {
@@ -2363,7 +2430,7 @@
     var act = jun ? '<button class="sm ' + (p.age >= 18 ? 'ok' : '') + '" data-act="ypromote" data-p="' + p.id + '" title="' + (p.age >= 18 ? 'Subir à equipa principal' : 'Subida antecipada: menos 25% de pontos até aos 18') + '">⬆ Subir à equipa principal' + (p.age < 18 ? ' ⚠' : '') + '</button>' : '<span class="nx-next2">Sobe para os ' + E[e + 1].n + ' aos ' + E[e + 1].a0 + ' anos</span>';
     return '<div class="nx-pc nx-sq nx-y tapc' + (r >= 0 ? ' rr' + r + ' rk' : '') + (rd ? ' ready' : '') + '" data-act="player" data-p="' + p.id + '" role="button" tabindex="0" style="--d:' + Math.min(i, 12) + '" aria-label="' + esc(G.fullName(p)) + ', ' + G.POS_PT[p.pos] + ', ' + p.age + ' anos, qualidade ' + q(p) + '">' +
       '<span class="nx-av">' + avFor(p, 46) + '</span>' +
-      '<span class="nx-pm"><b class="nx-pn">' + esc(G.fullName(p)) + talIcons(p) + '</b><span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + esc(p.nat) + '</span></span>' + (tags ? '<span class="nx-tags">' + tags + '</span>' : '') + '</span>' +
+      '<span class="nx-pm"><b class="nx-pn">' + esc(G.fullName(p)) + talIcons(p) + '</b><span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + flagH(p.nat, 1) + '</span></span>' + (tags ? '<span class="nx-tags">' + tags + '</span>' : '') + '</span>' +
       '<span class="nx-pr"><span class="nx-q"><b>' + q(p) + '</b><small>QUAL.</small></span>' + starStr(G.starsPA(p, c.id)) + '<span class="nx-pts" title="Pontos de evolução deste jovem">⚡ ' + Math.floor(p.ypt || 0) + ' pts' + (p.ylast ? ' <small>+' + p.ylast + '</small>' : '') + '</span></span>' +
       '<span class="nx-sl"><span><small>J</small><b>' + (p.ya || 0) + '</b></span><span><small>G</small><b>' + (p.yg || 0) + '</b></span><span><small>A</small><b>' + (p.yas || 0) + '</b></span><span><small>Nota</small><b>' + (p.ya ? (p.yrt / p.ya).toFixed(1) : '–') + '</b></span><span title="Salário por semana"><small>Sal./sem</small><b>' + money(p.wage) + '</b></span></span>' +
       '<span class="nx-pa">' + act + '</span></div>';
@@ -2379,6 +2446,10 @@
   function yTable(ys, e, bar) {
     return '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Raridade</th><th class="n">Pts</th><th class="n">J</th><th class="n">G</th><th class="n">Nota</th><th class="n">Salário</th><th></th></tr>' + ys.map(function (p) { return yRow(p, e, bar); }).join('') + '</table></div>';
   }
+  function fmStrip(c) { // v104: objetivos de formação da direção, no topo da Academia (toque leva à Direção)
+    var h = H(); G.ensureBoard(h); var FM = G.fmInfo(c, h.board); if (!FM.open || !FM.l.length) return '';
+    return '<div class="fmst" data-act="tab" data-t="board" role="button" tabindex="0"><span>🎯 <b>Direção pede:</b></span>' + FM.l.map(function (x) { return '<span class="fmi' + (x.d ? ' ok' : x.late ? ' bad' : '') + '">' + (x.d ? '✔ ' : '') + esc(x.txt) + ' <b>' + x.v + '/' + x.n + '</b></span>'; }).join('') + '</div>';
+  }
   function tabYouth(m) {
     var c = myClub(), h = H(), cost = G.upgradeCost(c, 'ac'), E = G.ESC, J = G.JUN, lv = c.ac || 1, sub = U.ySub || 'jov';
     var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }), bar = sq.length ? sq[Math.min(sq.length - 1, 13)].ca - 4 : 60;
@@ -2387,7 +2458,7 @@
     var rep = (h.sreports || [])[0], nRep = rep ? rep.items.filter(function (x) { var p = S().players[x.pid]; return p && p.club < 0 && p.pros; }).length : 0;
     var tNow = G.featOpen(h, 'youth') && G.ytNow(S().turn, true);
     var tabs = [['jov', 'Jovens', '🌱', rqL.length], ['sct', 'Olheiros', '🔭', nRep], ['tor', 'Torneios', '🏆', tNow ? '!' : 0], ['acd', 'Nível', '🏫', 0]];
-    var html = (sub !== 'tor' ? ytBanner() : '') + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
+    var html = (sub !== 'tor' ? ytBanner() : '') + fmStrip(c) + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
       nxKpi('🏫', 'Nível', lv + '/' + G.AC_MAX, 'gold') + nxKpi('🌱', 'Jovens', yAll.length) + nxKpi('⭐', 'Prontos', ready, ready ? 'hot' : '')) + nxTabs('ysub', sub, tabs).replace('class="nx-tabs"', 'class="nx-tabs t4"') + '<div class="nx-body">';
     if (sub === 'jov') {
       if (rqL.length || wtL.length) html += nxCard((rqL.length ? '<p><b class="acc">' + rqL.length + '</b> ' + (rqL.length > 1 ? 'jovens prontos' : 'jovem pronto') + ' para descobrir a raridade:</p><div class="nx-acts rvrow">' + rqL.map(function (p) { return '<button class="pri rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 ' + esc(G.pname(p)) + '</button>'; }).join('') + '</div>' : '') +
@@ -2442,7 +2513,7 @@
     var p = S().players[pid]; if (!p) return; tab = tab || 'sum';
     var h = H(), c = myClub(), mine = p.club === c.id, lout = p.own === c.id && p.club >= 0 && p.club !== c.id, at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, D = G.detail(p), cl = p.club >= 0 ? club(p.club) : null;
     var ql = q(p), ringCol = ql >= 75 ? '#7fe39a' : ql >= 55 ? '#d9b865' : ql >= 40 ? '#e0903a' : '#e8705a';
-    var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Época e carreira']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Carreira'], ['mgt', 'Gestão']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var chips = (p.sus > 0 ? '<span class="st bad">🟥 ' + esc(p.susWhy || 'Suspenso') + ' · ainda falha ' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + '</span>' : '') + (p.inj ? '<span class="st bad">🚑 ' + esc(p.injT || 'Lesionado') + ' · ' + p.inj + ' sem.</span>' : '') + (p.rust > 0 ? '<span class="st">🐢 Sem ritmo ' + p.rust + ' sem.</span>' : '') + (p.call === S().week ? '<span class="st">🌍 Seleção</span>' : '') + (p.unrest ? '<span class="st bad">😠 Descontente</span>' : '') + (function () { var ag = G.agentOf(p); return '<span class="st" title="Agente">🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível') + '</span>'; })() + (p.sus ? '<span class="st bad">🟥 Castigado</span>' : '') + (p.trial ? '<span class="st">🧪 À experiência</span>' : '') + (p.listed ? '<span class="st">✱ Na lista</span>' : '') + (p.club === c.id && G.sellLock(p) ? '<span class="st" title="Contratado há menos de um ano: ainda não pode ser vendido">🔒 Venda bloqueada ' + G.sellLock(p) + ' sem.</span>' : '') + (p.yth && p.club >= 0 ? '<span class="st" title="' + G.escFmt(G.escOf(p)).t + '">' + G.ESC[G.escOf(p)].n + ' · F' + G.escFmt(G.escOf(p)).n + '</span>' : '') + (p.own >= 0 && p.own !== p.club ? '<span class="st">Emprestado</span>' : '');
     var hist = (p.hist || []).slice(-5).reverse();
     var html = '<div class="ov" data-act="closeov"><div class="modal pc3 rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + '" data-tab="' + tab + '" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
@@ -2450,7 +2521,7 @@
       '<div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + money(p.val) + '</b></div></div></div></header>' + tabs +
       '<div class="pbody">' +
       '<section class="s1"><h4>Perfil de jogo</h4>' + radarSVG(at, labels) +
-        '<div class="kv3">' + bdayCell(p) + '<div><small>Salário</small><b>' + money(p.wage) + '/sem</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
+        '<div class="kv3"><div class="wide2 kvn"><small>Nacionalidade</small><b>' + flagH(p.nat) + ' ' + esc((G.NAT_PT && G.NAT_PT[p.nat]) || p.nat) + '</b></div>' + bdayCell(p) + '<div><small>Salário</small><b>' + money(p.wage) + '/sem</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
         (p.club >= 0 && !mine ? '<div><small>Preço pedido</small><b>' + (club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) + '</b></div>' : '') +
         '<div><small>Pé</small><b>' + D.foot + ' · fraco ' + '★'.repeat(D.wf) + '☆'.repeat(5 - D.wf) + '</b></div>' + (D.sec.length ? '<div class="wide2"><small>Também joga</small><b>' + D.sec.map(function (x) { return G.POS_PT[x]; }).join(', ') + '</b></div>' : '') + '</div>' +
         gauge('Forma física', p.fit, p.fit >= 80 ? 'a4' : p.fit >= 60 ? 'a3' : 'a1') + gauge('Moral', p.mor, p.mor >= 75 ? 'a4' : p.mor >= 50 ? 'a3' : 'a1') + (contractRows(p) ? '<table class="crow">' + contractRows(p) + '</table>' : '') + '</section>' +
@@ -2458,7 +2529,7 @@
       '<section class="s3"><h4>Esta época</h4><div class="tiles"><div><b>' + p.ap + '</b><small>Jogos</small></div><div><b>' + p.g + '</b><small>Golos</small></div><div><b>' + p.as + '</b><small>Assist.</small></div><div><b>' + (p.ap ? (p.rt / p.ap).toFixed(2) : '—') + '</b><small>Nota</small></div></div>' +
         '<div class="tiles t2"><div><b>' + (p.mv || 0) + '</b><small>Homem do jogo</small></div><div><b>' + (p.yc || 0) + '/' + (p.rd || 0) + '</b><small>🟨/🟥</small></div><div><b>' + (p.tg || 0) + '</b><small>Golos carreira</small></div></div>' +
         ((p.aw || []).length ? '<h4 style="margin-top:10px">Prémios</h4><div class="trs">' + p.aw.slice().reverse().map(function (a) { return '<span class="trait">🏆 ' + esc(a.t) + ' ' + a.s + '/' + String(a.s + 1).slice(2) + '</span>'; }).join('') + '</div>' : '') +
-        '<h4 style="margin-top:10px">Carreira</h4>' + (hist.length ? '<table class="hs"><tr><th>Época</th><th>Clube</th><th class="n">J</th><th class="n">G</th></tr>' + hist.map(function (x) { return '<tr><td>' + x.s + '/' + String(x.s + 1).slice(2) + '</td><td>' + esc(x.c) + '</td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ainda sem histórico de épocas.</p>') + loanSheet(p, lout) + ((mine || lout) && ((p.ypl || []).length || p.ypt) ? '<h4 style="margin-top:10px">Pontos de evolução · <span class="acc">' + Math.floor(p.ypt || 0) + '</span> disponíveis</h4>' + ((p.ypl || []).length ? '<table class="hs ypl"><tr><th>Quando</th><th>Origem</th><th class="n">Pontos</th></tr>' + p.ypl.slice(0, 12).map(function (x) { return '<tr><td>' + G.weekDate(x.s, x.w) + '</td><td>' + yplSrc(x.t) + '</td><td class="n"><b class="win">+' + x.v.toFixed(1) + '</b></td></tr>'; }).join('') + '</table>' : '') : '') + '</section></div>' +
+        '<h4 style="margin-top:10px">Carreira</h4>' + (hist.length ? '<table class="hs"><tr><th>Época</th><th>Clube</th><th class="n">J</th><th class="n">G</th></tr>' + hist.map(function (x) { return '<tr><td>' + x.s + '/' + String(x.s + 1).slice(2) + '</td><td>' + esc(x.c) + '</td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ainda sem histórico de épocas.</p>') + loanSheet(p, lout) + ((mine || lout) && ((p.ypl || []).length || p.ypt) ? '<h4 style="margin-top:10px">Pontos de evolução · <span class="acc">' + Math.floor(p.ypt || 0) + '</span> disponíveis</h4>' + ((p.ypl || []).length ? '<table class="hs ypl"><tr><th>Quando</th><th>Origem</th><th class="n">Pontos</th></tr>' + p.ypl.slice(0, 12).map(function (x) { return '<tr><td>' + G.weekDate(x.s, x.w) + '</td><td>' + yplSrc(x.t) + '</td><td class="n"><b class="win">+' + x.v.toFixed(1) + '</b></td></tr>'; }).join('') + '</table>' : '') : '') + '</section>' + mgtSection(p, mine, lout) + '</div>' +
       '<footer class="pact" id="pact">' + playerActions(p) + '</footer></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
     if (U.wtRO) document.querySelectorAll('.ov .pc3 [data-act]').forEach(function (e) { if (!/^(closeov|ptab)$/.test(e.dataset.act)) { if (e.tagName === 'BUTTON') e.remove(); else e.removeAttribute('data-act'); } }); // v57: ficha só de consulta no torneio de espera (não é a tua vez)
@@ -2484,6 +2555,26 @@
   function bdayCell(p) {
     var d = G.dobStr(p); if (!d) return ''; var nb = G.nextBday(p), soon = nb && nb.left <= 6 ? ' 🎉' : '';
     return '<div class="wide2"><small>Nascimento</small><b>🎂 ' + d + '</b>' + (nb ? ' <span class="dim">· faz ' + nb.age + ' a ' + nb.txt.replace(/ \d{4}$/, '') + soon + '</span>' : '') + '</div>';
+  }
+  // v100: separador Gestão da ficha: nacionalidade, contrato (tempo que falta, salário, cláusulas) e valor
+  function mgtSection(p, mine, lout) {
+    var NP = G.NAT_PT || {}, cl = p.club >= 0 ? club(p.club) : null, L = ctLeft(p), D = G.detail(p), ag = G.agentOf(p);
+    var cell = function (l, v, w) { return '<div' + (w ? ' class="wide2"' : '') + '><small>' + l + '</small><b>' + v + '</b></div>'; };
+    var h = '<section class="s4"><h4>Gestão</h4><div class="gst">' +
+      cell('Nacionalidade', flagH(p.nat) + ' ' + esc(NP[p.nat] || p.nat), 1) +
+      cell('Clube', cl ? crest(cl, 14) + ' ' + esc(cl.name) : 'Sem clube (livre)', 1);
+    if (p.club >= 0) {
+      h += '<div class="lft wide2' + (L.warn ? ' warn' : '') + '"><small>Contrato até Junho de ' + (p.cy + 1) + '</small><b>' + (L.m === 0 ? 'A terminar' : 'Faltam ' + L.txt) + (L.warn ? ' · ✎ último ano' : '') + '</b></div>' +
+        cell('Salário por semana', money(p.wage)) + cell('Por época (52 sem.)', money(p.wage * 52)) +
+        cell('Prémio por jogo', p.ab ? money(p.ab) : 'Sem') + cell('Prémio por golo', p.gb ? money(p.gb) : 'Sem') +
+        cell('Cláusula de rescisão', p.rc ? money(p.rc) : 'Sem') + cell('Aumento anual', p.raise ? '+' + p.raise + '%' : 'Sem') +
+        cell('Promessa', p.role ? G.ROLE_PT[p.role] : 'Sem') + cell('Venda futura', p.so ? p.so.pct + '% para o ' + esc(club(p.so.c).name) : 'Sem');
+      if (p.own >= 0 && p.own !== p.club) h += cell('Emprestado por', esc(club(p.own).name) + ' até ao fim da época', 1);
+    } else h += '<div class="wide2 dim">Jogador livre: sem contrato. Pede cerca de ' + money(G.wageDemand(p, myClub().id)) + '/semana.</div>';
+    h += cell('Valor de mercado', money(p.val)) + (p.club >= 0 && !mine && !lout ? cell('Preço pedido', club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) : '') +
+      cell('Agente', '🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível'), 1) + '</div>' +
+      (mine ? '<p class="dim">Para renovar ou pedir aumento usa os botões em baixo.</p>' : '') + '</section>';
+    return h;
   }
   function contractRows(p) {
     var r = '';
@@ -2559,8 +2650,8 @@
       var o = S().offers.filter(function (x) { return x.id === D.oid; })[0], p = S().players[D.pid], tot = T.fee + (T.ap ? T.ap.amt : 0) + (T.gl ? T.gl.amt : 0);
       return '<div class="meter"><div class="mt">Valor de mercado: <b>' + money(p.val) + '</b> · Pedido máximo teórico: ' + money(tot) + (T.swap.length ? ' + ' + T.swap.length + ' jogador' + (T.swap.length === 1 ? '' : 'es') + '' : '') + '</div></div>';
     }
-    var m = G.dealMeter(D.pid, S().turn, T), pct = Math.max(4, Math.min(100, Math.round(m.r * 100 - 20) / 0.8)), cls = m.r >= 1 ? 'rg' : m.r >= 0.9 ? 'rok' : m.r >= 0.72 ? 'rmid' : 'rbad';
-    return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + m.label + '</b> · pagas agora ' + money(m.cashNow) + (m.deferred ? ' · depois ' + money(m.deferred) : '') + (m.addons ? ' · bónus possíveis ' + money(m.addons) : '') + (m.swapIn ? ' · trocas avaliadas em ~' + money(m.swapIn) : '') + (m.so ? ' · ' + m.so + '% venda futura' : '') + '</div></div>';
+    var m = G.dealMeter(D.pid, S().turn, T), pct = m.ok ? 100 : Math.max(4, Math.min(94, Math.round((m.r * 100 - 20) / 0.8))), cls = m.block ? 'rbad' : m.r >= 1 ? 'rg' : m.r >= 0.9 ? 'rok' : m.r >= 0.72 ? 'rmid' : 'rbad'; // v114: barra cheia só quando aceitam mesmo
+    return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + m.label + '</b>' + (m.block ? ' · ' + esc(m.block) : '') + ' · pagas agora ' + money(m.cashNow) + (m.deferred ? ' · depois ' + money(m.deferred) : '') + (m.addons ? ' · bónus possíveis ' + money(m.addons) : '') + (m.swapIn ? ' · trocas avaliadas em ~' + money(m.swapIn) : '') + (m.so ? ' · ' + m.so + '% venda futura' : '') + '</div></div>';
   }
   function drawDeal() {
     var D = U.deal, p = S().players[D.pid], o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, T = D.T, sell = D.side === 'sell', counter = o && o.by === 'to' && !sell && o.st === 'pend';
@@ -2590,13 +2681,13 @@
   // ---------- construtor de contratos ----------
   var RC_K = [[0, 'Sem cláusula'], [1.5, '1,5× o valor'], [2, '2× o valor'], [3, '3× o valor'], [5, '5× o valor']];
   function openContract(pid, mode, oid) {
-    var p = S().players[pid], pv = G.contractPreview(S().turn, pid, { wage: 100, yrs: 3 }, mode === 'renew' ? 'renew' : 'sign');
+    var p = S().players[pid], pv = G.contractPreview(S().turn, pid, { wage: 100, yrs: 3 }, mode === 'renew' || mode === 'pro' ? mode : 'sign');
     U.ct = { pid: pid, mode: mode, oid: oid || null, C: { wage: Math.round(pv.W0 / 50) * 50, yrs: 3, sign: 0, ab: 0, gb: 0, rcK: 0, raise: 0, role: '' }, log: [] };
     drawContract();
   }
   function ctC() { var C = U.ct.C, p = S().players[U.ct.pid]; return { wage: C.wage, yrs: C.yrs, sign: C.sign, ab: C.ab, gb: C.gb, rc: C.rcK ? Math.round(p.val * C.rcK / 1e4) * 1e4 : 0, raise: C.raise, role: C.role }; }
   function ctMeterHTML() {
-    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' ? 'renew' : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = Math.max(4, Math.min(100, Math.round((pv.U - 0.5) / 0.6 * 100)));
+    var D = U.ct, pv = G.contractPreview(S().turn, D.pid, ctC(), D.mode === 'renew' || D.mode === 'pro' ? D.mode : 'sign'), cls = pv.U >= 1 ? 'rg' : pv.U >= 0.93 ? 'rok' : pv.U >= 0.75 ? 'rmid' : 'rbad', pct = pv.ok ? 100 : Math.max(4, Math.min(94, Math.round((pv.U - 0.5) / 0.6 * 100))); // v114: barra cheia só quando aceita mesmo
     var p = S().players[D.pid], warn = '';
     if (D.C.role) { var ri = G.ROLE_ORD.indexOf(D.C.role), re = G.ROLE_ORD.indexOf(pv.real); if (ri > re) warn = '<div class="warn">Prometeste "' + G.ROLE_PT[D.C.role].toLowerCase() + '", mas hoje seria ' + G.ROLE_PT[pv.real].toLowerCase() + ' no teu plantel. Se não jogar, ficará descontente e pode pedir para sair.</div>'; }
     return '<div class="meter"><div class="mbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div><div class="mt"><b>' + pv.label + '</b>' + (pv.why.length ? ' · ' + pv.why.join(', ') : '') + '</div></div>' + warn +
@@ -2604,9 +2695,9 @@
   }
   function drawContract() {
     var D = U.ct, p = S().players[D.pid], C = D.C, sel = function (id, opts, cur) { return '<select data-ct="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
-    var ren = D.mode === 'renew';
-    var html = '<div class="ov"><div class="modal wide" data-stop="1"><button class="x sm" data-act="closeov">✕</button><div class="row">' + posTag(p.pos) + '<h2 style="margin:0">' + (ren ? 'Renovar ' : 'Contrato de ') + esc(G.fullName(p)) + '</h2></div>' +
-      '<p class="dim">' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + (ren ? ' · ganha ' + money(p.wage) + '/sem.' : '') + '</p>' +
+    var ren = D.mode === 'renew', pro = D.mode === 'pro', pv0 = pro ? G.contractPreview(S().turn, D.pid, { wage: 100, yrs: 3 }, 'pro') : null;
+    var html = '<div class="ov"><div class="modal wide" data-stop="1"><button class="x sm" data-act="closeov">✕</button><div class="row">' + posTag(p.pos) + '<h2 style="margin:0">' + (ren ? 'Renovar ' : pro ? 'Primeiro contrato de ' : 'Contrato de ') + esc(G.fullName(p)) + '</h2></div>' +
+      '<p class="dim">' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + (ren ? ' · ganha ' + money(p.wage) + '/sem.' : '') + '</p>' + (pro ? '<div class="goldn">🎓 Sobe da academia ao plantel principal: por ser o <b>primeiro contrato profissional</b>, ' + esc(G.pname(p)) + ' pede <b>metade</b> do salário (' + money(pv0.W0) + '/sem. em vez de ' + money(pv0.full) + ').</div>' : '') +
       (D.log.length ? '<div class="nlog">' + D.log.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div>' : '') +
       '<div class="dgrid"><label>Salário/semana</label><div class="row"><input data-ct="wage" type="number" step="50" min="50" value="' + C.wage + '" style="width:120px"><span class="dim" id="wagetxt">' + money(C.wage) + '</span></div>' +
       '<label>Duração</label>' + sel('yrs', [1, 2, 3, 4, 5].map(function (y) { return [y, y + (y === 1 ? ' ano' : ' anos')]; }), C.yrs) +
@@ -2616,8 +2707,8 @@
       '<label>Cláusula de rescisão</label>' + sel('rcK', RC_K, C.rcK) + '<label>Aumento anual</label>' + sel('raise', [[0, 'Sem aumento'], [5, '+5% por ano'], [10, '+10% por ano']], C.raise) +
       '<label>Prometer estatuto</label>' + sel('role', [['', 'Sem promessa']].concat(G.ROLE_ORD.slice().reverse().map(function (r) { return [r, G.ROLE_PT[r]]; })), C.role) + '</div>' +
       '<p class="dim" style="font-size:12px">Uma cláusula baixa agrada ao jogador mas qualquer clube que a pague leva-o logo. Promessas de estatuto baixam o salário que pede, mas se não cumprires ele reclama, perde moral e quer sair.</p>' +
-      (function () { var gN = G.invOf(H()).gold, o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, why = G.goldWhy(p, myClub()); if (ren || !gN) return ''; if (why) return '<div class="goldn dim">🏅 ' + esc(why) + '</div>'; return '<div class="goldn">🏅 ' + (o && o.gold ? '<b>Contrato Gold em jogo</b>: ' + esc(G.pname(p)) + ' assina de certeza ao propores o contrato' : 'Tens <b>' + gN + '</b> Contrato' + (gN > 1 ? 's' : '') + ' Gold: com um deles ' + esc(G.pname(p)) + ' aceita de certeza') + ', por metade do salário: <b>' + money(G.goldWage(p, myClub())) + '/sem.</b></div>'; })() +
-'<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
+      (function () { var gN = G.invOf(H()).gold, o = D.oid ? S().offers.filter(function (x) { return x.id === D.oid; })[0] : null, why = G.goldWhy(p, myClub()); if (ren || pro || !gN) return ''; if (why) return '<div class="goldn dim">🏅 ' + esc(why) + '</div>'; return '<div class="goldn">🏅 ' + (o && o.gold ? '<b>Contrato Gold em jogo</b>: ' + esc(G.pname(p)) + ' assina de certeza ao propores o contrato' : 'Tens <b>' + gN + '</b> Contrato' + (gN > 1 ? 's' : '') + ' Gold: com um deles ' + esc(G.pname(p)) + ' aceita de certeza') + ', por metade do salário: <b>' + money(G.goldWage(p, myClub())) + '/sem.</b></div>'; })() +
+'<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && !pro && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
   function ctResult(r) {
@@ -2639,7 +2730,8 @@
   function slotPos(slots, i) {
     var t = slots[i], same = []; slots.forEach(function (s, j) { if (s === t) same.push(j); });
     var k = same.indexOf(i), n = same.length, base = SLOTXY[t][0].slice();
-    if ((t === 'DL' || t === 'DR') && slots.filter(function (x) { return x === 'DC'; }).length <= 3 && slots.filter(function (x) { return x[0] === 'D' && x !== 'DL' && x !== 'DR'; }).length <= 3) base[1] = 58;
+    if ((t === 'DL' || t === 'DR') && slots.filter(function (x) { return x === 'DC'; }).length === 3 && slots.filter(function (x) { return x[0] === 'D' && x !== 'DL' && x !== 'DR'; }).length <= 3) base[1] = 58;
+    if ((t === 'ML' || t === 'MR') && slots.filter(function (x) { return x === 'DC'; }).length === 3 && slots.indexOf('DL') >= 0) base[1] = 36; // v126: com 5 defesas os alas sobem e os laterais do meio-campo não ficam por cima deles
     if (n === 1) return base;
     var spread = t === 'DC' ? 26 : t === 'MC' ? 26 : t === 'ST' ? 24 : 20;
     return [50 - spread * (n - 1) / 2 + k * spread, base[1]];
@@ -3187,7 +3279,7 @@
     return '<div class="nx-pc tapc' + (r >= 0 ? ' rr' + r + ' rk' : '') + '" data-act="player" data-p="' + p.id + '" role="button" tabindex="0" style="--d:' + (o.i || 0) + '" aria-label="' + esc(G.fullName(p)) + ', ' + G.POS_PT[p.pos] + ', ' + p.age + ' anos, qualidade ' + q(p) + '">' +
       '<span class="nx-av">' + avFor(p, 46) + '</span>' +
       '<span class="nx-pm"><b class="nx-pn">' + esc(G.fullName(p)) + talIcons(p) + '</b>' +
-      '<span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + esc(p.nat) + '</span></span>' +
+      '<span class="nx-ps">' + posTag(p.pos) + '<span>' + p.age + ' anos</span><span>' + flagH(p.nat, 1) + '</span>' + (p.club >= 0 ? '<span title="Contrato até Junho de ' + (p.cy + 1) + '" class="' + (p.cy <= S().season ? 'loss' : '') + '">📝 ' + (p.cy + 1) + '</span>' : '') + '</span>' +
       '<span class="nx-pcl">' + (o.line || (cl ? crest(cl, 14) + '<span>' + esc(cl.name) + '</span>' : '<span class="dim">Sem clube</span>')) + '</span>' +
       '<span class="nx-tags">' + nxTags(p) + '</span></span>' +
       '<span class="nx-pr"><span class="nx-q"><b>' + q(p) + '</b><small>QUAL.</small></span>' + starStr(G.starsPA(p, H().club)) + '<span class="nx-val">' + money(p.val) + '</span></span>' +
@@ -3197,11 +3289,11 @@
   function trViewSeg() { return nxSeg('trview', U.trView || 'cards', [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como'); }
   function nxTable(L, o) {
     var hc = H().club;
-    return '<div class="tbl-wrap"><table class="nx-ptbl"><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Clube</th><th class="n">Valor</th><th class="n">Salário</th><th></th></tr>' + L.map(function (p) {
+    return '<div class="tbl-wrap"><table class="nx-ptbl"><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Clube</th><th class="n">Valor</th><th class="n">Salário</th><th class="n">Contrato</th><th></th></tr>' + L.map(function (p) {
       var x = (o && o(p)) || {}, cl = p.club >= 0 ? club(p.club) : null, r = rarI(p), st = G.starsPA(p, hc);
       return '<tr class="click' + (r >= 0 ? ' rr' + r : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td class="ptn"><span class="avr">' + avFor(p, 24) + '</span>' + esc(G.fullName(p)) + talIcons(p) + (p.inj ? ' 🚑' : '') + (p.listed ? ' <span class="nx-tag list">✱</span>' : '') + (p.club < 0 ? ' <span class="nx-tag free">🆓</span>' : '') + '</td>' +
         '<td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td data-v="' + st + '">' + starStr(st) + '</td>' +
-        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + p.wage + '">' + money(p.wage) + '</td><td>' + (x.act || '') + '</td></tr>';
+        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + p.wage + '">' + money(p.wage) + '</td><td class="n' + (p.club >= 0 && p.cy <= S().season ? ' loss' : '') + '" data-v="' + (p.club >= 0 ? p.cy : 0) + '">' + (p.club >= 0 ? p.cy + 1 : '—') + '</td><td>' + (x.act || '') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function nxGrid(L, o) { if (U.tab === 'transfers' && U.trView === 'table') return nxTable(L, o); return '<div class="nx-grid">' + L.map(function (p, i) { return nxPlayer(p, Object.assign({ i: Math.min(i, 12) }, (o && o(p)) || {})); }).join('') + '</div>'; }
@@ -3697,12 +3789,12 @@
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
       '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
-      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Continuar ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
+      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Ver resumo ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
       '<div class="prog"><i id="prog"></i></div></div>' +
       '<div class="mxb"><div class="mxl">' +
       '<div class="ban" id="ban"><div class="bi" id="bi">⏱</div><div class="bt"><div class="bk" id="bk">Pronto</div><div class="bx" id="bx">Carrega em Começar para dar o pontapé de saída.</div></div><div class="cm" id="cm"></div></div>' +
       '<div class="pitchw' + (M.f.yt ? ' f' + G.FORMATIONS[M.form[0]].length : '') + '" id="pitchw">' + lpitchSvg(M.f.yt ? G.FORMATIONS[M.form[0]].length : 11) + '<div class="cc"></div>' + (M.f.yt ? '<span class="pfmt">Futebol de ' + G.FORMATIONS[M.form[0]].length + '</span>' : '') +
-      '<div id="dots"></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
+      '<div id="dots"><svg class="plines" id="plines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><i class="blk" id="blk0"></i><i class="blk" id="blk1"></i></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
       '<div class="stb" id="statl"></div></div>' +
       '<div class="mxs"><div class="mtabs">' + tabs.map(function (t) { return '<button class="tb" data-act="mtab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="mpane" id="p-ev"><div class="feed" id="feed"></div></div>' +
@@ -3760,7 +3852,9 @@
     }
     return out;
   }
-  function surname(p) { var n = p.ln || ''; return n.length > 9 ? n.slice(0, 8) + '.' : n; }
+  function surname(p, ini) { var n = p.ln || '', lim = 9; if (ini && p.fn) { n = p.fn.charAt(0) + '. ' + n; lim = 11; } return n.length > lim ? n.slice(0, lim - 1).replace(/\s+$/, '') + '.' : n; }
+  // v131: texto da nota legível em qualquer cor de camisola (branco ou preto conforme o fundo)
+  function inkOn(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#fff'; var v = parseInt(m[1], 16), c = [v >> 16 & 255, v >> 8 & 255, v & 255].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); var l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return l > 0.18 ? '#101418' : '#fff'; }
   // ---------- coreografia contínua (jogadores, bola e relógio) ----------
   // v78: o GR fica sempre na sua baliza (e só ele lá dentro), as linhas sobem e descem com a posse, a mentalidade e as instruções,
   // a bola chega à área e cada lance narrado (remate, golo, defesa, canto, livre, penálti, cruzamento, contra-ataque, falta,
@@ -3795,7 +3889,7 @@
   }
   function drawPitch(M) {
     var L = U.live, d = $('#dots'); if (!d) return;
-    var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])];
+    var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])]; L.kc = [kit[0][0], kit[1][0]];
     L.ents = L.ents || {}; L.dots = L.dots || {};
     L.ball = L.ball || { x: 0.5, y: GY, z: 0, own: null, fl: null, team: 0 };
     Object.keys(L.ents).forEach(function (id) {
@@ -3806,6 +3900,11 @@
       delete L.ents[id];
     });
     var human = {}; [0, 1].forEach(function (s) { if (ctl(M, s)) human[s] = 1; });
+    // v131: dois jogadores em campo com o mesmo apelido (ou o mesmo nome cortado) ganham a inicial do nome próprio
+    var lbl = {}, lblN = {}; Object.keys(base).forEach(function (id) { var t = surname(base[id].p); lbl[id] = t; lblN[t] = (lblN[t] || 0) + 1; });
+    Object.keys(base).forEach(function (id) { if (lblN[lbl[id]] > 1) lbl[id] = surname(base[id].p, true); });
+    var lbl2 = {}; Object.keys(base).forEach(function (id) { lbl2[lbl[id]] = (lbl2[lbl[id]] || 0) + 1; });
+    Object.keys(base).forEach(function (id) { if (lbl2[lbl[id]] > 1) { var q = base[id].p, t = (q.fn || '').slice(0, 3) + '. ' + (q.ln || ''); lbl[id] = t.length > 11 ? t.slice(0, 10).replace(/\s+$/, '') + '.' : t; } });
     Object.keys(base).forEach(function (id) {
       var p = base[id], en = L.ents[id], el = L.dots[id];
       if (!en) en = L.ents[id] = { id: +id, x: p.x, y: p.y, vx: 0, vy: 0, ph: Math.random() * 6.28 };
@@ -3816,8 +3915,8 @@
         d.appendChild(el); L.dots[id] = el; en.hb = false; en.up = false;
       }
       var k = kit[p.s], dr = el.firstChild;
-      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : k[1];
-      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = surname(p.p);
+      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
     });
@@ -3844,17 +3943,24 @@
     var L = U.live, b = L.ball; if (b.own && b.own !== e && !L.script) b.own.ovr = null;
     b.own = e; b.fl = null; b.team = e.s; b.z = 0; b.fetch = null;
     if (keep) return;
-    L.act = { t: 0, dur: L.nextDur || rr(0.6, 1.5) * [1.25, 1, 0.8][insOf(e.s, 'tempo')] }; L.nextDur = 0;
+    L.act = { t: 0, dur: L.nextDur || rr(0.5, 1.15) * [1.25, 1, 0.8][insOf(e.s, 'tempo')] }; L.nextDur = 0;
     if (L.script || e.gk) { e.ovr = null; return; }
     // conduzir a bola em frente (até perto da área adversária)
-    var pg = progOf(e.s, e.x), np = Math.min(0.88, pg + (pg < 0.6 ? rr(0.06, 0.16) : rr(0.03, 0.1)));
+    var pg = progOf(e.s, e.x), np = Math.min(0.88, pg + (pg < 0.6 ? rr(0.1, 0.22) : rr(0.04, 0.1)));
     var ty = pg > 0.7 ? e.y + (GY - e.y) * 0.3 : e.y + rr(-0.1, 0.1);
     // v79: quem está na ala no último terço vai pela linha até perto da linha de fundo para cruzar
     if (Math.abs(e.y - GY) > 0.2 && pg > 0.5) { np = Math.min(0.94, pg + rr(0.1, 0.18)); ty = e.y < GY ? rr(0.04, 0.14) : rr(0.88, 0.97); }
     e.ovr = { x: absX(e.s, np), y: clampN(ty, 0.06, 0.94), sp: 0.17 };
   }
-  function launch(to, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: to, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
-  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
+  // v136: vista 2D de cima estilo FM: linhas de passe (cheias) e de corrida (a tracejado) que esmorecem
+  function ln2(ax, ay, bx, by, s, cls) {
+    var L = U.live, sv = $('#plines'); if (!sv || !okN(ax + ay + bx + by) || Math.abs(ax - bx) + Math.abs(ay - by) < 0.02) return;
+    var e = document.createElementNS('http://www.w3.org/2000/svg', 'line'); e.setAttribute('x1', (ax * 100).toFixed(1)); e.setAttribute('y1', (ay * 100).toFixed(1)); e.setAttribute('x2', (bx * 100).toFixed(1)); e.setAttribute('y2', (by * 100).toFixed(1));
+    e.setAttribute('class', cls); e.style.stroke = (L.kc && L.kc[s]) || '#fff'; sv.appendChild(e); setTimeout(function () { e.remove(); }, 1300);
+    while (sv.childNodes.length > 10) sv.firstChild.remove();
+  }
+  function launch(to, dur, arc, after) { var L = U.live, b = L.ball; ln2(b.x, b.y, to.x, to.y, b.own ? b.own.s : b.team, 'pln'); if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: to, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
+  function launchPt(pt, dur, arc, after) { var L = U.live, b = L.ball; ln2(b.x, b.y, pt.x, pt.y, b.own ? b.own.s : b.team, 'pln'); if (b.own && !L.script) b.own.ovr = null; b.fl = { ax: b.x, ay: b.y, to: null, tx: pt.x, ty: pt.y, t: 0, dur: dur, arc: arc == null ? 0.2 : arc, after: after }; b.own = null; }
   function wpickE(list, wf) { var tot = 0, ws = list.map(function (x) { var w = Math.max(0.001, wf(x)); tot += w; return w; }), r = Math.random() * tot; for (var i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; } return list[list.length - 1]; }
   function passTo(e, t) { if (!t) return setOwner(e); var dd = eDist(e, t); launch(t, 0.3 + dd * 1.4, dd > 0.35 ? 0.5 : 0.12); U.live.ball.team = e.s; }
   function loseBall(e) {
@@ -3871,7 +3977,7 @@
     launch(box[Math.floor(Math.random() * box.length)], 0.85, 1.0);
   }
   function decide(e) {
-    var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28);
+    var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28) * (pg < 0.5 ? 0.45 : pg < 0.7 ? 0.7 : 1); // v134: menos perdas de bola atrás, a bola chega mais vezes ao ataque
     var mates = teamEnts(s).filter(function (x) { return x !== e; }), direct = insOf(s, 'pass');
     if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { var w = direct === 2 ? [0, 0.6, 1, 1.5, 2][x.ln] : direct === 0 ? [0, 2.2, 1.2, 0.4, 0.2][x.ln] : [0, 2, 1.2, 0.6, 0.4][x.ln]; return w / (0.3 + Math.abs(eDist(e, x) - (direct === 2 ? 0.5 : 0.3))); }));
     if (pg > 0.7 && Math.abs(e.y - GY) > 0.22 && r < (pg > 0.84 ? 0.75 : 0.35)) return crossBall(e); // v79: na linha cruza quase sempre
@@ -3880,14 +3986,14 @@
     if (r < pl) return loseBall(e);
     if (r < 0.66) {
       var far = direct === 2 ? 0.6 : direct === 0 ? 0.38 : 0.5, c = mates.filter(function (x) { var dd = eDist(e, x); return dd > 0.07 && dd < far && (!x.gk || (e.ln === 1 && pg < 0.3)); });
-      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - pg, dd = eDist(e, x); return (0.25 + Math.max(-0.1, gf) * 3.5) * (progOf(s, x.x) > 0.84 ? 0.7 : 1) * (pg > 0.45 && progOf(s, x.x) > 0.55 && Math.abs(x.y - GY) > 0.24 ? 2.6 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.22, 2)); }) : null); // v79: no meio-campo ofensivo a bola vai mais vezes para as alas (× 2,6)
+      return passTo(e, c.length ? wpickE(c, function (x) { var gf = progOf(s, x.x) - pg, dd = eDist(e, x); return (0.15 + Math.max(-0.05, gf) * 5) * (progOf(s, x.x) > 0.84 ? 0.7 : 1) * (pg > 0.45 && progOf(s, x.x) > 0.55 && Math.abs(x.y - GY) > 0.24 ? 2.6 : 1) * (x.run && x.run.dp > 0 ? 2.4 : 1) * Math.exp(-Math.pow((dd - 0.22) / 0.22, 2)); }) : null); // v79: no meio-campo ofensivo a bola vai mais vezes para as alas (× 2,6)
     }
     setOwner(e);
   }
   function stepBall(pt) {
     var L = U.live, b = L.ball;
     if (b.fl) {
-      var f = b.fl; f.t += pt; var k = Math.min(1, f.t / f.dur), ek = 1 - Math.pow(1 - k, 1.7);
+      var f = b.fl; f.t += pt; var k = Math.min(1, f.t / f.dur), ek = k * (1.2 - 0.2 * k); // v138: a bola já não trava no fim do passe (antes parava e arrancava, parecia um soluço)
       var tx = f.to ? f.to.x + dirOf(f.to.s) * 0.01 : f.tx, ty = f.to ? f.to.y : f.ty;
       b.x = lerp(f.ax, tx, ek); b.y = lerp(f.ay, ty, ek); b.z = f.arc * Math.sin(Math.PI * k);
       if (k >= 1) { b.fl = null; b.z = 0; if (f.to) setOwner(f.to, !!L.script); if (f.after) f.after(); }
@@ -3902,7 +4008,8 @@
     }
   }
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
-  var LN_ATT = [null, [0.17, 0.56], [0.28, 0.72], [0.38, 0.85], [0.44, 0.9]], LN_DEF = [null, [0.08, 0.42], [0.17, 0.55], [0.27, 0.62], [0.36, 0.66]];
+  // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
+  var LN_ATT = [null, [0.18, 0.56], [0.36, 0.76], [0.5, 0.88], [0.6, 0.94]], LN_DEF = [null, [0.08, 0.38], [0.2, 0.54], [0.34, 0.64], [0.46, 0.72]]; // v132b: médios e defesas também sobem (antes só os avançados passavam de 0,6)
   function teamTarget(e, ts) {
     var L = U.live, b = L.ball, s = e.s;
     if (L.kickUntil) return { x: absX(s, Math.min(progOf(s, e.bx), 0.46)), y: e.by };
@@ -3911,8 +4018,14 @@
       pg = inP ? lerp(0.035, 0.1, bp) : lerp(0.02, 0.075, bp);
       return { x: absX(s, pg), y: GY + (b.y - GY) * (bp < 0.3 ? 0.4 : 0.18), sp: 0.12 };
     }
-    if (!inP && L.press && (L.press[s] === e || L.press2[s] === e)) return { x: b.x - dirOf(s) * 0.02, y: b.y, sp: 0.19 };
-    var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.1) / 0.8, 0, 1);
+    if (!inP && L.press && (L.press[s] === e || L.press2[s] === e)) {
+      // v131: quem pressiona vai até à bola mas pára a uma distância em que o seu nome e o círculo não tapam os de quem tem a bola
+      var P = L.psz, tx = b.x - dirOf(s) * 0.02, ty = b.y;
+      if (P) { var Rx = P.dw * 0.9 / P.w, Ry = (P.r + P.lh + 3) / P.h, ex = (e.x - b.x) / Rx, ey = (e.y - b.y) / Ry, dd = Math.sqrt(ex * ex + ey * ey);
+        if (dd <= 1) return { x: e.x, y: e.y, sp: 0.05 }; tx = b.x + ex / dd * Rx; ty = b.y + ey / dd * Ry; }
+      return { x: tx, y: ty, sp: 0.19 };
+    }
+    var R = (inP ? LN_ATT : LN_DEF)[e.ln] || LN_DEF[2], k = clampN((bp - 0.05) / 0.75, 0, 1);
     pg = lerp(R[0], R[1], k) + mentOf(s) * 0.035 + (e.ln === 1 ? (insOf(s, 'line') - 1) * 0.04 : 0);
     var wide = Math.abs(e.by - GY) > 0.3;
     if (inP && e.ln === 1 && wide && bp > 0.45) pg += 0.08; // laterais sobem no ataque
@@ -3921,7 +4034,14 @@
     if (L.pen) pg = Math.min(pg, 0.8); // penálti: todos fora da área
     var wd = [0.85, 1, 1.12][insOf(s, 'width')], yb = GY + (e.by - GY) * (inP ? wd * (bp > 0.5 && e.ln >= 2 && Math.abs(e.by - GY) > 0.15 ? 1.45 : 1.05) : 0.85); // v79: alas abrem no ataque
     y = yb + (b.y - yb) * (inP ? 0.18 : 0.3);
-    x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.012; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.014;
+    // v135: corrida sem bola (o jogador sobe/abre num canal e volta) e marcação dos defesas (ficam do lado da baliza do avançado mais perto)
+    var rn = e.run;
+    if (rn) { var u = (ts - rn.t0) / rn.dur; if (u >= 1) e.run = null; else { var env = Math.sin(Math.PI * u); pg = Math.min(0.95, pg + rn.dp * env); y += rn.dy * env; } }
+    if (!inP && e.ln === 1 && !L.pen) {
+      if (!e.mkT || ts - e.mkT > 0.9) { e.mkT = ts; var bm = null, bd = 9; fieldEnts(1 - s).forEach(function (o) { if (o.ln < 3) return; var dd = Math.abs(o.y - e.by) + Math.abs(progOf(1 - s, o.x) - (1 - pg)) * 0.5; if (dd < bd) { bd = dd; bm = o; } }); e.mk = bm; }
+      if (e.mk && L.ents[e.mk.id] === e.mk) { var mg = clampN(1 - progOf(1 - s, e.mk.x) - 0.04, 0.06, 0.72); pg = lerp(pg, mg, 0.55); y = lerp(y, e.mk.y, 0.45); }
+    }
+    x = absX(s, pg) + Math.sin(ts * 0.8 + e.ph) * 0.02 + Math.sin(ts * 0.37 + e.ph * 2.3) * 0.015; y += Math.cos(ts * 0.6 + e.ph * 1.7) * 0.022; // v132b: deriva contínua, ninguém fica parado
     return { x: clampN(x, 0.02, 0.98), y: clampN(y, 0.05, 0.95) };
   }
   function stepEnts(pt, ts) {
@@ -3931,6 +4051,15 @@
       var on = b.team !== s && (ip > 0 || bp < 0.55 || hi), fe = on ? fieldEnts(s) : [];
       L.press[s] = on ? nearestTo(fe, b) : null;
       L.press2[s] = on && (ip === 2 || hi) && bp > 0.45 ? nearestTo(fe.filter(function (x) { return x !== L.press[s]; }), b) : null;
+    });
+    L.tsNow = ts; L.runT = L.runT || [0, 0];
+    [0, 1].forEach(function (s) {
+      if (b.team !== s || !b.own || L.script || L.kickUntil || ts < L.runT[s]) return;
+      L.runT[s] = ts + rr(0.9, 1.9);
+      var cs = fieldEnts(s).filter(function (x) { return x !== b.own && x.ln >= 2 && !x.run; }); if (!cs.length) return;
+      var r = wpickE(cs, function (x) { return x.ln; }), up = progOf(s, r.x) < 0.85;
+      r.run = { t0: ts, dur: rr(1.6, 2.8), dp: up ? rr(0.1, 0.2) : -rr(0.03, 0.08), dy: (r.y < GY ? -1 : 1) * rr(0.04, 0.16) * (Math.random() < 0.3 ? -1 : 1) };
+      if (r.run.dp > 0) ln2(r.x, r.y, absX(s, Math.min(0.95, progOf(s, r.x) + r.run.dp)), r.y + r.run.dy, s, 'rln');
     });
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], tg = e.ovr || teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
@@ -3947,32 +4076,46 @@
   // v78: o GR não é empurrado (só os outros)
   function sepEnts(pt) {
     var L = U.live, d = $('#dots'); if (!d || !L.ents) return;
-    // v74: a distância mínima usa o tamanho real de cada jogador no ecrã (bola + nome), para os nomes não ficarem uns por cima dos outros
-    // v78: o nome passou a absoluto (por baixo ou por cima do círculo), por isso a altura soma a do nome; r = tamanho do círculo (para labelFlip)
-    if (!L.psz || L.psz.n-- <= 0) { var t0 = d.querySelector('.dt'), dr0 = d.querySelector('.dt .dr'), dw = 46, dh = 32; if (t0) { var dns = d.querySelectorAll('.dt .dn'), ws = [].map.call(dns, function (x) { return x.offsetWidth; }).sort(function (a, b) { return a - b; }); dw = Math.max(46, (ws[Math.floor(ws.length * 0.75)] || 40) + 6); dh = Math.max(32, t0.offsetHeight + (dns[0] ? dns[0].offsetHeight : 10) + 3); } L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, n: 30, dw: dw, dh: dh, r: (dr0 && dr0.offsetWidth) || 22 }; }
-    var DX = Math.min(0.24, L.psz.dw / L.psz.w), DY = Math.min(0.32, L.psz.dh / L.psz.h), es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.6, pt * 20);
-    for (var it = 0; it < 2; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
-      var A = es[i], B = es[j], dx = B.x - A.x, dy = B.y - A.y, ax = Math.abs(dx), ay = Math.abs(dy);
-      if (ax >= DX || ay >= DY) continue;
+    // v131: separação em píxeis com a caixa real de cada jogador (círculo + o seu nome, por baixo ou por cima), a largura do nome de cada um
+    // e 3 passagens por imagem; antes usava uma caixa média igual para todos e deixava nomes por cima de círculos vizinhos
+    if (!L.psz || L.psz.n-- <= 0) {
+      var dr0 = d.querySelector('.dt .dr'), dn0 = d.querySelector('.dt .dn'), lw = {}, mw = 0;
+      Object.keys(L.dots).forEach(function (id) { var el = L.dots[id], n = el && el.lastChild; if (n) { lw[id] = n.offsetWidth; if (lw[id] > mw) mw = lw[id]; } });
+      L.psz = { w: d.clientWidth || 300, h: d.clientHeight || 160, ox: d.offsetLeft || 0, oy: d.offsetTop || 0, n: 30, dw: Math.max(46, mw + 4), lh: (dn0 && dn0.offsetHeight) || 10, r: (dr0 && dr0.offsetWidth) || 22, lw: lw };
+    }
+    var P = L.psz, W = P.w, H = P.h, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), b = L.ball, k = Math.min(0.7, pt * 24), lh = P.lh + 1, hr = P.r / 2;
+    var shw = es.map(function (e) { return e.nm ? 1 : 0; }), hw = es.map(function (e, i) { return Math.max(P.r, shw[i] ? (P.lw[e.id] || 40) : 0) / 2 + 1; });
+    for (var it = 0; it < 3; it++) for (var i = 0; i < es.length; i++) for (var j = i + 1; j < es.length; j++) {
+      var A = es[i], B = es[j], dx = (B.x - A.x) * W, dy = (B.y - A.y) * H, ox = hw[i] + hw[j] - Math.abs(dx);
+      if (ox <= 0) continue;
+      var oy = dy >= 0 ? hr + (shw[i] && !A.up ? lh : 0) + hr + (shw[j] && B.up ? lh : 0) - dy : hr + (shw[j] && !B.up ? lh : 0) + hr + (shw[i] && A.up ? lh : 0) + dy;
+      if (oy <= 0) continue;
       var wa = A.gk ? 0 : (b && b.own === A) ? 0.15 : 1, wb = B.gk ? 0 : (b && b.own === B) ? 0.15 : 1, wt = wa + wb; if (!wt) continue;
-      var ox = (DX - ax) / DX, oy = (DY - ay) / DY;
-      if (oy <= ox * 1.4) { var my = (DY - ay) * k, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
-      else { var mx = (DX - ax) * k, sx = dx > 0 || (dx === 0 && A.id < B.id) ? 1 : -1; A.x -= sx * mx * wa / wt; B.x += sx * mx * wb / wt; }
+      if (oy <= ox * 1.4) { var my = oy * k / H, sy = dy > 0 || (dy === 0 && A.id < B.id) ? 1 : -1; A.y -= sy * my * wa / wt; B.y += sy * my * wb / wt; }
+      else { var mx = ox * k / W, sx = dx > 0 || (dx === 0 && A.id < B.id) ? 1 : -1; A.x -= sx * mx * wa / wt; B.x += sx * mx * wb / wt; }
       A.x = clampN(A.x, 0.01, 0.99); B.x = clampN(B.x, 0.01, 0.99); A.y = clampN(A.y, 0.03, 0.97); B.y = clampN(B.y, 0.03, 0.97);
     }
   }
-  // v78: nomes que tapariam o jogador de baixo passam para cima do círculo (.up), com histerese para não piscar
+  // v131: o nome de cada jogador fica por baixo ou por cima do círculo, conforme tape menos (círculos vizinhos pesam 3, outros nomes 1), com histerese para não piscar
   function labelFlip() {
-    var L = U.live; if (!L.psz || !L.ents) return; if ((L.lfN = (L.lfN || 0) + 1) % 12) return;
-    var es = Object.keys(L.ents).map(function (k) { return L.ents[k]; }), W = L.psz.w, H = L.psz.h, want = {};
-    es.forEach(function (e) { want[e.id] = false; });
-    for (var i = 0; i < es.length; i++) for (var j = 0; j < es.length; j++) {
-      if (i === j) continue; var A = es[i], B = es[j], dx = Math.abs(A.x - B.x) * W, dy = (B.y - A.y) * H;
-      if (dx < L.psz.dw && dy > 0 && dy < L.psz.r * 2) want[A.id] = true; // A está por cima de B: o nome de A vai para cima
+    var L = U.live; if (!L.psz || !L.ents) return; if ((L.lfN = (L.lfN || 0) + 1) % 6) return;
+    var P = L.psz, W = P.w, H = P.h, lh = P.lh + 1, hr = P.r / 2, es = Object.keys(L.ents).map(function (k) { return L.ents[k]; });
+    function hwOf(e) { return Math.max(P.r, P.lw[e.id] || 40) / 2; }
+    function pen(A, up, uf) { // custo de pôr o nome de A em cima (up) ou em baixo
+      var ax = A.x * W, ay = A.y * H, y0 = up ? ay - hr - lh : ay + hr, y1 = up ? ay - hr : ay + hr + lh, c = 0, hA = hwOf(A);
+      for (var j = 0; j < es.length; j++) {
+        var B = es[j]; if (B === A) continue; var bx = B.x * W, by = B.y * H, hB = hwOf(B);
+        if (!B.nm) { if (Math.abs(ax - bx) < hA + P.r / 2 && by + hr > y0 && by - hr < y1) c += 3; continue; }
+        if (Math.abs(ax - bx) < hA + P.r / 2 && by + hr > y0 && by - hr < y1) c += 3; // tapa o círculo de B
+        var ly0 = B.up ? by - hr - lh : by + hr, ly1 = B.up ? by - hr : by + hr + lh;
+        if (Math.abs(ax - bx) < hA + hB && ly1 > y0 && ly0 < y1) c += 1; // nome contra nome
+      }
+      return c;
     }
+    var now = performance.now();
     es.forEach(function (e) {
-      var el = L.dots[e.id]; if (!el) return; var now = performance.now();
-      if (want[e.id] !== !!e.up && (!e.upT || now - e.upT > 900)) { e.up = want[e.id]; e.upT = now; el.classList.toggle('up', e.up); }
+      var el = L.dots[e.id]; if (!el || !e.nm) return; var cur = !!e.up, pc = pen(e, cur), po = pen(e, !cur);
+      if (po < pc && (!e.upT || now - e.upT > 700)) { e.up = !cur; e.upT = now; el.classList.toggle('up', e.up); }
     });
   }
   function clockTxt(L) {
@@ -3983,15 +4126,24 @@
   }
   function paintWorld() {
     var L = U.live, M = L.m, b = L.ball; if (!L.ents || !b) return;
+    var nowT = performance.now();
+    var PW = L.psz ? L.psz.w : 0, PH = L.psz ? L.psz.h : 0, PX = L.psz ? L.psz.ox : 0, PY = L.psz ? L.psz.oy : 0; // v131: posições por transform (sem layout em cada imagem); só a composição
     Object.keys(L.ents).forEach(function (id) {
       var e = L.ents[id], el = L.dots[id]; if (!el || !okN(e.x) || !okN(e.y)) return;
-      el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%';
-      var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); }
+      if (PW) el.style.transform = 'translate3d(' + (e.x * PW).toFixed(1) + 'px,' + (e.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%)'; else { el.style.left = (e.x * 100).toFixed(2) + '%'; el.style.top = (e.y * 100).toFixed(2) + '%'; }
+      var hb = b.own === e; if (hb !== e.hb) { e.hb = hb; el.classList.toggle('hasb', hb); } if (hb) e.nmU = nowT + 1600; var nm = hb || (e.nmU && nowT < e.nmU) || el.classList.contains('hl'); if (nm !== !!e.nm) { e.nm = nm; el.classList.toggle('nm', nm); }
     });
     labelFlip();
-    var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; }
-    var mn = $('#mn'), tx = clockTxt(L); if (mn && mn.textContent !== tx) mn.textContent = tx;
-    var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.width = Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50).toFixed(1) + '%'; }
+    if (PW && (L.blkN = (L.blkN || 0) + 1) % 3 === 0) [0, 1].forEach(function (s) { // sombra de cada bloco de equipa
+      var bk = $('#blk' + s); if (!bk) return; var x0 = 9, x1 = -9, y0 = 9, y1 = -9, n = 0;
+      Object.keys(L.ents).forEach(function (id) { var e = L.ents[id]; if (e.s !== s || e.gk) return; n++; if (e.x < x0) x0 = e.x; if (e.x > x1) x1 = e.x; if (e.y < y0) y0 = e.y; if (e.y > y1) y1 = e.y; });
+      if (!n) return; var pad = 0.04, w = (x1 - x0 + pad * 2) * PW, h = (y1 - y0 + pad * 2 * 1.6) * PH;
+      bk.style.transform = 'translate3d(' + ((x0 - pad) * PW).toFixed(1) + 'px,' + ((y0 - pad * 1.6) * PH).toFixed(1) + 'px,0) scale(' + (w / 100).toFixed(3) + ',' + (h / 100).toFixed(3) + ')';
+      var c = (L.kc && L.kc[s]) || '#fff'; if (bk.dataset.c !== c) { bk.dataset.c = c; bk.style.background = 'radial-gradient(ellipse at center,' + c + '2e,' + c + '12 70%,transparent 72%)'; }
+    });
+    var be = $('#ball'); if (be && okN(b.x) && okN(b.y)) { if (PW) be.style.transform = 'translate3d(' + (PX + b.x * PW).toFixed(1) + 'px,' + (PY + b.y * PH).toFixed(1) + 'px,0) translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; else { be.style.left = (b.x * 100).toFixed(2) + '%'; be.style.top = (b.y * 100).toFixed(2) + '%'; be.style.transform = 'translate(-50%,-50%) translateY(' + (-b.z * 14).toFixed(1) + 'px) scale(' + (1 + b.z * 0.9).toFixed(2) + ')'; } }
+    var mn = $('#mn'), tx = clockTxt(L), nw = performance.now(); if (mn && mn.textContent !== tx && (!L.ckT || nw - L.ckT > 200 || M.done)) { mn.textContent = tx; L.ckT = nw; } // v132b: o relógio muda no máx. 5×/s (a 60×/s obrigava a recalcular o estilo em cada imagem)
+    var pg = $('#prog'); if (pg) { var vt = Math.max(L.vt || 0, M.min); pg.style.transform = 'scaleX(' + (Math.min(100, M.half ? 50 + (vt - 45) / 45 * 50 : vt / 45 * 50) / 100).toFixed(4) + ')'; }
   }
   // ---- lances narrados (fora das oportunidades): bola parada no sítio certo ----
   function restartAt(s, pt, who, hold) {
@@ -4013,7 +4165,7 @@
     }
     if (e.k === 'i') { var ij = E[e.p]; if (ij) restartAt(1 - s, { x: ij.x, y: ij.y < 0.5 ? 0.02 : 0.98 }, null, 1.6); return; }
     if (e.k !== 'fl') return;
-    if (/Pontapé de baliza/.test(t)) { var kp = keeperE(s); if (kp) restartAt(s, { x: absX(s, 0.045), y: GY + rr(-0.08, 0.08) }, kp, 1.5); return; }
+    if (/Pontapé de baliza/.test(t)) { var kp = keeperE(s); if (kp) restartAt(s, { x: absX(s, 0.045), y: GY + rr(-0.08, 0.08) }, kp, 0.9); return; }
     if (/Lançamento lateral/.test(t)) { var lp = { x: clampN(b.x, 0.1, 0.9), y: b.y < GY ? 0.02 : 0.98 }; return restartAt(s, lp, nearestTo(fieldEnts(s), lp), 1.3); }
     if (/Fora de jogo/.test(t)) { var op = { x: absX(1 - s, rr(0.2, 0.3)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(1 - s, op, nearestTo(fieldEnts(1 - s).filter(function (x) { return x.ln === 1; }), op), 1.4); }
     if (/Falta no meio-campo/.test(t)) { var fp = { x: absX(s, rr(0.42, 0.56)), y: clampN(b.y, 0.2, 0.8) }; return restartAt(s, fp, nearestTo(fieldEnts(s), fp), 1.5); }
@@ -4071,7 +4223,7 @@
         if (ok2 === 'sv' || ok2 === 'weak') launch(kp, dur, 0.08);
         else if (ok2 === 'line') { var cl = nearestTo(defs, { x: absX(s, 0.97), y: ty }); if (cl) { cl.ovr = { x: absX(s, 0.97), y: ty, sp: 0.5 }; launch(cl, dur, 0.05); } else launch(kp, dur, 0.05); }
         else if (ok2 === 'post') launchPt({ x: absX(s, 0.995), y: ty }, dur, 0.05, function () { launchPt({ x: absX(s, 0.86), y: GY + (ty < GY ? -0.2 : 0.2) }, 0.5, 0.2); });
-        else launchPt({ x: absX(s, ok2 === 'g' ? 1 : 1.02), y: ty }, dur, ok2 === 'over' ? 0.9 : kind === 'hd' ? 0.25 : 0.05);
+        else launchPt({ x: absX(s, ok2 === 'g' ? 1.014 : 1.03), y: ty }, dur, ok2 === 'over' ? 0.9 : kind === 'hd' ? 0.25 : 0.05);
       }, done: function () { return !b.fl; } });
     };
     // v79: o remate parte sempre de uma zona realista (área ou pouco fora; remates de longe e livres a ~25 m, nunca do meio-campo).
@@ -4096,16 +4248,16 @@
     if (kind === 'pen') {
       var sp = at(0.891, GY); spot = { x: sp.x - dirOf(s) * 0.025, y: GY };
       T({ go: function () { L.pen = true; }, done: function () { return true; } });
-      place(sp, sh, 1.6); run(kp, { x: absX(1 - s, 0.012), y: GY }, 0.3); wait(0.6);
+      place(sp, sh, 1.0); run(kp, { x: absX(1 - s, 0.012), y: GY }, 0.3); wait(0.4);
       T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
     } else if (kind === 'fk') {
       var fp = at(rr(0.74, 0.8), rr(0.3, 0.72)), wl = defs.slice().sort(function (a, c) { return eDist(a, fp) - eDist(c, fp); }).slice(0, 3); spot = { x: fp.x - dirOf(s) * 0.025, y: fp.y };
       place(fp, sh, 0.6);
       T({ go: function () { var gx = absX(s, 0.995), k = 0.11 / Math.max(0.05, eDist(fp, { x: gx, y: GY })); wl.forEach(function (w, i) { w.ovr = { x: fp.x + (gx - fp.x) * k, y: fp.y + (GY - fp.y) * k + (i - 1) * 0.045, sp: 0.3 }; }); }, done: function () { return true; } });
-      boxRuns(3); wait(1.3); T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
+      boxRuns(3); wait(0.8); T({ go: function () { setOwner(sh, true); }, done: function () { return true; } }); approach(); shootAt();
     } else if (kind === 'co') {
       var cp = at(0.995, side < 0.5 ? 0.02 : 0.98), tk = wing !== sh ? wing : mid;
-      place(cp, tk, 0.5); boxRuns(3); wait(1.2);
+      place(cp, tk, 0.4); boxRuns(3); wait(0.7);
       T({ go: function () { setOwner(tk, true); }, done: function () { return true; } });
       deliver(tk, spot, 1.0, 0.9); approach(); shootAt();
     } else if (kind === 'hd' || kind === 'cr') {
@@ -4163,15 +4315,54 @@
     var M = L.m, dt = L.lt ? Math.min(0.05, (t - L.lt) / 1000) : 0.016; L.lt = t;
     if (!$('#dots') || !L.ents || !L.ball) return;
     var ts = clampN(Math.sqrt(1000 / L.speed), 0.75, 2.8), pt = dt * ts;
+    var P = U.perfOn ? pfBegin(L, t) : null, j1 = 0, j2 = 0, j3 = 0; // v136: diagnóstico de fluidez (toca 5 vezes no relógio do jogo)
     if (L.kickUntil && performance.now() >= L.kickUntil && !L.script) endKick();
     if (!L.script && !L.kickUntil) {
       L.vt = (L.vt == null ? M.min : L.vt) + dt * 1000 / L.speed;
       if (L.vt >= M.min + 1) { tick(); if (!L.run) return; L.vt = Math.min(L.vt, U.live.m.min + 0.999); }
     }
-    if (L.script) pt = dt * clampN(ts, 0.9, 1.3); // v78: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
+    if (P) j1 = performance.now();
+    if (L.script) pt = dt * clampN(ts, 1.3, 1.8); // v135: lances mais vivos (antes 0,9–1,3×) // v78: lances narrados a uma velocidade que se consegue seguir (no Rápido iam a 2,2×)
     stepScript(pt); if (!U.live || !L.run) return;
-    stepBall(pt); stepEnts(pt, t / 1000); paintWorld();
+    if (P) j2 = performance.now();
+    stepBall(pt); stepEnts(pt, t / 1000); if (P) j3 = performance.now(); paintWorld();
+    if (P) pfEnd(L, P, j1, j2, j3);
   }
+  // ---- v136: diagnóstico de fluidez. Toca 5 vezes no relógio do jogo; no fim toca em "Copiar" e envia o texto ----
+  function pfBegin(L, t) {
+    var P = L.pf = L.pf || { d: [], slow: [], gaps: [], lt: [], j0: 0 }; P.j0 = performance.now();
+    if (L.pfT) { var g = t - L.pfT; P.d.length < 30000 && P.d.push(g); if (g > 45 && P.gaps.length < 60) P.gaps.push({ g: Math.round(g), min: L.m.min, sc: !!L.script, kick: !!L.kickUntil, last: Math.round(P.last || 0), seg: P.lastSeg }); }
+    L.pfT = t; return P;
+  }
+  function pfEnd(L, P, j1, j2, j3) {
+    var j4 = performance.now(), tot = j4 - P.j0; P.last = tot;
+    P.lastSeg = Math.round(j1 - P.j0) + '/' + Math.round(j2 - j1) + '/' + Math.round(j3 - j2) + '/' + Math.round(j4 - j3);
+    if (tot > 14 && P.slow.length < 60) P.slow.push({ ms: Math.round(tot), min: L.m.min, sc: !!L.script, seg: P.lastSeg });
+    if (!pfOv) pfOverlay();
+  }
+  var pfOv = null, pfTaps = [];
+  function pfText() {
+    var L = U.live, P = L && L.pf; if (!P) return 'Sem dados.';
+    var d = P.d.slice().sort(function (a, b) { return a - b; }), q = function (p) { return d.length ? d[Math.min(d.length - 1, Math.floor(d.length * p))].toFixed(1) : '-'; }, c = function (x) { return d.filter(function (v) { return v > x; }).length; };
+    var nav = navigator, o = ['Mister ' + APP_V + ' · relatório de fluidez', 'Aparelho: ' + nav.userAgent, 'Ecrã ' + screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1) + ' · CPUs ' + (nav.hardwareConcurrency || '?') + ' · RAM ' + (nav.deviceMemory || '?') + ' GB · jogo ' + L.speed + ' ms/min',
+      'Imagens ' + d.length + ' · tempo entre imagens p50/p95/p99 = ' + q(0.5) + '/' + q(0.95) + '/' + q(0.99) + ' ms · >33 ms: ' + c(33.4) + ' · >50 ms: ' + c(50) + ' · >100 ms: ' + c(100) + ' · >250 ms: ' + c(250),
+      'Segmentos (ms) = relógio/lance/movimento/desenho'];
+    o.push('Imagens com trabalho >14 ms:'); P.slow.slice(0, 25).forEach(function (x) { o.push('  ' + x.ms + ' ms · min ' + x.min + (x.sc ? ' · lance' : '') + ' · ' + x.seg); });
+    o.push('Paragens >45 ms:'); P.gaps.slice(0, 30).forEach(function (x) { o.push('  ' + x.g + ' ms · min ' + x.min + (x.sc ? ' · lance' : '') + (x.kick ? ' · recomeço' : '') + ' · imagem anterior ' + x.last + ' ms · ' + x.seg); });
+    o.push('Tarefas longas do browser (ms): ' + P.lt.slice(0, 40).join(', ')); return o.join('\n');
+  }
+  function pfOverlay() {
+    pfOv = document.createElement('div'); pfOv.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;background:#000c;color:#fff;font:11px/1.3 monospace;padding:6px 8px;border-radius:8px;max-width:70vw';
+    pfOv.innerHTML = '<span id="pfs">a medir…</span> <button id="pfc" style="font:inherit;margin-left:6px">Copiar</button> <button id="pfx" style="font:inherit">✕</button>'; document.body.appendChild(pfOv);
+    pfOv.querySelector('#pfc').onclick = function () { var t = pfText(); try { navigator.clipboard.writeText(t).then(function () { toast('Relatório copiado. Cola-o numa mensagem.'); }, function () { prompt('Copia este texto:', t); }); } catch (e) { prompt('Copia este texto:', t); } };
+    pfOv.querySelector('#pfx').onclick = function () { U.perfOn = false; pfOv.remove(); pfOv = null; };
+    try { new PerformanceObserver(function (l) { var P = U.live && U.live.pf; if (P) l.getEntries().forEach(function (e) { if (P.lt.length < 80) P.lt.push(Math.round(e.duration)); }); }).observe({ entryTypes: ['longtask'] }); } catch (e) { }
+    setInterval(function () { var P = U.live && U.live.pf, el = document.getElementById('pfs'); if (!P || !el) return; var d = P.d.slice(-120).sort(function (a, b) { return a - b; }); el.textContent = 'p95 ' + (d.length ? d[Math.floor(d.length * 0.95)].toFixed(0) : '-') + ' ms · paragens ' + P.gaps.length; }, 1000);
+  }
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest && e.target.closest('#mn'); if (!m) return; var n = Date.now(); pfTaps = pfTaps.filter(function (x) { return n - x < 3000; }); pfTaps.push(n);
+    if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
+  });
   function startLoop() {
     var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
@@ -4193,7 +4384,12 @@
     var L = U.live, M = L.m, fd = $('#feed'); if (!fd) return;
     var end = upto == null ? M.log.length : upto, news = M.log.slice(L.shown || 0, end); L.shown = end;
     var shownSc = [0, 0]; M.log.slice(0, end).forEach(function (l) { if (l.k === 'g' && l.s >= 0) shownSc[l.s]++; });
-    fd.innerHTML = M.log.slice(0, end).reverse().map(function (l) { var mm = l.m > 90 ? '90+' + (l.m - 90) : l.m, k = KIND[l.k] || KIND.x; return '<div class="fe fe-' + l.k + ' ' + l.c + (l.s === 0 ? ' fh' : l.s === 1 ? ' fa' : '') + '"><span class="m">' + mm + '\'</span><span class="fcr">' + (l.s >= 0 ? crest(M.side[l.s], 15) : '') + '</span><span class="ic">' + k[0] + '</span><span class="tx">' + esc(l.t) + '</span></div>'; }).join('');
+    // v134: o comentário acrescenta só as linhas novas (antes reconstruía o registo todo, centenas de linhas com escudos, a cada lance: engasgos que cresciam ao longo do jogo)
+    var rowH = function (l) { var mm = l.m > 90 ? '90+' + (l.m - 90) : l.m, k = KIND[l.k] || KIND.x; return '<div class="fe fe-' + l.k + ' ' + l.c + (l.s === 0 ? ' fh' : l.s === 1 ? ' fa' : '') + '"><span class="m">' + mm + '\'</span><span class="fcr">' + (l.s >= 0 ? crest(M.side[l.s], 15) : '') + '</span><span class="ic">' + k[0] + '</span><span class="tx">' + esc(l.t) + '</span></div>'; };
+    if (!first && L.feedEl === fd && L.feedEnd != null && end >= L.feedEnd && fd.firstChild) {
+      if (end > L.feedEnd) { fd.insertAdjacentHTML('afterbegin', M.log.slice(L.feedEnd, end).reverse().map(rowH).join('')); while (fd.children.length > 240) fd.lastChild.remove(); }
+    } else fd.innerHTML = M.log.slice(Math.max(0, end - 240), end).reverse().map(rowH).join('');
+    L.feedEl = fd; L.feedEnd = end;
     var sc = $('#sc'); sc.textContent = shownSc[0] + ' – ' + shownSc[1];
     $('#statl').innerHTML = statTxt(M);
     var imp = null, fill = null;
@@ -4245,8 +4441,8 @@
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
   }
-  function drawRates() {
-    var L = U.live, M = L.m, el = $('#rates'); if (!el) return;
+  function drawRates(force) {
+    var L = U.live, M = L.m, el = $('#rates'); if (!el) return; if (!force && L.tab !== 'rt') return; // v134: só desenha as notas com o separador aberto
     var mine = [0, 1].filter(function (s) { return ctl(M, s); }), html = '';
     mine.forEach(function (s) {
       var sel = L.sel[s] || {}, left = M.subsLeft[s], can = left > 0 && !M.done;
@@ -4286,13 +4482,14 @@
     var M = L.m;
     M.step();
     if (!M.pauseReq && !M.done && !L.script && !L.noadv && !L.adv) {
-      for (var qs = 0; qs < 2; qs++) if (ctl(M, qs)) { var ad = M.advice(qs); if (ad) { stopLoop(L); L.paused = true; L.vt = M.min; L.adv = ad; render(); return; } }
+      for (var qs = 0; qs < 2; qs++) if (ctl(M, qs)) { var ad = M.advice(qs); if (ad) { L.adv = ad; L.advMin = M.min; var mxe = $('#mx'); if (mxe) mxe.insertAdjacentHTML('beforeend', advHTML(L)); break; } }
     }
+    if (L.adv && !L.paused && M.min - L.advMin >= 6) { L.m.advNo = L.m.advNo || {}; L.m.advNo[L.adv.s + L.adv.key] = 1; L.adv = null; var ap = $('.advpop'); if (ap) ap.remove(); }
     if (M.pauseReq || M.done) {
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
       if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; } if (why === 'inj') L.tab = 'rt';
-      render();
+      render(); if (M.done) autoEnd(L);
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
       return;
@@ -4311,7 +4508,12 @@
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
     while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } M.pauseReq = null; }
-    L.paused = true; L.vt = M.min; render();
+    L.paused = true; L.vt = M.min; render(); autoEnd(L);
+  }
+  // v129: o resumo do jogo abre sozinho 1,6 s depois do apito final (o botão "Ver resumo" continua a servir se quiseres abrir antes)
+  function autoEnd(L) {
+    if (!L || L.endAuto || !L.m.done) return; L.endAuto = 1;
+    setTimeout(function () { if (U.live === L && U.screen === 'match' && L.m.done && !(L.yt ? L.ytEnded : L.m.f.done) && !document.querySelector('.ov')) { L.ytEnded = 1; endMatch(); } }, 1600);
   }
   function prizePop(ic, t, amt, cls) {
     var box = document.getElementById('pzbox'); if (!box) { box = document.createElement('div'); box.id = 'pzbox'; box.className = 'pzbox'; document.body.appendChild(box); }
@@ -4704,7 +4906,7 @@
       case 'ctact': (function () { var r = G.ctAct(S().turn, d.k); toast(r.txt, !r.ok); autosaveSoon(); rerender(); })(); break;
       case 'tut': showTz(d.k, tzOpen(H(), d.k) ? 'review' : 'locked'); break;
       case 'tznext': case 'tzprev': case 'tzskip': case 'tzdone': case 'tzall': tzAct(a); break;
-      case 'tzreset': H().tz = {}; autosaveSoon(); toast('Os tutoriais voltam a abrir quando entrares em cada zona.'); rerender(); break;
+      case 'tzreset': H().tz = {}; H().tzOld = 0; autosaveSoon(); toast('Os tutoriais voltam a abrir quando entrares em cada zona.'); rerender(); break;
       case 'ycpick': ycPickUI(+d.i); break;
       case 'yccont': if (!U.rwBusy && G.ycDone(S().turn)) { rwSave(); closeOv(); render(); } break;
       case 'pzpick': pzPickUI(+d.i); break;
@@ -4732,6 +4934,7 @@
       case 'lvok': closeOv(); if (H().lvq) H().lvq.shift(); autosaveSoon(); lvPopups(); break;
       case 'lvgo': (function () { var un = document.querySelector('.tzov')&&U.tz&&U.tz.mode==='unlock'; closeOv(); if (un && H().lvq) { H().lvq.shift(); autosaveSoon(); } gotoTab(d.t); })(); break;
       case 'reload': location.reload(); break;
+      case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
       case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { AUTH().logout().then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
       case 'delacctgo': accountDelete(); break;
@@ -4752,6 +4955,7 @@
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
+      case 'sqcols': U.sqCols = d.k; render(); break;
       case 'yview': U.yView = d.k; render(); break;
       case 'trview': U.trView = d.k; render(); break;
       case 'msgsel': if (d.id) { var ms = (H().msgs || []).filter(function (x) { return x.id === +d.id; })[0]; U.msgSel = +d.id; if (ms) ms.read = true; render(); var rr = document.querySelector('.nx-mr2'); if (rr) rr.scrollTop = 0; } break;
@@ -4843,7 +5047,7 @@
       case 'prosign': (function () { var r = G.prospectSign(S().turn, +d.p); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteYouth(+d.p); toast(r.txt, !r.ok); closeOv(); render(); };
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;
       case 'yloan': loanPick(+d.p); break;
@@ -4876,14 +5080,14 @@
         (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
       // jogo ao vivo
       case 'speed': U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
-      case 'playpause': (function () { var L = U.live; if (L.m.done) return endMatch(); if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
-      case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); L.shown = L.m.log.length; play(); })(); break;
-      case 'advno': (function () { var L = U.live; if (L.adv) { L.m.advNo = L.m.advNo || {}; L.m.advNo[L.adv.s + L.adv.key] = 1; } L.adv = null; play(); })(); break;
+      case 'playpause': (function () { var L = U.live; if (L.m.done) { L.endAuto = 1; return endMatch(); } if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
+      case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) { L.shown = L.m.log.length; play(); } })(); break;
+      case 'advno': (function () { var L = U.live; if (L.adv) { L.m.advNo = L.m.advNo || {}; L.m.advNo[L.adv.s + L.adv.key] = 1; } L.adv = null; var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) play(); })(); break;
       case 'advtog': (function () { var L = U.live; L.noadv = !L.noadv; toast(L.noadv ? 'Sugestões do adjunto desligadas.' : 'Sugestões do adjunto ligadas.'); render(); })(); break;
       case 'skip': skipMatch(); break;
       case 'lins': U.live.m.setIns(+d.s, d.k, +d.v); render(); break;
       case 'lment': U.live.m.setMent(+d.s, d.m); render(); break;
-      case 'mtab': (function () { var L = U.live; setTab(d.t === 'ct' && L.tab === 'ct' ? 'ev' : d.t); })(); break;
+      case 'mtab': (function () { var L = U.live; setTab(d.t === 'ct' && L.tab === 'ct' ? 'ev' : d.t); if (L.tab === 'rt') drawRates(true); })(); break;
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
       case 'dosub': doSub(+d.s); break;
