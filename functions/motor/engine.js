@@ -578,6 +578,22 @@ var G = (function () {
     for (var i = 0; i < t.length; i++) if (t[i].id === c.id) return { rank: i + 1, n: t.length };
     return repRank(c);
   }
+  // ---------- filtro de nomes (igual a functions/palavras.js) ----------
+  var BAD_SHORT = ['puta', 'puto', 'merda', 'foda', 'fodas', 'fode', 'cona', 'cu', 'piroca', 'porra', 'nazi', 'fuck', 'shit', 'cunt', 'slut', 'whore', 'bitch', 'puta', 'mierda', 'joder', 'coño', 'cono', 'polla', 'putain', 'pute', 'merde', 'encule', 'salope', 'scheisse', 'scheiss', 'fotze', 'hure', 'wichser', 'nutte', 'arsch', 'kanake'], BAD_LONG = ['caralho', 'paneleiro', 'cabrao', 'filhodaputa', 'filhadaputa', 'vaitefoder', 'hitler', 'nigger', 'nigga', 'faggot', 'motherfucker', 'bastard', 'retard', 'pendejo', 'cabron', 'maricon', 'hijodeputa', 'gilipollas', 'connard', 'enculer', 'nique', 'bordel', 'arschloch', 'hurensohn', 'schwuchtel', 'heilhitler', 'holocaust', 'terrorist', 'pedofilo', 'pedophile', 'violador', 'estuprador'];
+  var BAD_SET = {}; BAD_SHORT.forEach(function (w) { BAD_SET[w] = 1; });
+  function badName(t) {
+    var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
+    var s = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
+    var tk = s.split(/[^a-z]+/).filter(Boolean);
+    if (tk.some(function (w) { return BAD_SET[w]; })) return true;
+    var run = '', j = [];
+    tk.forEach(function (w) { if (w.length === 1) run += w; else { if (run) j.push(run); run = ''; } });
+    if (run) j.push(run);
+    if (j.some(function (w) { return BAD_SET[w]; })) return true;
+    var c = s.replace(/[^a-z]/g, '');
+    return BAD_LONG.some(function (p) { return c.indexOf(p) >= 0; });
+  }
+
   function objective(c) {
     var r = repRank(c), L = S.leagues[c.lg], f = r.rank / r.n;
     var upSlots = L.up ? Math.max(1, Math.round(L.up / L.groups.length)) : 0;
@@ -4127,7 +4143,7 @@ var G = (function () {
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,
-    objective: objective, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
+    objective: objective, badName: badName, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,

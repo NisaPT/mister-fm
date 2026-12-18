@@ -3213,6 +3213,22 @@ var G = (function () {
     for (var i = 0; i < t.length; i++) if (t[i].id === c.id) return { rank: i + 1, n: t.length };
     return repRank(c);
   }
+  // ---------- filtro de nomes (igual a functions/palavras.js) ----------
+  var BAD_SHORT = ['puta', 'puto', 'merda', 'foda', 'fodas', 'fode', 'cona', 'cu', 'piroca', 'porra', 'nazi', 'fuck', 'shit', 'cunt', 'slut', 'whore', 'bitch', 'puta', 'mierda', 'joder', 'coño', 'cono', 'polla', 'putain', 'pute', 'merde', 'encule', 'salope', 'scheisse', 'scheiss', 'fotze', 'hure', 'wichser', 'nutte', 'arsch', 'kanake'], BAD_LONG = ['caralho', 'paneleiro', 'cabrao', 'filhodaputa', 'filhadaputa', 'vaitefoder', 'hitler', 'nigger', 'nigga', 'faggot', 'motherfucker', 'bastard', 'retard', 'pendejo', 'cabron', 'maricon', 'hijodeputa', 'gilipollas', 'connard', 'enculer', 'nique', 'bordel', 'arschloch', 'hurensohn', 'schwuchtel', 'heilhitler', 'holocaust', 'terrorist', 'pedofilo', 'pedophile', 'violador', 'estuprador'];
+  var BAD_SET = {}; BAD_SHORT.forEach(function (w) { BAD_SET[w] = 1; });
+  function badName(t) {
+    var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
+    var s = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
+    var tk = s.split(/[^a-z]+/).filter(Boolean);
+    if (tk.some(function (w) { return BAD_SET[w]; })) return true;
+    var run = '', j = [];
+    tk.forEach(function (w) { if (w.length === 1) run += w; else { if (run) j.push(run); run = ''; } });
+    if (run) j.push(run);
+    if (j.some(function (w) { return BAD_SET[w]; })) return true;
+    var c = s.replace(/[^a-z]/g, '');
+    return BAD_LONG.some(function (p) { return c.indexOf(p) >= 0; });
+  }
+
   function objective(c) {
     var r = repRank(c), L = S.leagues[c.lg], f = r.rank / r.n;
     var upSlots = L.up ? Math.max(1, Math.round(L.up / L.groups.length)) : 0;
@@ -6762,7 +6778,7 @@ var G = (function () {
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,
-    objective: objective, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
+    objective: objective, badName: badName, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
@@ -8462,7 +8478,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function startGame() {
     var rows = setup.rows.slice(0, setup.n), names = {}, err = '';
-    rows.forEach(function (r, i) { if (!r.club) err = 'Falta escolher o clube de ' + (r.name || 'treinador ' + (i + 1)) + '.'; if (names[r.club]) err = 'Dois treinadores não podem ter o mesmo clube (' + r.club + ').'; names[r.club] = 1; if (!r.name.trim()) r.name = 'Treinador ' + (i + 1); });
+    rows.forEach(function (r, i) { if (!r.club) err = 'Falta escolher o clube de ' + (r.name || 'treinador ' + (i + 1)) + '.'; if (names[r.club]) err = 'Dois treinadores não podem ter o mesmo clube (' + r.club + ').'; names[r.club] = 1; if (!r.name.trim()) r.name = 'Treinador ' + (i + 1); if (G.badName(r.name)) err = 'O nome «' + r.name.trim() + '» não é permitido. Escolhe outro.'; });
     if (err) return toast(err, true);
     $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar o mundo do futebol…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>';
     setTimeout(function () {
@@ -8487,7 +8503,7 @@ if (typeof module !== 'undefined') module.exports = G;
 
   function slotList(d, meSlot, turn) {
     return d.slots.map(function (x, i) {
-      return '<div class="row" style="margin:4px 0;justify-content:center"><span class="chip ' + (i === turn ? 'win' : '') + '">' + (i === turn ? '⏳ ' : '') + esc(x.name) + '</span><span class="dim">' + esc(x.cn || '') + '</span>' + (i === meSlot ? '<span class="chip">tu</span>' : !x.uid ? '<span class="chip loss">livre</span>' : '<span class="chip">ligado</span>') + '</div>';
+      return '<div class="row" style="margin:4px 0;justify-content:center"><span class="chip ' + (i === turn ? 'win' : '') + '">' + (i === turn ? '⏳ ' : '') + esc(x.name) + '</span><span class="dim">' + esc(x.cn || '') + '</span>' + (i === meSlot ? '<span class="chip">tu</span>' : !x.uid ? '<span class="chip loss">livre</span>' : '<span class="chip">ligado</span>') + (ON.code && x.uid && i !== meSlot && x.uid !== CLD.uid ? '<button class="sm" data-act="repname" data-i="' + i + '" title="Denunciar nome">🚩</button>' : '') + '</div>';
     }).join('');
   }
   var WT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'], WT_MULT = [1, 0.7, 0.5];
@@ -11641,7 +11657,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     else if (t.dataset.edh != null) {
       var a = t.dataset.edh.split('|'), h = S().humans[+a[0]];
-      if (a[1] === 'name') { if (t.value.trim()) h.name = t.value.trim(); } else if (a[1] === 'color') h.color = +t.value;
+      if (a[1] === 'name') { if (G.badName(t.value)) toast('Esse nome não é permitido. Escolhe outro.', true); else if (t.value.trim()) h.name = t.value.trim(); } else if (a[1] === 'color') h.color = +t.value;
       else if (a[1] === 'club') { if (!G.changeClub(+a[0], +t.value)) toast('Esse clube já tem treinador.', true); }
       autosaveSoon(); rerender();
     }
@@ -11956,9 +11972,10 @@ if (typeof module !== 'undefined') module.exports = G;
       })(); break;
       case 'export': exportFile(); break;
       case 'chclub': (function () { var id = +$('#clch').value; if (isNaN(id)) return; ask('Mudar para o ' + esc(club(id).name) + '?', 'Mudar de clube', function () { G.changeClub(S().turn, id); U.tab = 'home'; U.msgSel = null; render(); }); })(); break;
-      case 'addhuman': if (ON.code) { (function () { var n = ($('#nhname').value || '').trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); toast('A juntar ' + n + ' à sala…'); ON.addH(n, id).then(function () { toast(n + ' entrou na sala ' + ON.code + '! Diz-lhe para escolher o treinador com o código.'); render(); }).catch(function (e) { toast((e && e.message) || 'Não consegui juntar o treinador.', true); render(); }); })(); break; }
-        (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
+      case 'addhuman': if (ON.code) { (function () { var n = ($('#nhname').value || '').trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); toast('A juntar ' + n + ' à sala…'); ON.addH(n, id).then(function () { toast(n + ' entrou na sala ' + ON.code + '! Diz-lhe para escolher o treinador com o código.'); render(); }).catch(function (e) { toast((e && e.message) || 'Não consegui juntar o treinador.', true); render(); }); })(); break; }
+        (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
       // jogo ao vivo
+      case 'repname': (function () { var i = +d.i, x = ON.meta && ON.meta.slots[i]; if (!x || !AUTH().reportName) return; if (!confirm('Denunciar o nome «' + x.name + '» por ser ofensivo?')) return; AUTH().reportName(ON.code, i).then(function (r) { toast(r && r.trocado ? 'Obrigado. O nome foi trocado.' : 'Denúncia enviada. Obrigado.'); if (r && r.trocado) ON.tick(); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); })(); break;
       case 'speed': U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
       case 'playpause': (function () { var L = U.live; if (L.m.done) { L.endAuto = 1; return endMatch(); } if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
       case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) { L.shown = L.m.log.length; play(); } })(); break;
