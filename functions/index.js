@@ -32,3 +32,6 @@ Object.assign(exports, require('./mundo'));
 
 // v150: simulação diária do Mundo Livre (ver mundo-sim.js)
 Object.assign(exports, require('./mundo-sim'));
+
+// compra única «sem anúncios» (ver anuncios.js)
+Object.assign(exports, require('./anuncios'));
