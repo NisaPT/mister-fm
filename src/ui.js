@@ -1756,7 +1756,7 @@
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act"><button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '') + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '') + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -2893,6 +2893,13 @@
     { id: 'ouro_2600', g: 2600, eur: 19.99, bonus: '+30%' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
+  var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
+  function shopSeen() { try { return !!localStorage.getItem('mfm_shop_seen'); } catch (e) { return true; } }
+  // botão sempre visível na barra de cima: moeda verde com brilho; pulsa mais até abrires a Loja pela primeira vez
+  function shopBtn() {
+    if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function () {}).then(function () { SHOP.busy = false; SHOP.loaded = true; var b = document.querySelector('.shopb .sb-n'); if (b && SHOP.bal != null) b.textContent = goldFmt(SHOP.bal); }); }
+    return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
+  }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
   function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
@@ -2908,21 +2915,22 @@
   };
   function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
   function tabShop(m) {
+    if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
-    var kp = nxKpi('🪙', 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Pacotes', String(PACKS.length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Pacotes', String(PACKS.length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
-      return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">🪙</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
+      return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
     }).join('') + '</div>';
     var note = '<p class="nx-sub">Pagamento real ainda <b>não está ligado</b>: tocar num pacote dá Ouro de teste, sem cobrar nada. Os preços são provisórios.' + (remote ? '' : ' Para o saldo ficar na tua conta, entra com a conta Google.') + '</p>';
     var items = nxEmpty('🛒', 'Itens em breve', 'Aqui vão aparecer as coisas que se compram com Ouro Mister. Ainda não há nenhuma.');
-    m.innerHTML = '<div class="nx">' + nxHead('🪙', 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
+    m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
       '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
   }
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
-    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast('🪙 +' + goldFmt(p.g) + ' Ouro Mister (teste). Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister (teste). Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
   // ---------- transferências (v66: Mercado redesenhado com os componentes nx-*, reutilizáveis nos outros menus) ----------
