@@ -11,7 +11,7 @@ fb.forEach((k) => fs.copyFileSync(path.join(nm, 'firebase', 'firebase-' + k + '-
 fs.copyFileSync(path.join(nm, '@capacitor', 'core', 'dist', 'capacitor.js'), path.join(www, 'capacitor.js'));
 let h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 h = h.replace(/<script src="https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-messaging-compat\.js"><\/script>/, ''); // avisos push web: não existem na app
-h = h.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+-compat\.js)/g, '$1');
+h = h.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z-]+-compat\.js)/g, '$1');
 h = h.replace('<script src="firebase-app-compat.js">', '<script src="capacitor.js"></script><script src="firebase-app-compat.js">');
 const sw = h.indexOf('<script>if("serviceWorker"'); if (sw >= 0) h = h.slice(0, sw) + '</body></html>';
 if (/gstatic\.com/.test(h)) throw new Error('ainda há scripts do CDN no index.html');
