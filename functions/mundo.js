@@ -17,7 +17,7 @@ const INATIVO_DIAS = 14;           // sem entrar há tanto tempo, o clube volta 
 const AVISO_DIAS = 10;             // a partir daqui o treinador é avisado (fase 2: notificação)
 const COOLDOWN_H = 24;             // depois de largar um clube, espera antes de escolher outro (trocas combinadas entre contas)
 const MAX_DENUNCIAS_DIA = 10;
-const PALAVRAS = ['puta', 'merda', 'caralho', 'foda', 'fodas', 'cona', 'paneleiro', 'nazi', 'hitler', 'fuck', 'shit', 'nigger', 'faggot', 'cunt'];
+const { badName } = require('./palavras');
 
 function uidDe(req) {
   const a = req.auth;
@@ -34,8 +34,7 @@ function nomeLimpo(t) {
   const nome = String(t || '').replace(/\s+/g, ' ').trim();
   if (nome.length < 2 || nome.length > 24) throw new HttpsError('invalid-argument', 'O nome tem de ter entre 2 e 24 letras.');
   if (/https?:|www\.|\.com|@/i.test(nome)) throw new HttpsError('invalid-argument', 'O nome não pode ter ligações nem emails.');
-  const n = norm(nome);
-  if (PALAVRAS.some((p) => n.includes(p))) throw new HttpsError('invalid-argument', 'Esse nome não é permitido. Escolhe outro.');
+  if (badName(nome)) throw new HttpsError('invalid-argument', 'Esse nome não é permitido. Escolhe outro.');
   return nome;
 }
 const dbm = () => getFirestore().doc('mundo/' + MUNDO);

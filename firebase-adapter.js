@@ -84,6 +84,7 @@
       return popupOrRedirect(function () { return u.reauthenticateWithPopup(G_PROV()); }, function () { return u.reauthenticateWithRedirect(G_PROV()); });
     },
     // apaga os dados da conta no servidor (jogos gravados, lugares e avisos nas salas) e depois a própria conta
+    reportName: function (code, slot) { return fnCall('denunciarNome', { code: code, slot: slot }); },
     deleteAccount: function (rooms) {
       var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
       // v153: primeiro tenta o apagamento completo no servidor (inclui o Mundo Livre); se não estiver disponível, faz o apagamento antigo no aparelho

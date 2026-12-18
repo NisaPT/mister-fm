@@ -29,6 +29,7 @@ Object.assign(exports, require('./loja'));
 
 // v149: Mundo Livre (ver mundo.js)
 Object.assign(exports, require('./mundo'));
+Object.assign(exports, require('./moderacao'));
 
 // v150: simulação diária do Mundo Livre (ver mundo-sim.js)
 Object.assign(exports, require('./mundo-sim'));
