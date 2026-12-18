@@ -1,7 +1,7 @@
 // v149: teste do ecrã Mundo Livre com um servidor simulado (node tools/v149-mundo.js)
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'pt-PT' });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/firebase-adapter.js', r => r.fulfill({ body: '' })); await p.route('**/gstatic.com/**', r => r.fulfill({ body: '' }));
   await p.addInitScript(() => {

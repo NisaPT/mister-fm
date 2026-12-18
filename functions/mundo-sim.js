@@ -72,6 +72,8 @@ async function aplicarTaticas(G, dono) {
 
 
 // Acções do dia de cada treinador (mundo/w1/acoes/{uid}): repete as chamadas ao motor, uma a uma, e aplica a tática completa se for válida.
+function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+
 async function aplicarAcoes(G, dono, resultados) {
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
   for (const d of snap.docs) {
@@ -84,6 +86,8 @@ async function aplicarAcoes(G, dono, resultados) {
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         if (!primitivo(a)) { falhas.push('Ação inválida.'); continue; }
+        // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
+        if (f === 'pzStreak') a.splice(0, a.length, hojeLisboa());
         S.turn = hIdx; let r;
         if (perm[f]) r = G[f].apply(G, [hIdx].concat(a));
         else if (EXTRA[f] && typeof G[f] === 'function') { if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); continue; } r = G[f].apply(G, a); }
