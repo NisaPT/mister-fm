@@ -10,6 +10,8 @@ service cloud.firestore {
     match /mundo/{w} { allow get: if request.auth != null; allow write: if false; }
     match /mundo/{w}/clubes/{id} { allow read: if request.auth != null; allow write: if false; }
     match /mundo/{w}/treinadores/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    // o jogo do Mundo Livre abre o estado do mundo (meta + partes) no aparelho; escrever é só do servidor
+    match /mundo/{w}/estado/{id} { allow read: if request.auth != null; allow write: if false; }
     match /mundo/{w}/classificacao/{id} { allow read: if request.auth != null; allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if request.auth != null; allow write: if false; }
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }

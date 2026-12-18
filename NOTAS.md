@@ -171,3 +171,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v151
 - Mundo Livre: os jogos do mundo passam a ser todos os dias às 20:00 (Lisboa) em vez das 06:00 (functions/mundo-sim.js, texto do ecrã e MUNDO-LIVRE.md). Táticas guardadas antes das 20:00 contam nesse dia.
+
+## v152
+- Mundo Livre: durante o dia faz-se tudo no jogo (plantel, tática, mercado, contratos, academia...), menos jogar a jornada, que é às 20:00. O jogo abre o estado do servidor, regista as ações e o servidor repete-as à hora do jogo (functions/mundo-sim.js aplicarAcoes, mundoAcoes). Entrada no mundo a cada 15 min (mundoJuntar). Testes: tools/v152-dia.js, tools/v150-passo.js.

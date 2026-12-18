@@ -26,7 +26,16 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - **Reinício**: o mundo continua de época em época. Um mundo novo (`w2`) só com uma decisão explícita (mudar `MUNDO` em `mundo.js` e `mundo-sim.js` e o `w1` do adaptador); títulos e épocas ficam registados por conta.
 - Testes: `node tools/v150-passo.js [passos]` (Firestore falso, 56 passos = uma época e meia: junta, tira e troca treinadores, publica o histórico) e `node tools/v149-mundo.js` (ecrã).
 
+## v152: durante o dia faz-se tudo, menos a jornada
+- **Abrir o jogo** (`MD.play` em `src/ui.js`): o aparelho descarrega o estado do mundo (`estado/meta` + partes, só leitura) e abre-o no jogo normal, no teu clube. Plantel, tática, mercado, contratos, academia, olheiros, estádio, empréstimos e direção funcionam como no jogo individual.
+- **O que fica bloqueado**: jogar a jornada (botão passa a "⏳ Jogo às 20:00"), avançar o dia, jogos dos torneios de jovens e de espera, mudar de clube, a Loja de Ouro e gravar o jogo (o mundo vive no servidor).
+- **Como chega ao servidor**: o jogo regista as chamadas ao motor que mudam o teu clube (lista `MD.H`; as leituras ficam de fora) mais `release`, `respondOffer` e `dealRespond`, e envia-as com a tática completa (`mundoAcoes`, a cada 4 s depois de mexeres). Às 20:00 o servidor repete-as uma a uma (`aplicarAcoes`), recusa o que não é permitido ou não é do teu clube, aplica a tática (onze e suplentes só com jogadores do clube) e depois joga a semana. O resultado de cada ação aparece no "último jogo".
+- **Entrada no mundo**: `mundoJuntar` corre de 15 em 15 minutos e junta/tira treinadores sem esperar pelas 20:00 (não joga). Só trabalha quando há diferenças.
+- **Novo dia**: o aparelho verifica de minuto a minuto; quando o servidor joga (`meta.tick` muda), abre o novo estado. As ações ainda não enviadas ficam guardadas no aparelho e voltam a ser aplicadas ao reabrir o mesmo dia.
+- **Limites desta fase** (honestos): o estado no aparelho é uma cópia; o resultado de coisas aleatórias (olheiros, caixas, negociações) pode ser diferente no servidor, que é quem manda. Os ids criados no aparelho durante o dia (por exemplo uma proposta feita e respondida no mesmo dia) podem não bater com os do servidor. O estado completo do mundo é legível por qualquer conta com sessão (inclui dados de outros treinadores); fechar isto pede uma versão "só o teu clube". Propostas a jogadores de treinadores reais: o servidor deixa passar o que o motor permitir; não há limite por par de contas nesta fase (a vigiar, ver anti-batota).
+- Se o motor ganhar funções novas com o treinador como 1.º parâmetro, acrescentá-las a `MD.H` (o servidor deteta-as sozinho). `tools/v152-dia.js` testa o ecrã com um mundo real; `tools/v150-passo.js` testa as ações no servidor (ação válida, da Loja, de jogador alheio e inexistente).
+
 ## Por fazer (fase 3)
-- Escolher o onze à mão e responder a propostas de outros treinadores (negócios entre treinadores reais, com limites por par e por época).
-- Interface para fazer propostas dentro do Mundo Livre (hoje só existe a função `mundoProposta`).
+- Limites por par de treinadores e por época nos negócios entre treinadores reais.
+- Versão do estado só com o teu clube (privacidade) e ids estáveis entre o aparelho e o servidor.
 - Moderação humana das denúncias e lista de nomes maior.

@@ -130,6 +130,17 @@ exports.mundoToken = onCall({ region: REGION }, async (req) => {
   return { ok: true };
 });
 
+// Ações do dia (o jogo regista as chamadas ao motor durante o dia; o servidor repete-as à hora do jogo, ver mundo-sim.js).
+// Substitui a lista inteira de cada vez (o cliente envia sempre tudo o que fez desde o último jogo).
+exports.mundoAcoes = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req); await clubeDe(uid);
+  const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
+  if (lote.length > 300 || JSON.stringify(d).length > 400000) throw new HttpsError('invalid-argument', 'Ações a mais para um dia.');
+  const limpo = lote.filter((c) => c && typeof c.f === 'string' && c.f.length < 40 && Array.isArray(c.a)).map((c) => ({ f: c.f, a: c.a }));
+  await dbm().collection('acoes').doc(uid).set({ lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp() });
+  return { ok: true, n: limpo.length };
+});
+
 // Todos os dias: clubes sem treinador ativo há INATIVO_DIAS voltam à IA.
 exports.mundoInatividade = onSchedule({ region: REGION, schedule: 'every day 05:00', timeZone: 'Europe/Lisbon' }, async () => {
   const db = getFirestore(), corte = new Date(Date.now() - INATIVO_DIAS * 86400e3), aviso = new Date(Date.now() - AVISO_DIAS * 86400e3);

@@ -20,13 +20,18 @@ Module._load = function (r, ...a) {
   const sim = require('../functions/mundo-sim.js'), N = +process.argv[2] || 8, B = 'mundo/w1';
   for (let i = 0; i < 12; i++) { store.set(B + '/clubes/' + (100 + i * 31), { uid: 'u' + i, nome: 'Treinador' + i }); store.set(B + '/treinadores/u' + i, { club: 100 + i * 31 }); }
   store.set(B + '/taticas/100', { uid: 'u0', form: '4-3-3', ment: 'att', ins: { press: 2 } });
+  // v152: ações do dia: uma válida (preço do bilhete), uma proibida (loja) e uma de jogador alheio
+  const um = await sim._passo({ jogar: false }); console.log('juntar', JSON.stringify({ ok: um.ok, treinadores: um.treinadores, semana: um.semana }));
+  store.set(B + '/acoes/u0', { lote: [{ f: 'setTix', a: [15] }, { f: 'shopEvo', a: [100] }, { f: 'release', a: [1] }, { f: 'inexistente', a: [] }], tac: { form: '3-5-2', ment: 'def', ins: { press: 0 }, xi: [-1, -1, -1], subs: [] } });
   for (let n = 0; n < N; n++) {
     if (n === 3) store.delete(B + '/clubes/131'); // um treinador sai: o clube volta à IA
     if (n === 4) store.set(B + '/clubes/50', { uid: 'u99', nome: 'Novo' }); // e entra outro
     const r = await sim._passo(); console.log(JSON.stringify(r));
     if (!r.ok) process.exit(1);
+    if (n === 0) console.log('feedback u0:', JSON.stringify(store.get(B + '/treinadores/u0').ultimo.propostas));
   }
   console.log('historico', [...store.keys()].filter((k) => k.includes('/historico/')).length, 'titulos u0', store.get(B + '/treinadores/u0').titulos, 'epocas', store.get(B + '/treinadores/u0').epocas);
+  console.log('ações em fila depois:', store.has(B + '/acoes/u0'));
   const t = store.get(B + '/treinadores/u0'); console.log('ultimo', JSON.stringify(t.ultimo));
   console.log('classificacoes', [...store.keys()].filter((k) => k.includes('/classificacao/')).length, 'partes', [...store.keys()].filter((k) => k.includes('/estado/p_')).length);
 })().catch((e) => { console.error(e); process.exit(1); });
