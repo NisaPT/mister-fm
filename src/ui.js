@@ -470,7 +470,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     leave: function () { if (U.wmode) WP.leave(); if (ON.timer) clearInterval(ON.timer); ON.timer = null; if (S()) delete S().online; ON.code = null; ON.slot = -1; ON.g = 0; ON.meta = null; ON.store(); },
     join: function (code) {
       code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!CLD.ok) return Promise.reject(new Error('Precisas de abrir o jogo dentro do Claude, com a tua conta.'));
+      if (!CLD.ok) return Promise.reject(new Error('Precisas de iniciar sessão com a tua conta.'));
       return CLD.db.doc('rooms/' + code).get().then(function (m) { if (!m.exists) throw new Error('Sala não encontrada: ' + code); return m.data(); }).then(function (d) { U.join = { code: code, d: d }; U.screen = 'join'; render(); });
     },
     // junta um treinador novo (no fim da lista, para não mexer na ordem das vezes) a uma sala já criada
@@ -623,7 +623,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var el = $('#cldchip'); if (!el) return;
     var st = U.cloudSt;
     el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
-    el.title = !CLD.ok ? 'Sem sessão Claude neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
+    el.title = !CLD.ok ? 'Sem sessão iniciada neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
   }
   var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [];
   // v113: devolve uma promessa que só resolve quando a nuvem terminou (ou falhou); force = gravar já, sem esperar os 60 s
@@ -929,7 +929,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // modo: 'first' (primeira vez que entras na zona), 'review' (Ajuda), 'unlock' (nível novo), 'locked' (função ainda fechada)
   function showTz(z, mode) {
     var h = H(), Z = TZ[z], steps = Z.s, feat = null;
-    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? 'Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + '). ' + Z.s[0].x : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
+    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + Z.s[0].x + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
     if (mode === 'first') { h.tz = h.tz || {}; h.tz[z] = 1; autosaveSoon(); }
     var all = TZ_ORDER.filter(function (k) { return tzOpen(h, k) && !tzSeen(h, k); }).length;
     tzOpenUI({ z: z, i: 0, mode: mode, steps: steps, feat: feat, all: all });
@@ -958,7 +958,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
-      '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. ' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + ' Revê aqui o que quiseres.</p>' +
+      '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>';
   }
@@ -995,7 +995,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="panel lvpan coachhd"><div class="row"><span class="lvbig">⭐ ' + p.L + '</span><div class="grow"><b>' + esc(h.name) + '</b> <span class="dim">· treinador do ' + esc(c.name) + '</span><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + (nx ? ' · próxima função: ' + nx.ic + ' ' + esc(nx.n) + ' no nível ' + nx.lv : nsk ? ' · próxima barra: ' + nsk.ic + ' ' + esc(nsk.n) + ' no nível ' + nsk.lv : '') + '</span></div></div>' +
       '<div class="cstats"><span><small>Força das barras</small><b>' + amp + '%</b></span><span><small>Salário</small><b>' + money(T.w) + '/sem.</b></span><span><small>Contrato até</small><b>' + (T.cy + 1) + '</b></span><span><small>Confiança da direção</small><b>' + Math.round(B.conf) + '%</b></span></div></div>' +
       pzPanel(h) + invPanel(h) + '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">Skills do treinador</h3>' + (dirty ? '<button class="sm" data-act="skreset">Desfazer</button><button class="pri sm" data-act="sksave">Guardar</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 8px">Puxa cada barra para o lado em que queres apostar. No meio ficas com metade de cada efeito; num extremo ganhas tudo de um lado e nada do outro. A força total cresce com o teu nível (agora ' + amp + '%). Depois de guardar, cada barra só volta a mudar ao fim de ' + G.SK_GAP + ' semanas.</p>' +
+      '<p class="dim" style="margin:4px 0 8px">Puxa cada barra para o lado em que queres apostar. No meio ficas com metade de cada efeito; num extremo ganhas tudo de um lado e nada do outro. <span>A força total cresce com o teu nível (agora ' + amp + '%).</span> <span>Depois de guardar, cada barra só volta a mudar ao fim de ' + G.SK_GAP + ' semanas.</span></p>' +
       G.SK.map(function (d) { return skRow(h, d); }).join('') + '</div>' +
       '<div class="grid2"><div class="panel"><h3>Contrato</h3>' +
       '<div class="ckv"><span>Salário</span><b>' + money(T.w) + '/sem.</b></div><div class="ckv"><span>Termina</span><b>Junho de ' + (T.cy + 1) + (yrs <= 0 ? ' (esta época)' : '') + '</b></div><div class="ckv"><span>No clube desde</span><b>' + T.since + '/' + String(T.since + 1).slice(2) + '</b></div><div class="ckv"><span>Salário de mercado para o teu nível</span><b>' + money(base) + '/sem.</b></div><div class="ckv"><span>Ganhos na carreira</span><b>' + money(T.earn) + '</b></div>' + (T.bon ? '<div class="ckv"><span>dos quais prémios por títulos</span><b>' + money(T.bon) + '</b></div>' : '') +
@@ -1973,7 +1973,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function nxGenHead(t) {
     var c = myClub(), h = H(), s = S();
     if (t === 'acc') return [esc(c.name) + ' · contas da época', nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('💼', 'Orçamento', money(G.budget(c))) + nxKpi('📆', 'Semana', money(c.tv - G.wageBill(c.id) - G.upkeep(c)))];
-    if (t === 'board') { G.ensureBoard(h); var cf = Math.round(h.board.conf); return [esc(c.name) + ' · objetivo: ' + esc((c._obj || G.objective(c)).txt), nxKpi('🤝', 'Confiança', cf + '%', cf < 30 ? 'bad' : cf >= 60 ? 'gold' : 'hot') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '')]; }
+    if (t === 'board') { G.ensureBoard(h); var cf = Math.round(h.board.conf); return [esc(c.name) + ' · objetivo: <span>' + esc((c._obj || G.objective(c)).txt) + '</span>', nxKpi('🤝', 'Confiança', cf + '%', cf < 30 ? 'bad' : cf >= 60 ? 'gold' : 'hot') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '')]; }
     if (t === 'dress') { var sq = G.squad(c.id).filter(function (p) { return !p.yth; }), mo = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.mor; }, 0) / sq.length) : 0, un = sq.filter(function (p) { return p.unrest; }).length, cp = G.captainOf(h); return [esc(c.name) + ' · ambiente do plantel', nxKpi('🙂', 'Moral média', mo, mo < 50 ? 'bad' : 'gold') + nxKpi('😠', 'Descontentes', un, un ? 'hot' : '') + nxKpi('©️', 'Capitão', cp ? esc(G.pname(cp)) : '—')]; }
     if (t === 'prep') { var nf = G.nextOppText(c.id), op = nf ? club(nf.h === c.id ? nf.a : nf.h) : null; return [nf ? esc(G.compName(nf)) + ' · ' + G.weekDate(s.season, nf.w) : 'Sem jogo marcado', nxKpi('⚔️', 'Adversário', op ? esc(op.name) : '—', 'gold') + nxKpi('📍', 'Local', nf ? (nf.n ? 'Neutro' : nf.h === c.id ? 'Em casa' : 'Fora') : '—') + nxKpi('📊', 'Posição', op && op.lg === c.lg ? posIn(op.id) + 'º' : '—')]; }
     if (t === 'coach') return [esc(h.name) + ' · treinador do ' + esc(c.name), nxKpi('⭐', 'Nível', G.coachLv(h), 'gold') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('🏆', 'Títulos', (c.hist || []).length)];

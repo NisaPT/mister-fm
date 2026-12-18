@@ -7249,7 +7249,7 @@ if (typeof module !== 'undefined') module.exports = G;
     leave: function () { if (U.wmode) WP.leave(); if (ON.timer) clearInterval(ON.timer); ON.timer = null; if (S()) delete S().online; ON.code = null; ON.slot = -1; ON.g = 0; ON.meta = null; ON.store(); },
     join: function (code) {
       code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!CLD.ok) return Promise.reject(new Error('Precisas de abrir o jogo dentro do Claude, com a tua conta.'));
+      if (!CLD.ok) return Promise.reject(new Error('Precisas de iniciar sessão com a tua conta.'));
       return CLD.db.doc('rooms/' + code).get().then(function (m) { if (!m.exists) throw new Error('Sala não encontrada: ' + code); return m.data(); }).then(function (d) { U.join = { code: code, d: d }; U.screen = 'join'; render(); });
     },
     // junta um treinador novo (no fim da lista, para não mexer na ordem das vezes) a uma sala já criada
@@ -7402,7 +7402,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var el = $('#cldchip'); if (!el) return;
     var st = U.cloudSt;
     el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
-    el.title = !CLD.ok ? 'Sem sessão Claude neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
+    el.title = !CLD.ok ? 'Sem sessão iniciada neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
   }
   var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [];
   // v113: devolve uma promessa que só resolve quando a nuvem terminou (ou falhou); force = gravar já, sem esperar os 60 s
@@ -7708,7 +7708,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // modo: 'first' (primeira vez que entras na zona), 'review' (Ajuda), 'unlock' (nível novo), 'locked' (função ainda fechada)
   function showTz(z, mode) {
     var h = H(), Z = TZ[z], steps = Z.s, feat = null;
-    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? 'Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + '). ' + Z.s[0].x : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
+    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + Z.s[0].x + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
     if (mode === 'first') { h.tz = h.tz || {}; h.tz[z] = 1; autosaveSoon(); }
     var all = TZ_ORDER.filter(function (k) { return tzOpen(h, k) && !tzSeen(h, k); }).length;
     tzOpenUI({ z: z, i: 0, mode: mode, steps: steps, feat: feat, all: all });
@@ -7737,7 +7737,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
-      '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. ' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + ' Revê aqui o que quiseres.</p>' +
+      '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>';
   }
@@ -7774,7 +7774,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="panel lvpan coachhd"><div class="row"><span class="lvbig">⭐ ' + p.L + '</span><div class="grow"><b>' + esc(h.name) + '</b> <span class="dim">· treinador do ' + esc(c.name) + '</span><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + (nx ? ' · próxima função: ' + nx.ic + ' ' + esc(nx.n) + ' no nível ' + nx.lv : nsk ? ' · próxima barra: ' + nsk.ic + ' ' + esc(nsk.n) + ' no nível ' + nsk.lv : '') + '</span></div></div>' +
       '<div class="cstats"><span><small>Força das barras</small><b>' + amp + '%</b></span><span><small>Salário</small><b>' + money(T.w) + '/sem.</b></span><span><small>Contrato até</small><b>' + (T.cy + 1) + '</b></span><span><small>Confiança da direção</small><b>' + Math.round(B.conf) + '%</b></span></div></div>' +
       pzPanel(h) + invPanel(h) + '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">Skills do treinador</h3>' + (dirty ? '<button class="sm" data-act="skreset">Desfazer</button><button class="pri sm" data-act="sksave">Guardar</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 8px">Puxa cada barra para o lado em que queres apostar. No meio ficas com metade de cada efeito; num extremo ganhas tudo de um lado e nada do outro. A força total cresce com o teu nível (agora ' + amp + '%). Depois de guardar, cada barra só volta a mudar ao fim de ' + G.SK_GAP + ' semanas.</p>' +
+      '<p class="dim" style="margin:4px 0 8px">Puxa cada barra para o lado em que queres apostar. No meio ficas com metade de cada efeito; num extremo ganhas tudo de um lado e nada do outro. <span>A força total cresce com o teu nível (agora ' + amp + '%).</span> <span>Depois de guardar, cada barra só volta a mudar ao fim de ' + G.SK_GAP + ' semanas.</span></p>' +
       G.SK.map(function (d) { return skRow(h, d); }).join('') + '</div>' +
       '<div class="grid2"><div class="panel"><h3>Contrato</h3>' +
       '<div class="ckv"><span>Salário</span><b>' + money(T.w) + '/sem.</b></div><div class="ckv"><span>Termina</span><b>Junho de ' + (T.cy + 1) + (yrs <= 0 ? ' (esta época)' : '') + '</b></div><div class="ckv"><span>No clube desde</span><b>' + T.since + '/' + String(T.since + 1).slice(2) + '</b></div><div class="ckv"><span>Salário de mercado para o teu nível</span><b>' + money(base) + '/sem.</b></div><div class="ckv"><span>Ganhos na carreira</span><b>' + money(T.earn) + '</b></div>' + (T.bon ? '<div class="ckv"><span>dos quais prémios por títulos</span><b>' + money(T.bon) + '</b></div>' : '') +
@@ -8752,7 +8752,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function nxGenHead(t) {
     var c = myClub(), h = H(), s = S();
     if (t === 'acc') return [esc(c.name) + ' · contas da época', nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('💼', 'Orçamento', money(G.budget(c))) + nxKpi('📆', 'Semana', money(c.tv - G.wageBill(c.id) - G.upkeep(c)))];
-    if (t === 'board') { G.ensureBoard(h); var cf = Math.round(h.board.conf); return [esc(c.name) + ' · objetivo: ' + esc((c._obj || G.objective(c)).txt), nxKpi('🤝', 'Confiança', cf + '%', cf < 30 ? 'bad' : cf >= 60 ? 'gold' : 'hot') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '')]; }
+    if (t === 'board') { G.ensureBoard(h); var cf = Math.round(h.board.conf); return [esc(c.name) + ' · objetivo: <span>' + esc((c._obj || G.objective(c)).txt) + '</span>', nxKpi('🤝', 'Confiança', cf + '%', cf < 30 ? 'bad' : cf >= 60 ? 'gold' : 'hot') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '')]; }
     if (t === 'dress') { var sq = G.squad(c.id).filter(function (p) { return !p.yth; }), mo = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.mor; }, 0) / sq.length) : 0, un = sq.filter(function (p) { return p.unrest; }).length, cp = G.captainOf(h); return [esc(c.name) + ' · ambiente do plantel', nxKpi('🙂', 'Moral média', mo, mo < 50 ? 'bad' : 'gold') + nxKpi('😠', 'Descontentes', un, un ? 'hot' : '') + nxKpi('©️', 'Capitão', cp ? esc(G.pname(cp)) : '—')]; }
     if (t === 'prep') { var nf = G.nextOppText(c.id), op = nf ? club(nf.h === c.id ? nf.a : nf.h) : null; return [nf ? esc(G.compName(nf)) + ' · ' + G.weekDate(s.season, nf.w) : 'Sem jogo marcado', nxKpi('⚔️', 'Adversário', op ? esc(op.name) : '—', 'gold') + nxKpi('📍', 'Local', nf ? (nf.n ? 'Neutro' : nf.h === c.id ? 'Em casa' : 'Fora') : '—') + nxKpi('📊', 'Posição', op && op.lg === c.lg ? posIn(op.id) + 'º' : '—')]; }
     if (t === 'coach') return [esc(h.name) + ' · treinador do ' + esc(c.name), nxKpi('⭐', 'Nível', G.coachLv(h), 'gold') + nxKpi('📊', 'Posição', posIn(c.id) + 'º') + nxKpi('🏆', 'Títulos', (c.hist || []).length)];
@@ -12059,6 +12059,48 @@ if (typeof module !== 'undefined') module.exports = G;
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras.|Each area of the game has a short step-by-step tutorial that opens the first time you enter.|Cada zona del juego tiene un tutorial corto, paso a paso, que se abre la primera vez que entras.|Chaque zone du jeu a un court tutoriel pas à pas qui s\'ouvre la première fois que tu y entres.|Jeder Bereich des Spiels hat ein kurzes Schritt-für-Schritt-Tutorial, das sich beim ersten Besuch öffnet.',
+    'Cada nível de treinador até ao # abre uma função nova.|Each manager level up to # unlocks a new feature.|Cada nivel de entrenador hasta el # abre una función nueva.|Chaque niveau d\'entraîneur jusqu\'au # débloque une nouvelle fonction.|Jede Trainerstufe bis # schaltet eine neue Funktion frei.',
+    'Neste jogo tens todas as funções abertas.|In this game you have every feature unlocked.|En esta partida tienes todas las funciones abiertas.|Dans cette partie, toutes les fonctions sont débloquées.|In diesem Spiel sind alle Funktionen freigeschaltet.',
+    'Revê aqui o que quiseres.|Review whatever you like here.|Repasa aquí lo que quieras.|Revois ici ce que tu veux.|Sieh dir hier an, was du willst.',
+    'Depois de guardar, cada barra só volta a mudar ao fim de # semanas.|After saving, each bar can only change again after # weeks.|Tras guardar, cada barra solo vuelve a cambiar al cabo de # semanas.|Après l\'enregistrement, chaque barre ne peut changer qu\'après # semaines.|Nach dem Speichern kann jeder Regler erst nach # Wochen wieder geändert werden.',
+    'Ser campeão|Win the league|Ser campeón|Être champion|Meister werden',
+    'Terminar nos 5 primeiros|Finish in the top 5|Terminar entre los 5 primeros|Finir dans les 5 premiers|Unter die ersten 5 kommen',
+    'Conseguir a subida de divisão|Get promoted|Conseguir el ascenso de división|Obtenir la montée|Den Aufstieg schaffen',
+    'Terminar na primeira metade da tabela|Finish in the top half of the table|Terminar en la mitad alta de la tabla|Finir dans la première moitié du classement|In der oberen Tabellenhälfte landen',
+    'Uma época tranquila a meio da tabela|A quiet season in mid-table|Una temporada tranquila a mitad de tabla|Une saison tranquille en milieu de tableau|Eine ruhige Saison im Mittelfeld',
+    'Evitar a descida|Avoid relegation|Evitar el descenso|Éviter la relégation|Den Abstieg vermeiden',
+    'Estádio Municipal de|Municipal Stadium of|Estadio Municipal de|Stade municipal de|Stadtstadion von',
+    'Chegar ao nível # de treinador|Reach manager level #|Llegar al nivel # de entrenador|Atteindre le niveau # d\'entraîneur|Trainerstufe # erreichen',
+    'Ter um jogador com qualidade #|Have a player with quality #|Tener un jugador con calidad #|Avoir un joueur de qualité #|Einen Spieler mit Qualität # haben',
+    '· 1 caixa cada, uma só vez|· 1 box each, once only|· 1 caja cada una, una sola vez|· 1 coffre chacun, une seule fois|· je 1 Box, nur einmal',
+    '· 1 caixa cada|· 1 box each|· 1 caja cada una|· 1 coffre chacun|· je 1 Box',
+    'Cada caixa mostra 7 cartas viradas (#.# €, #.# €, #.# €, # dias de obras, # pontos de atributos, #.# €, # semana de obras) e abres só|Each box shows 7 face-down cards (€10,000, €5,000, €25,000, 5 days of works, 20 attribute points, €50,000, 1 week of works) and you open only|Cada caja muestra 7 cartas boca abajo (10.000 €, 5.000 €, 25.000 €, 5 días de obras, 20 puntos de atributos, 50.000 €, 1 semana de obras) y abres solo|Chaque coffre montre 7 cartes face cachée (10 000 €, 5 000 €, 25 000 €, 5 jours de travaux, 20 points d\'attributs, 50 000 €, 1 semaine de travaux) et tu n\'en ouvres que|Jede Box zeigt 7 verdeckte Karten (10.000 €, 5.000 €, 25.000 €, 5 Tage Bauarbeiten, 20 Attributpunkte, 50.000 €, 1 Woche Bauarbeiten) und du öffnest nur',
+    'mais alta.|higher.|más alta.|plus élevée.|höher.',
+    'Os teus jovens por escalões: Juniores (#-#) e, com a academia a subir, Juvenis, Iniciados e Infantis.|Your youngsters by age group: Under-18s (16-18) and, as the academy grows, Under-16s, Under-14s and Under-12s.|Tus jóvenes por categorías: Juveniles (16-18) y, según sube la academia, Cadetes, Infantiles y Alevines.|Tes jeunes par catégorie : U18 (16-18) et, quand l\'académie progresse, U16, U14 et U12.|Deine Nachwuchsspieler nach Altersklassen: A-Junioren (16-18) und, mit dem Ausbau der Akademie, B-, C- und D-Junioren.',
+    'O ambiente do plantel. Um balneário feliz dá experiência todos os meses.|The squad atmosphere. A happy dressing room gives experience every month.|El ambiente de la plantilla. Un vestuario feliz da experiencia todos los meses.|L\'ambiance du groupe. Un vestiaire heureux rapporte de l\'expérience chaque mois.|Die Stimmung im Kader. Eine zufriedene Kabine bringt jeden Monat Erfahrung.',
+    'Recompensas|Rewards|Recompensas|Récompenses|Belohnungen',
+    'Opcional: ver um anúncio para ganhar um extra|Optional: watch an ad to earn an extra|Opcional: ver un anuncio para ganar un extra|Facultatif : regarder une pub pour gagner un bonus|Optional: Werbung ansehen und einen Bonus erhalten',
+    'Os anúncios são opcionais: só vês um se quiseres a recompensa.|Ads are optional: you only see one if you want the reward.|Los anuncios son opcionales: solo ves uno si quieres la recompensa.|Les publicités sont facultatives : tu n\'en vois une que si tu veux la récompense.|Werbung ist optional: Du siehst sie nur, wenn du die Belohnung willst.',
+    'Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.|You have the «no ads» purchase: rewards open without watching ads.|Tienes la compra «sin anuncios»: las recompensas se abren sin ver anuncios.|Tu as l\'achat « sans pub » : les récompenses s\'ouvrent sans regarder de pub.|Du hast den Kauf «ohne Werbung»: Belohnungen öffnen sich ohne Werbung.',
+    'Ver anúncio e abrir um pack Raro|Watch an ad and open a Rare pack|Ver un anuncio y abrir un pack Raro|Regarder une pub et ouvrir un pack Rare|Werbung ansehen und ein seltenes Paket öffnen',
+    'Ver anúncio e ganhar +#% de ataque|Watch an ad and get +#% attack|Ver un anuncio y ganar +#% de ataque|Regarder une pub et gagner +#% d\'attaque|Werbung ansehen und +#% Angriff erhalten',
+    'Ver anúncio e ganhar +#% de defesa|Watch an ad and get +#% defence|Ver un anuncio y ganar +#% de defensa|Regarder une pub et gagner +#% de défense|Werbung ansehen und +#% Verteidigung erhalten',
+    'Ver anúncio e ganhar +#% de ataque/defesa|Watch an ad and get +#% attack/defence|Ver un anuncio y ganar +#% de ataque/defensa|Regarder une pub et gagner +#% d\'attaque/défense|Werbung ansehen und +#% Angriff/Verteidigung erhalten',
+    'Uma compra única remove os anúncios para sempre: as recompensas abrem logo, sem ver nada.|A one-time purchase removes ads forever: rewards open straight away, with nothing to watch.|Una compra única elimina los anuncios para siempre: las recompensas se abren al instante, sin ver nada.|Un achat unique supprime les pubs pour toujours : les récompenses s\'ouvrent tout de suite, sans rien regarder.|Ein einmaliger Kauf entfernt die Werbung für immer: Belohnungen öffnen sich sofort, ohne etwas anzusehen.',
+    'Jogar sem anúncios|Play without ads|Jugar sin anuncios|Jouer sans pub|Ohne Werbung spielen',
+    'Restaurar compra|Restore purchase|Restaurar compra|Restaurer l\'achat|Kauf wiederherstellen',
+    'Privacidade dos anúncios|Ad privacy|Privacidad de los anuncios|Confidentialité des pubs|Datenschutz bei Werbung',
+    'Sem anúncios|No ads|Sin anuncios|Sans pub|Ohne Werbung',
+    '✅ Compra «sem anúncios» ativa nesta conta.|✅ «No ads» purchase active on this account.|✅ Compra «sin anuncios» activa en esta cuenta.|✅ Achat « sans pub » actif sur ce compte.|✅ Kauf «ohne Werbung» auf diesem Konto aktiv.',
+    'Não foi possível mostrar o anúncio agora. Tenta daqui a pouco.|Couldn\'t show the ad right now. Try again in a moment.|No se pudo mostrar el anuncio ahora. Inténtalo dentro de un rato.|Impossible d\'afficher la pub maintenant. Réessaie dans un instant.|Die Werbung konnte gerade nicht angezeigt werden. Versuche es gleich noch einmal.',
+    'Não foi possível mostrar o anúncio.|Couldn\'t show the ad.|No se pudo mostrar el anuncio.|Impossible d\'afficher la pub.|Die Werbung konnte nicht angezeigt werden.',
+    'Não encontrei nenhuma compra «sem anúncios» nesta conta Google Play.|No «no ads» purchase found on this Google Play account.|No encontré ninguna compra «sin anuncios» en esta cuenta de Google Play.|Aucun achat « sans pub » trouvé sur ce compte Google Play.|Auf diesem Google-Play-Konto wurde kein Kauf «ohne Werbung» gefunden.',
+    'Obrigado! Já não vês anúncios e as recompensas abrem logo.|Thank you! You no longer see ads and rewards open straight away.|¡Gracias! Ya no ves anuncios y las recompensas se abren al instante.|Merci ! Tu ne vois plus de pubs et les récompenses s\'ouvrent tout de suite.|Danke! Du siehst keine Werbung mehr und Belohnungen öffnen sich sofort.',
+    'Os anúncios só estão disponíveis na app Android.|Ads are only available in the Android app.|Los anuncios solo están disponibles en la app de Android.|Les pubs ne sont disponibles que dans l\'appli Android.|Werbung gibt es nur in der Android-App.',
+    'Tens de ver o anúncio até ao fim para receber a recompensa.|You have to watch the ad to the end to get the reward.|Tienes que ver el anuncio hasta el final para recibir la recompensa.|Tu dois regarder la pub jusqu\'au bout pour recevoir la récompense.|Du musst die Werbung bis zum Ende ansehen, um die Belohnung zu erhalten.',
+    'Sem consentimento para anúncios. Podes mudá-lo em Recompensas → Privacidade dos anúncios.|No consent for ads. You can change it in Rewards → Ad privacy.|Sin consentimiento para anuncios. Puedes cambiarlo en Recompensas → Privacidad de los anuncios.|Pas de consentement pour les pubs. Tu peux le changer dans Récompenses → Confidentialité des pubs.|Keine Einwilligung für Werbung. Du kannst sie unter Belohnungen → Datenschutz bei Werbung ändern.',
+    'Sem sessão iniciada neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.|No signed-in session on this device: the game stays only here. Export a copy from the menu.|Sin sesión iniciada en este dispositivo: la partida queda solo aquí. Exporta una copia desde el menú.|Aucune session ouverte sur cet appareil : la partie reste ici. Exporte une copie depuis le menu.|Keine angemeldete Sitzung auf diesem Gerät: Das Spiel bleibt nur hier. Exportiere eine Kopie über das Menü.',
     'Já sei jogar: saltar todos os tutoriais|I already know how to play: skip all tutorials|Ya sé jugar: saltar todos los tutoriales|Je sais déjà jouer : passer tous les tutoriels|Ich kann schon spielen: alle Tutorials überspringen',
     'Salários/sem|Wages/wk|Salarios/sem|Salaires/sem|Gehälter/Wo.',
     'forma média #%|average form #%|forma media #%|forme moyenne #%|Durchschnittsform #%',
@@ -13405,6 +13447,18 @@ if (typeof module !== 'undefined') module.exports = G;
 
   // frases com partes variáveis: [regex, en, es, fr, de]; $1.. = grupos (já traduzidos se forem texto conhecido)
   var RULES = [
+    [/^🔒 Nível (\d+) de treinador$/, '🔒 Manager level $1', '🔒 Nivel $1 de entrenador', '🔒 Niveau $1 d\'entraîneur', '🔒 Trainerstufe $1'],
+    [/^Cada caixa mostra 7 cartas viradas \((.+)\) e abres só$/, 'Each box shows 7 face-down cards ($1) and you open only', 'Cada caja muestra 7 cartas boca abajo ($1) y abres solo', 'Chaque coffre montre 7 cartes face cachée ($1) et tu n\'en ouvres que', 'Jede Box zeigt 7 verdeckte Karten ($1) und du öffnest nur'],
+    [/^A força total cresce com o teu nível \(agora (\d+)%\)\.$/, 'Total strength grows with your level (now $1%).', 'La fuerza total crece con tu nivel (ahora $1%).', 'La force totale grandit avec ton niveau (maintenant $1 %).', 'Die Gesamtstärke wächst mit deiner Stufe (jetzt $1 %).'],
+    [/^· (.+) · objetivo: $/, '· $1 · objective:', '· $1 · objetivo:', '· $1 · objectif :', '· $1 · Ziel:'],
+    [/^(.+) · treinador do$/, '$1 · manager of', '$1 · entrenador del', '$1 · entraîneur du', '$1 · Trainer von'],
+    [/^(\d+) \/ (\d+) XP · próxima função: (.+) no nível (\d+)$/, '$1 / $2 XP · next feature: $3 at level $4', '$1 / $2 XP · próxima función: $3 en el nivel $4', '$1 / $2 XP · prochaine fonction : $3 au niveau $4', '$1 / $2 XP · nächste Funktion: $3 auf Stufe $4'],
+    [/^Nível (\d+) de treinador$/, 'Manager level $1', 'Nivel $1 de entrenador', 'Niveau $1 d\'entraîneur', 'Trainerstufe $1'],
+    [/^Abre no nível (\d+) de treinador \(estás no (\d+)\)\.$/, 'Opens at manager level $1 (you are on $2).', 'Se abre en el nivel $1 de entrenador (estás en el $2).', 'S\'ouvre au niveau $1 d\'entraîneur (tu es au $2).', 'Öffnet auf Trainerstufe $1 (du bist auf $2).'],
+    [/^Só abre no verão \(até à semana (\d+)\) e no inverno \(semanas (\d+)-(\d+)\)\. Jogadores livres, em qualquer altura\.$/, 'Only open in summer (until week $1) and winter (weeks $2-$3). Free agents, any time.', 'Solo abre en verano (hasta la semana $1) e invierno (semanas $2-$3). Agentes libres, en cualquier momento.', 'Ouvert seulement l\'été (jusqu\'à la semaine $1) et l\'hiver (semaines $2-$3). Joueurs libres, à tout moment.', 'Nur im Sommer (bis Woche $1) und Winter (Wochen $2-$3) geöffnet. Vereinslose Spieler jederzeit.'],
+    [/^Hoje: (\d+) de (\d+)$/, 'Today: $1 of $2', 'Hoy: $1 de $2', 'Aujourd\'hui : $1 sur $2', 'Heute: $1 von $2'],
+    [/^No próximo jogo · hoje: (\d+) de (\d+)$/, 'In the next match · today: $1 of $2', 'En el próximo partido · hoy: $1 de $2', 'Au prochain match · aujourd\'hui : $1 sur $2', 'Im nächsten Spiel · heute: $1 von $2'],
+    [/^(\d+) jogadores\. O 1\.º é sempre Raro\. Cada um dos outros (\d+) é Raro com (\d+)% de probabilidade e Comum com (\d+)%\.$/, '$1 players. The 1st is always Rare. Each of the other $2 is Rare with a $3% chance and Common with $4%.', '$1 jugadores. El 1.º es siempre Raro. Cada uno de los otros $2 es Raro con un $3% de probabilidad y Común con un $4%.', '$1 joueurs. Le 1er est toujours Rare. Chacun des $2 autres est Rare avec $3 % de probabilité et Commun avec $4 %.', '$1 Spieler. Der 1. ist immer selten. Jeder der anderen $2 ist mit $3 % Wahrscheinlichkeit selten und mit $4 % gewöhnlich.'],
     [/^(.+) · ([\d ]+) lugares$/, '$1 · $2 seats', '$1 · $2 plazas', '$1 · $2 places', '$1 · $2 Plätze'],
     [/^(\d+)-(\d+) anos · futebol de (\d+)$/, '$1-$2 years · $3-a-side football', '$1-$2 años · fútbol $3', '$1-$2 ans · football à $3', '$1-$2 Jahre · $3er-Fußball'],
     [/^limite \+(\d+)%$/, 'limit +$1%', 'límite +$1%', 'limite +$1 %', 'Limit +$1 %'],
@@ -13490,7 +13544,7 @@ if (typeof module !== 'undefined') module.exports = G;
   T.en['dia'] = 'day'; T.es['dia'] = 'día'; T.fr['dia'] = 'jour'; T.de['dia'] = 'Tag';
 
   var lang = 'pt';
-  try { var sv = localStorage.getItem(KEY); if (sv && (sv === 'pt' || T[sv])) lang = sv; } catch (e) {}
+  try { var sv = localStorage.getItem(KEY); if (sv && (sv === 'pt' || T[sv])) lang = sv; else if (!sv) { var nl = String((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase(); if (T[nl]) lang = nl; } } catch (e) {}
   var cache = { en: {}, es: {}, fr: {}, de: {} }, cacheS = { en: {}, es: {}, fr: {}, de: {} }, strict = false; // strict: só aceita traduções completas (modo HTML)
   var NUM = /\d+(?:[.,]\d+)*/g;
 
