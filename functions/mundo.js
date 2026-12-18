@@ -7,6 +7,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 if (!getApps().length) initializeApp();
 
 const REGION = 'europe-west1';
@@ -75,7 +76,7 @@ exports.mundoPresenca = onCall({ region: REGION }, async (req) => {
   const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
   if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
   const agora = FieldValue.serverTimestamp();
-  await Promise.all([tRef.update({ visto: agora }), dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora })]);
+  await Promise.all([tRef.update({ visto: agora }), dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
   return { club: t.data().club };
 });
 
@@ -96,9 +97,49 @@ exports.mundoDenunciar = onCall({ region: REGION }, async (req) => {
   return { ok: true };
 });
 
+
+async function clubeDe(uid) {
+  const t = await dbm().collection('treinadores').doc(uid).get();
+  if (!t.exists || t.data().club == null || t.data().club < 0) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube.');
+  return t.data().club;
+}
+const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
+// Tática do clube (aplicada no próximo passo diário do mundo)
+exports.mundoTatica = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), club = await clubeDe(uid), d = req.data || {}, ins = {};
+  if (FORMACOES.indexOf(d.form) < 0) throw new HttpsError('invalid-argument', 'Formação inválida.');
+  if (['def', 'bal', 'att'].indexOf(d.ment) < 0) throw new HttpsError('invalid-argument', 'Mentalidade inválida.');
+  ['press', 'width', 'tempo', 'line', 'pass'].forEach((k) => { const v = d.ins && d.ins[k]; ins[k] = v === 0 || v === 2 ? v : 1; });
+  await dbm().collection('taticas').doc(String(club)).set({ uid, form: d.form, ment: d.ment, ins, em: FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+// Proposta por um jogador (validada outra vez no passo diário: banda de preço, só clubes da IA, máx. 3 por semana)
+exports.mundoProposta = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), club = await clubeDe(uid), pid = Number(req.data && req.data.pid), fee = Math.round(Number(req.data && req.data.fee));
+  if (!Number.isInteger(pid) || pid < 0 || !(fee > 0) || fee > 5e9) throw new HttpsError('invalid-argument', 'Proposta inválida.');
+  const pend = await dbm().collection('pedidos').where('uid', '==', uid).limit(6).get();
+  if (pend.size >= 5) throw new HttpsError('resource-exhausted', 'Tens propostas a mais à espera do próximo dia.');
+  await dbm().collection('pedidos').add({ uid, club, pid, fee, em: FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+// Avisos no telemóvel: guarda o token do Firebase Cloud Messaging
+exports.mundoToken = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), t = String((req.data && req.data.token) || '');
+  if (t.length < 20 || t.length > 4096) throw new HttpsError('invalid-argument', 'Token inválido.');
+  await dbm().collection('tok').doc(uid).set({ t, em: FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+
 // Todos os dias: clubes sem treinador ativo há INATIVO_DIAS voltam à IA.
 exports.mundoInatividade = onSchedule({ region: REGION, schedule: 'every day 05:00', timeZone: 'Europe/Lisbon' }, async () => {
-  const db = getFirestore(), corte = new Date(Date.now() - INATIVO_DIAS * 86400e3);
+  const db = getFirestore(), corte = new Date(Date.now() - INATIVO_DIAS * 86400e3), aviso = new Date(Date.now() - AVISO_DIAS * 86400e3);
+  // aviso aos treinadores que estão quase a perder o clube (uma vez)
+  const quase = await dbm().collection('clubes').where('visto', '<', aviso).limit(400).get();
+  for (const d of quase.docs) {
+    const x = d.data(); if (!x.uid || x.avisado || x.visto.toMillis() < corte.getTime()) continue;
+    const tk = await dbm().collection('tok').doc(x.uid).get(); await d.ref.update({ avisado: true });
+    if (tk.exists) await getMessaging().send({ token: tk.data().t, data: { title: 'O teu clube vai ficar livre', body: 'Entra no Mundo Livre nos próximos ' + (INATIVO_DIAS - AVISO_DIAS) + ' dias para continuares a treinar.' } }).catch(() => {});
+  }
   const q = await dbm().collection('clubes').where('visto', '<', corte).limit(400).get();
   const b = db.batch();
   q.docs.forEach((d) => {

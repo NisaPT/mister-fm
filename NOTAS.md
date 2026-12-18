@@ -165,3 +165,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v149
 - Mundo Livre, fase 1: terceiro modo de jogo (ecrã inicial). Escolha de clube (um por conta, só sem treinador real), libertação por inatividade (14 dias), moderação de nomes, denúncias, Loja desligada no modo. Servidor em functions/mundo.js, regras em firestore.rules, plano completo em MUNDO-LIVRE.md. A simulação diária no servidor é a fase 2. Teste: tools/v149-mundo.js.
+
+## v150
+- Mundo Livre, fase 2: o mundo corre no servidor (functions/mundo-sim.js, passo diário às 06:00 = 1 semana de jogo). Motor em functions/motor/ (gerado por tools/mk-motor.js). Táticas, propostas (só a clubes da IA, banda de preço, 3 por semana), classificação, histórico, avisos push e aviso de inatividade aos 10 dias. Motor: mundoAdd/mundoDrop. Ecrã com tática, último jogo, tabela e campeões. Testes: tools/v150-passo.js, tools/v149-mundo.js. Plano em MUNDO-LIVRE.md.
