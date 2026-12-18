@@ -7172,7 +7172,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var st = S(); ON.code = ON.mk(); ON.slot = slot; ON.g = 0;
       return ON.putSnap().then(function (r) {
         var slots = st.humans.map(function (h, i) { return { name: h.name, club: h.club, cn: club(h.club).name, uid: i === slot ? CLD.uid : null }; });
-        return ON.ref().set({ code: ON.code, host: CLD.uid, g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
+        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
       }).catch(function () { ON.code = null; ON.slot = -1; return false; });
     },
     push: function () {
@@ -7265,7 +7265,10 @@ if (typeof module !== 'undefined') module.exports = G;
       return r.get().then(function (m) {
         var d = m.data(), sl = d.slots; if (sl[i].uid && sl[i].uid !== CLD.uid) throw new Error('Esse treinador já foi escolhido por outra pessoa.');
         sl.forEach(function (x, k) { if (k !== i && x.uid === CLD.uid) x.uid = null; });
-        sl[i].uid = CLD.uid; return r.update({ slots: sl }).then(function () { return r.get(); });
+        sl[i].uid = CLD.uid;
+        // v153: quem pode escrever na sala (as regras do Firestore usam 'uids'); salas antigas passam a ter a lista com quem já lá estava
+        var uids = (d.uids || sl.map(function (x) { return x.uid; }).filter(Boolean)).filter(function (x) { return x !== CLD.uid; }).concat(CLD.uid);
+        return r.update({ slots: sl, uids: uids }).then(function () { return r.get(); });
       }).then(function (m) {
         var d = m.data(); if (d.slots[i].uid !== CLD.uid) throw new Error('Alguém foi mais rápido a escolher esse treinador.');
         return ON.getSnap(code, d).then(function (str) {
