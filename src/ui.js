@@ -7,7 +7,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: false, mundo: false };
+  var FEATURES = { shop: false, mundo: false, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -1873,16 +1873,16 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
-    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return FEATURES.shop || x[0] !== 'shop'; })]
+    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if (t === 'shop' && !FEATURES.shop) return; var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
-    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['menu', '⚙️', 'Opções']].filter(function (x) { return FEATURES.shop || x[0] !== 'shop'; })]
+    ['Mundo', [['browse', '🌍', 'Clubes'], ['family', '🧑‍💼', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
   function navBtn(t, cls) {
@@ -1962,7 +1962,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var sheet = U.more ? '<div class="sheet2" data-act="more"><div class="sheet-in" data-stop="1">' + more.map(function (t) { return navBtn(t, 'sb2'); }).join('') + '</div></div>' : '';
     app.innerHTML = '<div class="shell2">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     var m = $('#main');
-    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop }[U.tab] || tabHome)(m);
+    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave();
@@ -3256,6 +3256,95 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
     SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister (teste). Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+  }
+
+
+  // ---------- v153: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md) ----------
+  // Os anúncios são opcionais: só se veem para abrir um pack ou ganhar +10% de ataque/defesa no próximo jogo. Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
+  var ADS = {
+    pl: function (n) { try { return window.Capacitor.registerPlugin(n); } catch (e) { return null; } },
+    cfg: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.admob) || {}; },
+    prod: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.noAdsProduct) || 'sem_anuncios'; },
+    noAds: (function () { try { return localStorage.getItem('mfm_noads') === '1'; } catch (e) { return false; } })(),
+    price: '', can: null, ready: null, busy: false,
+    setNo: function (v) { ADS.noAds = !!v; try { localStorage.setItem('mfm_noads', v ? '1' : '0'); } catch (e) {} },
+    // arranca o AdMob e, se a lei o pedir (UE/Reino Unido…), mostra o formulário de consentimento da Google (UMP)
+    init: function () {
+      if (ADS.ready) return ADS.ready;
+      var A = ADS.pl('AdMob'); if (!A) { ADS.can = false; return (ADS.ready = Promise.resolve()); }
+      ADS.ready = A.initialize({ initializeForTesting: ADS.cfg().testing !== false })
+        .then(function () { return A.requestConsentInfo({ tagForUnderAgeOfConsent: false }); })
+        .then(function (i) { return i && i.isConsentFormAvailable && i.status === 'REQUIRED' ? A.showConsentForm() : i; })
+        .then(function (i) { ADS.can = !i || i.canRequestAds !== false; })
+        .catch(function () { ADS.can = false; });
+      return ADS.ready;
+    },
+    privacy: function () { var A = ADS.pl('AdMob'); if (!A) return; ADS.init().then(function () { return A.showPrivacyOptionsForm(); }).catch(function () { toast('Não foi possível abrir as opções de privacidade agora.', true); }); },
+    // resolve true se o jogador viu o anúncio até ao fim (ou se comprou «sem anúncios»)
+    reward: function () {
+      if (ADS.noAds) return Promise.resolve(true);
+      var A = ADS.pl('AdMob'); if (!A) return Promise.reject(new Error('Os anúncios só estão disponíveis na app Android.'));
+      return ADS.init().then(function () {
+        if (!ADS.can) throw new Error('Sem consentimento para anúncios. Podes mudá-lo em Recompensas → Privacidade dos anúncios.');
+        var got = false, hd = null, id = ADS.cfg().rewardedId || 'ca-app-pub-3940256099942544/5224354917'; // o 2.º é o bloco de TESTE da Google
+        return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd({ adId: id, isTesting: ADS.cfg().testing !== false }); })
+          .then(function () { return A.showRewardVideoAd(); })
+          .then(function (r) { return got || !!r; }, function () { return got; })
+          .then(function (ok) { if (hd) hd.remove(); return ok; }, function (e) { if (hd) hd.remove(); throw e; });
+      }).catch(function (e) { throw new Error(e && e.message && /consentimento|só estão/.test(e.message) ? e.message : 'Não foi possível mostrar o anúncio agora. Tenta daqui a pouco.'); });
+    },
+    // sincroniza o estado da compra com o servidor (verdade) e vai buscar o preço
+    sync: function () {
+      var Au = AUTH(); ADS.init();
+      var NP = ADS.pl('NativePurchases');
+      if (NP) NP.getProduct({ productIdentifier: ADS.prod(), productType: 'inapp' }).then(function (r) { ADS.price = (r && r.product && r.product.priceString) || ''; if (U.tab === 'rewards') render(); }, function () {});
+      if (Au && Au.wallet && Au.signedIn && Au.signedIn()) Au.wallet.get().then(function (w) { if (w && w.noAds && !ADS.noAds) { ADS.setNo(true); if (U.tab === 'rewards') render(); } }, function () {});
+    },
+    confirm: function (tx) {
+      var Au = AUTH(); if (!(Au && Au.wallet && Au.signedIn())) return Promise.reject(new Error('Entra com a conta Google para ligar a compra à tua conta.'));
+      return Au.wallet.confirmNoAds(tx.purchaseToken).then(function () { ADS.setNo(true); });
+    },
+    buy: function () {
+      var NP = ADS.pl('NativePurchases'); if (!NP || ADS.busy) return; ADS.busy = true;
+      NP.purchaseProduct({ productIdentifier: ADS.prod(), productType: 'inapp' }).then(function (tx) { return ADS.confirm(tx); })
+        .then(function () { ADS.busy = false; toast('Obrigado! Já não vês anúncios e as recompensas abrem logo.'); render(); },
+          function (e) { ADS.busy = false; toast((e && e.message) || 'A compra não correu bem.', true); render(); });
+      render();
+    },
+    restore: function (say) {
+      var NP = ADS.pl('NativePurchases'); if (!NP || ADS.busy) return; ADS.busy = true; render();
+      NP.getPurchases({ productType: 'inapp' }).then(function (r) { var t = ((r && r.purchases) || []).filter(function (x) { return x.productIdentifier === ADS.prod() && x.purchaseToken; })[0]; if (!t) throw new Error('Não encontrei nenhuma compra «sem anúncios» nesta conta Google Play.'); return ADS.confirm(t); })
+        .then(function () { ADS.busy = false; toast('Compra restaurada.'); render(); }, function (e) { ADS.busy = false; if (say) toast((e && e.message) || 'Não consegui restaurar.', true); render(); });
+    }
+  };
+  if (FEATURES.ads) setTimeout(function () { ADS.sync(); }, 2500);
+  function adGo(kind) {
+    if (ADS.busy || !S() || S().mundo) return; var hi = S().turn;
+    var left = G.adLeft(hi), need = kind === 'pack' ? left.pk : left.bf;
+    if (!need) return toast('Já usaste todas as de hoje. Volta amanhã.', true);
+    ADS.busy = true; render();
+    ADS.reward().then(function (ok) {
+      ADS.busy = false; if (!ok) { toast('Tens de ver o anúncio até ao fim para receber a recompensa.', true); render(); return; }
+      if (kind === 'pack') { var r = G.adPack(hi); if (!r.ok) { toast(r.txt, true); render(); return; } rwSave(); shopPackShow({ ic: '📦', n: 'Pack ' + G.RAR[G.AD_CFG.packR].n }, r.ids); }
+      else { var b = G.adBuff(hi, kind); toast(b.txt, !b.ok); if (b.ok) rwSave(); }
+      render();
+    }, function (e) { ADS.busy = false; toast((e && e.message) || 'Não foi possível mostrar o anúncio.', true); render(); });
+  }
+  function tabRewards(m) {
+    var hi = S().turn, left = G.adLeft(hi), C = G.AD_CFG, no = ADS.noAds, c = myClub(), R = G.RAR, r = C.packR;
+    var bf = c.buff ? '<p class="nx-sub"><b>Bónus ativo:</b> +' + Math.round(c.buff.v * 100) + '% de ' + (c.buff.k === 'att' ? 'ataque' : 'defesa') + ' no próximo jogo.</p>' : '';
+    var lbl = function (t) { return no ? t.replace('Ver anúncio e ', '') : t; };
+    var dis = ADS.busy ? ' disabled' : '';
+    var odds = '<p class="nx-sub"><b>Probabilidades do pack:</b> 3 jogadores. O 1.º é sempre ' + R[r].n + '. Cada um dos outros 2 é ' + R[r].n + ' com 35% de probabilidade e ' + R[r - 1].n + ' com 65%.</p>';
+    var rew = '<p class="nx-sub">' + (no ? 'Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.' : 'Os anúncios são opcionais: só vês um se quiseres a recompensa.') + '</p>' + bf +
+      '<div class="shop-items">' +
+      '<button class="shop-it" data-act="adpack"' + dis + (left.pk ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">📦</span><span class="si-t"><b>' + lbl('Ver anúncio e abrir um pack ' + R[r].n) + '</b><small>Hoje: ' + left.pk + ' de ' + C.packsDay + '</small></span></button>' +
+      '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button>' +
+      '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button></div>' + odds;
+    var pay = no ? '<p class="nx-sub">✅ Compra «sem anúncios» ativa nesta conta.</p><div class="row"><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>'
+      : '<p class="nx-sub">Uma compra única remove os anúncios para sempre: as recompensas abrem logo, sem ver nada.</p><div class="row"><button class="pri" data-act="noadsbuy"' + dis + '>Jogar sem anúncios' + (ADS.price ? ' · ' + esc(ADS.price) : '') + '</button><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>';
+    m.innerHTML = '<div class="nx">' + nxHead('🎁', 'Recompensas', 'Opcional: ver um anúncio para ganhar um extra', '', '') +
+      '<div class="nx-cols">' + nxCard(rew, { t: 'Recompensas', ic: '🎁', d: 1 }) + nxCard(pay + '<div class="row"><button data-act="privopt">Privacidade dos anúncios</button></div>', { t: 'Sem anúncios', ic: '🚫', d: 2 }) + '</div></div>';
   }
 
   // ---------- transferências (v66: Mercado redesenhado com os componentes nx-*, reutilizáveis nos outros menus) ----------
@@ -4986,6 +5075,11 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
+      case 'adpack': adGo('pack'); break;
+      case 'adbuff': adGo(d.k); break;
+      case 'noadsbuy': ADS.buy(); break;
+      case 'noadsrestore': ADS.restore(true); break;
+      case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;

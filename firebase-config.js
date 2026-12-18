@@ -9,5 +9,9 @@ window.MISTER_FIREBASE = {
   vapidKey: "",
   appId: "1:416865519455:web:8dd78a2da33ede29dc18ea",
   // Entrar com email e palavra-passe (além do Google): ativa "Email/palavra-passe" na consola Firebase e muda para true.
-  emailLogin: false
+  emailLogin: false,
+  // Anúncios recompensados (só na app Android). IDs de TESTE da Google até haver os reais (ver app/README.md): põe o ID do bloco em rewardedId e testing: false.
+  admob: { rewardedId: "", testing: true },
+  // Compra única «sem anúncios» (ID do produto na Play Console)
+  noAdsProduct: "sem_anuncios"
 };

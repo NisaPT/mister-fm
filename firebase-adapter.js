@@ -48,6 +48,17 @@
     // Google: se havia sessão anónima (jogadores antigos), liga-a à conta Google para não perder os jogos na nuvem
     login: function () {
       var u = auth.currentUser;
+      // v153: na app Android (Capacitor) o popup do Google é bloqueado: usa o plugin nativo e entra com o idToken
+      var CAP = window.Capacitor;
+      if (CAP && CAP.isNativePlatform && CAP.isNativePlatform()) {
+        var FA = CAP.registerPlugin('FirebaseAuthentication');
+        return FA.signInWithGoogle({ skipNativeAuth: true }).then(function (r) {
+          var idt = r && r.credential && r.credential.idToken; if (!idt) throw new Error('A entrada com Google foi cancelada.');
+          var cred = firebase.auth.GoogleAuthProvider.credential(idt);
+          var p = u && u.isAnonymous ? u.linkWithCredential(cred).catch(function (e) { if (e && e.code === 'auth/credential-already-in-use') return auth.signInWithCredential(cred); throw e; }) : auth.signInWithCredential(cred);
+          return p.then(function (x) { mark(); return x; });
+        });
+      }
       var p = u && u.isAnonymous
         ? popupOrRedirect(function () { return u.linkWithPopup(G_PROV()); }, function () { return u.linkWithRedirect(G_PROV()); })
           .catch(function (e) { if (e && e.code === 'auth/credential-already-in-use') return auth.signInWithPopup(G_PROV()); throw e; })
@@ -60,7 +71,7 @@
       return p.then(function (r) { mark(); return r; });
     },
     resetPass: function (email) { return auth.sendPasswordResetEmail(email); },
-    logout: function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} return auth.signOut(); },
+    logout: function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} var CAP = window.Capacitor; if (CAP && CAP.isNativePlatform && CAP.isNativePlatform()) { try { CAP.registerPlugin('FirebaseAuthentication').signOut(); } catch (e) {} } return auth.signOut(); },
     // confirmar a identidade antes de apagar (a Firebase exige um login recente)
     reauth: function (pass) {
       var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
@@ -98,7 +109,9 @@
   // v146: carteira do Ouro Mister. Só se lê aqui; quem escreve é o servidor (functions/loja.js, regras: wallets/{uid} só leitura).
   var fnCall = function (name, data) { try { return firebase.app().functions('europe-west1').httpsCallable(name)(data || {}).then(function (r) { return r.data; }); } catch (e) { return Promise.reject(e); } };
   window.MISTER_AUTH.wallet = {
-    get: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('wallets/' + u.uid).get().then(function (d) { return { gold: d.exists ? (d.data().gold || 0) : 0 }; }); },
+    get: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('wallets/' + u.uid).get().then(function (d) { return { gold: d.exists ? (d.data().gold || 0) : 0, noAds: !!(d.exists && d.data().semAnuncios) }; }); },
+    // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
+    confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     buyTest: function (packId) { return fnCall('comprarOuroTeste', { pack: packId }).catch(function (e) { throw new Error(e && e.code === 'functions/failed-precondition' ? 'A compra de teste está desligada no servidor.' : (e && e.message) || 'A compra não correu bem.'); }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
