@@ -16,7 +16,7 @@ async function verificar(token) {
   return r.data; // purchaseState: 0 = comprado, 1 = cancelado, 2 = pendente
 }
 
-exports.confirmarSemAnuncios = onCall({ region: REGION }, async (req) => {
+exports.confirmarSemAnuncios = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const a = req.auth; if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta.');
   if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google.');
   const token = String((req.data && req.data.token) || '');
