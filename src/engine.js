@@ -190,7 +190,7 @@ var G = (function () {
   function idxAdd(p) { var I = p.yth ? S._yq : S._sq; (I[p.club] = I[p.club] || []).push(p); }
   function idxDel(p) { if (p.club < 0) return; var I = p.yth ? S._yq : S._sq, a = I && I[p.club]; if (a) { var i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } }
   // ---------- raridade (pelo potencial) ----------
-  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mítico', c: '#ff3b3b' }];
+  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mestre', c: '#ff3b3b' }];
   function rarFromPa(pa) { return pa >= 161 ? 3 : pa >= 121 ? 2 : pa >= 101 ? 1 : 0; }
   function rarOf(p) { return Math.max(p.rar || 0, rarFromPa(p.pa)); }
   var RCAP = [100, 120, 160, 180, 198];
@@ -2726,6 +2726,38 @@ var G = (function () {
     if (inv.dbl < 1) return { ok: false, txt: 'Não tens Bilhetes Duplos.' };
     inv.dbl--; h.dblOn = 1; return { ok: true, txt: 'Bilhete Duplo ativo: no próximo jogo os prémios valem a dobrar.' };
   }
+  // ---------- v148: itens da Loja (Ouro Mister) ----------
+  // O pagamento (Ouro) é tratado na interface/servidor; aqui só se valida e se aplica o efeito no jogo.
+  // Mestre = a classe acima de Lendário (rar 4, antes chamada Mítico).
+  function mestreOk(h, p) { return !!p && p.club === h.club && !p.yth && rarOf(p) === 3 && p.ca >= RCAP[3]; }
+  function shopMestreList(hIdx) { var h = S.humans[hIdx]; return squad(h.club).filter(function (p) { return mestreOk(h, p); }); }
+  function shopMestreCheck(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid];
+    if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador do teu plantel.' };
+    if (rarOf(p) === 4) return { ok: false, txt: pname(p) + ' já é Mestre.' };
+    if (rarOf(p) !== 3) return { ok: false, txt: pname(p) + ' tem de ser Lendário.' };
+    if (!mestreOk(h, p)) return { ok: false, txt: pname(p) + ' ainda não tem a qualidade máxima de Lendário (' + Math.round(p.ca / 2) + ' de ' + Math.round(RCAP[3] / 2) + ').' };
+    return { ok: true };
+  }
+  function shopMestre(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid], c = shopMestreCheck(hIdx, pid); if (!c.ok) return c;
+    p.rar = 4; p.rus = S.season; p.pa = Math.min(RCAP[4], Math.max(p.pa, 181) + ri(2, 8)); p.val = valueOf(p);
+    msg(h, '👑 ' + pname(p) + ' é agora Mestre', fullName(p) + ' passou de <b>Lendário</b> a <b>Mestre</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
+    return { ok: true, txt: pname(p) + ' é agora Mestre! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
+  }
+  function shopEvo(hIdx, n) {
+    var h = S.humans[hIdx], inv = invOf(h); n = Math.round(+n || 0); if (n < 1) return { ok: false, txt: 'Pacote inválido.' };
+    inv.pts += n; return { ok: true, txt: '+' + n + ' pontos de evolução no inventário.' };
+  }
+  // pack de 3 jogadores da classe r (0 Comum … 3 Lendário): o 1.º é garantido dessa classe, os outros 2 são dessa classe (35%) ou da anterior
+  function shopPack(hIdx, r) {
+    var h = S.humans[hIdx]; r = +r; if (!(r >= 0 && r <= 3)) return { ok: false, txt: 'Pack inválido.' };
+    var rs = [r]; for (var i = 0; i < 2; i++) rs.push(r > 0 && rnd() >= 0.35 ? r - 1 : r);
+    rs = shuffle(rs);
+    var ps = rs.map(function (x) { return rwPlayer(h, x); });
+    msg(h, '📦 Pack de jogadores ' + RAR[r].n, 'Do pack da Loja saíram: ' + ps.map(function (p) { return '<b>' + fullName(p) + '</b> (' + RAR[rarOf(p)].n + ', ' + p.age + ' anos)'; }).join('; ') + '. Já estão no clube.');
+    return { ok: true, ids: ps.map(function (p) { return p.id; }) };
+  }
   // ---------- v49: skills do treinador (barras com dois lados) e contrato ----------
   // Cada barra vai de −100 (tudo no lado esquerdo) a +100 (tudo no direito); no meio fica metade de cada.
   // A força total cresce com o nível (40% no nível 1, 100% no nível 50). Só se pode mudar cada barra uma vez por mês.
@@ -3939,7 +3971,7 @@ var G = (function () {
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };

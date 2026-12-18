@@ -2275,6 +2275,17 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 @media (max-width: 480px) { .shopb { padding: 3px 5px; } .shopb .sb-n { display: none; } }
 @media (orientation: landscape) and (max-height: 520px) { .shopb { min-height: 28px; font-size: 12px; } .shopb .gcoin { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .shopb, .shopb.new, .shopb .gcoin { animation: none !important; } .shopb::after { display: none; } }
+
+/* v148: itens da Loja */
+.shop-items { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.shop-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 52px; border-radius: 12px; border: 1px solid rgba(217, 184, 101, .35); background: rgba(217, 184, 101, .06); color: inherit; cursor: pointer; text-align: left; }
+.shop-it:hover:not(:disabled) { background: rgba(217, 184, 101, .14); }
+.shop-it:disabled { opacity: .55; cursor: default; }
+.shop-it.poor .si-p { opacity: .6; }
+.shop-it .si-ic { font-size: 24px; line-height: 1; flex: none; }
+.shop-it .si-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-it .si-t small { opacity: .75; white-space: normal; }
+.shop-it .si-p { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #d9b865; color: #111; font-weight: 700; font-variant-numeric: tabular-nums; }
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -2800,7 +2811,7 @@ var G = (function () {
   function idxAdd(p) { var I = p.yth ? S._yq : S._sq; (I[p.club] = I[p.club] || []).push(p); }
   function idxDel(p) { if (p.club < 0) return; var I = p.yth ? S._yq : S._sq, a = I && I[p.club]; if (a) { var i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } }
   // ---------- raridade (pelo potencial) ----------
-  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mítico', c: '#ff3b3b' }];
+  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mestre', c: '#ff3b3b' }];
   function rarFromPa(pa) { return pa >= 161 ? 3 : pa >= 121 ? 2 : pa >= 101 ? 1 : 0; }
   function rarOf(p) { return Math.max(p.rar || 0, rarFromPa(p.pa)); }
   var RCAP = [100, 120, 160, 180, 198];
@@ -5408,6 +5419,38 @@ var G = (function () {
     if (inv.dbl < 1) return { ok: false, txt: 'Não tens Bilhetes Duplos.' };
     inv.dbl--; h.dblOn = 1; return { ok: true, txt: 'Bilhete Duplo ativo: no próximo jogo os prémios valem a dobrar.' };
   }
+  // ---------- v148: itens da Loja (Ouro Mister) ----------
+  // O pagamento (Ouro) é tratado na interface/servidor; aqui só se valida e se aplica o efeito no jogo.
+  // Mestre = a classe acima de Lendário (rar 4, antes chamada Mítico).
+  function mestreOk(h, p) { return !!p && p.club === h.club && !p.yth && rarOf(p) === 3 && p.ca >= RCAP[3]; }
+  function shopMestreList(hIdx) { var h = S.humans[hIdx]; return squad(h.club).filter(function (p) { return mestreOk(h, p); }); }
+  function shopMestreCheck(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid];
+    if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador do teu plantel.' };
+    if (rarOf(p) === 4) return { ok: false, txt: pname(p) + ' já é Mestre.' };
+    if (rarOf(p) !== 3) return { ok: false, txt: pname(p) + ' tem de ser Lendário.' };
+    if (!mestreOk(h, p)) return { ok: false, txt: pname(p) + ' ainda não tem a qualidade máxima de Lendário (' + Math.round(p.ca / 2) + ' de ' + Math.round(RCAP[3] / 2) + ').' };
+    return { ok: true };
+  }
+  function shopMestre(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid], c = shopMestreCheck(hIdx, pid); if (!c.ok) return c;
+    p.rar = 4; p.rus = S.season; p.pa = Math.min(RCAP[4], Math.max(p.pa, 181) + ri(2, 8)); p.val = valueOf(p);
+    msg(h, '👑 ' + pname(p) + ' é agora Mestre', fullName(p) + ' passou de <b>Lendário</b> a <b>Mestre</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
+    return { ok: true, txt: pname(p) + ' é agora Mestre! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
+  }
+  function shopEvo(hIdx, n) {
+    var h = S.humans[hIdx], inv = invOf(h); n = Math.round(+n || 0); if (n < 1) return { ok: false, txt: 'Pacote inválido.' };
+    inv.pts += n; return { ok: true, txt: '+' + n + ' pontos de evolução no inventário.' };
+  }
+  // pack de 3 jogadores da classe r (0 Comum … 3 Lendário): o 1.º é garantido dessa classe, os outros 2 são dessa classe (35%) ou da anterior
+  function shopPack(hIdx, r) {
+    var h = S.humans[hIdx]; r = +r; if (!(r >= 0 && r <= 3)) return { ok: false, txt: 'Pack inválido.' };
+    var rs = [r]; for (var i = 0; i < 2; i++) rs.push(r > 0 && rnd() >= 0.35 ? r - 1 : r);
+    rs = shuffle(rs);
+    var ps = rs.map(function (x) { return rwPlayer(h, x); });
+    msg(h, '📦 Pack de jogadores ' + RAR[r].n, 'Do pack da Loja saíram: ' + ps.map(function (p) { return '<b>' + fullName(p) + '</b> (' + RAR[rarOf(p)].n + ', ' + p.age + ' anos)'; }).join('; ') + '. Já estão no clube.');
+    return { ok: true, ids: ps.map(function (p) { return p.id; }) };
+  }
   // ---------- v49: skills do treinador (barras com dois lados) e contrato ----------
   // Cada barra vai de −100 (tudo no lado esquerdo) a +100 (tudo no direito); no meio fica metade de cada.
   // A força total cresce com o nível (40% no nível 1, 100% no nível 50). Só se pode mudar cada barra uma vez por mês.
@@ -6661,7 +6704,7 @@ var G = (function () {
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
@@ -7190,7 +7233,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -8754,7 +8797,7 @@ if (typeof module !== 'undefined') module.exports = G;
       SQ_GRP.forEach(function (g, gi) { var L = sq.filter(function (p) { return sqLine(p) === g[0]; }); if (!L.length) return;
         html += nxCard('<div class="nx-grid">' + L.map(function (p) { return sqCard(p, i++, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>', { t: g[1], ic: g[2], n: L.length, d: gi + 1, cls: 'nx-grp' }); });
     } else html += '<div class="nx-grid">' + sq.map(function (p, i) { return sqCard(p, i, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>';
-    html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mítico</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
+    html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mestre</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
     m.innerHTML = html;
     var ss = $('#sqsel'); if (ss) ss.onchange = function () { U.sqSort = ss.value; U.sqDir = 0; render(); };
   }
@@ -9654,6 +9697,17 @@ if (typeof module !== 'undefined') module.exports = G;
     { id: 'ouro_1200', g: 1200, eur: 9.99, bonus: '+20%' },
     { id: 'ouro_2600', g: 2600, eur: 19.99, bonus: '+30%' }
   ];
+  // v148: itens à venda por Ouro Mister (preços provisórios, a confirmar). Os ids e custos têm de bater com ITENS em functions/loja.js.
+  var SHOP_ITEMS = [
+    { id: 'mestre', k: 'mestre', ic: '👑', n: 'Promoção a Mestre', g: 3000, d: 'Passa um jogador de Lendário a Mestre (teto de qualidade 99). Só serve para um Lendário já com a qualidade máxima (90).' },
+    { id: 'evo_100', k: 'evo', pts: 100, ic: '💪', n: 'Pack de evolução S', g: 60, d: '100 pontos de evolução para o inventário.' },
+    { id: 'evo_300', k: 'evo', pts: 300, ic: '💪', n: 'Pack de evolução M', g: 150, d: '300 pontos de evolução para o inventário.' },
+    { id: 'evo_1000', k: 'evo', pts: 1000, ic: '💪', n: 'Pack de evolução L', g: 450, d: '1.000 pontos de evolução para o inventário.' },
+    { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. 1 é garantido Comum.' },
+    { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. 1 é garantido Raro; os outros são Raros ou Comuns.' },
+    { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. 1 é garantido Épico; os outros são Épicos ou Raros.' },
+    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. 1 é garantido Lendário; os outros são Lendários ou Épicos.' }
+  ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
   function shopSeen() { try { return !!localStorage.getItem('mfm_shop_seen'); } catch (e) { return true; } }
@@ -9670,6 +9724,10 @@ if (typeof module !== 'undefined') module.exports = G;
       if (shopRemote()) return AUTH().wallet.get();
       try { return Promise.resolve({ gold: +(localStorage.getItem('mfm_gold_test') || 0) }); } catch (e) { return Promise.resolve({ gold: 0 }); }
     },
+    spend: function (it) { // gasta Ouro num item (o servidor confirma o custo)
+      if (shopRemote()) return AUTH().wallet.spend(it.id);
+      try { var g = +(localStorage.getItem('mfm_gold_test') || 0); if (g < it.g) return Promise.reject(new Error('Não tens Ouro Mister suficiente.')); g -= it.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
+    },
     buy: function (p) { // fornecedor de pagamento: hoje só o de teste. O Play Billing entra aqui (ver documento 08).
       if (shopRemote()) return AUTH().wallet.buyTest(p.id);
       try { var g = +(localStorage.getItem('mfm_gold_test') || 0) + p.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
@@ -9680,14 +9738,55 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Pacotes', String(PACKS.length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
     }).join('') + '</div>';
     var note = '<p class="nx-sub">Pagamento real ainda <b>não está ligado</b>: tocar num pacote dá Ouro de teste, sem cobrar nada. Os preços são provisórios.' + (remote ? '' : ' Para o saldo ficar na tua conta, entra com a conta Google.') + '</p>';
-    var items = nxEmpty('🛒', 'Itens em breve', 'Aqui vão aparecer as coisas que se compram com Ouro Mister. Ainda não há nenhuma.');
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Preços provisórios.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
+      return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
+    }).join('') + '</div>';
     m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
       '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
+  }
+  function shopItem(id) {
+    var it = SHOP_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it || SHOP.busy) return;
+    var hi = S().turn, cost = '<b>' + goldFmt(it.g) + '</b> Ouro Mister';
+    if (SHOP.bal != null && SHOP.bal < it.g) return toast('Precisas de ' + goldFmt(it.g) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
+    if (it.k === 'mestre') {
+      var L = G.shopMestreList(hi);
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p>' + (L.length
+        ? '<p class="dim">Escolhe o jogador (custa ' + cost + '). Não se pode desfazer.</p><div class="invb">' + L.map(function (p) { return '<button class="todo2" data-act="shopmestre" data-p="' + p.id + '"><span class="grow"><b>' + esc(G.pname(p)) + '</b> <span class="dim">' + G.POS_PT[p.pos] + ' · ' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + '</span></span><span class="dim">›</span></button>'; }).join('') + '</div>'
+        : '<p class="dim">Não tens nenhum jogador Lendário com a qualidade máxima (90). Treina-os na ficha até lá chegarem e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
+      return;
+    }
+    ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
+      SHOP.busy = true; SHOP.err = ''; render();
+      SHOPAPI.spend(it).then(function (w) {
+        SHOP.bal = w.gold; SHOP.busy = false;
+        var r = it.k === 'evo' ? G.shopEvo(hi, it.pts) : G.shopPack(hi, it.r);
+        if (!r.ok) { toast(r.txt, true); render(); return; }
+        rwSave();
+        if (it.k === 'evo') toast(it.ic + ' ' + r.txt + ' Dá-os a um jogador em Treinador → Inventário.');
+        else shopPackShow(it, r.ids);
+        render();
+      }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    });
+  }
+  function shopPackShow(it, ids) {
+    closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p class="dim">Os 3 jogadores já estão no clube.</p>' + ids.map(function (id) { return rwFeat(S().players[id]); }).join('') + '<div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Fechar</button></div></div></div>');
+  }
+  function shopMestreGo(pid) {
+    var it = SHOP_ITEMS[0], hi = S().turn, c = G.shopMestreCheck(hi, pid); if (!c.ok) return toast(c.txt, true);
+    if (SHOP.busy) return;
+    SHOP.busy = true; SHOP.err = '';
+    SHOPAPI.spend(it).then(function (w) {
+      SHOP.bal = w.gold; SHOP.busy = false;
+      var r = G.shopMestre(hi, pid); toast(r.txt, !r.ok);
+      if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
+    }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
@@ -11409,6 +11508,8 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
+      case 'shopitem': shopItem(d.k); break;
+      case 'shopmestre': shopMestreGo(+d.p); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
@@ -12478,7 +12579,7 @@ if (typeof module !== 'undefined') module.exports = G;
     'Raro|Rare|Raro|Rare|Selten',
     'Épico|Epic|Épico|Épique|Episch',
     'Lendário|Legendary|Legendario|Légendaire|Legendär',
-    'Mítico|Mythic|Mítico|Mythique|Mythisch',
+    'Mestre|Master|Maestro|Maître|Meister',
     'Nível|Level|Nivel|Niveau|Stufe',
     'Nível #|Level #|Nivel #|Niveau #|Stufe #',
     'Nv #|Lv #|Nv #|Niv #|Stf #',

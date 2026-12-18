@@ -158,3 +158,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v147
 - Ouro Mister passa a verde (moeda CSS .gcoin) e a Loja ganha botao sempre visivel na barra de cima (shopBtn em ui.js, .shopb): brilho e pulso a cada ~4,5 s, ponto vermelho e pulso mais forte ate abrires a Loja pela primeira vez (mfm_shop_seen); respeita prefers-reduced-motion. Teste: tools/v147-loja.js.
+
+## v148
+- Itens da Loja (Ouro Mister, modo de teste): SHOP_ITEMS em ui.js e ITENS em functions/loja.js (ids e custos têm de bater). Promoção a Mestre (3000; só Lendário com qualidade máxima 90; engine shopMestre, pa sobe para 183-198), packs de evolução S/M/L (100/300/1000 pontos → inventário; 60/150/450), packs de 3 jogadores Comum/Raro/Épico/Lendário (40/150/500/1800; 1 garantido da classe, os outros 2 dessa classe a 35% ou da anterior; engine shopPack usa rwPlayer). Preços provisórios. Cobra primeiro (SHOPAPI.spend) e só depois aplica; bloqueado no modo espera (WBLOCK). Classe 'Mítico' passou a chamar-se 'Mestre'. Teste: tools/v148-loja.js.

@@ -879,7 +879,7 @@
     'Raro|Rare|Raro|Rare|Selten',
     'Épico|Epic|Épico|Épique|Episch',
     'Lendário|Legendary|Legendario|Légendaire|Legendär',
-    'Mítico|Mythic|Mítico|Mythique|Mythisch',
+    'Mestre|Master|Maestro|Maître|Meister',
     'Nível|Level|Nivel|Niveau|Stufe',
     'Nível #|Level #|Nivel #|Niveau #|Stufe #',
     'Nv #|Lv #|Nv #|Niv #|Stf #',
