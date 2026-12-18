@@ -1,0 +1,19 @@
+// Junta o jogo web em app/www para o Capacitor: copia os ficheiros, troca os scripts do Firebase (CDN) por cópias locais
+// (o jogo abre mesmo sem rede), retira o service worker (o Capacitor já serve os ficheiros do pacote) e acrescenta o capacitor.js.
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..', '..'), www = path.join(__dirname, '..', 'www'), nm = path.join(__dirname, '..', 'node_modules');
+fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive: true });
+['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'privacidade.html', 'termos.html', 'apagar-conta.html']
+  .forEach((f) => { if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(www, f)); });
+const h0 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const fb = [...new Set([...h0.matchAll(/firebasejs\/[\d.]+\/firebase-([a-z-]+)-compat\.js/g)].map((m) => m[1]))].filter((k) => k !== 'messaging');
+fb.forEach((k) => fs.copyFileSync(path.join(nm, 'firebase', 'firebase-' + k + '-compat.js'), path.join(www, 'firebase-' + k + '-compat.js')));
+fs.copyFileSync(path.join(nm, '@capacitor', 'core', 'dist', 'capacitor.js'), path.join(www, 'capacitor.js'));
+let h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+h = h.replace(/<script src="https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-messaging-compat\.js"><\/script>/, ''); // avisos push web: não existem na app
+h = h.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+-compat\.js)/g, '$1');
+h = h.replace('<script src="firebase-app-compat.js">', '<script src="capacitor.js"></script><script src="firebase-app-compat.js">');
+const sw = h.indexOf('<script>if("serviceWorker"'); if (sw >= 0) h = h.slice(0, sw) + '</body></html>';
+if (/gstatic\.com/.test(h)) throw new Error('ainda há scripts do CDN no index.html');
+fs.writeFileSync(path.join(www, 'index.html'), h);
+console.log('www pronto:', fs.readdirSync(www).length, 'ficheiros');

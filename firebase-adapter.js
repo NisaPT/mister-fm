@@ -83,6 +83,13 @@
     // apaga os dados da conta no servidor (jogos gravados, lugares e avisos nas salas) e depois a própria conta
     deleteAccount: function (rooms) {
       var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
+      // v153: primeiro tenta o apagamento completo no servidor (inclui o Mundo Livre); se não estiver disponível, faz o apagamento antigo no aparelho
+      var viaServer = fnCall('apagarConta', { rooms: rooms || [] }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} return auth.signOut().catch(function () {}); }, function (e) { if (e && e.code === 'functions/failed-precondition') throw e; return null; });
+      return viaServer.then(function (done) { if (done !== null) return; return deleteLocalWay(rooms); });
+    }
+  };
+  function deleteLocalWay(rooms) {
+      var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
       var uid = u.uid, base = db.doc('data/users/' + uid + '/saves');
       var chain = wipe(base.collection('m')).then(function () { return wipe(base.collection('c')); }).then(function () { return base.delete(); });
       (rooms || []).forEach(function (code) {
@@ -98,8 +105,7 @@
       });
       chain = chain.then(function () { return fnCall('apagarCarteira').catch(function () {}); });
       return chain.then(function () { return u.delete(); }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} });
-    }
-  };
+  }
   // v146: carteira do Ouro Mister. Só se lê aqui; quem escreve é o servidor (functions/loja.js, regras: wallets/{uid} só leitura).
   var fnCall = function (name, data) { try { return firebase.app().functions('europe-west1').httpsCallable(name)(data || {}).then(function (r) { return r.data; }); } catch (e) { return Promise.reject(e); } };
   window.MISTER_AUTH.wallet = {

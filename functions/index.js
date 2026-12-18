@@ -35,3 +35,6 @@ Object.assign(exports, require('./mundo-sim'));
 
 // compra única «sem anúncios» (ver anuncios.js)
 Object.assign(exports, require('./anuncios'));
+
+// apagar conta no servidor (ver conta.js)
+Object.assign(exports, require('./conta'));
