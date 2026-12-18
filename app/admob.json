@@ -1,0 +1,4 @@
+{
+  "_ajuda": "IDs de TESTE da Google (seguros para desenvolver). Antes de publicar, troca pelo ID da app e pelo ID do bloco de anúncios recompensados criados em admob.google.com, e põe o ID do bloco em firebase-config.js (admob.rewardedId).",
+  "appId": "ca-app-pub-3940256099942544~3347511713"
+}
