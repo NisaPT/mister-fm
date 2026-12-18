@@ -1,4 +1,4 @@
-var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v153'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1607,6 +1607,7 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var ti = $('#mdtier'); if (ti) ti.onchange = function () { MD.tier = +ti.value; MD.lim = 60; render(); };
     var fi = $('#mdfree'); if (fi) fi.onchange = function () { MD.only = fi.checked; MD.lim = 60; render(); };
   }
+  function hmListHtml(n, rows) { return '<div class="hm-list' + (hmOpen ? ' open' : '') + '"><button class="hm-lh hm-tg" data-act="hmlist" aria-expanded="' + (hmOpen ? 'true' : 'false') + '">Ver outros jogos <span>' + n + '</span><em aria-hidden="true">›</em></button><div class="hm-rows">' + rows + '</div></div>'; }
   // ---------- título ----------
   function titleScreen(app) {
     if (U.mundo) MD.exit();
@@ -1631,17 +1632,18 @@ var APP_V='v138'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var ci = $('#oncode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = $('[data-act=onjoin]'); if (b) b.click(); } };
     allSaves().then(function (l) {
       var el = $('#saves'); if (!el || U.screen !== 'title') return;
-      if (!l.length) { el.innerHTML = '<div class="hm-cont hm-empty"><span class="hm-k">Bem-vindo, mister</span><b>Ainda não tens jogos gravados</b><small>Começa em <b>Novo jogo</b>: escolhe um clube, de um distrital à Liga, e leva-o ao topo.' + (CLD.ok ? ' Os teus jogos ficam na tua conta e abrem em qualquer aparelho.' : '') + '</small></div>'; return; }
+      var onr = (CLD.ok && sv) ? '<div class="hm-row"><button class="hm-rl" data-act="onresume"><i aria-hidden="true">⇄</i><span><b>Sala online ' + esc(sv.code) + '</b><small>Jogo online com amigos</small></span><em aria-hidden="true">›</em></button></div>' : '', nx = Math.max(l.length - 1, 0) + (onr ? 1 : 0);
+      if (!l.length) { el.innerHTML = '<div class="hm-cont hm-empty"><span class="hm-k">Bem-vindo, mister</span><b>Ainda não tens jogos gravados</b><small>Começa em <b>Novo jogo</b>: escolhe um clube, de um distrital à Liga, e leva-o ao topo.' + (CLD.ok ? ' Os teus jogos ficam na tua conta e abrem em qualquer aparelho.' : '') + '</small></div>' + (onr ? hmListHtml(nx, onr) : ''); return; }
       var f = l[0], fp = hmSplit(f);
       el.innerHTML = '<div class="hm-cont"><button class="hm-play" data-act="load" data-n="' + esc(f.name) + '" data-cw="' + (f.cw || 0) + '" data-lw="' + (f.lw || 0) + '">' +
         '<span class="hm-k">Continuar</span><b class="hm-t">' + esc(f.title || f.name) + '</b><span class="hm-cl">' + esc(fp.who) + '</span>' +
         '<span class="hm-meta">' + (fp.date ? '<span>📅 ' + esc(fp.date) + '</span>' : '') + '<span>' + (f.cloud ? '☁️ ' : '💾 ') + 'gravado ' + hmAgo(f.when) + '</span></span><span class="hm-go" aria-hidden="true">▶</span></button>' +
         '<button class="hm-del" data-act="delsave" data-n="' + esc(f.name) + '" data-t="' + esc(f.title || f.name) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(f.title || f.name) + '">' + HM_BIN + '</button></div>' +
-        (l.length > 1 ? '<div class="hm-list' + (hmOpen ? ' open' : '') + '"><button class="hm-lh hm-tg" data-act="hmlist" aria-expanded="' + (hmOpen ? 'true' : 'false') + '">Ver outros jogos <span>' + (l.length - 1) + '</span><em aria-hidden="true">›</em></button><div class="hm-rows">' + l.slice(1).map(function (m) {
+        (nx > 0 ? hmListHtml(nx, l.slice(1).map(function (m) {
           var p = hmSplit(m), t = m.title || m.name;
           return '<div class="hm-row"><button class="hm-rl" data-act="load" data-n="' + esc(m.name) + '" data-cw="' + (m.cw || 0) + '" data-lw="' + (m.lw || 0) + '"><i aria-hidden="true">' + esc(((t.replace(/^Jogo de /, '').trim()[0]) || '?').toUpperCase()) + '</i><span><b>' + esc(t) + '</b><small>' + esc(p.who) + '</small><small>' + (p.date ? esc(p.date) + ' · ' : '') + 'gravado ' + hmAgo(m.when) + (m.cloud ? ' · ☁️' : '') + '</small></span><em aria-hidden="true">›</em></button>' +
             '<button class="hm-del" data-act="delsave" data-n="' + esc(m.name) + '" data-t="' + esc(t) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(t) + '">' + HM_BIN + '</button></div>';
-        }).join('') + '</div></div>' : '');
+        }).join('') + onr) : '');
     });
     $('#impf').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return;
