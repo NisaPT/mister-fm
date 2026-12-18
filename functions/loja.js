@@ -1,11 +1,12 @@
-// Mister – Ouro Mister (moeda premium da conta) e loja. Estrutura em modo de teste: NÃO há pagamento real ligado.
+// Mister – Ouro Mister (moeda premium da conta) e loja. O Ouro compra-se com Play Billing: o jogo envia o purchaseToken e `confirmarOuro` confirma-o na Google Play Developer API antes de creditar.
 // O saldo vive em wallets/{uid} ({gold}) e só estas funções escrevem (as regras do Firestore bloqueiam o cliente).
 // Cada alteração fica em wallets/{uid}/ledger. Os pacotes têm de bater com PACKS em src/ui.js.
-// Play Billing (futuro): a função de verificação entra aqui, confirma a compra na Google Play Developer API,
-// reconhece-a (acknowledge) e credita com o mesmo creditar(); ver play-store/08-compras-na-app.md.
+// Ver play-store/08-compras-na-app.md.
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { GoogleAuth } = require('google-auth-library');
+const crypto = require('crypto');
 if (!getApps().length) initializeApp();
 
 const REGION = 'europe-west1';
@@ -35,13 +36,33 @@ async function mexer(uid, delta, motivo, extra) {
   });
 }
 
-// Compra de TESTE: só funciona com a variável de ambiente LOJA_MODO_TESTE=1 (ou no emulador). Em produção fica desligada.
-exports.comprarOuroTeste = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
-  const uid = uidDe(req);
-  if (process.env.LOJA_MODO_TESTE !== '1' && !process.env.FUNCTIONS_EMULATOR) throw new HttpsError('failed-precondition', 'Modo de teste desligado.');
-  const g = PACOTES[req.data && req.data.pack];
-  if (!g) throw new HttpsError('invalid-argument', 'Pacote desconhecido.');
-  return { gold: await mexer(uid, g, 'compra-teste', { pack: req.data.pack }) };
+// Compra real (Play Billing). O jogo compra no Google Play e envia o purchaseToken; aqui confirma-se na Google Play Developer API
+// (purchaseState 0 = paga), credita-se o Ouro UMA só vez por token (compras/{sha256(token)}) e o jogo consome a compra a seguir.
+// Pedir outra vez com o mesmo token não credita de novo (serve para recuperar compras que ficaram a meio).
+const PACOTE_APP = 'io.github.nisapt.mister';
+async function verificar(produto, token) {
+  const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }), cli = await auth.getClient();
+  const base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PACOTE_APP + '/purchases/products/' + produto + '/tokens/' + encodeURIComponent(token);
+  return (await cli.request({ url: base })).data;
+}
+exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  const uid = uidDe(req), produto = String((req.data && req.data.produto) || ''), token = String((req.data && req.data.token) || '');
+  if (!Object.prototype.hasOwnProperty.call(PACOTES, produto)) throw new HttpsError('invalid-argument', 'Produto desconhecido.');
+  if (token.length < 20 || token.length > 2000) throw new HttpsError('invalid-argument', 'Compra inválida.');
+  let d;
+  try { d = await verificar(produto, token); } catch (e) { console.error('Play API', e && e.message); throw new HttpsError('unavailable', 'Não consegui confirmar a compra agora. Tenta outra vez daqui a pouco.'); }
+  if (d.purchaseState !== 0) throw new HttpsError('failed-precondition', d.purchaseState === 2 ? 'A compra está pendente: o Ouro chega quando o pagamento for confirmado.' : 'A compra não está ativa.');
+  const db = getFirestore(), cRef = db.doc('compras/' + crypto.createHash('sha256').update(token).digest('hex')), wRef = db.doc('wallets/' + uid);
+  const gold = await db.runTransaction(async (tx) => {
+    const c = await tx.get(cRef), w = await tx.get(wRef), atual = w.exists ? (w.data().gold || 0) : 0;
+    if (c.exists) { if (c.data().uid !== uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); return atual; } // já creditada
+    const novo = atual + PACOTES[produto];
+    tx.set(cRef, { uid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null });
+    tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(wRef.collection('ledger').doc(), { delta: PACOTES[produto], motivo: 'compra-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
+    return novo;
+  });
+  return { gold };
 });
 
 // Gastar Ouro num item do catálogo (o custo vem do servidor, nunca do cliente).

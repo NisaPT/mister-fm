@@ -110,7 +110,7 @@
     get: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('wallets/' + u.uid).get().then(function (d) { return { gold: d.exists ? (d.data().gold || 0) : 0, noAds: !!(d.exists && d.data().semAnuncios) }; }); },
     // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
-    buyTest: function (packId) { return fnCall('comprarOuroTeste', { pack: packId }).catch(function (e) { throw new Error(e && e.code === 'functions/failed-precondition' ? 'A compra de teste está desligada no servidor.' : (e && e.message) || 'A compra não correu bem.'); }); },
+    confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).

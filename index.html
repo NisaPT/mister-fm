@@ -6812,7 +6812,7 @@ if (typeof module !== 'undefined') module.exports = G;
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: false, mundo: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  var FEATURES = { shop: true, mundo: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -9989,9 +9989,8 @@ if (typeof module !== 'undefined') module.exports = G;
 
   // ---------- v146: Loja e Ouro Mister (estrutura; ainda sem pagamento real) ----------
   // Ouro Mister = moeda premium da CONTA (distinta do dinheiro do clube em M€). O saldo vive no servidor (Firestore wallets/{uid},
-  // só as Cloud Functions escrevem). Sem sessão iniciada (convidado / sem Firebase) há um saldo de teste só neste aparelho.
-  // Os pacotes têm de bater com functions/loja.js. Preços provisórios até o Nelson confirmar. Ver play-store/08-compras-na-app.md.
-  var SHOP_TEST = true; // enquanto não houver Play Billing, comprar = receber Ouro de teste (o servidor só aceita com LOJA_MODO_TESTE=1)
+  // só as Cloud Functions escrevem). Sem sessão iniciada não há Ouro: é preciso entrar com a conta Google (compra-se na app Android, com o Google Play).
+  // Os pacotes têm de bater com functions/loja.js (e os ids com os produtos da Play Console). Ver play-store/08-compras-na-app.md.
   var PACKS = [
     { id: 'ouro_100', g: 100, eur: 0.99, bonus: '' },
     { id: 'ouro_550', g: 550, eur: 4.99, bonus: '+10%' },
@@ -10004,10 +10003,10 @@ if (typeof module !== 'undefined') module.exports = G;
     { id: 'evo_100', k: 'evo', pts: 100, ic: '💪', n: 'Pack de evolução S', g: 60, d: '100 pontos de evolução para o inventário.' },
     { id: 'evo_300', k: 'evo', pts: 300, ic: '💪', n: 'Pack de evolução M', g: 150, d: '300 pontos de evolução para o inventário.' },
     { id: 'evo_1000', k: 'evo', pts: 1000, ic: '💪', n: 'Pack de evolução L', g: 450, d: '1.000 pontos de evolução para o inventário.' },
-    { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. 1 é garantido Comum.' },
-    { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. 1 é garantido Raro; os outros são Raros ou Comuns.' },
-    { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. 1 é garantido Épico; os outros são Épicos ou Raros.' },
-    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. 1 é garantido Lendário; os outros são Lendários ou Épicos.' }
+    { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. Os 3 são Comuns.' },
+    { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. O 1.º é sempre Raro. Cada um dos outros 2 é Raro com 35% de probabilidade e Comum com 65%.' },
+    { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. O 1.º é sempre Épico. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%.' },
+    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
@@ -10024,16 +10023,38 @@ if (typeof module !== 'undefined') module.exports = G;
   var SHOPAPI = {
     get: function () {
       if (shopRemote()) return AUTH().wallet.get();
-      try { return Promise.resolve({ gold: +(localStorage.getItem('mfm_gold_test') || 0) }); } catch (e) { return Promise.resolve({ gold: 0 }); }
+      return Promise.resolve({ gold: 0 });
     },
     spend: function (it) { // gasta Ouro num item (o servidor confirma o custo)
       if (S() && S().mundo) return Promise.reject(new Error('A Loja de itens está desligada no Mundo Livre, para ninguém ter vantagem.'));
       if (shopRemote()) return AUTH().wallet.spend(it.id);
-      try { var g = +(localStorage.getItem('mfm_gold_test') || 0); if (g < it.g) return Promise.reject(new Error('Não tens Ouro Mister suficiente.')); g -= it.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
+      return Promise.reject(new Error('Entra com a conta Google para usar o Ouro Mister.'));
     },
-    buy: function (p) { // fornecedor de pagamento: hoje só o de teste. O Play Billing entra aqui (ver documento 08).
-      if (shopRemote()) return AUTH().wallet.buyTest(p.id);
-      try { var g = +(localStorage.getItem('mfm_gold_test') || 0) + p.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
+    np: function () { return ADS.pl('NativePurchases'); },
+    // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)
+    buy: function (p) {
+      var NP = SHOPAPI.np();
+      if (!shopRemote()) return Promise.reject(new Error('Entra com a conta Google para comprar Ouro Mister.'));
+      if (!NP || !FEATURES.ads) return Promise.reject(new Error('As compras só estão disponíveis na app Android.'));
+      return NP.purchaseProduct({ productIdentifier: p.id, productType: 'inapp', autoAcknowledgePurchases: false }).then(function (tx) { return SHOPAPI.confirm(p.id, tx); });
+    },
+    confirm: function (id, tx) {
+      var NP = SHOPAPI.np(), tok = tx && tx.purchaseToken; if (!tok) return Promise.reject(new Error('A compra não devolveu o código. Se pagaste, toca em «Recuperar compras».'));
+      return AUTH().wallet.confirmGold(id, tok).then(function (r) { return Promise.resolve(NP.consumePurchase({ purchaseToken: tok })).catch(function () {}).then(function () { return r; }); });
+    },
+    // compras pagas que não chegaram a creditar (rede, app fechada a meio): o servidor não credita duas vezes o mesmo código
+    recover: function () {
+      var NP = SHOPAPI.np(); if (!NP || !shopRemote() || !FEATURES.ads) return Promise.resolve(0);
+      return NP.getPurchases({ productType: 'inapp' }).then(function (r) {
+        var list = ((r && r.purchases) || []).filter(function (x) { return x.purchaseToken && PACKS.some(function (p) { return p.id === x.productIdentifier; }); }), n = 0, chain = Promise.resolve();
+        list.forEach(function (x) { chain = chain.then(function () { return SHOPAPI.confirm(x.productIdentifier, x).then(function (w) { n++; SHOP.bal = w.gold; }, function () {}); }); });
+        return chain.then(function () { return n; });
+      });
+    },
+    // preços do Google Play (na moeda do jogador)
+    prices: function () {
+      var NP = SHOPAPI.np(); if (!NP || !FEATURES.ads) return Promise.resolve();
+      return Promise.all(PACKS.map(function (p) { return NP.getProduct({ productIdentifier: p.id, productType: 'inapp' }).then(function (r) { var x = r && (r.product || r); if (x && x.priceString) p.price = x.priceString; }, function () {}); }));
     }
   };
   function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
@@ -10041,13 +10062,16 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!FEATURES.shop) { U.tab = 'home'; return render(); }
     if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
-    var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
+    var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
+    if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast(GCOIN + ' Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
     var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
-      return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
+      return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
     }).join('') + '</div>';
-    var note = '<p class="nx-sub">Pagamento real ainda <b>não está ligado</b>: tocar num pacote dá Ouro de teste, sem cobrar nada. Os preços são provisórios.' + (remote ? '' : ' Para o saldo ficar na tua conta, entra com a conta Google.') + '</p>';
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Preços provisórios.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
+    var note = !remote ? '<p class="nx-sub">Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.</p>'
+      : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
+      : '<p class="nx-sub">Pagas com o Google Play. O Ouro chega à tua conta assim que a compra for confirmada. Tens de ter a conta Google iniciada no jogo.</p>';
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
       return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
@@ -10095,7 +10119,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
-    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister (teste). Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
 
@@ -12123,6 +12147,15 @@ if (typeof module !== 'undefined') module.exports = G;
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
+    'Precisa de conta|Account needed|Hace falta cuenta|Compte requis|Konto nötig',
+    'Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.|To buy and use Mister Gold, sign in with your Google account (menu → Account). The balance stays on your account.|Para comprar y usar Oro Mister inicia sesión con tu cuenta de Google (menú → Cuenta). El saldo queda en tu cuenta.|Pour acheter et utiliser l\'Or Mister, connecte-toi avec ton compte Google (menu → Compte). Le solde reste sur ton compte.|Zum Kaufen und Nutzen von Mister-Gold melde dich mit deinem Google-Konto an (Menü → Konto). Das Guthaben bleibt auf deinem Konto.',
+    'As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.|Mister Gold purchases are only available in the Android app, through Google Play. Your balance is the same on all devices.|Las compras de Oro Mister solo están disponibles en la app de Android, por Google Play. Tu saldo es el mismo en todos los dispositivos.|Les achats d\'Or Mister ne sont disponibles que dans l\'appli Android, via Google Play. Ton solde est le même sur tous les appareils.|Käufe von Mister-Gold gibt es nur in der Android-App über Google Play. Dein Guthaben ist auf allen Geräten gleich.',
+    'Pagas com o Google Play. O Ouro chega à tua conta assim que a compra for confirmada. Tens de ter a conta Google iniciada no jogo.|You pay with Google Play. The Gold reaches your account as soon as the purchase is confirmed. You must be signed in to the game with your Google account.|Pagas con Google Play. El Oro llega a tu cuenta en cuanto se confirma la compra. Debes tener la cuenta de Google iniciada en el juego.|Tu paies avec Google Play. L\'Or arrive sur ton compte dès que l\'achat est confirmé. Tu dois être connecté au jeu avec ton compte Google.|Du bezahlst mit Google Play. Das Gold erscheint auf deinem Konto, sobald der Kauf bestätigt ist. Du musst im Spiel mit deinem Google-Konto angemeldet sein.',
+    'Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.|They cost Mister Gold and apply to the club you are managing. For packs you see the odds before buying.|Cuestan Oro Mister y se aplican al club que entrenas. En los packs ves las probabilidades antes de comprar.|Ils coûtent de l\'Or Mister et s\'appliquent au club que tu diriges. Pour les packs, tu vois les probabilités avant d\'acheter.|Sie kosten Mister-Gold und gelten für den Verein, den du trainierst. Bei Paketen siehst du die Wahrscheinlichkeiten vor dem Kauf.',
+    'Entra com a conta Google para usar o Ouro Mister.|Sign in with your Google account to use Mister Gold.|Inicia sesión con tu cuenta de Google para usar el Oro Mister.|Connecte-toi avec ton compte Google pour utiliser l\'Or Mister.|Melde dich mit deinem Google-Konto an, um Mister-Gold zu nutzen.',
+    'Entra com a conta Google para comprar Ouro Mister.|Sign in with your Google account to buy Mister Gold.|Inicia sesión con tu cuenta de Google para comprar Oro Mister.|Connecte-toi avec ton compte Google pour acheter de l\'Or Mister.|Melde dich mit deinem Google-Konto an, um Mister-Gold zu kaufen.',
+    'As compras só estão disponíveis na app Android.|Purchases are only available in the Android app.|Las compras solo están disponibles en la app de Android.|Les achats ne sont disponibles que dans l\'appli Android.|Käufe gibt es nur in der Android-App.',
     'Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras.|Each area of the game has a short step-by-step tutorial that opens the first time you enter.|Cada zona del juego tiene un tutorial corto, paso a paso, que se abre la primera vez que entras.|Chaque zone du jeu a un court tutoriel pas à pas qui s\'ouvre la première fois que tu y entres.|Jeder Bereich des Spiels hat ein kurzes Schritt-für-Schritt-Tutorial, das sich beim ersten Besuch öffnet.',
     'Cada nível de treinador até ao # abre uma função nova.|Each manager level up to # unlocks a new feature.|Cada nivel de entrenador hasta el # abre una función nueva.|Chaque niveau d\'entraîneur jusqu\'au # débloque une nouvelle fonction.|Jede Trainerstufe bis # schaltet eine neue Funktion frei.',
     'Neste jogo tens todas as funções abertas.|In this game you have every feature unlocked.|En esta partida tienes todas las funciones abiertas.|Dans cette partie, toutes les fonctions sont débloquées.|In diesem Spiel sind alle Funktionen freigeschaltet.',
@@ -13511,6 +13544,8 @@ if (typeof module !== 'undefined') module.exports = G;
 
   // frases com partes variáveis: [regex, en, es, fr, de]; $1.. = grupos (já traduzidos se forem texto conhecido)
   var RULES = [
+    [/^3 jogadores\. O 1\.º é sempre Épico\. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%\.$/, '3 players. The 1st is always Epic. Each of the other 2 is Epic with a 35% chance and Rare with 65%.', '3 jugadores. El 1.º es siempre Épico. Cada uno de los otros 2 es Épico con un 35% de probabilidad y Raro con un 65%.', '3 joueurs. Le 1er est toujours Épique. Chacun des 2 autres est Épique avec 35 % de probabilité et Rare avec 65 %.', '3 Spieler. Der 1. ist immer episch. Jeder der anderen 2 ist mit 35 % Wahrscheinlichkeit episch und mit 65 % selten.'],
+    [/^3 jogadores\. O 1\.º é sempre Lendário\. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%\.$/, '3 players. The 1st is always Legendary. Each of the other 2 is Legendary with a 35% chance and Epic with 65%.', '3 jugadores. El 1.º es siempre Legendario. Cada uno de los otros 2 es Legendario con un 35% de probabilidad y Épico con un 65%.', '3 joueurs. Le 1er est toujours Légendaire. Chacun des 2 autres est Légendaire avec 35 % de probabilité et Épique avec 65 %.', '3 Spieler. Der 1. ist immer legendär. Jeder der anderen 2 ist mit 35 % Wahrscheinlichkeit legendär und mit 65 % episch.'],
     [/^🔒 Nível (\d+) de treinador$/, '🔒 Manager level $1', '🔒 Nivel $1 de entrenador', '🔒 Niveau $1 d\'entraîneur', '🔒 Trainerstufe $1'],
     [/^Cada caixa mostra 7 cartas viradas \((.+)\) e abres só$/, 'Each box shows 7 face-down cards ($1) and you open only', 'Cada caja muestra 7 cartas boca abajo ($1) y abres solo', 'Chaque coffre montre 7 cartes face cachée ($1) et tu n\'en ouvres que', 'Jede Box zeigt 7 verdeckte Karten ($1) und du öffnest nur'],
     [/^A força total cresce com o teu nível \(agora (\d+)%\)\.$/, 'Total strength grows with your level (now $1%).', 'La fuerza total crece con tu nivel (ahora $1%).', 'La force totale grandit avec ton niveau (maintenant $1 %).', 'Die Gesamtstärke wächst mit deiner Stufe (jetzt $1 %).'],
