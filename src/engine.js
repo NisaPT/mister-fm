@@ -487,6 +487,21 @@ var G = (function () {
     S.clubs.forEach(function (c) { c._obj = objective(c); });
     return S;
   }
+  // v149 Mundo Livre: catálogo estático dos clubes (sem aleatoriedade), para o ecrã de escolha. Os ids batem com newWorld (mesma ordem dos dados).
+  function worldCatalog() {
+    var out = [];
+    DATA_.leagues.forEach(function (L) {
+      L.groups.forEach(function (g, gi) {
+        g.forEach(function (str) {
+          var parts = str.split('|'), t = L.tier;
+          var rep = parts[1 + 1] ? +parts[2] : (t >= 6 ? 9 : t === 5 ? 13 : t === 4 ? 22 : t === 3 ? 31 : 42);
+          var cap = parts[1] ? +parts[1] : (t === 1 ? 20000 : t === 2 ? 12000 : t === 3 ? 5000 : t === 4 ? 2000 : t >= 6 ? 600 : 900);
+          out.push({ id: out.length, name: parts[0], c: L.c, lg: L.id, ln: L.name, tier: t, grp: gi, gn: L.groupNames ? L.groupNames[gi] : '', rep: rep, cap: cap, bal: Math.round(Math.exp(rep * 0.09) * 25000 / 1000) * 1000 });
+        });
+      });
+    });
+    return out;
+  }
   function newHuman(name, club, color) { return { xp: 0, tut: {}, name: name, club: club, done: false, live: true, trophies: [], seasons: [], color: color, msgs: [], watch: [], ws: {}, seen: [], scout: { cn: '', pos: '', maxAge: 0 }, yres: [] }; }
   function assignHumans(humans) {
     humans.forEach(function (h, i) {
@@ -3973,7 +3988,7 @@ var G = (function () {
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
-    valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
+    worldCatalog: worldCatalog, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;

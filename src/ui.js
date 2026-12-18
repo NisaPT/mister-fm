@@ -760,6 +760,7 @@
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
     if (needLogin()) return loginScreen(app);
     if (U.screen === 'title') return titleScreen(app);
+    if (U.screen === 'mundo') return mundoScreen(app);
     if (U.screen === 'setup') return setupScreen(app);
     if (U.screen === 'editor') return editorScreen(app);
     if (ON.code && S() && S().humans.length > 1 && U.screen === 'game' && S().turn !== ON.slot) U.screen = 'handover';
@@ -1376,6 +1377,71 @@
       $('#app').innerHTML = '<div class="handover"><div><div class="big">Conta apagada</div><p>A tua conta e os teus dados do Mister foram apagados.</p><button class="pri" data-act="reload">Voltar ao início</button></div></div>';
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
+  // ---------- Mundo Livre (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
+  var MD = {
+    cat: null, taken: {}, me: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
+    api: function () { return AUTH() && AUTH().mundo; },
+    open: function () { U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.load(); render(); },
+    load: function () {
+      if (!MD.cat) MD.cat = G.worldCatalog();
+      MD.loading = true;
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) MD.api().presenca().catch(function () {}); if (U.screen === 'mundo') render(); })
+        .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
+    },
+    mine: function () { return MD.me && MD.me.club != null && MD.me.club >= 0 ? MD.me.club : -1; },
+    pick: function (n) { MD.sel = n; render(); },
+    go: function () {
+      var i = $('#mdname'), nm = i ? i.value.trim() : '';
+      if (MD.busy || MD.sel < 0) return; if (nm.length < 2) return toast('Escreve o teu nome de treinador (2 a 24 letras).', true);
+      MD.name = nm; MD.busy = true; render();
+      MD.api().escolher(MD.sel, nm).then(function () { MD.busy = false; MD.sel = -1; toast('Clube escolhido. Boa sorte, mister!'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui escolher o clube.', true); MD.load(); render(); });
+    },
+    leave: function () { MD.busy = true; render(); MD.api().largar().then(function () { MD.busy = false; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); render(); }); },
+    report: function (n) { MD.api().denunciar(n, 'nome').then(function () { toast('Denúncia enviada. Obrigado.'); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); }
+  };
+  function mundoScreen(app) {
+    var me = MD.mine(), cat = MD.cat || [], q = MD.q.toLowerCase(), h;
+    var free = cat.filter(function (c) { return !(MD.taken[c.id] && MD.taken[c.id].uid); }).length;
+    h = '<div class="panel mdw"><div class="row"><button class="sm" data-act="mdback">‹ Voltar</button><h2 style="margin:0 0 0 8px">🌍 Mundo Livre</h2></div>' +
+      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA.</p>';
+    if (MD.err) h += '<p class="bad">' + esc(MD.err) + '</p>';
+    if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
+    if (me >= 0 && cat[me]) {
+      var c = cat[me], t = MD.me || {};
+      h += '<div class="panel"><h3>O teu clube</h3><b>' + esc(c.name) + '</b> <span class="dim">· ' + esc(c.ln) + (c.gn ? ' (' + esc(c.gn) + ')' : '') + ' · Treinador: ' + esc(t.nome || '') + '</span>' +
+        '<p class="dim">A simulação do mundo no servidor chega na próxima fase; por agora o clube fica reservado em teu nome.</p>' +
+        '<div class="row"><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>';
+    } else if (MD.me && MD.me.livreEm && MD.me.livreEm.toMillis && MD.me.livreEm.toMillis() > Date.now()) {
+      h += '<p class="dim">Largaste um clube há pouco. Podes escolher outro às ' + new Date(MD.me.livreEm.toMillis()).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
+    }
+    if (me < 0) {
+      if (MD.sel >= 0 && cat[MD.sel]) {
+        var s = cat[MD.sel];
+        h += '<div class="panel"><h3>' + esc(s.name) + '</h3><p class="dim">' + esc(s.ln) + (s.gn ? ' (' + esc(s.gn) + ')' : '') + ' · Reputação ' + s.rep + ' · Orçamento ' + money(s.bal) + ' · Estádio ' + s.cap + ' lugares</p>' +
+          '<label class="dim">Nome de treinador (visível para todos)</label><input id="mdname" maxlength="24" value="' + esc(MD.name || ((AUTH().user() || {}).name || '').split(' ')[0] || '') + '" autocomplete="off">' +
+          '<div class="row"><button class="pri" data-act="mdgo"' + (MD.busy ? ' disabled' : '') + '>' + (MD.busy ? 'A confirmar…' : 'Treinar este clube') + '</button><button class="sm" data-act="mdcancel">Cancelar</button></div></div>';
+      } else {
+        h += '<div class="row"><input id="mdq" placeholder="Procurar clube" value="' + esc(MD.q) + '" style="flex:1">' +
+          '<select id="mdtier"><option value="0">Todas as divisões</option>' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (MD.tier === n ? ' selected' : '') + '>Divisão ' + n + '</option>'; }).join('') + '</select>' +
+          '<label class="dim"><input type="checkbox" id="mdfree"' + (MD.only ? ' checked' : '') + '> Só livres (' + free + ')</label></div>';
+        var list = cat.filter(function (c) {
+          var tk = MD.taken[c.id] && MD.taken[c.id].uid;
+          return (!MD.only || !tk) && (!MD.tier || c.tier === MD.tier) && (!q || c.name.toLowerCase().indexOf(q) >= 0);
+        });
+        // quem começa vê primeiro as equipas pequenas (menor reputação)
+        list.sort(function (a, b) { return a.rep - b.rep || a.id - b.id; });
+        h += '<div class="mdl">' + list.slice(0, MD.lim).map(function (c) {
+          var tk = MD.taken[c.id] && !MD.taken[c.id].oculto ? MD.taken[c.id] : null;
+          return '<div class="mdc"><div class="mdi"><b>' + esc(c.name) + '</b><small>' + esc(c.ln) + (c.gn ? ' · ' + esc(c.gn) : '') + '</small><small>Rep. ' + c.rep + ' · Orçamento ' + money(c.bal) + '</small></div><div class="mda">' + (tk ? '<small>' + esc(tk.nome || '') + '</small><button class="sm" data-act="mdreport" data-n="' + c.id + '" title="Denunciar nome" aria-label="Denunciar nome">⚑</button>' : '<button class="sm pri" data-act="mdpick" data-n="' + c.id + '">Escolher</button>') + '</div></div>';
+        }).join('') + '</div>' + (list.length > MD.lim ? '<div class="row"><button class="sm" data-act="mdmore">Ver mais (' + (list.length - MD.lim) + ')</button></div>' : '') + (list.length ? '' : '<p class="dim">Nenhum clube com estes filtros.</p>');
+      }
+    }
+    h += '</div>';
+    app.innerHTML = h;
+    var qi = $('#mdq'); if (qi) qi.oninput = function () { MD.q = qi.value; MD.lim = 60; var p = qi.selectionStart; render(); var n = $('#mdq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
+    var ti = $('#mdtier'); if (ti) ti.onchange = function () { MD.tier = +ti.value; MD.lim = 60; render(); };
+    var fi = $('#mdfree'); if (fi) fi.onchange = function () { MD.only = fi.checked; MD.lim = 60; render(); };
+  }
   // ---------- título ----------
   function titleScreen(app) {
     if (ON.code) { if (ON.timer) clearInterval(ON.timer); ON.timer = null; ON.code = null; ON.slot = -1; ON.g = 0; ON.meta = null; }
@@ -1389,7 +1455,8 @@
       '<div class="hm-tag"><span>6 países</span><span>700+ clubes</span><span>1 a 4 treinadores</span></div><div class="hm-ver">Época 2026/27 · v99</div></section>' +
       '<section class="hm-col"><div id="saves" class="hm-in" style="--d:2"><div class="hm-cont hm-skel"><span class="hm-k">A procurar jogos gravados…</span><b>&nbsp;</b><small>&nbsp;</small></div></div>' +
       '<div class="hm-acts hm-in" style="--d:3"><button class="hm-tile hm-new" data-act="newgame"><i aria-hidden="true">＋</i><b>Novo jogo</b><small>Escolhe o clube e começa</small></button>' +
-      (CLD.ok ? '<button class="hm-tile hm-net" data-act="onnew"><i aria-hidden="true">⇄</i><b>Criar sala online</b><small>Joga com amigos, à vez</small></button>' : '') + '</div>' +
+      (CLD.ok ? '<button class="hm-tile hm-net" data-act="onnew"><i aria-hidden="true">⇄</i><b>Criar sala online</b><small>Joga com amigos, à vez</small></button>' : '') +
+      (CLD.ok && AUTH() && AUTH().mundo ? '<button class="hm-tile hm-world" data-act="mdopen"><i aria-hidden="true">🌍</i><b>Mundo Livre</b><small>Um mundo aberto: escolhe um clube sem treinador</small></button>' : '') + '</div>' +
       '<div class="hm-on hm-in" style="--d:4"><div class="hm-onh"><b>Jogar online com amigos</b><small>' + (CLD.ok ? 'Cada um joga no seu telemóvel ou PC, à vez.' : 'Sem ligação ao servidor') + '</small></div>' +
       (CLD.ok ? (sv ? '<button class="hm-resume" data-act="onresume"><span>Voltar à sala</span><b>' + esc(sv.code) + '</b><i aria-hidden="true">›</i></button>' : '') +
         '<label class="hm-code"><span class="hm-cdl">Tenho um código</span><span class="hm-cr"><input id="oncode" placeholder="ABCDE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="pri" data-act="onjoin">Entrar na sala</button></span></label>'
@@ -2920,6 +2987,7 @@
       try { return Promise.resolve({ gold: +(localStorage.getItem('mfm_gold_test') || 0) }); } catch (e) { return Promise.resolve({ gold: 0 }); }
     },
     spend: function (it) { // gasta Ouro num item (o servidor confirma o custo)
+      if (S() && S().mundo) return Promise.reject(new Error('A Loja de itens está desligada no Mundo Livre, para ninguém ter vantagem.'));
       if (shopRemote()) return AUTH().wallet.spend(it.id);
       try { var g = +(localStorage.getItem('mfm_gold_test') || 0); if (g < it.g) return Promise.reject(new Error('Não tens Ouro Mister suficiente.')); g -= it.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
     },
@@ -4471,6 +4539,14 @@
       case 'openeditor': closeOv(); (function () { if (U.world) { U.screen = 'editor'; return render(); } $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar o mundo…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>'; setTimeout(function () { G.newWorld(); U.world = true; U.ed = null; U.screen = 'editor'; render(); }, 30); })(); break;
       case 'edback': ask('Voltar ao menu e descartar o mundo editado?', 'Descartar', function () { U.world = false; U.screen = 'title'; render(); }); break;
       case 'edstart': U.screen = 'setup'; setup = null; render(); break;
+      case 'mdopen': MD.open(); break;
+      case 'mdback': U.screen = 'title'; render(); break;
+      case 'mdpick': MD.pick(+t.getAttribute('data-n')); break;
+      case 'mdgo': MD.go(); break;
+      case 'mdcancel': MD.sel = -1; render(); break;
+      case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
+      case 'mdreport': ask('Denunciar o nome deste clube ou treinador por ser ofensivo?', 'Denunciar', function () { MD.report(+t.getAttribute('data-n')); }); break;
+      case 'mdmore': MD.lim += 60; render(); break;
       case 'newgame': U.onNew = false; if (setup) setup.n = 1; U.screen = 'setup'; render(); break;
       case 'onnew': U.onNew = true; if (!setup) setup = { n: 2, rows: [] }; if (setup.n < 2) setup.n = 2; U.screen = 'setup'; render(); break;
       case 'glogin': AUTH().login().then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); break;

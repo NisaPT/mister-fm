@@ -1,0 +1,110 @@
+// Mister – Mundo Livre (v149, fase 1): registo de clubes e treinadores de um mundo aberto.
+// Esta fase NÃO simula o mundo: só decide quem treina que clube (um clube por conta), liberta clubes inativos,
+// modera nomes e recebe denúncias. A simulação diária no servidor é a fase 2 (ver MUNDO-LIVRE.md).
+// Dados: mundo/{mundo} (meta), mundo/{mundo}/clubes/{id}, mundo/{mundo}/treinadores/{uid}, mundo/{mundo}/denuncias/{id}.
+// Só estas funções escrevem; as regras do Firestore deixam o cliente apenas ler.
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { initializeApp, getApps } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+if (!getApps().length) initializeApp();
+
+const REGION = 'europe-west1';
+const MUNDO = 'w1';
+const N_CLUBES = 730;              // tem de bater com G.worldCatalog().length
+const INATIVO_DIAS = 14;           // sem entrar há tanto tempo, o clube volta à IA
+const AVISO_DIAS = 10;             // a partir daqui o treinador é avisado (fase 2: notificação)
+const COOLDOWN_H = 24;             // depois de largar um clube, espera antes de escolher outro (trocas combinadas entre contas)
+const MAX_DENUNCIAS_DIA = 10;
+const PALAVRAS = ['puta', 'merda', 'caralho', 'foda', 'fodas', 'cona', 'paneleiro', 'nazi', 'hitler', 'fuck', 'shit', 'nigger', 'faggot', 'cunt'];
+
+function uidDe(req) {
+  const a = req.auth;
+  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar no Mundo Livre.');
+  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google (ou email) para jogar no Mundo Livre.');
+  return a.uid;
+}
+// normaliza para apanhar "p.u.t.a", "pu7a", maiúsculas e acentos
+function norm(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[01345$@7]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't' }[c])).replace(/[^a-z]/g, '');
+}
+function nomeLimpo(t) {
+  const nome = String(t || '').replace(/\s+/g, ' ').trim();
+  if (nome.length < 2 || nome.length > 24) throw new HttpsError('invalid-argument', 'O nome tem de ter entre 2 e 24 letras.');
+  if (/https?:|www\.|\.com|@/i.test(nome)) throw new HttpsError('invalid-argument', 'O nome não pode ter ligações nem emails.');
+  const n = norm(nome);
+  if (PALAVRAS.some((p) => n.includes(p))) throw new HttpsError('invalid-argument', 'Esse nome não é permitido. Escolhe outro.');
+  return nome;
+}
+const dbm = () => getFirestore().doc('mundo/' + MUNDO);
+
+// Escolher o clube (e o nome do treinador). Transação: um clube por conta, clube livre, sem cooldown.
+exports.mundoEscolher = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), db = getFirestore();
+  const club = Number(req.data && req.data.club), nome = nomeLimpo(req.data && req.data.nome);
+  if (!Number.isInteger(club) || club < 0 || club >= N_CLUBES) throw new HttpsError('invalid-argument', 'Clube inválido.');
+  const tRef = dbm().collection('treinadores').doc(uid), cRef = dbm().collection('clubes').doc(String(club));
+  await db.runTransaction(async (tx) => {
+    const [t, c] = await Promise.all([tx.get(tRef), tx.get(cRef)]);
+    const td = t.exists ? t.data() : {};
+    if (td.club != null && td.club >= 0) throw new HttpsError('failed-precondition', 'Já treinas um clube. Larga-o primeiro.');
+    if (td.livreEm && td.livreEm.toMillis() > Date.now()) throw new HttpsError('failed-precondition', 'Acabaste de largar um clube. Espera ' + COOLDOWN_H + ' horas para escolher outro.');
+    if (td.banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar no Mundo Livre.');
+    if (c.exists && c.data().uid) throw new HttpsError('already-exists', 'Esse clube já tem treinador. Escolhe outro.');
+    const agora = FieldValue.serverTimestamp();
+    tx.set(cRef, { uid, nome, desde: agora, visto: agora });
+    tx.set(tRef, { club, nome, desde: agora, visto: agora, livreEm: null, titulos: td.titulos || 0, epocas: td.epocas || 0 }, { merge: true });
+  });
+  return { ok: true };
+});
+
+// Largar o clube: volta à IA e a conta fica em espera antes de escolher outro.
+exports.mundoLargar = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), db = getFirestore(), tRef = dbm().collection('treinadores').doc(uid);
+  await db.runTransaction(async (tx) => {
+    const t = await tx.get(tRef); if (!t.exists || t.data().club == null || t.data().club < 0) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube.');
+    tx.delete(dbm().collection('clubes').doc(String(t.data().club)));
+    tx.set(tRef, { club: -1, livreEm: new Date(Date.now() + COOLDOWN_H * 3600e3) }, { merge: true });
+  });
+  return { ok: true };
+});
+
+// Presença: o cliente chama ao entrar no Mundo Livre; renova "visto" para o clube não ser libertado.
+exports.mundoPresenca = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
+  if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
+  const agora = FieldValue.serverTimestamp();
+  await Promise.all([tRef.update({ visto: agora }), dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora })]);
+  return { club: t.data().club };
+});
+
+// Denúncia de nome (clube ou treinador). Limite diário por conta; três denúncias de contas diferentes escondem o nome até revisão.
+exports.mundoDenunciar = onCall({ region: REGION }, async (req) => {
+  const uid = uidDe(req), db = getFirestore();
+  const club = Number(req.data && req.data.club), motivo = String((req.data && req.data.motivo) || 'nome').slice(0, 40);
+  if (!Number.isInteger(club) || club < 0 || club >= N_CLUBES) throw new HttpsError('invalid-argument', 'Clube inválido.');
+  const desde = new Date(Date.now() - 24 * 3600e3);
+  const todas = await dbm().collection('denuncias').where('de', '==', uid).limit(200).get();
+  const hoje = { docs: todas.docs.filter((d) => d.data().em && d.data().em.toMillis() > desde.getTime()) }; hoje.size = hoje.docs.length;
+  if (hoje.size >= MAX_DENUNCIAS_DIA) throw new HttpsError('resource-exhausted', 'Já fizeste muitas denúncias hoje.');
+  if (hoje.docs.some((d) => d.data().club === club)) return { ok: true, repetida: true };
+  await dbm().collection('denuncias').add({ de: uid, club, motivo, em: FieldValue.serverTimestamp(), estado: 'nova' });
+  const cRef = dbm().collection('clubes').doc(String(club)), n = await dbm().collection('denuncias').where('club', '==', club).where('estado', '==', 'nova').get();
+  const contas = new Set(n.docs.map((d) => d.data().de));
+  if (contas.size >= 3) await cRef.set({ oculto: true }, { merge: true });
+  return { ok: true };
+});
+
+// Todos os dias: clubes sem treinador ativo há INATIVO_DIAS voltam à IA.
+exports.mundoInatividade = onSchedule({ region: REGION, schedule: 'every day 05:00', timeZone: 'Europe/Lisbon' }, async () => {
+  const db = getFirestore(), corte = new Date(Date.now() - INATIVO_DIAS * 86400e3);
+  const q = await dbm().collection('clubes').where('visto', '<', corte).limit(400).get();
+  const b = db.batch();
+  q.docs.forEach((d) => {
+    const uid = d.data().uid; b.delete(d.ref);
+    if (uid) b.set(dbm().collection('treinadores').doc(uid), { club: -1, livreEm: null, libertadoPorInatividade: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  await b.commit();
+  console.log('Mundo Livre: clubes libertados por inatividade:', q.size, '(aviso aos ' + AVISO_DIAS + ' dias: fase 2)');
+});
