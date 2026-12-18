@@ -1509,17 +1509,18 @@
         '<span class="hm-k">Continuar</span><b class="hm-t">' + esc(f.title || f.name) + '</b><span class="hm-cl">' + esc(fp.who) + '</span>' +
         '<span class="hm-meta">' + (fp.date ? '<span>📅 ' + esc(fp.date) + '</span>' : '') + '<span>' + (f.cloud ? '☁️ ' : '💾 ') + 'gravado ' + hmAgo(f.when) + '</span></span><span class="hm-go" aria-hidden="true">▶</span></button>' +
         '<button class="hm-del" data-act="delsave" data-n="' + esc(f.name) + '" data-t="' + esc(f.title || f.name) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(f.title || f.name) + '">' + HM_BIN + '</button></div>' +
-        (l.length > 1 ? '<div class="hm-list"><div class="hm-lh">Outros jogos <span>' + (l.length - 1) + '</span></div>' + l.slice(1).map(function (m) {
+        (l.length > 1 ? '<div class="hm-list' + (hmOpen ? ' open' : '') + '"><button class="hm-lh hm-tg" data-act="hmlist" aria-expanded="' + (hmOpen ? 'true' : 'false') + '">Ver outros jogos <span>' + (l.length - 1) + '</span><em aria-hidden="true">›</em></button><div class="hm-rows">' + l.slice(1).map(function (m) {
           var p = hmSplit(m), t = m.title || m.name;
           return '<div class="hm-row"><button class="hm-rl" data-act="load" data-n="' + esc(m.name) + '" data-cw="' + (m.cw || 0) + '" data-lw="' + (m.lw || 0) + '"><i aria-hidden="true">' + esc(((t.replace(/^Jogo de /, '').trim()[0]) || '?').toUpperCase()) + '</i><span><b>' + esc(t) + '</b><small>' + esc(p.who) + '</small><small>' + (p.date ? esc(p.date) + ' · ' : '') + 'gravado ' + hmAgo(m.when) + (m.cloud ? ' · ☁️' : '') + '</small></span><em aria-hidden="true">›</em></button>' +
             '<button class="hm-del" data-act="delsave" data-n="' + esc(m.name) + '" data-t="' + esc(t) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(t) + '">' + HM_BIN + '</button></div>';
-        }).join('') + '</div>' : '');
+        }).join('') + '</div></div>' : '');
     });
     $('#impf').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return;
       var r = new FileReader(); r.onload = function () { try { G.load(r.result); afterLoad(); } catch (err) { toast('Ficheiro inválido.', true); } }; r.readAsText(f);
     };
   }
+  var hmOpen = false;
   var HM_BIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
   function hmSplit(m) { var s = m.label || '', i = s.lastIndexOf(' · '); return i < 0 ? { who: s, date: '' } : { who: s.slice(0, i), date: s.slice(i + 3) }; }
   function hmAgo(t) {
@@ -4607,6 +4608,7 @@
       case 'onskip': ask('Saltar a vez de ' + H().name + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; if (S().mday) { ownedFx(S().turn).forEach(function (f) { G.simFixture(f); }); mdayNext(true); toast('Jogo de ' + t.name + ' simulado.'); return; } endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
       case 'import': closeOv(); $('#impf').click(); break;
       case 'hmore': hmMore(); break;
+      case 'hmlist': (function () { hmOpen = !hmOpen; var L = $('.hm-list'); if (L) { L.classList.toggle('open', hmOpen); var b = L.querySelector('.hm-tg'); if (b) b.setAttribute('aria-expanded', hmOpen ? 'true' : 'false'); } })(); break;
       case 'load': toast('A carregar o jogo…'); loadSave(d.n, +d.cw > +d.lw + 60000).then(function () { if (!S().saveId) S().saveId = d.n; afterLoad(); }).catch(function (err) { console.error(err); toast('Não consegui abrir este jogo: ' + (err && err.message ? err.message : err), true); }); break;
       case 'delsave': ask('Apagar o jogo <b>' + esc(d.t || d.n) + '</b>? Perdes este jogo neste aparelho e na tua conta. Não dá para desfazer.', 'Apagar', function () { Promise.all([DB.del(d.n), CLD.del(d.n)]).then(render); }); break;
       case 'confirmyes': (function () { var f = pendingConfirm; pendingConfirm = null; closeOv(); if (f) f(); })(); break;
