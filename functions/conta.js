@@ -47,6 +47,9 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
       await Promise.all(q.docs.map((d) => d.ref.delete()));
     }
   }
+  // 2b. ligações de compras «sem anúncios» a esta conta (a compra continua na Google Play e pode ser restaurada noutra conta)
+  const compras = await db.collection('compras').where('uid', '==', uid).get();
+  await Promise.all(compras.docs.map((d) => d.ref.delete()));
   // 3. jogos gravados e carteira (com o histórico de movimentos; se houver compras reais, guardar o registo fiscal à parte antes de ligar a loja)
   await db.recursiveDelete(db.doc('data/users/' + uid + '/saves'));
   await db.recursiveDelete(db.doc('wallets/' + uid));
