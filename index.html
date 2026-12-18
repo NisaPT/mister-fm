@@ -7109,20 +7109,39 @@ if (typeof module !== 'undefined') module.exports = G;
       var s = atob(t.slice(2)), u = new Uint8Array(s.length), i; for (i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
       return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     },
-    put: function (id, title, label, str) {
+    // v139: sincronização entre aparelhos. Cada gravação na nuvem sobe a revisão (rev) e guarda quem a fez (dev).
+    // Se a nuvem tem uma revisão mais nova de outro aparelho que este ainda não viu, não se sobrepõe: devolve 'conflict'.
+    devId: function () { var d = null; try { d = localStorage.getItem('mfm_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('mfm_dev', d); } } catch (e) {} return d || 'd0'; },
+    rev: function (id) { try { return +(localStorage.getItem('mfm_rev_' + id) || 0); } catch (e) { return 0; } },
+    setRev: function (id, r) { try { localStorage.setItem('mfm_rev_' + id, String(r || 0)); } catch (e) {} },
+    put: function (id, title, label, str, force) {
       if (!CLD.ok) return Promise.resolve(false);
-      return CLD.gz(str).then(function (t) {
-        var parts = [], i, N = 200000, g = Date.now(); for (i = 0; i < t.length; i += N) parts.push(t.slice(i, i + N));
-        var b = CLD.base(), chain = Promise.resolve(), oldM = null;
-        parts.forEach(function (p, k) { chain = chain.then(function () { return b.collection('c').doc(id + '_' + g + '_' + k).set({ d: p }); }); });
-        return chain.then(function () { return b.collection('m').doc(id).get(); }).then(function (old) {
-          oldM = old.exists ? old.data() : null;
-          return b.collection('m').doc(id).set({ id: id, title: title, label: label, when: Date.now(), n: parts.length, g: g });
+      var b = CLD.base(), mref = b.collection('m').doc(id), dev = CLD.devId(), parts = [], g = Date.now(), N = 200000, om = null, cm = null, newRev = 0;
+      var undo = function () { var c = Promise.resolve(), k; for (k = 0; k < parts.length; k++) (function (k) { c = c.then(function () { return b.collection('c').doc(id + '_' + g + '_' + k).delete(); }); })(k); return c.catch(function () {}); };
+      return mref.get().then(function (old) {
+        om = old.exists ? old.data() : null;
+        if (om && !force && (om.rev || 0) > CLD.rev(id) && om.dev !== dev) { CLD.conflictRev = om.rev || 0; return 'conflict'; }
+        return CLD.gz(str).then(function (t) {
+          var i; for (i = 0; i < t.length; i += N) parts.push(t.slice(i, i + N));
+          var chain = Promise.resolve();
+          parts.forEach(function (p, k) { chain = chain.then(function () { return b.collection('c').doc(id + '_' + g + '_' + k).set({ d: p }); }); });
+          return chain;
         }).then(function () {
-          if (!oldM) return;
-          var c2 = Promise.resolve(), k; for (k = 0; k < oldM.n; k++) (function (k) { c2 = c2.then(function () { return b.collection('c').doc(id + '_' + (oldM.g ? oldM.g + '_' : '') + k).delete(); }); })(k);
-          return c2.catch(function () {});
-        }).then(function () { return true; });
+          var meta = function (cur) { cm = cur; newRev = (cur ? cur.rev || 0 : 0) + 1; return { id: id, title: title, label: label, when: Date.now(), n: parts.length, g: g, rev: newRev, dev: dev }; };
+          if (!CLD.db.runTransaction) return mref.get().then(function (c) { return mref.set(meta(c.exists ? c.data() : null)); });
+          return CLD.db.runTransaction(function (t) {
+            return t.get(mref).then(function (c) {
+              var cur = c.exists ? c.data() : null;
+              if (!force && cur && (cur.rev || 0) !== (om ? om.rev || 0 : 0) && cur.dev !== dev) { CLD.conflictRev = cur.rev || 0; var e = new Error('conflict'); e.conflict = true; throw e; }
+              t.set(mref, meta(cur));
+            });
+          });
+        }).then(function () {
+          CLD.setRev(id, newRev);
+          if (!cm) return true;
+          var c2 = Promise.resolve(), k; for (k = 0; k < cm.n; k++) (function (k) { c2 = c2.then(function () { return b.collection('c').doc(id + '_' + (cm.g ? cm.g + '_' : '') + k).delete(); }); })(k);
+          return c2.catch(function () {}).then(function () { return true; });
+        }, function (e) { return undo().then(function () { if (e && e.conflict) return 'conflict'; throw e; }); });
       }).catch(function () { return false; });
     },
     list: function () {
@@ -7132,7 +7151,7 @@ if (typeof module !== 'undefined') module.exports = G;
     get: function (id) {
       var b = CLD.base();
       return b.collection('m').doc(id).get().then(function (m) {
-        if (!m.exists) return null; var n = m.data().n, out = [], chain = Promise.resolve(), k;
+        if (!m.exists) return null; var n = m.data().n, out = [], chain = Promise.resolve(), k; CLD.setRev(id, m.data().rev || 0);
         for (k = 0; k < n; k++) (function (k) { chain = chain.then(function () { return b.collection('c').doc(id + '_' + (m.data().g ? m.data().g + '_' : '') + k).get(); }).then(function (d) { if (!d.exists) throw new Error('parte em falta'); out.push(d.data().d); }); })(k);
         return chain.then(function () { return CLD.ungz(out.join('')); });
       }).catch(function () { return null; });
@@ -7417,15 +7436,21 @@ if (typeof module !== 'undefined') module.exports = G;
   function cloudChip() {
     var el = $('#cldchip'); if (!el) return;
     var st = U.cloudSt;
-    el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
+    el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : st === 'conflict' ? '<i>⚠️</i>Conflito de gravação' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
     el.title = !CLD.ok ? 'Sem sessão iniciada neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
   }
-  var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [];
+  var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [], cloudHash = {};
+  function strHash(s) { var h = 5381, i, n = s.length; for (i = 0; i < n; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return n + ':' + h; }
+  // v139: outro aparelho gravou este jogo depois da tua última sincronização: perguntar antes de apagar o trabalho de um deles
+  function cloudConflict(p) {
+    if (document.getElementById('cflov')) return;
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" id="cflov"><div class="modal" data-stop="1" style="max-width:420px"><h2>⚠️ Jogo gravado noutro aparelho</h2><p>Este jogo foi gravado na tua conta, noutro aparelho, depois da última vez que sincronizaste aqui. Qual queres manter?</p><div class="row"><button class="pri" data-act="cflcloud">Carregar o da nuvem</button></div><p class="dim">Abre o jogo mais recente da conta. O progresso deste aparelho que ainda não foi enviado perde-se.</p><div class="row"><button data-act="cflkeep">Ficar com este aparelho</button></div><p class="dim">Substitui o da nuvem por este. O que foi feito no outro aparelho perde-se.</p></div></div>');
+  }
   // v113: devolve uma promessa que só resolve quando a nuvem terminou (ou falhou); force = gravar já, sem esperar os 60 s
   function cloudPush(id, title, label, str, force) {
     if (!CLD.ok) { cloudChip(); return Promise.resolve(false); }
     cloudPend = { id: id, title: title, label: label, str: str };
-    var wait = force ? 0 : Math.max(0, 300000 - (Date.now() - cloudLast)); // v127: na nuvem de 5 em 5 minutos (antes 1 em 1), para poupar escritas; ao sair ou gravar à mão envia logo
+    var slow = navigator.connection && navigator.connection.saveData ? 900000 : 300000, wait = force ? 0 : Math.max(0, slow - (Date.now() - cloudLast)); // v127: na nuvem de 5 em 5 minutos (antes 1 em 1), para poupar escritas; ao sair ou gravar à mão envia logo
     if (cloudTimer) clearTimeout(cloudTimer);
     cloudTimer = setTimeout(cloudRun, wait);
     if (!force) return Promise.resolve(true);
@@ -7434,8 +7459,14 @@ if (typeof module !== 'undefined') module.exports = G;
   function cloudRun() {
     cloudTimer = null; if (!cloudPend) return;
     if (cloudBusy) { cloudTimer = setTimeout(cloudRun, 2000); return; }
-    var p = cloudPend, W = cloudWait; cloudPend = null; cloudWait = []; cloudBusy = true; U.cloudSt = 'busy'; cloudChip();
+    var p = cloudPend, W = cloudWait; cloudPend = null; cloudWait = [];
+    // v139: se nada mudou desde a última gravação na nuvem, não se escreve outra vez (poupa escritas e dados móveis)
+    var hh = strHash(p.str);
+    if (cloudHash[p.id] === hh) { U.cloudSt = 'ok'; cloudChip(); W.forEach(function (r) { r(true); }); return; }
+    cloudBusy = true; U.cloudSt = 'busy'; cloudChip();
     CLD.put(p.id, p.title, p.label, p.str).then(function (ok) {
+      if (ok === 'conflict') { cloudBusy = false; U.cloudSt = 'conflict'; cloudChip(); U.cfl = p; cloudConflict(p); W.forEach(function (r) { r(false); }); return; }
+      if (ok) cloudHash[p.id] = hh;
       cloudBusy = false; cloudLast = Date.now(); U.cloudSt = ok ? 'ok' : 'err'; if (ok) U.cloudAt = Date.now(); U.cloudOK = ok; cloudChip();
       // falhou: volta a tentar daqui a 15 s (a não ser que já haja uma gravação mais recente à espera)
       if (!ok && !cloudPend) { cloudPend = p; if (!cloudTimer) cloudTimer = setTimeout(cloudRun, 15000); }
@@ -11976,6 +12007,8 @@ if (typeof module !== 'undefined') module.exports = G;
         (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
       // jogo ao vivo
       case 'repname': (function () { var i = +d.i, x = ON.meta && ON.meta.slots[i]; if (!x || !AUTH().reportName) return; if (!confirm('Denunciar o nome «' + x.name + '» por ser ofensivo?')) return; AUTH().reportName(ON.code, i).then(function (r) { toast(r && r.trocado ? 'Obrigado. O nome foi trocado.' : 'Denúncia enviada. Obrigado.'); if (r && r.trocado) ON.tick(); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); })(); break;
+      case 'cflkeep': (function () { var p = U.cfl; closeOv(); if (!p) return; CLD.setRev(p.id, CLD.conflictRev || 0); U.cfl = null; toast('A guardar este jogo na nuvem…'); cloudPush(p.id, p.title, p.label, p.str, true); })(); break;
+      case 'cflcloud': (function () { var p = U.cfl; closeOv(); if (!p) return; U.cfl = null; cloudPend = null; toast('A carregar o jogo da nuvem…'); loadSave(p.id, true).then(function () { cloudHash[p.id] = null; afterLoad(); }).catch(function () { toast('Não consegui abrir o jogo da nuvem.', true); }); })(); break;
       case 'speed': U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
       case 'playpause': (function () { var L = U.live; if (L.m.done) { L.endAuto = 1; return endMatch(); } if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
       case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) { L.shown = L.m.log.length; play(); } })(); break;
