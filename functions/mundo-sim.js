@@ -136,7 +136,7 @@ async function passo() {
 }
 exports._passo = passo;
 
-// Todos os dias às 06:00 (Lisboa): 1 semana de jogo. Precisa de memória: o mundo tem ~10 MB em texto.
-exports.mundoPasso = onSchedule({ region: REGION, schedule: 'every day 06:00', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+// Todos os dias às 20:00 (Lisboa): 1 semana de jogo. Precisa de memória: o mundo tem ~10 MB em texto.
+exports.mundoPasso = onSchedule({ region: REGION, schedule: 'every day 20:00', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const r = await passo(); console.log('Mundo Livre passo:', JSON.stringify(r));
 });
