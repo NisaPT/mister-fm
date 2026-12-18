@@ -168,3 +168,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v150
 - Mundo Livre, fase 2: o mundo corre no servidor (functions/mundo-sim.js, passo diário às 06:00 = 1 semana de jogo). Motor em functions/motor/ (gerado por tools/mk-motor.js). Táticas, propostas (só a clubes da IA, banda de preço, 3 por semana), classificação, histórico, avisos push e aviso de inatividade aos 10 dias. Motor: mundoAdd/mundoDrop. Ecrã com tática, último jogo, tabela e campeões. Testes: tools/v150-passo.js, tools/v149-mundo.js. Plano em MUNDO-LIVRE.md.
+
+## v151
+- Mundo Livre: os jogos do mundo passam a ser todos os dias às 20:00 (Lisboa) em vez das 06:00 (functions/mundo-sim.js, texto do ecrã e MUNDO-LIVRE.md). Táticas guardadas antes das 20:00 contam nesse dia.

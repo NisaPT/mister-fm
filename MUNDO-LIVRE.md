@@ -15,7 +15,7 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - Teste: `node tools/v149-mundo.js` (servidor simulado, Playwright).
 
 ## Fase 2 (v150): o mundo corre no servidor
-- **Passo diário** (`functions/mundo-sim.js`, `mundoPasso`, todos os dias às 06:00 de Lisboa): uma semana de jogo por dia. Carrega o mundo, junta/tira treinadores (`G.mundoAdd`/`G.mundoDrop` no motor), aplica táticas e propostas, joga a semana (`G.endWeek`), publica classificações, histórico e avisos e grava. 2 GiB de memória, limite 9 min; mede-se ~1 a 2 s com 12 treinadores. Há trava (`estado/meta.ocupado`) contra dois passos ao mesmo tempo.
+- **Passo diário** (`functions/mundo-sim.js`, `mundoPasso`, todos os dias às 20:00 de Lisboa): uma semana de jogo por dia. Carrega o mundo, junta/tira treinadores (`G.mundoAdd`/`G.mundoDrop` no motor), aplica táticas e propostas, joga a semana (`G.endWeek`), publica classificações, histórico e avisos e grava. 2 GiB de memória, limite 9 min; mede-se ~1 a 2 s com 12 treinadores. Há trava (`estado/meta.ocupado`) contra dois passos ao mesmo tempo.
 - **Motor no servidor**: `functions/motor/` é gerado do `index.html` com `node tools/mk-motor.js`. **Correr sempre que o motor mudar e antes de publicar as funções**, para o servidor e o jogo serem o mesmo.
 - **Estado**: `mundo/w1/estado/meta` + partes `p_{g}_{k}` (gzip, 900 KB cada, ~2 a 3 partes). As partes antigas só são apagadas depois de as novas estarem completas.
 - **Táticas** (`mundoTatica`): formação, mentalidade e instruções, aplicadas no passo seguinte; os onzes são automáticos.

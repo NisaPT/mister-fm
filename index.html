@@ -8207,7 +8207,7 @@ if (typeof module !== 'undefined') module.exports = G;
   var MD_FORMS = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
   function mdTeam(t) {
     var u = t.ultimo, tt = MD.tac || { form: '4-4-2', ment: 'bal' };
-    var h = '<p class="dim">O mundo joga sozinho: <b>uma jornada por dia</b>, às 06:00. A tática que deixares aqui vale a partir do próximo dia; o onze é escolhido automaticamente.</p>';
+    var h = '<p class="dim">O mundo joga sozinho: <b>uma jornada por dia</b>, às 20:00. A tática que deixares aqui vale a partir do próximo dia; o onze é escolhido automaticamente.</p>';
     if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
     h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
