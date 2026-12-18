@@ -1,41 +1,42 @@
 # 8. Compras na app (Ouro Mister) com Play Billing
 
-**Estado (v146):** a estrutura existe (saldo, loja, pacotes, servidor), mas só em **modo de teste**. Nenhum pagamento real está ligado e os preços são provisórios.
+**Estado (v1):** a Loja está ligada (`FEATURES.shop`). O Ouro Mister compra-se com o Google Play **na app Android (Capacitor)**, o servidor confirma cada compra na Google Play Developer API antes de creditar, e não há Ouro grátis sem conta.
 
-## O que já existe
-- **Ouro Mister**: moeda premium da conta, distinta do dinheiro do clube (M€).
-- Ecrã **Loja** (menu Mundo → Loja; Opções do Jogo → Loja) com saldo, 4 pacotes e uma zona "Itens" vazia.
-- Saldo no Firestore em `wallets/{uid}`; as regras (`firestore.rules`) só deixam o dono **ler**. Quem escreve são as Cloud Functions de `functions/loja.js`: `comprarOuroTeste`, `gastarOuro` (catálogo `ITENS` ainda vazio), `apagarCarteira` (chamada ao apagar a conta). Cada alteração fica em `wallets/{uid}/ledger`.
-- Sem sessão Google (convidado) há um saldo de teste só no aparelho (`mfm_gold_test`).
+## Como funciona
+1. Entra com a conta Google no jogo (sem conta não há Ouro nem compras).
+2. Loja → toca num pacote → paga no Google Play (`NativePurchases.purchaseProduct`, sem reconhecer automaticamente).
+3. O jogo envia o `purchaseToken` a `confirmarOuro` (`functions/loja.js`): confirma na API (`purchaseState` = paga), credita o Ouro **uma só vez por token** (`compras/{sha256(token)}`) e escreve no `ledger`.
+4. Só depois o jogo consome a compra (`consumePurchase`), para se poder comprar outra vez. Se a app fechar a meio, ao abrir a Loja o jogo recupera as compras por creditar (o mesmo token nunca credita duas vezes).
+5. Gastar Ouro continua a ser `gastarOuro` (o custo vem do servidor). Os packs mostram as probabilidades.
 
-## Pacotes provisórios (a confirmar)
-| Pacote | Ouro | Preço |
+## O que só tu podes fazer na Play Console
+1. Criar o **perfil de pagamentos** e aceitar os acordos (Play Console → Configuração → Perfil de pagamentos).
+2. Criar os produtos (Monetizar → Produtos → **Produtos na app**), todos **geridos / consumíveis**, estado **Ativo**, com estes IDs exatos:
+
+| ID do produto | Ouro | Preço sugerido (EUR, com IVA) |
 |---|---|---|
-| ouro_100 | 100 | 0,99 € |
-| ouro_550 | 550 (+10%) | 4,99 € |
-| ouro_1200 | 1 200 (+20%) | 9,99 € |
-| ouro_2600 | 2 600 (+30%) | 19,99 € |
+| `ouro_100` | 100 | 0,99 € |
+| `ouro_550` | 550 (+10%) | 4,99 € |
+| `ouro_1200` | 1 200 (+20%) | 9,99 € |
+| `ouro_2600` | 2 600 (+30%) | 19,99 € |
+| `sem_anuncios` | (não é Ouro) compra única que tira os anúncios | 3,99 € |
 
-Têm de bater em `PACKS` (`src/ui.js`) e `PACOTES` (`functions/loja.js`). Na Play Console os IDs dos produtos serão estes mesmos.
+   Os preços por país a Google converte sozinha; confirma-os. O jogo mostra o preço que o Google Play devolve.
+3. **Acesso à API:** Play Console → Configuração → Acesso à API → ligar a conta de serviço do projeto Firebase (`<id>@appspot.gserviceaccount.com`) com permissão de «Ver informações financeiras» e «Gerir encomendas e subscrições». Sem isto o servidor não consegue confirmar compras (o jogador vê «Não consegui confirmar a compra»).
+4. **Testadores de licença** (Configuração → Testes de licença): põe o teu email para comprares sem cobrança no teste interno.
+5. Declarações: «Anúncios» (sim), «Compras na app» (sim), classificação etária (packs aleatórios: indica itens aleatórios pagos) e **Segurança dos dados** (compras, identificadores). Os packs mostram as probabilidades, como a política da Google exige.
+6. Depois de publicares as funções: `firebase deploy --only functions,firestore:rules`. **Não** uses `LOJA_MODO_TESTE`: a compra de teste foi removida.
 
-## Itens da Loja (v148, preços provisórios em Ouro Mister)
+## Itens da Loja (preços em Ouro Mister)
 | Item | Ouro |
 |---|---|
 | Promoção a Mestre (Lendário com qualidade máxima → Mestre) | 3000 |
 | Pack de evolução S / M / L (100 / 300 / 1000 pontos) | 60 / 150 / 450 |
-| Pack Comum / Raro / Épico / Lendário (3 jogadores, 1 garantido da classe) | 40 / 150 / 500 / 1800 |
+| Pack Comum / Raro / Épico / Lendário (3 jogadores) | 40 / 150 / 500 / 1800 |
 
-Têm de bater em `SHOP_ITEMS` (`src/ui.js`) e `ITENS` (`functions/loja.js`). Se a Loja mostrar probabilidades (exigência da Play Store para packs aleatórios): nos packs, 1 carta é da classe e as outras 2 são da classe (35%) ou da anterior (65%).
+Probabilidades dos packs: o 1.º jogador é sempre da classe do pack; cada um dos outros 2 é da classe do pack com 35% e da classe abaixo com 65% (o Pack Comum dá 3 Comuns). Ids e custos têm de bater em `SHOP_ITEMS` (`src/ui.js`) e `ITENS` (`functions/loja.js`); os pacotes em `PACKS` e `PACOTES`.
 
-## Testar sem pagamento real
-1. **Convidado**: abrir o jogo, Loja, tocar num pacote (saldo local).
-2. **Com conta + servidor**: `firebase deploy --only functions,firestore:rules` e pôr `LOJA_MODO_TESTE=1` nas funções (ou usar o Firebase Emulator, onde fica ligado sozinho). **Em produção deixar desligado**, senão qualquer pessoa pode encher o saldo.
-3. **Fluxo real da Google**: só com conta de programador, app em teste interno e "testadores de licença" na Play Console (compram sem cobrança).
-
-## O que falta para ligar o Play Billing (só depois de o Nelson dizer que sim)
-1. `twa-manifest.json`: `"features": { "playBilling": { "enabled": true } }`, `bubblewrap update`, `bubblewrap build`, novo `.aab` ([documentação](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing)).
-2. Play Console: perfil de pagamentos, produtos **consumíveis** com os IDs acima, preços por país.
-3. Cliente (`SHOPAPI.buy` em `ui.js`): `getDigitalGoodsService('https://play.google.com/billing')`, `PaymentRequest`, enviar o `purchaseToken` ao servidor.
-4. Servidor: nova função que confirma o token na Google Play Developer API, **reconhece** a compra (senão é reembolsada ao fim de 3 dias), credita com `mexer()` e consome. Guardar o token para não creditar duas vezes.
-5. Remover `SHOP_TEST` e a função `comprarOuroTeste`; no site (fora da app Android) mostrar a loja sem compra.
-6. Play Console: declarar compras na app, classificação etária e, se houver sorteios, mostrar as probabilidades.
+## Limites conhecidos
+- Reembolsos: se a Google reembolsar uma compra, o Ouro **não** é retirado automaticamente (falta ligar as notificações de reembolso da Google). Vê as encomendas na Play Console.
+- Só funciona na app Android; no site a Loja abre mas diz que as compras só existem na app.
+- Ao apagar a conta, a carteira e o registo de compras são apagados (confirma com o contabilista o prazo legal para guardar os registos de venda).

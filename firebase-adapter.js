@@ -110,7 +110,7 @@
     get: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('wallets/' + u.uid).get().then(function (d) { return { gold: d.exists ? (d.data().gold || 0) : 0, noAds: !!(d.exists && d.data().semAnuncios) }; }); },
     // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
-    buyTest: function (packId) { return fnCall('comprarOuroTeste', { pack: packId }).catch(function (e) { throw new Error(e && e.code === 'functions/failed-precondition' ? 'A compra de teste está desligada no servidor.' : (e && e.message) || 'A compra não correu bem.'); }); },
+    confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
@@ -120,12 +120,13 @@
     escolher: function (club, nome) { return fnCall('mundoEscolher', { club: club, nome: nome }); },
     largar: function () { return fnCall('mundoLargar'); },
     presenca: function () { return fnCall('mundoPresenca'); },
-    meta: function () { return db.doc('mundo/w1/estado/meta').get().then(function (d) { return d.exists ? d.data() : null; }); },
+    meta: function () { return db.doc('mundo/w1/publico/meta').get().then(function (d) { return d.exists ? d.data() : null; }); },
     estado: function (meta) {
       var out = [], chain = Promise.resolve(), k;
-      for (k = 0; k < meta.n; k++) (function (k) { chain = chain.then(function () { return db.doc('mundo/w1/estado/p_' + meta.g + '_' + k).get(); }).then(function (x) { if (!x.exists) throw new Error('parte em falta'); var b = x.data().d; out.push(b.toUint8Array ? b.toUint8Array() : b); }); })(k);
+      for (k = 0; k < meta.n; k++) (function (k) { chain = chain.then(function () { return db.doc('mundo/w1/publico/p_' + meta.g + '_' + k).get(); }).then(function (x) { if (!x.exists) throw new Error('parte em falta'); var b = x.data().d; out.push(b.toUint8Array ? b.toUint8Array() : b); }); })(k);
       return chain.then(function () { return out; });
     },
+    privado: function () { var u = auth.currentUser; if (!u) return Promise.resolve(null); return db.doc('mundo/w1/privado/' + u.uid).get().then(function (d) { if (!d.exists) return null; var x = d.data(), b = x.d; return { g: x.g, club: x.club, d: b.toUint8Array ? b.toUint8Array() : b }; }); },
     acoes: function (lote, tac) { return fnCall('mundoAcoes', { lote: lote, tac: tac }); },
     classificacao: function (key) { return db.doc('mundo/w1/classificacao/' + key).get().then(function (d) { return d.exists ? d.data() : null; }); },
     historico: function () { return db.collection('mundo/w1/historico').get().then(function (q) { var o = []; q.forEach(function (d) { o.push(d.data()); }); return o.sort(function (x, y) { return y.epoca - x.epoca; }); }); },

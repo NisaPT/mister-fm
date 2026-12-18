@@ -31,6 +31,8 @@ const primitivo = (v) => v === null || ['number', 'string', 'boolean'].indexOf(t
 
 const dbm = () => getFirestore().doc('mundo/' + MUNDO);
 const estado = () => dbm().collection('estado');
+const publico = () => dbm().collection('publico');
+const privado = () => dbm().collection('privado');
 
 function motor() { delete require.cache[require.resolve('./motor/engine.js')]; return require('./motor/engine.js'); } // motor limpo em cada passo
 
@@ -41,11 +43,28 @@ async function carregar(G, meta) {
   G.load(zlib.gunzipSync(buf).toString('utf8'));
   return true;
 }
-async function gravar(G, antigo, tick) {
+async function gravar(G, antigo, tick, dono) {
+  // estado completo: só o servidor lê (firestore.rules). Os clientes recebem a cópia pública e o seu registo privado.
   const buf = zlib.gzipSync(Buffer.from(G.serialize(), 'utf8')), g = Date.now(), n = Math.ceil(buf.length / PARTE);
   for (let k = 0; k < n; k++) await estado().doc('p_' + g + '_' + k).set({ d: buf.subarray(k * PARTE, (k + 1) * PARTE) });
-  await estado().doc('meta').set({ g, n, semana: G.S.week, epoca: G.S.season, tick, humanos: G.S.humans.map((h) => h.club).sort((a, b) => a - b), quando: FieldValue.serverTimestamp(), ocupado: null }, { merge: true });
-  if (antigo) await Promise.all(Array.from({ length: antigo.n }, (_, k) => estado().doc('p_' + antigo.g + '_' + k).delete().catch(() => {}))); // só depois de a nova estar completa
+  const pub = zlib.gzipSync(Buffer.from(G.mundoPublico(), 'utf8')), np = Math.ceil(pub.length / PARTE);
+  for (let k = 0; k < np; k++) await publico().doc('p_' + g + '_' + k).set({ d: pub.subarray(k * PARTE, (k + 1) * PARTE) });
+  // registo privado de cada treinador real (só o dono lê): escrito antes de o meta público apontar para esta versão
+  for (const c of Object.keys(dono || {})) {
+    const str = G.mundoPrivado(+c); if (!str) continue;
+    await privado().doc(dono[c].uid).set({ g, club: +c, d: zlib.gzipSync(Buffer.from(str, 'utf8')) });
+  }
+  // quem já não tem clube (largou, ficou inativo ou apagou a conta) perde o registo privado
+  const vivos = new Set(Object.keys(dono || {}).map((c) => dono[c].uid));
+  const antigos = await privado().get();
+  await Promise.all(antigos.docs.filter((d) => !vivos.has(d.id)).map((d) => d.ref.delete().catch(() => {})));
+  const humanos = G.S.humans.map((h) => h.club).sort((a, b) => a - b);
+  await publico().doc('meta').set({ g, n: np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp() });
+  await estado().doc('meta').set({ g, n, np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp(), ocupado: null }, { merge: true });
+  if (antigo) {
+    await Promise.all(Array.from({ length: antigo.n }, (_, k) => estado().doc('p_' + antigo.g + '_' + k).delete().catch(() => {}))); // só depois de a nova estar completa
+    await Promise.all(Array.from({ length: antigo.np || 4 }, (_, k) => publico().doc('p_' + antigo.g + '_' + k).delete().catch(() => {})));
+  }
   return { g, n, bytes: buf.length };
 }
 
@@ -196,7 +215,7 @@ async function passo(opc) {
     }
     const t2 = Date.now();
     if (jogar) await publicar(G, antes, dono, resultados);
-    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0));
+    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono);
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
     await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300) }, { merge: true }); throw e;
