@@ -616,6 +616,7 @@
     'Escolhe o clube e começa|Pick a club and start|Elige el club y empieza|Choisis le club et lance-toi|Wähle den Verein und leg los',
     'Criar sala online|Create online room|Crear sala online|Créer un salon en ligne|Online-Raum erstellen',
     'Joga com amigos, à vez|Play with friends, in turns|Juega con amigos, por turnos|Joue avec tes amis, chacun son tour|Spiele mit Freunden, abwechselnd',
+    'Jogo online com amigos|Online game with friends|Juego online con amigos|Partie en ligne avec des amis|Online-Spiel mit Freunden',
     'Jogar online com amigos|Play online with friends|Jugar online con amigos|Jouer en ligne avec des amis|Online mit Freunden spielen',
     'Cada um joga no seu telemóvel ou PC, à vez.|Everyone plays on their own phone or PC, in turns.|Cada uno juega en su móvil u ordenador, por turnos.|Chacun joue sur son téléphone ou PC, à tour de rôle.|Jeder spielt auf seinem Handy oder PC, abwechselnd.',
     'Sem ligação ao servidor|No connection to the server|Sin conexión con el servidor|Pas de connexion au serveur|Keine Verbindung zum Server',

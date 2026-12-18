@@ -174,3 +174,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v152
 - Mundo Livre: durante o dia faz-se tudo no jogo (plantel, tática, mercado, contratos, academia...), menos jogar a jornada, que é às 20:00. O jogo abre o estado do servidor, regista as ações e o servidor repete-as à hora do jogo (functions/mundo-sim.js aplicarAcoes, mundoAcoes). Entrada no mundo a cada 15 min (mundoJuntar). Testes: tools/v152-dia.js, tools/v150-passo.js.
+
+## v153
+- Ecrã inicial: a sala online guardada (a que o botão «Voltar à sala» abre) aparece também em «Ver outros jogos», como linha «Sala online CÓDIGO», junto dos jogos individuais. Também aparece quando ainda não há jogos individuais. O contador de «Ver outros jogos» inclui-a.
