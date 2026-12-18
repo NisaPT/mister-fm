@@ -26,3 +26,6 @@ exports.avisarVez = onDocumentUpdated({ document: 'rooms/{code}', region: 'europ
 
 // v146: loja e Ouro Mister (ver loja.js)
 Object.assign(exports, require('./loja'));
+
+// v149: Mundo Livre (ver mundo.js)
+Object.assign(exports, require('./mundo'));

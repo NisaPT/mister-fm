@@ -96,6 +96,15 @@
     buyTest: function (packId) { return fnCall('comprarOuroTeste', { pack: packId }).catch(function (e) { throw new Error(e && e.code === 'functions/failed-precondition' ? 'A compra de teste está desligada no servidor.' : (e && e.message) || 'A compra não correu bem.'); }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
+  // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
+  window.MISTER_AUTH.mundo = {
+    clubes: function () { return db.collection('mundo/w1/clubes').get().then(function (q) { var o = {}; q.forEach(function (d) { o[d.id] = d.data(); }); return o; }); },
+    eu: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('mundo/w1/treinadores/' + u.uid).get().then(function (d) { return d.exists ? d.data() : null; }); },
+    escolher: function (club, nome) { return fnCall('mundoEscolher', { club: club, nome: nome }); },
+    largar: function () { return fnCall('mundoLargar'); },
+    presenca: function () { return fnCall('mundoPresenca'); },
+    denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
+  };
   var dbApi = { doc: function (p) { return db.doc(p); }, collection: function (p) { return db.collection(p); } };
   // os dados na nuvem só ficam disponíveis com sessão iniciada (Google ou email); sessões anónimas antigas só servem para ligar à conta
   window.claude = { use: function (name) {

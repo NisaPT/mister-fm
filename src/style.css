@@ -2251,3 +2251,13 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .shop-it .si-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .shop-it .si-t small { opacity: .75; white-space: normal; }
 .shop-it .si-p { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #d9b865; color: #111; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* v149 Mundo Livre */
+.mdl { display: grid; gap: 8px; margin-top: 10px; }
+.mdc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 32, 46, .6); }
+.mdi { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mdi small { color: #8fa0b3; }
+.mda { display: flex; align-items: center; gap: 6px; flex: none; }
+.hm-tile.hm-world i { color: #1a1204; background: linear-gradient(135deg, #ffe08a, #f0a53a); box-shadow: 0 0 18px rgba(240, 165, 58, .35); }
+.mdw input, .mdw select { max-width: 100%; }
+.mdw .row { flex-wrap: wrap; gap: 8px; }
+.mdw .tablewrap { overflow-x: auto; }

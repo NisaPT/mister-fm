@@ -162,3 +162,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v148
 - Itens da Loja (Ouro Mister, modo de teste): SHOP_ITEMS em ui.js e ITENS em functions/loja.js (ids e custos têm de bater). Promoção a Mestre (3000; só Lendário com qualidade máxima 90; engine shopMestre, pa sobe para 183-198), packs de evolução S/M/L (100/300/1000 pontos → inventário; 60/150/450), packs de 3 jogadores Comum/Raro/Épico/Lendário (40/150/500/1800; 1 garantido da classe, os outros 2 dessa classe a 35% ou da anterior; engine shopPack usa rwPlayer). Preços provisórios. Cobra primeiro (SHOPAPI.spend) e só depois aplica; bloqueado no modo espera (WBLOCK). Classe 'Mítico' passou a chamar-se 'Mestre'. Teste: tools/v148-loja.js.
+
+## v149
+- Mundo Livre, fase 1: terceiro modo de jogo (ecrã inicial). Escolha de clube (um por conta, só sem treinador real), libertação por inatividade (14 dias), moderação de nomes, denúncias, Loja desligada no modo. Servidor em functions/mundo.js, regras em firestore.rules, plano completo em MUNDO-LIVRE.md. A simulação diária no servidor é a fase 2. Teste: tools/v149-mundo.js.
