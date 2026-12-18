@@ -134,7 +134,7 @@
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };
-  var dbApi = { doc: function (p) { return db.doc(p); }, collection: function (p) { return db.collection(p); } };
+  var dbApi = { doc: function (p) { return db.doc(p); }, collection: function (p) { return db.collection(p); }, runTransaction: function (f) { return db.runTransaction(f); } };
   // os dados na nuvem só ficam disponíveis com sessão iniciada (Google ou email); sessões anónimas antigas só servem para ligar à conta
   window.claude = { use: function (name) {
     var ok = function (u) { return u && !u.isAnonymous ? u : null; };
