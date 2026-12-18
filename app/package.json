@@ -1,0 +1,22 @@
+{
+  "name": "mister-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Mister – app Android (Capacitor) que embrulha o jogo web: anúncios recompensados (AdMob), compra única «sem anúncios» (Play Billing) e entrada Google nativa.",
+  "scripts": {
+    "www": "node scripts/prepare-www.js",
+    "android:init": "npm run www && npx cap add android && node scripts/patch-android.js && npx cap sync android",
+    "android:sync": "npm run www && node scripts/patch-android.js && npx cap sync android",
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:bundle": "npm run android:sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor-community/admob": "^8.5.1",
+    "@capacitor-firebase/authentication": "^9.0.0",
+    "@capgo/native-purchases": "^9.0.1",
+    "firebase": "10.12.2"
+  },
+  "devDependencies": { "@capacitor/cli": "^9.2.0" }
+}
