@@ -18,6 +18,15 @@
 
 Têm de bater em `PACKS` (`src/ui.js`) e `PACOTES` (`functions/loja.js`). Na Play Console os IDs dos produtos serão estes mesmos.
 
+## Itens da Loja (v148, preços provisórios em Ouro Mister)
+| Item | Ouro |
+|---|---|
+| Promoção a Mestre (Lendário com qualidade máxima → Mestre) | 3000 |
+| Pack de evolução S / M / L (100 / 300 / 1000 pontos) | 60 / 150 / 450 |
+| Pack Comum / Raro / Épico / Lendário (3 jogadores, 1 garantido da classe) | 40 / 150 / 500 / 1800 |
+
+Têm de bater em `SHOP_ITEMS` (`src/ui.js`) e `ITENS` (`functions/loja.js`). Se a Loja mostrar probabilidades (exigência da Play Store para packs aleatórios): nos packs, 1 carta é da classe e as outras 2 são da classe (35%) ou da anterior (65%).
+
 ## Testar sem pagamento real
 1. **Convidado**: abrir o jogo, Loja, tocar num pacote (saldo local).
 2. **Com conta + servidor**: `firebase deploy --only functions,firestore:rules` e pôr `LOJA_MODO_TESTE=1` nas funções (ou usar o Firebase Emulator, onde fica ligado sozinho). **Em produção deixar desligado**, senão qualquer pessoa pode encher o saldo.

@@ -497,7 +497,7 @@
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -2045,7 +2045,7 @@
       SQ_GRP.forEach(function (g, gi) { var L = sq.filter(function (p) { return sqLine(p) === g[0]; }); if (!L.length) return;
         html += nxCard('<div class="nx-grid">' + L.map(function (p) { return sqCard(p, i++, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>', { t: g[1], ic: g[2], n: L.length, d: gi + 1, cls: 'nx-grp' }); });
     } else html += '<div class="nx-grid">' + sq.map(function (p, i) { return sqCard(p, i, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>';
-    html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mítico</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
+    html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mestre</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
     m.innerHTML = html;
     var ss = $('#sqsel'); if (ss) ss.onchange = function () { U.sqSort = ss.value; U.sqDir = 0; render(); };
   }
@@ -2892,6 +2892,17 @@
     { id: 'ouro_1200', g: 1200, eur: 9.99, bonus: '+20%' },
     { id: 'ouro_2600', g: 2600, eur: 19.99, bonus: '+30%' }
   ];
+  // v148: itens à venda por Ouro Mister (preços provisórios, a confirmar). Os ids e custos têm de bater com ITENS em functions/loja.js.
+  var SHOP_ITEMS = [
+    { id: 'mestre', k: 'mestre', ic: '👑', n: 'Promoção a Mestre', g: 3000, d: 'Passa um jogador de Lendário a Mestre (teto de qualidade 99). Só serve para um Lendário já com a qualidade máxima (90).' },
+    { id: 'evo_100', k: 'evo', pts: 100, ic: '💪', n: 'Pack de evolução S', g: 60, d: '100 pontos de evolução para o inventário.' },
+    { id: 'evo_300', k: 'evo', pts: 300, ic: '💪', n: 'Pack de evolução M', g: 150, d: '300 pontos de evolução para o inventário.' },
+    { id: 'evo_1000', k: 'evo', pts: 1000, ic: '💪', n: 'Pack de evolução L', g: 450, d: '1.000 pontos de evolução para o inventário.' },
+    { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. 1 é garantido Comum.' },
+    { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. 1 é garantido Raro; os outros são Raros ou Comuns.' },
+    { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. 1 é garantido Épico; os outros são Épicos ou Raros.' },
+    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. 1 é garantido Lendário; os outros são Lendários ou Épicos.' }
+  ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
   function shopSeen() { try { return !!localStorage.getItem('mfm_shop_seen'); } catch (e) { return true; } }
@@ -2908,6 +2919,10 @@
       if (shopRemote()) return AUTH().wallet.get();
       try { return Promise.resolve({ gold: +(localStorage.getItem('mfm_gold_test') || 0) }); } catch (e) { return Promise.resolve({ gold: 0 }); }
     },
+    spend: function (it) { // gasta Ouro num item (o servidor confirma o custo)
+      if (shopRemote()) return AUTH().wallet.spend(it.id);
+      try { var g = +(localStorage.getItem('mfm_gold_test') || 0); if (g < it.g) return Promise.reject(new Error('Não tens Ouro Mister suficiente.')); g -= it.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
+    },
     buy: function (p) { // fornecedor de pagamento: hoje só o de teste. O Play Billing entra aqui (ver documento 08).
       if (shopRemote()) return AUTH().wallet.buyTest(p.id);
       try { var g = +(localStorage.getItem('mfm_gold_test') || 0) + p.g; localStorage.setItem('mfm_gold_test', String(g)); return Promise.resolve({ gold: g }); } catch (e) { return Promise.reject(e); }
@@ -2918,14 +2933,55 @@
     if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = nxPill(remote ? 'Modo de teste' : 'Teste neste aparelho', 'warn');
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Pacotes', String(PACKS.length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + eurFmt(p.eur) + '</span></button>';
     }).join('') + '</div>';
     var note = '<p class="nx-sub">Pagamento real ainda <b>não está ligado</b>: tocar num pacote dá Ouro de teste, sem cobrar nada. Os preços são provisórios.' + (remote ? '' : ' Para o saldo ficar na tua conta, entra com a conta Google.') + '</p>';
-    var items = nxEmpty('🛒', 'Itens em breve', 'Aqui vão aparecer as coisas que se compram com Ouro Mister. Ainda não há nenhuma.');
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Preços provisórios.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
+      return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
+    }).join('') + '</div>';
     m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
       '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
+  }
+  function shopItem(id) {
+    var it = SHOP_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it || SHOP.busy) return;
+    var hi = S().turn, cost = '<b>' + goldFmt(it.g) + '</b> Ouro Mister';
+    if (SHOP.bal != null && SHOP.bal < it.g) return toast('Precisas de ' + goldFmt(it.g) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
+    if (it.k === 'mestre') {
+      var L = G.shopMestreList(hi);
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p>' + (L.length
+        ? '<p class="dim">Escolhe o jogador (custa ' + cost + '). Não se pode desfazer.</p><div class="invb">' + L.map(function (p) { return '<button class="todo2" data-act="shopmestre" data-p="' + p.id + '"><span class="grow"><b>' + esc(G.pname(p)) + '</b> <span class="dim">' + G.POS_PT[p.pos] + ' · ' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + '</span></span><span class="dim">›</span></button>'; }).join('') + '</div>'
+        : '<p class="dim">Não tens nenhum jogador Lendário com a qualidade máxima (90). Treina-os na ficha até lá chegarem e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
+      return;
+    }
+    ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
+      SHOP.busy = true; SHOP.err = ''; render();
+      SHOPAPI.spend(it).then(function (w) {
+        SHOP.bal = w.gold; SHOP.busy = false;
+        var r = it.k === 'evo' ? G.shopEvo(hi, it.pts) : G.shopPack(hi, it.r);
+        if (!r.ok) { toast(r.txt, true); render(); return; }
+        rwSave();
+        if (it.k === 'evo') toast(it.ic + ' ' + r.txt + ' Dá-os a um jogador em Treinador → Inventário.');
+        else shopPackShow(it, r.ids);
+        render();
+      }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    });
+  }
+  function shopPackShow(it, ids) {
+    closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p class="dim">Os 3 jogadores já estão no clube.</p>' + ids.map(function (id) { return rwFeat(S().players[id]); }).join('') + '<div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Fechar</button></div></div></div>');
+  }
+  function shopMestreGo(pid) {
+    var it = SHOP_ITEMS[0], hi = S().turn, c = G.shopMestreCheck(hi, pid); if (!c.ok) return toast(c.txt, true);
+    if (SHOP.busy) return;
+    SHOP.busy = true; SHOP.err = '';
+    SHOPAPI.spend(it).then(function (w) {
+      SHOP.bal = w.gold; SHOP.busy = false;
+      var r = G.shopMestre(hi, pid); toast(r.txt, !r.ok);
+      if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
+    }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
@@ -4535,6 +4591,8 @@
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
+      case 'shopitem': shopItem(d.k); break;
+      case 'shopmestre': shopMestreGo(+d.p); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
