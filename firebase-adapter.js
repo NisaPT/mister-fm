@@ -7,7 +7,10 @@
   if (!window.firebase) { window.MISTER_AUTH = { offline: true, ready: Promise.resolve(null), user: function () { return null; }, email: !!cfg.emailLogin }; return; }
   var app, auth, db, ready, redirErr = null;
   try {
-    app = firebase.initializeApp(cfg); auth = firebase.auth(); db = firebase.firestore();
+    app = firebase.initializeApp(cfg);
+    // v153: App Check (só se houver chave): prova ao Firebase que os pedidos vêm da app verdadeira
+    if (cfg.appCheckKey && firebase.appCheck) { try { if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; firebase.appCheck().activate(cfg.appCheckKey, true); } catch (e) {} }
+    auth = firebase.auth(); db = firebase.firestore();
     try { db.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true }); } catch (e) {}
     // resultado de um login por redirecionamento (quando o browser bloqueia popups)
     var redir = auth.getRedirectResult().catch(function (e) { redirErr = e; });

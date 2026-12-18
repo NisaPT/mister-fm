@@ -36,7 +36,7 @@ async function mexer(uid, delta, motivo, extra) {
 }
 
 // Compra de TESTE: só funciona com a variável de ambiente LOJA_MODO_TESTE=1 (ou no emulador). Em produção fica desligada.
-exports.comprarOuroTeste = onCall({ region: REGION }, async (req) => {
+exports.comprarOuroTeste = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req);
   if (process.env.LOJA_MODO_TESTE !== '1' && !process.env.FUNCTIONS_EMULATOR) throw new HttpsError('failed-precondition', 'Modo de teste desligado.');
   const g = PACOTES[req.data && req.data.pack];
@@ -45,14 +45,14 @@ exports.comprarOuroTeste = onCall({ region: REGION }, async (req) => {
 });
 
 // Gastar Ouro num item do catálogo (o custo vem do servidor, nunca do cliente).
-exports.gastarOuro = onCall({ region: REGION }, async (req) => {
+exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
   return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id }) };
 });
 
 // Apagar conta: apaga também a carteira (pedido da Play Store).
-exports.apagarCarteira = onCall({ region: REGION }, async (req) => {
+exports.apagarCarteira = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError('unauthenticated', 'Sem sessão.');
   await getFirestore().recursiveDelete(getFirestore().doc('wallets/' + uid));
   return { ok: true };

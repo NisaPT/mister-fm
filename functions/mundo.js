@@ -41,7 +41,7 @@ function nomeLimpo(t) {
 const dbm = () => getFirestore().doc('mundo/' + MUNDO);
 
 // Escolher o clube (e o nome do treinador). Transação: um clube por conta, clube livre, sem cooldown.
-exports.mundoEscolher = onCall({ region: REGION }, async (req) => {
+exports.mundoEscolher = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), db = getFirestore();
   const club = Number(req.data && req.data.club), nome = nomeLimpo(req.data && req.data.nome);
   if (!Number.isInteger(club) || club < 0 || club >= N_CLUBES) throw new HttpsError('invalid-argument', 'Clube inválido.');
@@ -61,7 +61,7 @@ exports.mundoEscolher = onCall({ region: REGION }, async (req) => {
 });
 
 // Largar o clube: volta à IA e a conta fica em espera antes de escolher outro.
-exports.mundoLargar = onCall({ region: REGION }, async (req) => {
+exports.mundoLargar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), db = getFirestore(), tRef = dbm().collection('treinadores').doc(uid);
   await db.runTransaction(async (tx) => {
     const t = await tx.get(tRef); if (!t.exists || t.data().club == null || t.data().club < 0) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube.');
@@ -72,7 +72,7 @@ exports.mundoLargar = onCall({ region: REGION }, async (req) => {
 });
 
 // Presença: o cliente chama ao entrar no Mundo Livre; renova "visto" para o clube não ser libertado.
-exports.mundoPresenca = onCall({ region: REGION }, async (req) => {
+exports.mundoPresenca = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
   if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
   const agora = FieldValue.serverTimestamp();
@@ -81,7 +81,7 @@ exports.mundoPresenca = onCall({ region: REGION }, async (req) => {
 });
 
 // Denúncia de nome (clube ou treinador). Limite diário por conta; três denúncias de contas diferentes escondem o nome até revisão.
-exports.mundoDenunciar = onCall({ region: REGION }, async (req) => {
+exports.mundoDenunciar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), db = getFirestore();
   const club = Number(req.data && req.data.club), motivo = String((req.data && req.data.motivo) || 'nome').slice(0, 40);
   if (!Number.isInteger(club) || club < 0 || club >= N_CLUBES) throw new HttpsError('invalid-argument', 'Clube inválido.');
@@ -105,7 +105,7 @@ async function clubeDe(uid) {
 }
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 // Tática do clube (aplicada no próximo passo diário do mundo)
-exports.mundoTatica = onCall({ region: REGION }, async (req) => {
+exports.mundoTatica = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), club = await clubeDe(uid), d = req.data || {}, ins = {};
   if (FORMACOES.indexOf(d.form) < 0) throw new HttpsError('invalid-argument', 'Formação inválida.');
   if (['def', 'bal', 'att'].indexOf(d.ment) < 0) throw new HttpsError('invalid-argument', 'Mentalidade inválida.');
@@ -114,7 +114,7 @@ exports.mundoTatica = onCall({ region: REGION }, async (req) => {
   return { ok: true };
 });
 // Proposta por um jogador (validada outra vez no passo diário: banda de preço, só clubes da IA, máx. 3 por semana)
-exports.mundoProposta = onCall({ region: REGION }, async (req) => {
+exports.mundoProposta = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), club = await clubeDe(uid), pid = Number(req.data && req.data.pid), fee = Math.round(Number(req.data && req.data.fee));
   if (!Number.isInteger(pid) || pid < 0 || !(fee > 0) || fee > 5e9) throw new HttpsError('invalid-argument', 'Proposta inválida.');
   const pend = await dbm().collection('pedidos').where('uid', '==', uid).limit(6).get();
@@ -123,7 +123,7 @@ exports.mundoProposta = onCall({ region: REGION }, async (req) => {
   return { ok: true };
 });
 // Avisos no telemóvel: guarda o token do Firebase Cloud Messaging
-exports.mundoToken = onCall({ region: REGION }, async (req) => {
+exports.mundoToken = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), t = String((req.data && req.data.token) || '');
   if (t.length < 20 || t.length > 4096) throw new HttpsError('invalid-argument', 'Token inválido.');
   await dbm().collection('tok').doc(uid).set({ t, em: FieldValue.serverTimestamp() });
@@ -132,7 +132,7 @@ exports.mundoToken = onCall({ region: REGION }, async (req) => {
 
 // Ações do dia (o jogo regista as chamadas ao motor durante o dia; o servidor repete-as à hora do jogo, ver mundo-sim.js).
 // Substitui a lista inteira de cada vez (o cliente envia sempre tudo o que fez desde o último jogo).
-exports.mundoAcoes = onCall({ region: REGION }, async (req) => {
+exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req); await clubeDe(uid);
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
   if (lote.length > 300 || JSON.stringify(d).length > 400000) throw new HttpsError('invalid-argument', 'Ações a mais para um dia.');
