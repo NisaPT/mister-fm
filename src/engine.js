@@ -502,6 +502,21 @@ var G = (function () {
     });
     return out;
   }
+  // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  function mundoAdd(name, club, color) {
+    var c = S.clubs[club]; if (!c || c.human >= 0 || c.isB) return false;
+    c.human = S.humans.length; c.tac.auto = false; autoLineup(c);
+    var h = newHuman(name, club, color || 0); S.humans.push(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
+    msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
+    return true;
+  }
+  function mundoDrop(club) {
+    var c = S.clubs[club]; if (!c || c.human < 0) return false;
+    var i = c.human; S.humans.splice(i, 1);
+    S.clubs.forEach(function (x) { if (x.human > i) x.human--; });
+    c.human = -1; c.tac.auto = true; autoLineup(c); S.turn = 0;
+    return true;
+  }
   function newHuman(name, club, color) { return { xp: 0, tut: {}, name: name, club: club, done: false, live: true, trophies: [], seasons: [], color: color, msgs: [], watch: [], ws: {}, seen: [], scout: { cn: '', pos: '', maxAge: 0 }, yres: [] }; }
   function assignHumans(humans) {
     humans.forEach(function (h, i) {
@@ -3988,7 +4003,7 @@ var G = (function () {
     PZ: PZ, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
-    worldCatalog: worldCatalog, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
+    worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;

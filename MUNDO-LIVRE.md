@@ -14,12 +14,19 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - Dados: `mundo/w1/clubes/{id}`, `mundo/w1/treinadores/{uid}`, `mundo/w1/denuncias/{id}`. O catálogo dos 730 clubes sai de `G.worldCatalog()` (mesmos ids que `newWorld`).
 - Teste: `node tools/v149-mundo.js` (servidor simulado, Playwright).
 
-## Fase 2 (por fazer): simulação no servidor
-- Cloud Function agendada que carrega o mundo, corre o motor (já corre em Node, ver `tools/stress2.js`) e grava. **Plano Blaze** necessário (já preciso para os avisos push).
-- Tempo real: p. ex. 1 jornada por dia, com hora fixa; decisões (tática, onze, propostas) guardadas por clube e aplicadas no passo diário. Não se espera por ninguém.
-- O motor tem de aceitar centenas de humanos em `S.humans` (hoje foi pensado para 1 a 4).
-- **Custo**: um passo diário é 1 leitura + 1 escrita de ~alguns MB em partes de 200 KB, mais o tempo de CPU da função; ordem de grandeza de cêntimos por dia; planear memória (≥1 GiB) e tempo (≤9 min).
-- **Anti-batota nas transferências**: limite de negócios entre os mesmos dois treinadores por época, preços dentro de uma banda do valor, bloqueio de negócios entre contas criadas há pouco.
-- **Classificação e histórico**: tabelas das ligas, títulos e lista de treinadores por época (`treinadores/{uid}` já tem `titulos` e `epocas`).
-- **Notificações**: jogo, proposta, fim de contrato e aviso de inatividade aos 10 dias (push já existe em `functions/index.js`).
-- **Reinício**: no fim de cada época de 2 meses reais, os clubes mantêm treinador; um "mundo novo" (w2) abre quando houver reinício de dados, e o histórico de títulos fica por conta.
+## Fase 2 (v150): o mundo corre no servidor
+- **Passo diário** (`functions/mundo-sim.js`, `mundoPasso`, todos os dias às 06:00 de Lisboa): uma semana de jogo por dia. Carrega o mundo, junta/tira treinadores (`G.mundoAdd`/`G.mundoDrop` no motor), aplica táticas e propostas, joga a semana (`G.endWeek`), publica classificações, histórico e avisos e grava. 2 GiB de memória, limite 9 min; mede-se ~1 a 2 s com 12 treinadores. Há trava (`estado/meta.ocupado`) contra dois passos ao mesmo tempo.
+- **Motor no servidor**: `functions/motor/` é gerado do `index.html` com `node tools/mk-motor.js`. **Correr sempre que o motor mudar e antes de publicar as funções**, para o servidor e o jogo serem o mesmo.
+- **Estado**: `mundo/w1/estado/meta` + partes `p_{g}_{k}` (gzip, 900 KB cada, ~2 a 3 partes). As partes antigas só são apagadas depois de as novas estarem completas.
+- **Táticas** (`mundoTatica`): formação, mentalidade e instruções, aplicadas no passo seguinte; os onzes são automáticos.
+- **Propostas** (`mundoProposta`): validadas outra vez no servidor. **Anti-batota:** só a jogadores de clubes da IA ou livres (nunca a treinadores reais, o que impede trocas combinadas entre contas), valor entre 80% e 300% do valor de mercado, máx. 3 por semana, máx. 5 em espera.
+- **Classificação e histórico**: `classificacao/{liga}_{grupo}` (só dos grupos com treinadores), `historico/{época}` (campeões e taças) e `treinadores/{uid}` com títulos, épocas e último jogo. O ecrã do Mundo Livre mostra tática, último jogo, tabela e campeões.
+- **Notificações**: `mundoToken` guarda o token; o passo envia o resultado; `mundoInatividade` avisa aos 10 dias e liberta aos 14. Precisa de `vapidKey` no `firebase-config.js` (como as salas).
+- **Custo** (estimativa, plano Blaze): ~30 execuções/mês de ~10 s com 2 GiB, ~3 documentos de 900 KB lidos e escritos por passo, mais as classificações; ordem de grandeza de cêntimos por mês. Cresce com o nº de treinadores (o motor demora ~14 ms por treinador por semana) e com a memória (~700 MB com 300 treinadores).
+- **Reinício**: o mundo continua de época em época. Um mundo novo (`w2`) só com uma decisão explícita (mudar `MUNDO` em `mundo.js` e `mundo-sim.js` e o `w1` do adaptador); títulos e épocas ficam registados por conta.
+- Testes: `node tools/v150-passo.js [passos]` (Firestore falso, 56 passos = uma época e meia: junta, tira e troca treinadores, publica o histórico) e `node tools/v149-mundo.js` (ecrã).
+
+## Por fazer (fase 3)
+- Escolher o onze à mão e responder a propostas de outros treinadores (negócios entre treinadores reais, com limites por par e por época).
+- Interface para fazer propostas dentro do Mundo Livre (hoje só existe a função `mundoProposta`).
+- Moderação humana das denúncias e lista de nomes maior.

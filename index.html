@@ -3134,6 +3134,21 @@ var G = (function () {
     });
     return out;
   }
+  // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  function mundoAdd(name, club, color) {
+    var c = S.clubs[club]; if (!c || c.human >= 0 || c.isB) return false;
+    c.human = S.humans.length; c.tac.auto = false; autoLineup(c);
+    var h = newHuman(name, club, color || 0); S.humans.push(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
+    msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
+    return true;
+  }
+  function mundoDrop(club) {
+    var c = S.clubs[club]; if (!c || c.human < 0) return false;
+    var i = c.human; S.humans.splice(i, 1);
+    S.clubs.forEach(function (x) { if (x.human > i) x.human--; });
+    c.human = -1; c.tac.auto = true; autoLineup(c); S.turn = 0;
+    return true;
+  }
   function newHuman(name, club, color) { return { xp: 0, tut: {}, name: name, club: club, done: false, live: true, trophies: [], seasons: [], color: color, msgs: [], watch: [], ws: {}, seen: [], scout: { cn: '', pos: '', maxAge: 0 }, yres: [] }; }
   function assignHumans(humans) {
     humans.forEach(function (h, i) {
@@ -6735,7 +6750,7 @@ var G = (function () {
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
-    rwCash: rwCash, worldCatalog: worldCatalog, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
+    rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;
@@ -8146,14 +8161,31 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   // ---------- Mundo Livre (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
   var MD = {
-    cat: null, taken: {}, me: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
+    cat: null, taken: {}, me: null, cl: null, hist: null, tac: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
     api: function () { return AUTH() && AUTH().mundo; },
     open: function () { U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.load(); render(); },
     load: function () {
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) MD.api().presenca().catch(function () {}); if (U.screen === 'mundo') render(); })
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.api().presenca().catch(function () {}); MD.more(); } if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
+    },
+    more: function () {
+      var c = MD.cat[MD.me.club]; if (!c) return;
+      MD.api().classificacao(c.lg + '_' + c.grp).then(function (k) { MD.cl = k; if (U.screen === 'mundo') render(); }).catch(function () {});
+      MD.api().historico().then(function (h) { MD.hist = h; if (U.screen === 'mundo') render(); }).catch(function () {});
+    },
+    saveTac: function () {
+      var f = $('#mdform'), m = $('#mdment'); if (!f || !m) return; MD.tac = { form: f.value, ment: m.value };
+      MD.api().tatica({ form: f.value, ment: m.value, ins: {} }).then(function () { toast('Tática guardada. Vale a partir do próximo dia.'); }, function (e) { toast((e && e.message) || 'Não consegui guardar a tática.', true); });
+    },
+    notif: function () {
+      if (!window.Notification) return toast('Este aparelho não suporta avisos.', true);
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') return toast('Os avisos ficaram desligados.', true);
+        var cfg = window.MISTER_FIREBASE || {}; if (!cfg.vapidKey || !window.firebase || !firebase.messaging) return toast('Avisos ligados neste aparelho; o servidor ainda não tem a chave de notificações.');
+        navigator.serviceWorker.ready.then(function (reg) { return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg }); }).then(function (t) { return t && MD.api().token(t); }).then(function () { toast('Avisos ligados.'); render(); }).catch(function () { toast('Não consegui ligar os avisos.', true); });
+      });
     },
     mine: function () { return MD.me && MD.me.club != null && MD.me.club >= 0 ? MD.me.club : -1; },
     pick: function (n) { MD.sel = n; render(); },
@@ -8166,18 +8198,39 @@ if (typeof module !== 'undefined') module.exports = G;
     leave: function () { MD.busy = true; render(); MD.api().largar().then(function () { MD.busy = false; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); render(); }); },
     report: function (n) { MD.api().denunciar(n, 'nome').then(function () { toast('Denúncia enviada. Obrigado.'); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); }
   };
+  // v150: painel do clube no Mundo Livre (tática, último jogo, classificação, histórico, avisos)
+  var MD_FORMS = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
+  function mdTeam(t) {
+    var u = t.ultimo, tt = MD.tac || { form: '4-4-2', ment: 'bal' };
+    var h = '<p class="dim">O mundo joga sozinho: <b>uma jornada por dia</b>, às 06:00. A tática que deixares aqui vale a partir do próximo dia; o onze é escolhido automaticamente.</p>';
+    if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
+    h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
+      '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
+    if (window.Notification && Notification.permission !== 'granted') h += '<div class="row"><button class="sm" data-act="mdnotif">🔔 Avisar-me dos jogos e do clube</button></div>';
+    return h;
+  }
+  function mdTable() {
+    var k = MD.cl; if (!k) return '';
+    return '<div class="panel"><h3>Classificação · ' + esc(k.nome) + '</h3><div class="mdl">' + k.rows.map(function (r, i) {
+      return '<div class="mdc"><div class="mdi"><b>' + (i + 1) + '. ' + esc(r.n) + (r.h ? ' 👤' : '') + '</b><small>' + r.j + ' J · ' + r.v + 'V ' + r.e + 'E ' + r.d + 'D · ' + r.gm + '-' + r.gs + '</small></div><div class="mda"><b>' + r.pts + '</b></div></div>';
+    }).join('') + '</div></div>';
+  }
+  function mdHist() {
+    var l = MD.hist || []; if (!l.length) return '';
+    return '<div class="panel"><h3>Campeões por época</h3>' + l.slice(0, 5).map(function (e) { return '<p><b>' + e.epoca + '/' + String(e.epoca + 1).slice(2) + '</b> <span class="dim">' + (e.campeoes || []).slice(0, 6).map(function (c) { return esc(c.lg) + ': ' + esc(c.c); }).join(' · ') + '</span></p>'; }).join('') + '</div>';
+  }
   function mundoScreen(app) {
     var me = MD.mine(), cat = MD.cat || [], q = MD.q.toLowerCase(), h;
     var free = cat.filter(function (c) { return !(MD.taken[c.id] && MD.taken[c.id].uid); }).length;
     h = '<div class="panel mdw"><div class="row"><button class="sm" data-act="mdback">‹ Voltar</button><h2 style="margin:0 0 0 8px">🌍 Mundo Livre</h2></div>' +
-      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA.</p>';
+      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Nesta fase os onzes são automáticos e as propostas por jogadores só são aceites a clubes da IA.</p>';
     if (MD.err) h += '<p class="bad">' + esc(MD.err) + '</p>';
     if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
     if (me >= 0 && cat[me]) {
       var c = cat[me], t = MD.me || {};
       h += '<div class="panel"><h3>O teu clube</h3><b>' + esc(c.name) + '</b> <span class="dim">· ' + esc(c.ln) + (c.gn ? ' (' + esc(c.gn) + ')' : '') + ' · Treinador: ' + esc(t.nome || '') + '</span>' +
-        '<p class="dim">A simulação do mundo no servidor chega na próxima fase; por agora o clube fica reservado em teu nome.</p>' +
-        '<div class="row"><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>';
+        mdTeam(t) +
+        '<div class="row"><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>' + mdTable() + mdHist();
     } else if (MD.me && MD.me.livreEm && MD.me.livreEm.toMillis && MD.me.livreEm.toMillis() > Date.now()) {
       h += '<p class="dim">Largaste um clube há pouco. Podes escolher outro às ' + new Date(MD.me.livreEm.toMillis()).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
     }
@@ -11486,6 +11539,8 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'mdopen': MD.open(); break;
       case 'mdback': U.screen = 'title'; render(); break;
       case 'mdpick': MD.pick(+t.getAttribute('data-n')); break;
+      case 'mdtac': MD.saveTac(); break;
+      case 'mdnotif': MD.notif(); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
       case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
