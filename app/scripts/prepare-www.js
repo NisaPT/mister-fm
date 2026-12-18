@@ -5,7 +5,8 @@ const root = path.join(__dirname, '..', '..'), www = path.join(__dirname, '..', 
 fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive: true });
 ['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'privacidade.html', 'termos.html', 'apagar-conta.html']
   .forEach((f) => { if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(www, f)); });
-const fb = ['app', 'auth', 'firestore', 'functions'];
+const h0 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const fb = [...new Set([...h0.matchAll(/firebasejs\/[\d.]+\/firebase-([a-z-]+)-compat\.js/g)].map((m) => m[1]))].filter((k) => k !== 'messaging');
 fb.forEach((k) => fs.copyFileSync(path.join(nm, 'firebase', 'firebase-' + k + '-compat.js'), path.join(www, 'firebase-' + k + '-compat.js')));
 fs.copyFileSync(path.join(nm, '@capacitor', 'core', 'dist', 'capacitor.js'), path.join(www, 'capacitor.js'));
 let h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
