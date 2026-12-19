@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "skills": {
+    "app-analytics": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/app-analytics/SKILL.md",
+      "computedHash": "d448c0b063be9aaf8a50e34e396708a705cf5a03553ecd7d6a09d621b6e11cc4"
+    },
+    "brainstorm-ideas-existing": {
+      "source": "phuryn/pm-skills",
+      "sourceType": "github",
+      "skillPath": "pm-product-discovery/skills/brainstorm-ideas-existing/SKILL.md",
+      "computedHash": "32644235ef2da3916692b0b817aca226309bcc8c4b5007c892d41226fa7a0fd9"
+    },
+    "competitive-platform-analysis": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/competitive-platform-analysis/SKILL.md",
+      "computedHash": "91098a52c35d8a3f7d3b84ab6864df7dd180451ad114f23ace451c6958fc5a21"
+    },
+    "market-research": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/market-research/SKILL.md",
+      "computedHash": "50360f80e48db48cb325163d2f9f2d40b1ecb747dc7d8f1f80f1cd98996457e9"
+    },
+    "monetization-strategy": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/monetization-strategy/SKILL.md",
+      "computedHash": "7b175044a2f7c1e5e747a0c3c8a24f5e2f74c1e52ef8b3fbd463a3badf150fb5"
+    },
+    "prioritization-advisor": {
+      "source": "deanpeters/product-manager-skills",
+      "sourceType": "github",
+      "skillPath": "skills/prioritization-advisor/SKILL.md",
+      "computedHash": "5205c9c93481c1f4f5316d35616b77c595fcfe3847ae92cf2369becaf4ca4378"
+    },
+    "product-lens": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/product-lens/SKILL.md",
+      "computedHash": "01a931a14a9a96042c7e6f54b139f22df544b2bc4fe4a1bd36ed87c382b57d95"
+    },
+    "retention-optimization": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/retention-optimization/SKILL.md",
+      "computedHash": "396b63944c41a206b6c1971a74266ce75ef086a679d72f8054d0f531bf4afc25"
+    }
+  }
+}
