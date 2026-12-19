@@ -2294,3 +2294,11 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .mdw input, .mdw select { max-width: 100%; }
 .mdw .row { flex-wrap: wrap; gap: 8px; }
 .mdw .tablewrap { overflow-x: auto; }
+/* v158: ecrãs de modo (Jogar sozinho / Jogar com amigos) */
+.hm-sub .hm-subh { padding-top: 6px; }
+.hm-st { margin: 0; font: 800 clamp(26px, 6vw, 38px)/1.05 var(--fd); }
+.hm-lh:not(.hm-tg) { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font: 700 12px/1 var(--fb); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.hm-lh:not(.hm-tg) span { background: #ffffff14; border-radius: 99px; padding: 3px 8px; letter-spacing: 0; }
+.hm-sub .hm-col { align-content: start; }
+.hm-sub .hm-more { min-height: 40px; }
+@media (max-height: 460px) and (orientation: landscape) { .hm-st { font-size: 22px; } .hm-sub .hm-subh p { display: none; } }
