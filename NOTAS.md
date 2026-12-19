@@ -184,6 +184,10 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
 - Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
 
+## v157
+
+- Mundo Livre: o erro «Messaging: unable to register the default service worker» vinha do SDK das funções (chamadas ao servidor), que pede um token FCM quando as notificações estão permitidas e o SDK de messaging está carregado. Agora o `firebase-messaging-compat.js` só carrega se houver `vapidKey` (hoje vazia), por isso nada pede `/firebase-messaging-sw.js`.
+
 ## v156
 
 - Avisos (FCM): o token usa o `sw.js` da app, para o SDK não pedir `/firebase-messaging-sw.js` na raiz do domínio (404 no GitHub Pages ao entrar no Mundo Livre). Versão subida para forçar a atualização da cache.
