@@ -1,7 +1,7 @@
-// v159: teste do item «Mudar nome do clube» (500 Ouro Mister). Uso: node tools/v159-nome.js [index.html] [pasta de capturas]
+// v160: teste do item «Mudar nome do clube» (500 Ouro Mister). Uso: node tools/v160-nome.js [index.html] [pasta de capturas]
 const {chromium}=require('playwright'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const file='file://'+path.resolve(process.argv[2]||'index.html'), out=process.argv[3]||'/tmp/v159';
+const file='file://'+path.resolve(process.argv[2]||'index.html'), out=process.argv[3]||'/tmp/v160';
 require('fs').mkdirSync(out,{recursive:true});
 (async()=>{
  const b=await chromium.launch(); let bad=0; const ok=(c,m)=>{console.log((c?'OK  ':'FALHA ')+m); if(!c)bad++;};
