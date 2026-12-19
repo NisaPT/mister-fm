@@ -377,6 +377,14 @@ var APP_V='v155'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 
   // ---------- salas online (cada treinador no seu dispositivo, à vez) ----------
   // ---------- avisos no telemóvel ----------
+  // token FCM usando o sw.js da app (sem isto o SDK pede /firebase-messaging-sw.js na raiz do domínio e dá 404 no GitHub Pages)
+  function fcmToken(cfg) {
+    return navigator.serviceWorker.ready.then(function (reg) {
+      var m = firebase.messaging();
+      try { if (m.useServiceWorker) m.useServiceWorker(reg); } catch (e) {}
+      return m.getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+    });
+  }
   var NT = {
     ok: function () { return typeof Notification !== 'undefined'; },
     perm: function () { return NT.ok() ? Notification.permission : 'none'; },
@@ -401,7 +409,7 @@ var APP_V='v155'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     push: function () {
       var cfg = window.MISTER_FIREBASE || {};
       if (!cfg.vapidKey || !window.firebase || !firebase.messaging || NT.perm() !== 'granted' || !ON.code || ON.slot < 0 || !CLD.ok) return;
-      navigator.serviceWorker.ready.then(function (reg) { return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg }); })
+      fcmToken(cfg)
         .then(function (t) { if (t) return ON.ref().collection('tok').doc(String(ON.slot)).set({ t: t, uid: CLD.uid, upd: Date.now() }); }).catch(function () {});
     }
   };
@@ -1467,7 +1475,7 @@ var APP_V='v155'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       Notification.requestPermission().then(function (p) {
         if (p !== 'granted') return toast('Os avisos ficaram desligados.', true);
         var cfg = window.MISTER_FIREBASE || {}; if (!cfg.vapidKey || !window.firebase || !firebase.messaging) return toast('Avisos ligados neste aparelho; o servidor ainda não tem a chave de notificações.');
-        navigator.serviceWorker.ready.then(function (reg) { return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg }); }).then(function (t) { return t && MD.api().token(t); }).then(function () { toast('Avisos ligados.'); render(); }).catch(function () { toast('Não consegui ligar os avisos.', true); });
+        fcmToken(cfg).then(function (t) { return t && MD.api().token(t); }).then(function () { toast('Avisos ligados.'); render(); }).catch(function () { toast('Não consegui ligar os avisos.', true); });
       });
     },
     // ---- v152: jogar o mundo durante o dia (tudo menos o jogo semanal, que é às 20:00) ----
