@@ -457,7 +457,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -1491,13 +1491,13 @@ var G = (function () {
 
   // ---------- taças da liga, supertaças e play-offs nacionais ----------
   var KO_EXTRA = [
-    { key: 'LC_POR', c: 'POR', name: 'Taça da Liga', tiers: [1, 2], w0: 9, w1: 44 },
-    { key: 'LC_ENG', c: 'ENG', name: 'EFL Cup', tiers: [1, 2, 3], w0: 5, w1: 46 },
-    { key: 'TR_ENG', c: 'ENG', name: 'EFL Trophy', tiers: [3], w0: 8, w1: 42 },
-    { key: 'CS_ITA', c: 'ITA', name: 'Coppa Italia Serie C', tiers: [3], w0: 7, w1: 44 },
-    { key: 'CF_ESP', c: 'ESP', name: 'Copa Federación', tiers: [3], w0: 7, w1: 44 }
+    { key: 'LC_POR', c: 'POR', name: 'Taça da Liga Lusa', tiers: [1, 2], w0: 9, w1: 44 },
+    { key: 'LC_ENG', c: 'ENG', name: 'Taça da Liga Inglesa', tiers: [1, 2, 3], w0: 5, w1: 46 },
+    { key: 'TR_ENG', c: 'ENG', name: 'Troféu da Liga Inglesa', tiers: [3], w0: 8, w1: 42 },
+    { key: 'CS_ITA', c: 'ITA', name: 'Taça Italiana Série C', tiers: [3], w0: 7, w1: 44 },
+    { key: 'CF_ESP', c: 'ESP', name: 'Taça Federação Espanhola', tiers: [3], w0: 7, w1: 44 }
   ];
-  var SUP_NAME = { POR: 'Supertaça Cândido de Oliveira', ENG: 'Community Shield', ESP: 'Supercopa de España', ITA: 'Supercoppa Italiana', GER: 'DFL-Supercup', FRA: 'Trophée des Champions' };
+  var SUP_NAME = { POR: 'Supertaça Lusa', ENG: 'Supertaça Inglesa', ESP: 'Supertaça Espanhola', ITA: 'Supertaça Italiana', GER: 'Supertaça Alemã', FRA: 'Supertaça Francesa' };
   function makeKO(cfg) {
     var teams = S.clubs.filter(function (x) { return x.c === cfg.c && !x.isB && cfg.tiers.indexOf(x.tier) >= 0; }).sort(function (a, b) { return b.rep - a.rep; }).map(function (x) { return x.id; });
     if (teams.length < 8) return;
@@ -4057,8 +4057,32 @@ var G = (function () {
     var str; try { str = JSON.stringify(S); } finally { S.players = P; if (aw) S.awards = aw; S._sq = c; S._yq = y; if (al) S._al = al; }
     return str;
   }
+
+  // v154: jogos gravados antes da troca de nomes (clubes, estádios, competições): passam aos nomes novos, uma só vez (S.nm).
+  // Só muda o que ainda tem exatamente o nome antigo, por isso nomes dados no editor do mundo ficam como estão.
+  function migrateNames() {
+    S.nm = 1;
+    var R = DATA_.renames || {}, SR = DATA_.stadRenames || {}, CR = DATA_.compRenames || {}, any = false, k;
+    var oldOf = {};
+    S.clubs.forEach(function (c) { if (c.ytb == null && R[c.name]) { oldOf[c.id] = c.name; c.name = R[c.name]; any = true; if (c.stad) { if (SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad === 'Estádio do ' + oldOf[c.id]) c.stad = 'Estádio do ' + c.name; } } });
+    S.clubs.forEach(function (c) { // equipas jovens: "<clube antigo> Juniores" -> "<clube novo> Juniores"
+      if (c.ytb == null) return; var o = oldOf[c.ytb], m = S.clubs[c.ytb]; if (o == null || !m) return;
+      if (c.name.indexOf(o + ' ') === 0) c.name = m.name + c.name.slice(o.length);
+      if (c.stad && SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad && c.stad === 'Estádio do ' + o) c.stad = 'Estádio do ' + m.name;
+    });
+    Object.keys(S.leagues || {}).forEach(function (id) { var L = S.leagues[id]; if (L && CR[L.name]) L.name = CR[L.name]; });
+    Object.keys(S.cups || {}).forEach(function (id) { var C = S.cups[id]; if (C && CR[C.name]) C.name = CR[C.name]; });
+    var keys = Object.keys(R).concat(Object.keys(CR)), re = null;
+    function esc(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    if (keys.length) re = new RegExp('<b>(' + keys.map(esc).join('|') + ')</b>', 'g');
+    function fix(t) { if (typeof t !== 'string') return t; if (R[t]) return R[t]; if (CR[t]) return CR[t]; return re ? t.replace(re, function (m, n) { return '<b>' + (R[n] || CR[n]) + '</b>'; }) : t; }
+    function walk(o, d) { if (!o || typeof o !== 'object' || d > 6) return; for (var i in o) { var v = o[i]; if (typeof v === 'string') o[i] = fix(v); else walk(v, d + 1); } }
+    walk(S.hist, 0); walk(S.news, 0); walk(S.records, 0);
+    S.humans.forEach(function (h) { walk(h.msgs, 0); });
+    return any;
+  }
   function load(str) {
-    S = JSON.parse(str); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S = JSON.parse(str); if (!S.nm) migrateNames(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;

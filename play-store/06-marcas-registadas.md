@@ -1,5 +1,7 @@
 # 6. Risco de marcas registadas e direitos de imagem
 
+> **Atualização (v154):** nomes de clubes, estádios, ligas e taças substituídos por nomes alternativos (ver NOTAS.md, v154). Risco residual: as cores dos emblemas e a semelhança dos nomes.
+
 > **Atualização (v128):** aplicada a opção B no jogo: os 4 plantéis reais foram retirados (jogadores passam a fictícios) e "UEFA", "FIFA", "Liga dos Campeões", "Liga Europa", "Liga Conferência" foram renomeados (Taça dos Campeões Europeus, Taça Europa, Taça Desafio; "Taça Intercontinental", "Mundial de Clubes", "Campeonato do Mundo"). Continuam nomes reais de clubes, estádios e das ligas nacionais (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal): risco residual médio. A tabela abaixo descreve a situação **antes** desta alteração.
 
 **Não sou advogado; isto é uma análise de risco prática, não aconselhamento jurídico.** Baseia-se no que está nos dados do jogo (`src/data.js`, `src/engine.js`, `src/ui.js`).
