@@ -177,3 +177,9 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v153
 - Ecrã inicial: a sala online guardada (a que o botão «Voltar à sala» abre) aparece também em «Ver outros jogos», como linha «Sala online CÓDIGO», junto dos jogos individuais. Também aparece quando ainda não há jogos individuais. O contador de «Ver outros jogos» inclui-a.
+
+## v154
+- Nomes alternativos: os 730 clubes, os estádios com nome de marca/patrocinador, as ligas e as taças/supertaças deixam de usar nomes reais (ex.: Benfica → Lisboa Águias, Premier League → Liga Principal Inglesa, Taça de Portugal → Taça Lusa). Tabelas antigo → novo em `DATA.renames`, `DATA.stadRenames` e `DATA.compRenames` (data.js).
+- Jogos gravados antes: `migrateNames()` em `load()` (flag `S.nm`) troca clubes, estádios, equipas jovens, ligas, taças, histórico e mensagens para os nomes novos, uma só vez. Nomes mudados no editor do mundo não são tocados (só se troca o que ainda tem o nome antigo exato).
+- Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
+- Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
