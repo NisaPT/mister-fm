@@ -1040,6 +1040,17 @@ var DATA = {
     'DFB-Pokal': 'Taça Alemã',
     'Coupe de France': 'Taça Francesa'
   },
+  // v155: competições europeias e internacionais (migração de jogos gravados em migrateEuro)
+  euRenames: {
+    'Taça dos Campeões Europeus': 'Grande Taça Europeia',
+    'Taça Intercontinental': 'Taça Dois Continentes',
+    'Supertaça Europeia': 'Supertaça Continental',
+    'Taça Europa': 'Taça de Prata Europeia',
+    'Taça Desafio': 'Taça de Bronze Europeia',
+    'Mundial de Clubes': 'Taça Planetária de Clubes',
+    'Liga das Nações': 'Taça das Nações',
+    'Bola de Ouro': 'Bola Dourada'
+  },
   realSquads: {},
   // up/down: quantos sobem desta divisão / descem desta divisão
   leagues: [
