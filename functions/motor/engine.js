@@ -457,7 +457,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -1261,7 +1261,7 @@ var G = (function () {
     trophyXp(c, name);
   }
 
-  // ---------- Taça dos Campeões Europeus ----------
+  // ---------- Grande Taça Europeia ----------
   var CL_ALLOC = { ENG: 6, ESP: 6, ITA: 6, GER: 5, FRA: 5, POR: 4 };
   function makeCL(qual) {
     var teams = qual.slice(0, 32);
@@ -1283,7 +1283,7 @@ var G = (function () {
     var md = [[[0, 1], [2, 3]], [[3, 0], [1, 2]], [[0, 2], [1, 3]], [[1, 0], [3, 2]], [[0, 3], [2, 1]], [[2, 0], [3, 1]]];
     groups.forEach(function (g, gi) { md.forEach(function (pairs, k) { pairs.forEach(function (p) { S.fx.push({ w: CL_GROUP_WEEKS[k], comp: 'CL', g: gi, h: g[p[0]], a: g[p[1]], done: false }); }); }); });
     S.humans.forEach(function (h) {
-      groups.forEach(function (g, gi) { if (g.indexOf(h.club) >= 0) msg(h, 'Sorteio da Taça dos Campeões Europeus', 'O teu clube ficou no <b>Grupo ' + 'ABCDEFGH'[gi] + '</b>: ' + g.map(function (x) { return S.clubs[x].name; }).join(', ') + '.'); });
+      groups.forEach(function (g, gi) { if (g.indexOf(h.club) >= 0) msg(h, 'Sorteio da Grande Taça Europeia', 'O teu clube ficou no <b>Grupo ' + 'ABCDEFGH'[gi] + '</b>: ' + g.map(function (x) { return S.clubs[x].name; }).join(', ') + '.'); });
     });
   }
   function clQualifiers(firstSeason) {
@@ -1313,8 +1313,8 @@ var G = (function () {
       cl.round++;
       if (alive.length === 1) {
         cl.winner = alive[0]; var c = S.clubs[alive[0]];
-        newsAll(c.name + ' é campeão europeu!', 'O <b>' + c.name + '</b> venceu a Taça dos Campeões Europeus!');
-        c.bal += 20e6; trophy(c.id, 'Taça dos Campeões Europeus'); return;
+        newsAll(c.name + ' é campeão europeu!', 'O <b>' + c.name + '</b> venceu a Grande Taça Europeia!');
+        c.bal += 20e6; trophy(c.id, 'Grande Taça Europeia'); return;
       }
       shuffle(alive); var pr = []; for (var i = 0; i < alive.length; i += 2) pr.push([alive[i], alive[i + 1]]);
       makeCLRound(pr);
@@ -1325,14 +1325,14 @@ var G = (function () {
     var name = pairs.length === 8 ? 'Oitavos de final' : pairs.length === 4 ? 'Quartos de final' : pairs.length === 2 ? 'Meias-finais' : 'Final';
     cl.ko.push({ name: name, w: w });
     pairs.forEach(function (p) { S.fx.push({ w: w, comp: 'CL', h: p[0], a: p[1], ko: true, rn: name, n: name === 'Final', done: false }); });
-    S.humans.forEach(function (h) { pairs.forEach(function (p) { if (p[0] === h.club || p[1] === h.club) msg(h, 'Taça dos Campeões Europeus: ' + name, 'Adversário: <b>' + S.clubs[p[0] === h.club ? p[1] : p[0]].name + '</b> (' + weekDate(S.season, w) + ').'); }); });
+    S.humans.forEach(function (h) { pairs.forEach(function (p) { if (p[0] === h.club || p[1] === h.club) msg(h, 'Grande Taça Europeia: ' + name, 'Adversário: <b>' + S.clubs[p[0] === h.club ? p[1] : p[0]].name + '</b> (' + weekDate(S.season, w) + ').'); }); });
   }
 
 
-  // ---------- Taça Europa, Taça Desafio e Supertaça Europeia ----------
+  // ---------- Taça de Prata Europeia, Taça de Bronze Europeia e Supertaça Continental ----------
   var EU_CFG = {
-    EL: { name: 'Taça Europa', gw: [8, 12, 15, 19, 22, 25], kw: [31, 36, 46], win: 5e6, w: 0.75e6, d: 0.25e6, ko: 0.5e6 },
-    ECL: { name: 'Taça Desafio', gw: [9, 13, 16, 20, 23, 26], kw: [32, 37, 47], win: 2.5e6, w: 0.4e6, d: 0.12e6, ko: 0.25e6 }
+    EL: { name: 'Taça de Prata Europeia', gw: [8, 12, 15, 19, 22, 25], kw: [31, 36, 46], win: 5e6, w: 0.75e6, d: 0.25e6, ko: 0.5e6 },
+    ECL: { name: 'Taça de Bronze Europeia', gw: [9, 13, 16, 20, 23, 26], kw: [32, 37, 47], win: 2.5e6, w: 0.4e6, d: 0.12e6, ko: 0.25e6 }
   };
   var CTRY_ORD = ['ENG', 'ESP', 'ITA', 'GER', 'FRA', 'POR'];
   function euQualifiers(firstSeason) {
@@ -1389,11 +1389,11 @@ var G = (function () {
     if (a == null || b == null || a < 0 || b < 0) return;
     if (a === b) return;
     S.fx.push({ w: 2, comp: 'SUC', h: a, a: b, ko: true, rn: '', n: true, done: false });
-    S.humans.forEach(function (h) { if (h.club === a || h.club === b) msg(h, 'Supertaça Europeia', '<b>' + S.clubs[a].name + '</b> (Taça dos Campeões Europeus) defronta <b>' + S.clubs[b].name + '</b> (Taça Europa) na Supertaça Europeia, semana 2.'); });
+    S.humans.forEach(function (h) { if (h.club === a || h.club === b) msg(h, 'Supertaça Continental', '<b>' + S.clubs[a].name + '</b> (Grande Taça Europeia) defronta <b>' + S.clubs[b].name + '</b> (Taça de Prata Europeia) na Supertaça Continental, semana 2.'); });
   }
   function advanceSUC() {
     S.fx.forEach(function (f) {
-      if (f.comp === 'SUC' && f.done && !f.awd) { f.awd = 1; var w = S.clubs[winnerOf(f)]; newsAll(w.name + ' vence a Supertaça Europeia!', 'O <b>' + w.name + '</b> venceu a Supertaça Europeia.'); w.bal += 2e6; trophy(w.id, 'Supertaça Europeia'); (S.intlCur = S.intlCur || []).push({ n: 'Supertaça Europeia', w: w.name }); }
+      if (f.comp === 'SUC' && f.done && !f.awd) { f.awd = 1; var w = S.clubs[winnerOf(f)]; newsAll(w.name + ' vence a Supertaça Continental!', 'O <b>' + w.name + '</b> venceu a Supertaça Continental.'); w.bal += 2e6; trophy(w.id, 'Supertaça Continental'); (S.intlCur = S.intlCur || []).push({ n: 'Supertaça Continental', w: w.name }); }
       else if (f.comp.indexOf('SUP_') === 0 && f.done && !f.awd) { f.awd = 1; var nm = SUP_NAME[f.comp.slice(4)], w2 = S.clubs[winnerOf(f)]; newsAll(w2.name + ' vence a ' + nm + '!', 'O <b>' + w2.name + '</b> venceu a ' + nm + ' (' + S.clubs[f.h].name + ' ' + f.hg + '-' + f.ag + ' ' + S.clubs[f.a].name + ').'); w2.bal += 0.6e6 * DATA_.countries[w2.c].coef; trophy(w2.id, nm); (S.intlCur = S.intlCur || []).push({ n: nm, w: w2.name }); }
     });
   }
@@ -1454,25 +1454,25 @@ var G = (function () {
   function intlSeasonEnd() {
     var yr = S.season + 1, out = S.intlCur || []; S.intlCur = [];
     var cl = S.cl && S.cl.winner, el = S.eu && S.eu.EL && S.eu.EL.winner, ecl = S.eu && S.eu.ECL && S.eu.ECL.winner;
-    if (S.cl && S.cl.winner >= 0) out.push({ n: 'Taça dos Campeões Europeus', w: S.clubs[S.cl.winner].name });
+    if (S.cl && S.cl.winner >= 0) out.push({ n: 'Grande Taça Europeia', w: S.clubs[S.cl.winner].name });
     ['EL', 'ECL'].forEach(function (k) { if (S.eu && S.eu[k] && S.eu[k].winner >= 0) out.push({ n: EU_CFG[k].name, w: S.clubs[S.eu[k].winner].name }); });
-    // Taça Intercontinental: campeão europeu vs campeão sul-americano
+    // Taça Dois Continentes: campeão europeu vs campeão sul-americano
     if (cl >= 0) {
       var sa = virtTeam(pick(VIRT_CLUBS.SA), 98), eur = clubTeam(cl), m = natMatch(eur, sa, true, {});
-      var win = m.w; if (win.club >= 0) { payClub(win, 6e6, 'Taça Intercontinental'); trophy(win.club, 'Taça Intercontinental'); }
-      out.push({ n: 'Taça Intercontinental', w: win.name, x: eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name });
-      S.humans.forEach(function (h) { if (eur.club === h.club) msg(h, 'Taça Intercontinental', eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name + (win === eur ? ' — vencemos!' : ' — perdemos.')); });
+      var win = m.w; if (win.club >= 0) { payClub(win, 6e6, 'Taça Dois Continentes'); trophy(win.club, 'Taça Dois Continentes'); }
+      out.push({ n: 'Taça Dois Continentes', w: win.name, x: eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name });
+      S.humans.forEach(function (h) { if (eur.club === h.club) msg(h, 'Taça Dois Continentes', eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name + (win === eur ? ' — vencemos!' : ' — perdemos.')); });
     }
-    // Mundial de Clubes (de 4 em 4 anos)
+    // Taça Planetária de Clubes (de 4 em 4 anos)
     if (yr % 4 === 1 && cl >= 0) {
       var eu4 = [cl, el, ecl, S.cl.ko && S.cl.ko.length ? (function () { var fn = S.fx.filter(function (f) { return f.comp === 'CL' && f.n && f.done; })[0]; return fn ? (winnerOf(fn) === fn.h ? fn.a : fn.h) : null; })() : null].filter(function (x, i, a) { return x != null && x >= 0 && a.indexOf(x) === i; });
       var T = eu4.map(clubTeam).concat([virtTeam(pick(VIRT_CLUBS.SA), 97), virtTeam(pick(VIRT_CLUBS.SA.slice(0, 5)), 95), virtTeam(pick(VIRT_CLUBS.AF), 88), virtTeam(pick(VIRT_CLUBS.AS), 90), virtTeam(pick(VIRT_CLUBS.NA), 86)]).slice(0, 8);
       if (T.length === 8) {
         var alive = shuffle(T.slice()), fin = null, prize = [2e6, 4e6, 8e6];
-        for (var rr = 0; alive.length > 1; rr++) { var nx = []; for (var i = 0; i < alive.length; i += 2) { var mm = natMatch(alive[i], alive[i + 1], true, {}); nx.push(mm.w); var lo = mm.w === alive[i] ? alive[i + 1] : alive[i]; payClub(lo, prize[rr] * 0.5, 'Mundial de Clubes'); if (alive.length === 2) fin = mm; } alive = nx; }
-        var ch = alive[0]; if (ch.club >= 0) { payClub(ch, 25e6, 'Mundial de Clubes'); trophy(ch.club, 'Mundial de Clubes'); }
-        out.push({ n: 'Mundial de Clubes', w: ch.name, x: 'Final ' + fin.a.name + ' ' + fin.ga + '-' + fin.gb + ' ' + fin.b.name });
-        newsAll(ch.name + ' é campeão do mundo de clubes!', 'O <b>' + ch.name + '</b> venceu o Mundial de Clubes.');
+        for (var rr = 0; alive.length > 1; rr++) { var nx = []; for (var i = 0; i < alive.length; i += 2) { var mm = natMatch(alive[i], alive[i + 1], true, {}); nx.push(mm.w); var lo = mm.w === alive[i] ? alive[i + 1] : alive[i]; payClub(lo, prize[rr] * 0.5, 'Taça Planetária de Clubes'); if (alive.length === 2) fin = mm; } alive = nx; }
+        var ch = alive[0]; if (ch.club >= 0) { payClub(ch, 25e6, 'Taça Planetária de Clubes'); trophy(ch.club, 'Taça Planetária de Clubes'); }
+        out.push({ n: 'Taça Planetária de Clubes', w: ch.name, x: 'Final ' + fin.a.name + ' ' + fin.ga + '-' + fin.gb + ' ' + fin.b.name });
+        newsAll(ch.name + ' é campeão do mundo de clubes!', 'O <b>' + ch.name + '</b> venceu o Taça Planetária de Clubes.');
       }
     }
     // seleções
@@ -1481,8 +1481,8 @@ var G = (function () {
     else if (yr % 4 === 0 && uefa.length >= 24) out.push(runNational('Campeonato da Europa ' + yr, uefa.sort(function (a, b) { return b.r - a.r; }).slice(0, 24), 6, 16));
     if (yr % 2 === 1 && uefa.length >= 4) {
       var f4 = uefa.sort(function (a, b) { return b.r - a.r; }).slice(0, 4), sc = {}, s1 = natMatch(f4[0], f4[3], true, sc), s2 = natMatch(f4[1], f4[2], true, sc), fn2 = natMatch(s1.w, s2.w, true, sc);
-      out.push({ n: 'Liga das Nações ' + yr, w: fn2.w.name, r: (fn2.w === fn2.a ? fn2.b : fn2.a).name, f: fn2.ga + '-' + fn2.gb });
-      newsAll(fn2.w.name + ' vence a Liga das Nações!', 'Final: ' + fn2.a.name + ' ' + fn2.ga + '-' + fn2.gb + ' ' + fn2.b.name + '.');
+      out.push({ n: 'Taça das Nações ' + yr, w: fn2.w.name, r: (fn2.w === fn2.a ? fn2.b : fn2.a).name, f: fn2.ga + '-' + fn2.gb });
+      newsAll(fn2.w.name + ' vence a Taça das Nações!', 'Final: ' + fn2.a.name + ' ' + fn2.ga + '-' + fn2.gb + ' ' + fn2.b.name + '.');
     }
     S.intl = S.intl || []; S.intl.push({ s: S.season, list: out });
     return out;
@@ -2566,7 +2566,7 @@ var G = (function () {
   }
   function trophyXp(c, name) {
     if (!c || c.human < 0) return;
-    var v = /Bairro|juniores|Juniores|Torneio|Sub-18/.test(name) ? 40 : /^Subida/.test(name) ? 120 : /Campeões|Mundial|Intercontinental|Europa|Conferência|Supertaça Europeia/.test(name) ? 300 : /Supertaça/.test(name) ? 80 : 150;
+    var v = /Bairro|juniores|Juniores|Torneio|Sub-18/.test(name) ? 40 : /^Subida/.test(name) ? 120 : /Campeões|Mundial|Intercontinental|Europa|Conferência|Supertaça Continental/.test(name) ? 300 : /Supertaça/.test(name) ? 80 : 150;
     coachXp(S.humans[c.human], v, 'Título: ' + name);
     var h = S.humans[c.human], T = h.ct; if (T && v >= 80) { var bn = T.w * (v >= 300 ? 6 : 3); c.bal -= bn; led(c, 'coach', -bn); T.earn += bn; T.bon = (T.bon || 0) + bn; }
   }
@@ -3958,7 +3958,7 @@ var G = (function () {
   }
   // ---------- prémios por país e mundiais ----------
   var AWK = [
-    ['ball', '🥇', 'Bola de Ouro', 'Jogador do Ano'],
+    ['ball', '🥇', 'Bola Dourada', 'Jogador do Ano'],
     ['young', '🌟', 'Melhor Jovem (até 21)', 'Jovem do Ano (até 21)'],
     ['boot', '👟', 'Bota de Ouro', 'Melhor Marcador'],
     ['ast', '🎯', 'Melhor Assistente', 'Melhor Assistente'],
@@ -4081,8 +4081,20 @@ var G = (function () {
     S.humans.forEach(function (h) { walk(h.msgs, 0); });
     return any;
   }
+  // v155: competições europeias e internacionais renomeadas (DATA.euRenames). Corre uma só vez (S.nm 2) sobre troféus, histórico, notícias e mensagens.
+  function migrateEuro() {
+    S.nm = 2;
+    var ER = DATA_.euRenames || {}, keys = Object.keys(ER).sort(function (a, b) { return b.length - a.length; });
+    if (!keys.length) return;
+    var re = new RegExp(keys.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g');
+    function fix(t) { return typeof t === 'string' ? t.replace(re, function (m) { return ER[m]; }) : t; }
+    function walk(o, d) { if (!o || typeof o !== 'object' || d > 6) return; for (var i in o) { var v = o[i]; if (typeof v === 'string') o[i] = fix(v); else walk(v, d + 1); } }
+    ['hist', 'news', 'records', 'intl', 'eu', 'cl', 'po', 'awards'].forEach(function (k) { walk(S[k], 0); });
+    S.clubs.forEach(function (c) { walk(c.hist, 0); });
+    S.humans.forEach(function (h) { walk(h.msgs, 0); walk(h.trophies, 0); });
+  }
   function load(str) {
-    S = JSON.parse(str); if (!S.nm) migrateNames(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S = JSON.parse(str); if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
@@ -4121,8 +4133,8 @@ var G = (function () {
   }
   function compName(f) {
     if (f.comp === 'YT') return 'Torneio de espera · juniores' + (f.rn ? ' – ' + f.rn : '');
-    if (f.comp === 'CL') return 'Taça dos Campeões Europeus' + (f.rn ? ' – ' + f.rn : '');
-    if (f.comp === 'SUC') return 'Supertaça Europeia';
+    if (f.comp === 'CL') return 'Grande Taça Europeia' + (f.rn ? ' – ' + f.rn : '');
+    if (f.comp === 'SUC') return 'Supertaça Continental';
     if (f.comp.indexOf('SUP_') === 0) return SUP_NAME[f.comp.slice(4)];
     if (f.comp.indexOf('PO_') === 0) return 'Play-off · ' + S.leagues[f.comp.slice(3)].name + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'EL' || f.comp === 'ECL') return EU_CFG[f.comp].name + (f.rn ? ' – ' + f.rn : '');

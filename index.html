@@ -3345,6 +3345,17 @@ var DATA = {
     'DFB-Pokal': 'Taça Alemã',
     'Coupe de France': 'Taça Francesa'
   },
+  // v155: competições europeias e internacionais (migração de jogos gravados em migrateEuro)
+  euRenames: {
+    'Taça dos Campeões Europeus': 'Grande Taça Europeia',
+    'Taça Intercontinental': 'Taça Dois Continentes',
+    'Supertaça Europeia': 'Supertaça Continental',
+    'Taça Europa': 'Taça de Prata Europeia',
+    'Taça Desafio': 'Taça de Bronze Europeia',
+    'Mundial de Clubes': 'Taça Planetária de Clubes',
+    'Liga das Nações': 'Taça das Nações',
+    'Bola de Ouro': 'Bola Dourada'
+  },
   realSquads: {},
   // up/down: quantos sobem desta divisão / descem desta divisão
   leagues: [
@@ -3989,7 +4000,7 @@ var G = (function () {
   }
 
   function newWorld() {
-    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 1, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -4793,7 +4804,7 @@ var G = (function () {
     trophyXp(c, name);
   }
 
-  // ---------- Taça dos Campeões Europeus ----------
+  // ---------- Grande Taça Europeia ----------
   var CL_ALLOC = { ENG: 6, ESP: 6, ITA: 6, GER: 5, FRA: 5, POR: 4 };
   function makeCL(qual) {
     var teams = qual.slice(0, 32);
@@ -4815,7 +4826,7 @@ var G = (function () {
     var md = [[[0, 1], [2, 3]], [[3, 0], [1, 2]], [[0, 2], [1, 3]], [[1, 0], [3, 2]], [[0, 3], [2, 1]], [[2, 0], [3, 1]]];
     groups.forEach(function (g, gi) { md.forEach(function (pairs, k) { pairs.forEach(function (p) { S.fx.push({ w: CL_GROUP_WEEKS[k], comp: 'CL', g: gi, h: g[p[0]], a: g[p[1]], done: false }); }); }); });
     S.humans.forEach(function (h) {
-      groups.forEach(function (g, gi) { if (g.indexOf(h.club) >= 0) msg(h, 'Sorteio da Taça dos Campeões Europeus', 'O teu clube ficou no <b>Grupo ' + 'ABCDEFGH'[gi] + '</b>: ' + g.map(function (x) { return S.clubs[x].name; }).join(', ') + '.'); });
+      groups.forEach(function (g, gi) { if (g.indexOf(h.club) >= 0) msg(h, 'Sorteio da Grande Taça Europeia', 'O teu clube ficou no <b>Grupo ' + 'ABCDEFGH'[gi] + '</b>: ' + g.map(function (x) { return S.clubs[x].name; }).join(', ') + '.'); });
     });
   }
   function clQualifiers(firstSeason) {
@@ -4845,8 +4856,8 @@ var G = (function () {
       cl.round++;
       if (alive.length === 1) {
         cl.winner = alive[0]; var c = S.clubs[alive[0]];
-        newsAll(c.name + ' é campeão europeu!', 'O <b>' + c.name + '</b> venceu a Taça dos Campeões Europeus!');
-        c.bal += 20e6; trophy(c.id, 'Taça dos Campeões Europeus'); return;
+        newsAll(c.name + ' é campeão europeu!', 'O <b>' + c.name + '</b> venceu a Grande Taça Europeia!');
+        c.bal += 20e6; trophy(c.id, 'Grande Taça Europeia'); return;
       }
       shuffle(alive); var pr = []; for (var i = 0; i < alive.length; i += 2) pr.push([alive[i], alive[i + 1]]);
       makeCLRound(pr);
@@ -4857,14 +4868,14 @@ var G = (function () {
     var name = pairs.length === 8 ? 'Oitavos de final' : pairs.length === 4 ? 'Quartos de final' : pairs.length === 2 ? 'Meias-finais' : 'Final';
     cl.ko.push({ name: name, w: w });
     pairs.forEach(function (p) { S.fx.push({ w: w, comp: 'CL', h: p[0], a: p[1], ko: true, rn: name, n: name === 'Final', done: false }); });
-    S.humans.forEach(function (h) { pairs.forEach(function (p) { if (p[0] === h.club || p[1] === h.club) msg(h, 'Taça dos Campeões Europeus: ' + name, 'Adversário: <b>' + S.clubs[p[0] === h.club ? p[1] : p[0]].name + '</b> (' + weekDate(S.season, w) + ').'); }); });
+    S.humans.forEach(function (h) { pairs.forEach(function (p) { if (p[0] === h.club || p[1] === h.club) msg(h, 'Grande Taça Europeia: ' + name, 'Adversário: <b>' + S.clubs[p[0] === h.club ? p[1] : p[0]].name + '</b> (' + weekDate(S.season, w) + ').'); }); });
   }
 
 
-  // ---------- Taça Europa, Taça Desafio e Supertaça Europeia ----------
+  // ---------- Taça de Prata Europeia, Taça de Bronze Europeia e Supertaça Continental ----------
   var EU_CFG = {
-    EL: { name: 'Taça Europa', gw: [8, 12, 15, 19, 22, 25], kw: [31, 36, 46], win: 5e6, w: 0.75e6, d: 0.25e6, ko: 0.5e6 },
-    ECL: { name: 'Taça Desafio', gw: [9, 13, 16, 20, 23, 26], kw: [32, 37, 47], win: 2.5e6, w: 0.4e6, d: 0.12e6, ko: 0.25e6 }
+    EL: { name: 'Taça de Prata Europeia', gw: [8, 12, 15, 19, 22, 25], kw: [31, 36, 46], win: 5e6, w: 0.75e6, d: 0.25e6, ko: 0.5e6 },
+    ECL: { name: 'Taça de Bronze Europeia', gw: [9, 13, 16, 20, 23, 26], kw: [32, 37, 47], win: 2.5e6, w: 0.4e6, d: 0.12e6, ko: 0.25e6 }
   };
   var CTRY_ORD = ['ENG', 'ESP', 'ITA', 'GER', 'FRA', 'POR'];
   function euQualifiers(firstSeason) {
@@ -4921,11 +4932,11 @@ var G = (function () {
     if (a == null || b == null || a < 0 || b < 0) return;
     if (a === b) return;
     S.fx.push({ w: 2, comp: 'SUC', h: a, a: b, ko: true, rn: '', n: true, done: false });
-    S.humans.forEach(function (h) { if (h.club === a || h.club === b) msg(h, 'Supertaça Europeia', '<b>' + S.clubs[a].name + '</b> (Taça dos Campeões Europeus) defronta <b>' + S.clubs[b].name + '</b> (Taça Europa) na Supertaça Europeia, semana 2.'); });
+    S.humans.forEach(function (h) { if (h.club === a || h.club === b) msg(h, 'Supertaça Continental', '<b>' + S.clubs[a].name + '</b> (Grande Taça Europeia) defronta <b>' + S.clubs[b].name + '</b> (Taça de Prata Europeia) na Supertaça Continental, semana 2.'); });
   }
   function advanceSUC() {
     S.fx.forEach(function (f) {
-      if (f.comp === 'SUC' && f.done && !f.awd) { f.awd = 1; var w = S.clubs[winnerOf(f)]; newsAll(w.name + ' vence a Supertaça Europeia!', 'O <b>' + w.name + '</b> venceu a Supertaça Europeia.'); w.bal += 2e6; trophy(w.id, 'Supertaça Europeia'); (S.intlCur = S.intlCur || []).push({ n: 'Supertaça Europeia', w: w.name }); }
+      if (f.comp === 'SUC' && f.done && !f.awd) { f.awd = 1; var w = S.clubs[winnerOf(f)]; newsAll(w.name + ' vence a Supertaça Continental!', 'O <b>' + w.name + '</b> venceu a Supertaça Continental.'); w.bal += 2e6; trophy(w.id, 'Supertaça Continental'); (S.intlCur = S.intlCur || []).push({ n: 'Supertaça Continental', w: w.name }); }
       else if (f.comp.indexOf('SUP_') === 0 && f.done && !f.awd) { f.awd = 1; var nm = SUP_NAME[f.comp.slice(4)], w2 = S.clubs[winnerOf(f)]; newsAll(w2.name + ' vence a ' + nm + '!', 'O <b>' + w2.name + '</b> venceu a ' + nm + ' (' + S.clubs[f.h].name + ' ' + f.hg + '-' + f.ag + ' ' + S.clubs[f.a].name + ').'); w2.bal += 0.6e6 * DATA_.countries[w2.c].coef; trophy(w2.id, nm); (S.intlCur = S.intlCur || []).push({ n: nm, w: w2.name }); }
     });
   }
@@ -4986,25 +4997,25 @@ var G = (function () {
   function intlSeasonEnd() {
     var yr = S.season + 1, out = S.intlCur || []; S.intlCur = [];
     var cl = S.cl && S.cl.winner, el = S.eu && S.eu.EL && S.eu.EL.winner, ecl = S.eu && S.eu.ECL && S.eu.ECL.winner;
-    if (S.cl && S.cl.winner >= 0) out.push({ n: 'Taça dos Campeões Europeus', w: S.clubs[S.cl.winner].name });
+    if (S.cl && S.cl.winner >= 0) out.push({ n: 'Grande Taça Europeia', w: S.clubs[S.cl.winner].name });
     ['EL', 'ECL'].forEach(function (k) { if (S.eu && S.eu[k] && S.eu[k].winner >= 0) out.push({ n: EU_CFG[k].name, w: S.clubs[S.eu[k].winner].name }); });
-    // Taça Intercontinental: campeão europeu vs campeão sul-americano
+    // Taça Dois Continentes: campeão europeu vs campeão sul-americano
     if (cl >= 0) {
       var sa = virtTeam(pick(VIRT_CLUBS.SA), 98), eur = clubTeam(cl), m = natMatch(eur, sa, true, {});
-      var win = m.w; if (win.club >= 0) { payClub(win, 6e6, 'Taça Intercontinental'); trophy(win.club, 'Taça Intercontinental'); }
-      out.push({ n: 'Taça Intercontinental', w: win.name, x: eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name });
-      S.humans.forEach(function (h) { if (eur.club === h.club) msg(h, 'Taça Intercontinental', eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name + (win === eur ? ' — vencemos!' : ' — perdemos.')); });
+      var win = m.w; if (win.club >= 0) { payClub(win, 6e6, 'Taça Dois Continentes'); trophy(win.club, 'Taça Dois Continentes'); }
+      out.push({ n: 'Taça Dois Continentes', w: win.name, x: eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name });
+      S.humans.forEach(function (h) { if (eur.club === h.club) msg(h, 'Taça Dois Continentes', eur.name + ' ' + m.ga + '-' + m.gb + ' ' + sa.name + (win === eur ? ' — vencemos!' : ' — perdemos.')); });
     }
-    // Mundial de Clubes (de 4 em 4 anos)
+    // Taça Planetária de Clubes (de 4 em 4 anos)
     if (yr % 4 === 1 && cl >= 0) {
       var eu4 = [cl, el, ecl, S.cl.ko && S.cl.ko.length ? (function () { var fn = S.fx.filter(function (f) { return f.comp === 'CL' && f.n && f.done; })[0]; return fn ? (winnerOf(fn) === fn.h ? fn.a : fn.h) : null; })() : null].filter(function (x, i, a) { return x != null && x >= 0 && a.indexOf(x) === i; });
       var T = eu4.map(clubTeam).concat([virtTeam(pick(VIRT_CLUBS.SA), 97), virtTeam(pick(VIRT_CLUBS.SA.slice(0, 5)), 95), virtTeam(pick(VIRT_CLUBS.AF), 88), virtTeam(pick(VIRT_CLUBS.AS), 90), virtTeam(pick(VIRT_CLUBS.NA), 86)]).slice(0, 8);
       if (T.length === 8) {
         var alive = shuffle(T.slice()), fin = null, prize = [2e6, 4e6, 8e6];
-        for (var rr = 0; alive.length > 1; rr++) { var nx = []; for (var i = 0; i < alive.length; i += 2) { var mm = natMatch(alive[i], alive[i + 1], true, {}); nx.push(mm.w); var lo = mm.w === alive[i] ? alive[i + 1] : alive[i]; payClub(lo, prize[rr] * 0.5, 'Mundial de Clubes'); if (alive.length === 2) fin = mm; } alive = nx; }
-        var ch = alive[0]; if (ch.club >= 0) { payClub(ch, 25e6, 'Mundial de Clubes'); trophy(ch.club, 'Mundial de Clubes'); }
-        out.push({ n: 'Mundial de Clubes', w: ch.name, x: 'Final ' + fin.a.name + ' ' + fin.ga + '-' + fin.gb + ' ' + fin.b.name });
-        newsAll(ch.name + ' é campeão do mundo de clubes!', 'O <b>' + ch.name + '</b> venceu o Mundial de Clubes.');
+        for (var rr = 0; alive.length > 1; rr++) { var nx = []; for (var i = 0; i < alive.length; i += 2) { var mm = natMatch(alive[i], alive[i + 1], true, {}); nx.push(mm.w); var lo = mm.w === alive[i] ? alive[i + 1] : alive[i]; payClub(lo, prize[rr] * 0.5, 'Taça Planetária de Clubes'); if (alive.length === 2) fin = mm; } alive = nx; }
+        var ch = alive[0]; if (ch.club >= 0) { payClub(ch, 25e6, 'Taça Planetária de Clubes'); trophy(ch.club, 'Taça Planetária de Clubes'); }
+        out.push({ n: 'Taça Planetária de Clubes', w: ch.name, x: 'Final ' + fin.a.name + ' ' + fin.ga + '-' + fin.gb + ' ' + fin.b.name });
+        newsAll(ch.name + ' é campeão do mundo de clubes!', 'O <b>' + ch.name + '</b> venceu o Taça Planetária de Clubes.');
       }
     }
     // seleções
@@ -5013,8 +5024,8 @@ var G = (function () {
     else if (yr % 4 === 0 && uefa.length >= 24) out.push(runNational('Campeonato da Europa ' + yr, uefa.sort(function (a, b) { return b.r - a.r; }).slice(0, 24), 6, 16));
     if (yr % 2 === 1 && uefa.length >= 4) {
       var f4 = uefa.sort(function (a, b) { return b.r - a.r; }).slice(0, 4), sc = {}, s1 = natMatch(f4[0], f4[3], true, sc), s2 = natMatch(f4[1], f4[2], true, sc), fn2 = natMatch(s1.w, s2.w, true, sc);
-      out.push({ n: 'Liga das Nações ' + yr, w: fn2.w.name, r: (fn2.w === fn2.a ? fn2.b : fn2.a).name, f: fn2.ga + '-' + fn2.gb });
-      newsAll(fn2.w.name + ' vence a Liga das Nações!', 'Final: ' + fn2.a.name + ' ' + fn2.ga + '-' + fn2.gb + ' ' + fn2.b.name + '.');
+      out.push({ n: 'Taça das Nações ' + yr, w: fn2.w.name, r: (fn2.w === fn2.a ? fn2.b : fn2.a).name, f: fn2.ga + '-' + fn2.gb });
+      newsAll(fn2.w.name + ' vence a Taça das Nações!', 'Final: ' + fn2.a.name + ' ' + fn2.ga + '-' + fn2.gb + ' ' + fn2.b.name + '.');
     }
     S.intl = S.intl || []; S.intl.push({ s: S.season, list: out });
     return out;
@@ -6098,7 +6109,7 @@ var G = (function () {
   }
   function trophyXp(c, name) {
     if (!c || c.human < 0) return;
-    var v = /Bairro|juniores|Juniores|Torneio|Sub-18/.test(name) ? 40 : /^Subida/.test(name) ? 120 : /Campeões|Mundial|Intercontinental|Europa|Conferência|Supertaça Europeia/.test(name) ? 300 : /Supertaça/.test(name) ? 80 : 150;
+    var v = /Bairro|juniores|Juniores|Torneio|Sub-18/.test(name) ? 40 : /^Subida/.test(name) ? 120 : /Campeões|Mundial|Intercontinental|Europa|Conferência|Supertaça Continental/.test(name) ? 300 : /Supertaça/.test(name) ? 80 : 150;
     coachXp(S.humans[c.human], v, 'Título: ' + name);
     var h = S.humans[c.human], T = h.ct; if (T && v >= 80) { var bn = T.w * (v >= 300 ? 6 : 3); c.bal -= bn; led(c, 'coach', -bn); T.earn += bn; T.bon = (T.bon || 0) + bn; }
   }
@@ -7490,7 +7501,7 @@ var G = (function () {
   }
   // ---------- prémios por país e mundiais ----------
   var AWK = [
-    ['ball', '🥇', 'Bola de Ouro', 'Jogador do Ano'],
+    ['ball', '🥇', 'Bola Dourada', 'Jogador do Ano'],
     ['young', '🌟', 'Melhor Jovem (até 21)', 'Jovem do Ano (até 21)'],
     ['boot', '👟', 'Bota de Ouro', 'Melhor Marcador'],
     ['ast', '🎯', 'Melhor Assistente', 'Melhor Assistente'],
@@ -7613,8 +7624,20 @@ var G = (function () {
     S.humans.forEach(function (h) { walk(h.msgs, 0); });
     return any;
   }
+  // v155: competições europeias e internacionais renomeadas (DATA.euRenames). Corre uma só vez (S.nm 2) sobre troféus, histórico, notícias e mensagens.
+  function migrateEuro() {
+    S.nm = 2;
+    var ER = DATA_.euRenames || {}, keys = Object.keys(ER).sort(function (a, b) { return b.length - a.length; });
+    if (!keys.length) return;
+    var re = new RegExp(keys.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g');
+    function fix(t) { return typeof t === 'string' ? t.replace(re, function (m) { return ER[m]; }) : t; }
+    function walk(o, d) { if (!o || typeof o !== 'object' || d > 6) return; for (var i in o) { var v = o[i]; if (typeof v === 'string') o[i] = fix(v); else walk(v, d + 1); } }
+    ['hist', 'news', 'records', 'intl', 'eu', 'cl', 'po', 'awards'].forEach(function (k) { walk(S[k], 0); });
+    S.clubs.forEach(function (c) { walk(c.hist, 0); });
+    S.humans.forEach(function (h) { walk(h.msgs, 0); walk(h.trophies, 0); });
+  }
   function load(str) {
-    S = JSON.parse(str); if (!S.nm) migrateNames(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S = JSON.parse(str); if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
@@ -7653,8 +7676,8 @@ var G = (function () {
   }
   function compName(f) {
     if (f.comp === 'YT') return 'Torneio de espera · juniores' + (f.rn ? ' – ' + f.rn : '');
-    if (f.comp === 'CL') return 'Taça dos Campeões Europeus' + (f.rn ? ' – ' + f.rn : '');
-    if (f.comp === 'SUC') return 'Supertaça Europeia';
+    if (f.comp === 'CL') return 'Grande Taça Europeia' + (f.rn ? ' – ' + f.rn : '');
+    if (f.comp === 'SUC') return 'Supertaça Continental';
     if (f.comp.indexOf('SUP_') === 0) return SUP_NAME[f.comp.slice(4)];
     if (f.comp.indexOf('PO_') === 0) return 'Play-off · ' + S.leagues[f.comp.slice(3)].name + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'EL' || f.comp === 'ECL') return EU_CFG[f.comp].name + (f.rn ? ' – ' + f.rn : '');
@@ -7724,7 +7747,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v154'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v155'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8626,7 +8649,7 @@ if (typeof module !== 'undefined') module.exports = G;
       { ic: '👔', t: 'Equipa técnica', x: 'Contrata adjuntos, preparadores físicos, treinadores de jovens e olheiros. Vê o salário antes de contratar.' }] },
     stats: { t: 'Estatísticas e prémios', ic: '⚽', tabs: ['stats', 'awards'], s: [
       { ic: '⚽', t: 'Estatísticas', x: 'Golos, assistências, notas e homens do jogo de todas as competições.', sel: '.nx-head' },
-      { ic: '🏅', t: 'Prémios', x: 'No fim da época há gala com Bola de Ouro, Melhor Jovem e outros. Vê a corrida durante a época.', sel: NAVSEL('awards') }] },
+      { ic: '🏅', t: 'Prémios', x: 'No fim da época há gala com Bola Dourada, Melhor Jovem e outros. Vê a corrida durante a época.', sel: NAVSEL('awards') }] },
     world: { t: 'Histórico e mundo', ic: '🌍', tabs: ['history', 'browse', 'family'], s: [
       { ic: '📜', t: 'Histórico', x: 'Os campeões, as taças e os melhores marcadores de cada época.', sel: '.nx-head' },
       { ic: '🌍', t: 'Clubes e treinadores', x: 'Espreita o plantel de qualquer clube do mundo e os troféus de cada treinador.' }] },
@@ -10848,7 +10871,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var g = U.grpSel != null && U.grpSel < L.groups.length ? U.grpSel : (lg === c.lg ? c.grp : 0);
     var html = '<div class="panel"><div class="row"><select id="lgsel">' + leagueOpts(lg) + '</select>' +
       (L.groups.length > 8 ? '<select id="grpsel">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === g ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' : L.groups.length > 1 ? '<div class="seg">' + L.groupNames.map(function (n, i) { return '<button class="' + (i === g ? 'on' : '') + '" data-act="grp" data-g="' + i + '">' + n + '</button>'; }).join('') + '</div>' : '') + '</div><br>' +
-      tableHTML(lg, g, L) + '<p class="dim"><span class="win">▌</span> subida/campeão &nbsp; <span style="color:var(--blue)">▌</span> Taça dos Campeões Europeus &nbsp; <span class="loss">▌</span> descida</p></div>';
+      tableHTML(lg, g, L) + '<p class="dim"><span class="win">▌</span> subida/campeão &nbsp; <span style="color:var(--blue)">▌</span> Grande Taça Europeia &nbsp; <span class="loss">▌</span> descida</p></div>';
     // resultados recentes
     var wk = U.resWeek || lastPlayedWeek(lg);
     var res = S().fx.filter(function (f) { return f.comp === lg && f.g === g && f.w === wk; });
@@ -10870,21 +10893,21 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function tabCups(m) {
     var c = myClub(), sel = U.cupSel || ('CUP_' + c.c), EU = S().eu || {};
-    var euOpts = [['CL', 'Taça dos Campeões Europeus']].concat(['EL', 'ECL'].filter(function (k) { return EU[k]; }).map(function (k) { return [k, G.EU_CFG[k].name + '']; })).concat([['INTL', 'Supertaças, FIFA e seleções']]);
+    var euOpts = [['CL', 'Grande Taça Europeia']].concat(['EL', 'ECL'].filter(function (k) { return EU[k]; }).map(function (k) { return [k, G.EU_CFG[k].name + '']; })).concat([['INTL', 'Supertaças, FIFA e seleções']]);
     var opts = '<optgroup label="Competições europeias e mundiais">' + euOpts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sel ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</optgroup><optgroup label="Taças nacionais">' + Object.keys(S().cups).map(function (k) { var cp = S().cups[k]; return '<option value="' + cp.id + '"' + (cp.id === sel ? ' selected' : '') + '>' + esc(cp.name) + ' · ' + DATA.countries[cp.c].name + '</option>'; }).join('') + '</optgroup>' + (Object.keys(S().po || {}).length ? '<optgroup label="Play-offs de subida">' + Object.keys(S().po).map(function (k) { return '<option value="PO_' + k + '"' + ('PO_' + k === sel ? ' selected' : '') + '>' + esc(S().leagues[k].name) + '</option>'; }).join('') + '</optgroup>' : '');
     var html = '<div class="panel"><div class="row"><select id="cupsel">' + opts + '</select></div></div>';
     var eu = sel === 'CL' ? S().cl : EU[sel];
     if (sel === 'INTL') {
       var yr = S().season + 1, nxt = [];
-      nxt.push('Supertaças nacionais e Supertaça Europeia: semana 2 de cada época (campeão vs vencedor da taça)');
-      nxt.push('Taça Intercontinental: todos os anos, no fim da época');
-      nxt.push(['Campeonato da Europa ' + (yr + (4 - yr % 4) % 4), 'Campeonato do Mundo ' + (yr + ((2 - yr % 4) + 4) % 4), 'Mundial de Clubes ' + (yr + ((1 - yr % 4) + 4) % 4), 'Liga das Nações ' + (yr % 2 === 1 ? yr : yr + 1)].join(' · '));
-      html += '<div class="panel"><h3>Calendário internacional</h3>' + nxt.map(function (t) { return '<p class="dim" style="margin:3px 0">' + esc(t) + '</p>'; }).join('') + '<p class="dim">As seleções e o Mundial de Clubes são simulados em segundo plano no fim de cada época; os teus jogadores voltam com a moral em alta se forem campeões e os clubes recebem os prémios.</p></div>';
+      nxt.push('Supertaças nacionais e Supertaça Continental: semana 2 de cada época (campeão vs vencedor da taça)');
+      nxt.push('Taça Dois Continentes: todos os anos, no fim da época');
+      nxt.push(['Campeonato da Europa ' + (yr + (4 - yr % 4) % 4), 'Campeonato do Mundo ' + (yr + ((2 - yr % 4) + 4) % 4), 'Taça Planetária de Clubes ' + (yr + ((1 - yr % 4) + 4) % 4), 'Taça das Nações ' + (yr % 2 === 1 ? yr : yr + 1)].join(' · '));
+      html += '<div class="panel"><h3>Calendário internacional</h3>' + nxt.map(function (t) { return '<p class="dim" style="margin:3px 0">' + esc(t) + '</p>'; }).join('') + '<p class="dim">As seleções e o Taça Planetária de Clubes são simulados em segundo plano no fim de cada época; os teus jogadores voltam com a moral em alta se forem campeões e os clubes recebem os prémios.</p></div>';
       var hs = (S().intl || []).slice().reverse();
       if (S().intlCur && S().intlCur.length) html += '<div class="panel"><h3>Esta época</h3>' + intlHTML(S().intlCur) + '</div>';
       html += hs.length ? hs.map(function (x) { return '<div class="panel"><h3>' + x.s + '/' + String(x.s + 1).slice(2) + '</h3>' + intlHTML(x.list) + '</div>'; }).join('') : '<div class="panel"><p class="dim">Os primeiros resultados internacionais aparecem no fim da primeira época.</p></div>';
     } else if (eu) {
-      var nm = sel === 'CL' ? 'Taça dos Campeões Europeus' : eu.name;
+      var nm = sel === 'CL' ? 'Grande Taça Europeia' : eu.name;
       if (eu.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor da ' + esc(nm) + ': ' + esc(club(eu.winner).name) + '</h2></div>';
       if (eu.ko.length) html += koHTML(sel, eu.ko);
       html += '<div class="grid2">' + eu.groups.map(function (g, i) { return '<div class="panel"><h3>Grupo ' + 'ABCDEFGH'[i] + '</h3>' + tableHTML(sel, i, null) + '</div>'; }).join('') + '</div>';
@@ -10896,7 +10919,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var cp = S().cups[sel.slice(4)];
       if (cp.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor: ' + esc(club(cp.winner).name) + '</h2></div>';
       html += koHTML(cp.id, cp.rounds.slice().reverse());
-    } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Taça Europa e a Taça Desafio arrancam na próxima época).</p></div>';
+    } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Taça de Prata Europeia e a Taça de Bronze Europeia arrancam na próxima época).</p></div>';
     m.innerHTML = html;
     $('#cupsel').onchange = function () { U.cupSel = this.value; render(); };
   }
@@ -11434,7 +11457,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var hs = S().hist;
     m.innerHTML = hs.length ? hs.slice().reverse().map(function (x) {
       return '<div class="panel"><h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
-        '<div>Taça dos Campeões Europeus: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
+        '<div>Grande Taça Europeia: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
     }).join('') : '<div class="panel"><p class="dim">O histórico aparece no fim da primeira época.</p></div>';
   }
 
@@ -12545,7 +12568,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (cards.length) html += '<div class="nx-cols">' + cards.join('') + '</div>';
     if (s.week === 1 && s.hist.length && s.hist[s.hist.length - 1].s === R.season) {
       var hh = s.hist[s.hist.length - 1];
-      html += nxCard('<div class="nx-lis">' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return nxLi('🏆', esc(c.lg) + '<small>' + esc(c.c) + '</small>', {}); }).join('') + nxLi('⭐', 'Taça dos Campeões Europeus<small>' + esc(hh.cl) + '</small>', { cls: 'me' }) + '</div>', { t: 'Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2), ic: '🏆', d: d++, cls: 'hot' });
+      html += nxCard('<div class="nx-lis">' + hh.champs.filter(function (c, i) { return i < 30; }).map(function (c) { return nxLi('🏆', esc(c.lg) + '<small>' + esc(c.c) + '</small>', {}); }).join('') + nxLi('⭐', 'Grande Taça Europeia<small>' + esc(hh.cl) + '</small>', { cls: 'me' }) + '</div>', { t: 'Fim da época ' + hh.s + '/' + String(hh.s + 1).slice(2), ic: '🏆', d: d++, cls: 'hot' });
     }
     html += '</div><div class="nx-resbar"><button class="pri" data-act="aftres">Continuar ▶</button></div></div>';
     app.innerHTML = html;
@@ -12562,8 +12585,8 @@ if (typeof module !== 'undefined') module.exports = G;
     s.clubs.forEach(function (c) { add(c.name, 'c', c.id); });
     Object.keys(s.leagues).forEach(function (k) { add(s.leagues[k].name, 'L', k); });
     Object.keys(s.cups || {}).forEach(function (k) { add(s.cups[k].name, 'C', k); });
-    add('Taça dos Campeões Europeus', 'C', 'CL'); ['EL', 'ECL'].forEach(function (k) { if (G.EU_CFG[k]) add(G.EU_CFG[k].name, 'C', k); });
-    ['Supertaça Europeia', 'Taça Intercontinental', 'Mundial de Clubes', 'Campeonato do Mundo', 'Campeonato da Europa', 'Liga das Nações'].forEach(function (n) { add(n, 'C', 'INTL'); });
+    add('Grande Taça Europeia', 'C', 'CL'); ['EL', 'ECL'].forEach(function (k) { if (G.EU_CFG[k]) add(G.EU_CFG[k].name, 'C', k); });
+    ['Supertaça Continental', 'Taça Dois Continentes', 'Taça Planetária de Clubes', 'Campeonato do Mundo', 'Campeonato da Europa', 'Taça das Nações'].forEach(function (n) { add(n, 'C', 'INTL'); });
     var list = Object.keys(names).sort(function (a, b) { return b.length - a.length; });
     var esc_ = function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
     try { LK.clubRe = new RegExp('(?<![\\p{L}\\p{N}])(' + list.map(esc_).join('|') + ')(?![\\p{L}\\p{N}])', 'gu'); } catch (e) { LK.clubRe = /$^/g; }
@@ -13193,9 +13216,9 @@ if (typeof module !== 'undefined') module.exports = G;
     'Fim da época: objetivo falhado|End of season: objective missed|Fin de temporada: objetivo fallado|Fin de saison : objectif manqué|Saisonende: Ziel verfehlt',
     'Terreno e licenças aprovados|Land and licences approved|Terreno y licencias aprobados|Terrain et licences approuvés|Grundstück und Genehmigungen bewilligt',
     'Obras concluídas: estádio ampliado|Works completed: stadium extended|Obras terminadas: estadio ampliado|Travaux terminés : stade agrandi|Bauarbeiten abgeschlossen: Stadion erweitert',
-    'Sorteio da Taça dos Campeões Europeus|European Champions Cup draw|Sorteo de la Copa de Campeones de Europa|Tirage de la Coupe des Champions d\'Europe|Auslosung des Europapokals der Meister',
-    'Supertaça Europeia|European Super Cup|Supercopa de Europa|Supercoupe d\'Europe|Europäischer Supercup',
-    'Taça Intercontinental|Intercontinental Cup|Copa Intercontinental|Coupe intercontinentale|Interkontinentalpokal',
+    'Sorteio da Grande Taça Europeia|Great European Cup draw|Sorteo de la Gran Copa Europea|Tirage de la Grande Coupe Européenne|Auslosung des Großen Europapokals',
+    'Supertaça Continental|Continental Super Cup|Supercopa Continental|Supercoupe Continentale|Kontinentaler Supercup',
+    'Taça Dois Continentes|Two Continents Cup|Copa de los Dos Continentes|Coupe des Deux Continents|Zwei-Kontinente-Pokal',
     '⏱️ Relógio da Construção ganho|⏱️ Construction Clock won|⏱️ Reloj de Obras ganado|⏱️ Horloge du Chantier gagnée|⏱️ Bauuhr gewonnen',
     'Estádio ampliado com Bilhete de nível|Stadium extended with Level Ticket|Estadio ampliado con Entrada de nivel|Stade agrandi grâce au Billet de niveau|Stadion mit Stufen-Ticket erweitert',
     'A direção está preocupada|The board is worried|La directiva está preocupada|La direction est inquiète|Der Vorstand ist besorgt',
@@ -13570,7 +13593,7 @@ if (typeof module !== 'undefined') module.exports = G;
     'A confiança da direção depende dos resultados e do objetivo da época.|The board\'s confidence depends on results and the season objective.|La confianza de la directiva depende de los resultados y del objetivo de la temporada.|La confiance de la direction dépend des résultats et de l\'objectif de la saison.|Das Vertrauen des Vorstands hängt von den Ergebnissen und dem Saisonziel ab.',
     'Contrata adjuntos, preparadores físicos, treinadores de jovens e olheiros. Vê o salário antes de contratar.|Hire assistants, fitness coaches, youth coaches and scouts. Check the wage before hiring.|Contrata ayudantes, preparadores físicos, entrenadores de jóvenes y ojeadores. Mira el salario antes de contratar.|Recrute des adjoints, préparateurs physiques, entraîneurs de jeunes et recruteurs. Vérifie le salaire avant de recruter.|Verpflichte Co-Trainer, Fitnesstrainer, Jugendtrainer und Scouts. Prüfe das Gehalt vor der Einstellung.',
     'Golos, assistências, notas e homens do jogo de todas as competições.|Goals, assists, ratings and men of the match from all competitions.|Goles, asistencias, notas y jugadores del partido de todas las competiciones.|Buts, passes décisives, notes et hommes du match de toutes les compétitions.|Tore, Vorlagen, Noten und Spieler des Spiels aus allen Wettbewerben.',
-    'No fim da época há gala com Bola de Ouro, Melhor Jovem e outros. Vê a corrida durante a época.|At the end of the season there is a gala with the Golden Ball, Best Young Player and others. Follow the race during the season.|Al final de la temporada hay gala con Balón de Oro, Mejor Joven y otros. Sigue la carrera durante la temporada.|À la fin de la saison, il y a une gala avec le Ballon d\'Or, le Meilleur Jeune et d\'autres. Suis la course pendant la saison.|Am Saisonende gibt es eine Gala mit Goldenem Ball, Bestem Nachwuchsspieler und weiteren. Verfolge das Rennen während der Saison.',
+    'No fim da época há gala com Bola Dourada, Melhor Jovem e outros. Vê a corrida durante a época.|At the end of the season there is a gala with the Golden Trophy, Best Young Player and others. Follow the race during the season.|Al final de la temporada hay gala con Balón Dorado, Mejor Joven y otros. Sigue la carrera durante la temporada.|À la fin de la saison, il y a une gala avec le Ballon Doré, le Meilleur Jeune et d\'autres. Suis la course pendant la saison.|Am Saisonende gibt es eine Gala mit Goldener Ball, Bestem Nachwuchsspieler und weiteren. Verfolge das Rennen während der Saison.',
     'Os campeões, as taças e os melhores marcadores de cada época.|The champions, the cups and the top scorers of each season.|Los campeones, las copas y los máximos goleadores de cada temporada.|Les champions, les coupes et les meilleurs buteurs de chaque saison.|Die Meister, die Pokale und die besten Torschützen jeder Saison.',
     'Clubes e treinadores|Clubs and managers|Clubes y entrenadores|Clubs et entraîneurs|Vereine und Trainer',
     'Espreita o plantel de qualquer clube do mundo e os troféus de cada treinador.|Peek at the squad of any club in the world and each manager\'s trophies.|Echa un vistazo a la plantilla de cualquier club del mundo y a los trofeos de cada entrenador.|Jette un œil à l\'effectif de n\'importe quel club du monde et aux trophées de chaque entraîneur.|Wirf einen Blick auf den Kader jedes Vereins der Welt und auf die Trophäen jedes Trainers.',
@@ -14101,9 +14124,9 @@ if (typeof module !== 'undefined') module.exports = G;
     'Eliminatória|Round|Eliminatoria|Tour|Runde',
     'Taça Lusa|Lusa Cup|Copa Lusa|Coupe Lusa|Lusa-Pokal',
     'Taça da Liga Lusa|Lusa League Cup|Copa de la Liga Lusa|Coupe de la Ligue Lusa|Lusa-Ligapokal',
-    'Taça dos Campeões Europeus|European Champions Cup|Copa de Campeones de Europa|Coupe des Champions d\'Europe|Europapokal der Landesmeister',
-    'Taça Europa|Europa Cup|Copa de Europa|Coupe d\'Europe|Europapokal',
-    'Taça Desafio|Challenge Cup|Copa Desafío|Coupe Défi|Herausforderungspokal',
+    'Grande Taça Europeia|Great European Cup|Gran Copa Europea|Grande Coupe Européenne|Großer Europapokal',
+    'Taça de Prata Europeia|European Silver Cup|Copa de Plata Europea|Coupe d\'Argent Européenne|Europäischer Silberpokal',
+    'Taça de Bronze Europeia|European Bronze Cup|Copa de Bronce Europea|Coupe de Bronze Européenne|Europäischer Bronzepokal',
     'Taça do Bairro|Neighbourhood Cup|Copa del Barrio|Coupe du Quartier|Stadtteilpokal',
     'Supertaças, FIFA e seleções|Super Cups, FIFA and national teams|Supercopas, FIFA y selecciones|Supercoupes, FIFA et sélections|Supercups, FIFA und Nationalmannschaften',
     'Pausa para as seleções|International break|Parón de selecciones|Trêve internationale|Länderspielpause',
@@ -14208,9 +14231,9 @@ if (typeof module !== 'undefined') module.exports = G;
     'Nova fornada na academia|New intake at the academy|Nueva hornada en la academia|Nouvelle fournée à l\'académie|Neuer Jahrgang in der Akademie',
     'Subidas de escalão na academia|Age-group promotions at the academy|Subidas de categoría en la academia|Passages de catégorie à l\'académie|Altersklassen-Aufstiege in der Akademie',
     'Juniores que fizeram 19 anos|Under-19s who turned 19|Juveniles que cumplieron 19 años|Juniors qui ont eu 19 ans|A-Junioren, die 19 geworden sind',
-    'Supertaça Europeia|European Super Cup|Supercopa de Europa|Supercoupe d\'Europe|Europäischer Supercup',
-    'Taça Intercontinental|Intercontinental Cup|Copa Intercontinental|Coupe Intercontinentale|Interkontinentalpokal',
-    'Sorteio da Taça dos Campeões Europeus|European Champions Cup draw|Sorteo de la Copa de Campeones de Europa|Tirage de la Coupe des Champions d\'Europe|Auslosung des Europapokals der Landesmeister',
+    'Supertaça Continental|Continental Super Cup|Supercopa Continental|Supercoupe Continentale|Kontinentaler Supercup',
+    'Taça Dois Continentes|Two Continents Cup|Copa de los Dos Continentes|Coupe des Deux Continents|Zwei-Kontinente-Pokal',
+    'Sorteio da Grande Taça Europeia|Great European Cup draw|Sorteo de la Gran Copa Europea|Tirage de la Grande Coupe Européenne|Auslosung des Großen Europapokals',
     'Sorteio: {a}|Draw: {a}|Sorteo: {a}|Tirage : {a}|Auslosung: {a}',
     'Adversário: <b>{a}</b> ({b}).|Opponent: <b>{a}</b> ({b}).|Rival: <b>{a}</b> ({b}).|Adversaire : <b>{a}</b> ({b}).|Gegner: <b>{a}</b> ({b}).',
     'Play-off: {a}|Play-off: {a}|Play-off: {a}|Barrage : {a}|Play-off: {a}',
@@ -14300,8 +14323,8 @@ if (typeof module !== 'undefined') module.exports = G;
     '{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b} : <b>{c}</b> vs <b>{d}</b> ({e}).|{a} – {b}: <b>{c}</b> gegen <b>{d}</b> ({e}).',
     'O teu clube ficou no <b>Grupo {a}</b>: {b}.|Your club is in <b>Group {a}</b>: {b}.|Tu club quedó en el <b>Grupo {a}</b>: {b}.|Ton club est dans le <b>Groupe {a}</b> : {b}.|Dein Verein ist in <b>Gruppe {a}</b>: {b}.',
     'O teu clube está na {a}, <b>Grupo {b}</b>: {c}.|Your club is in the {a}, <b>Group {b}</b>: {c}.|Tu club está en la {a}, <b>Grupo {b}</b>: {c}.|Ton club est dans la {a}, <b>Groupe {b}</b> : {c}.|Dein Verein ist in der {a}, <b>Gruppe {b}</b>: {c}.',
-    'Taça dos Campeões Europeus: {a}|European Champions Cup: {a}|Copa de Campeones de Europa: {a}|Coupe des Champions d\'Europe : {a}|Europapokal der Meister: {a}',
-    '<b>{a}</b> (Taça dos Campeões Europeus) defronta <b>{b}</b> (Taça Europa) na Supertaça Europeia, semana #.|<b>{a}</b> (European Champions Cup) face <b>{b}</b> (Europa Cup) in the European Super Cup, week #.|<b>{a}</b> (Copa de Campeones de Europa) se enfrenta a <b>{b}</b> (Copa Europa) en la Supercopa de Europa, semana #.|<b>{a}</b> (Coupe des Champions d\'Europe) affronte <b>{b}</b> (Coupe Europe) en Supercoupe d\'Europe, semaine #.|<b>{a}</b> (Europapokal der Meister) trifft auf <b>{b}</b> (Europa-Pokal) im Europäischen Supercup, Woche #.',
+    'Grande Taça Europeia: {a}|Great European Cup: {a}|Gran Copa Europea: {a}|Grande Coupe Européenne : {a}|Großer Europapokal: {a}',
+    '<b>{a}</b> (Grande Taça Europeia) defronta <b>{b}</b> (Taça de Prata Europeia) na Supertaça Continental, semana #.|<b>{a}</b> (Great European Cup) face <b>{b}</b> (European Silver Cup) in the Continental Super Cup, week #.|<b>{a}</b> (Gran Copa Europea) se enfrenta a <b>{b}</b> (Copa Europa) en la Supercopa Continental, semana #.|<b>{a}</b> (Grande Coupe Européenne) affronte <b>{b}</b> (Coupe Europe) en Supercoupe Continentale, semaine #.|<b>{a}</b> (Großer Europapokal) trifft auf <b>{b}</b> (Europa-Pokal) im Europäischen Supercup, Woche #.',
     '<b>{a}</b> defronta <b>{b}</b> na {c} (semana #).|<b>{a}</b> face <b>{b}</b> in the {c} (week #).|<b>{a}</b> se enfrenta a <b>{b}</b> en la {c} (semana #).|<b>{a}</b> affronte <b>{b}</b> en {c} (semaine #).|<b>{a}</b> trifft in der {c} auf <b>{b}</b> (Woche #).',
     '{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> vs <b>{c}</b> ({d}).|{a} : <b>{b}</b> vs <b>{c}</b> ({d}).|{a}: <b>{b}</b> gegen <b>{c}</b> ({d}).',
     '{a} #-# {b} — vencemos!|{a} #-# {b} — we won!|{a} #-# {b} — ¡ganamos!|{a} #-# {b} — nous avons gagné !|{a} #-# {b} — wir haben gewonnen!',

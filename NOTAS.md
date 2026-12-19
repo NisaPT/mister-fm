@@ -183,3 +183,7 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Jogos gravados antes: `migrateNames()` em `load()` (flag `S.nm`) troca clubes, estádios, equipas jovens, ligas, taças, histórico e mensagens para os nomes novos, uma só vez. Nomes mudados no editor do mundo não são tocados (só se troca o que ainda tem o nome antigo exato).
 - Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
 - Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
+
+## v155
+- Competições europeias e internacionais com nomes próprios: Taça dos Campeões Europeus → Grande Taça Europeia, Taça Europa → Taça de Prata Europeia, Taça Desafio → Taça de Bronze Europeia, Supertaça Europeia → Supertaça Continental, Taça Intercontinental → Taça Dois Continentes, Mundial de Clubes → Taça Planetária de Clubes, Liga das Nações → Taça das Nações; prémio Bola de Ouro → Bola Dourada. Tabela em `DATA.euRenames`.
+- Jogos gravados: `migrateEuro()` em `load()` (S.nm passa a 2) troca os nomes antigos (troféus, histórico, notícias, mensagens, também em «Campeonato… 2030» etc.). Mantidos por serem termos genéricos: Campeonato do Mundo, Campeonato da Europa.
