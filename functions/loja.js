@@ -15,7 +15,7 @@ const PACOTES = { ouro_100: 100, ouro_550: 550, ouro_1200: 1200, ouro_2600: 2600
 // itens à venda (id → custo em ouro), preços provisórios
 // v148: ids e custos (Ouro) têm de bater com SHOP_ITEMS em src/ui.js. O efeito no jogo (jogador Mestre, pontos, packs) é aplicado no cliente,
 // porque o jogo vive no save do utilizador; aqui só se cobra de forma atómica.
-const ITENS = { mestre: 3000, evo_100: 60, evo_300: 150, evo_1000: 450, pk_0: 40, pk_1: 150, pk_2: 500, pk_3: 1800 };
+const ITENS = { mestre: 3000, nome_clube: 500, evo_100: 60, evo_300: 150, evo_1000: 450, pk_0: 40, pk_1: 150, pk_2: 500, pk_3: 1800 };
 
 function uidDe(req) {
   const a = req.auth;

@@ -6,20 +6,20 @@ require('fs').mkdirSync(out,{recursive:true});
 (async()=>{
  const b=await chromium.launch(); let bad=0; const ok=(c,m)=>{console.log((c?'OK  ':'FALHA ')+m); if(!c)bad++;};
  for(const [nm,W,H] of [['tel',390,844],['pc',1280,800]]){
-  const mob=W<900; const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:1,hasTouch:mob,isMobile:mob});
+  const mob=W<900; const ctx=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:1,locale:'pt-PT',hasTouch:mob,isMobile:mob});
   const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));
   await pg.route(/gstatic\.com|googleapis\.com/,r=>r.abort()); await pg.goto(file); await sleep(2000);
   await pg.evaluate(()=>{const g=document.querySelector('[data-act=guest]'); g&&g.click();}); await sleep(500);
-  await pg.evaluate(()=>document.querySelector('[data-act=newgame]').click()); await sleep(300);
+  await pg.evaluate(()=>document.querySelector('[data-act=hmsolo]').click()); await sleep(300); await pg.evaluate(()=>document.querySelector('[data-act=newgame]').click()); await sleep(300);
   await pg.selectOption('[data-i="0"][data-f="lg"]','POR1'); await sleep(150);
-  const cl=await pg.$eval('[data-i="0"][data-f="club"]',e=>[...e.options].map(o=>o.text)); await pg.selectOption('[data-i="0"][data-f="club"]',{label:cl.find(x=>/Guimar/.test(x))});
+  const cl=await pg.$eval('[data-i="0"][data-f="club"]',e=>[...e.options].map(o=>o.text)); await pg.selectOption('[data-i="0"][data-f="club"]',{label:cl.find(x=>/Bracara/.test(x))});
   await pg.click('text=Começar ▶'); await pg.waitForSelector('text=Começar a minha vez',{timeout:60000});
   await pg.evaluate(()=>{G.S.humans.forEach(h=>{h.lvAll=1;h.tut={};});});
   await pg.click('text=Começar a minha vez'); await sleep(500);
   await pg.evaluate(()=>{document.querySelectorAll('.ov').forEach(e=>e.remove()); });
   await pg.click('.shopb'); await sleep(700);
   for(let i=0;i<4;i++){ await pg.click('.shop-pack >> nth=3'); await sleep(450); }
-  ok((await pg.$$('.shop-it')).length===8, nm+': 8 itens na Loja');
+  ok((await pg.$$('.shop-it')).length===9, nm+': 9 itens na Loja');
   // Mestre sem jogador elegível
   await pg.click('.shop-it >> nth=0'); await sleep(300);
   ok(await pg.evaluate(()=>/Não tens nenhum jogador Lendário/.test(document.querySelector('.ov').textContent)), nm+': Mestre sem elegíveis explica porquê');

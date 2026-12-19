@@ -6455,6 +6455,26 @@ var G = (function () {
     msg(h, '👑 ' + pname(p) + ' é agora Mestre', fullName(p) + ' passou de <b>Lendário</b> a <b>Mestre</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
     return { ok: true, txt: pname(p) + ' é agora Mestre! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
   }
+  // v159: «Mudar nome do clube» (Loja, 500 Ouro Mister). O emblema e as cores continuam os do nome de origem (c.on), o estádio mantém o nome.
+  function clubNameClean(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function shopRenameCheck(hIdx, t) {
+    var h = S.humans[hIdx], c = S.clubs[h.club], n = clubNameClean(t);
+    if (n.length < 3) return { ok: false, txt: 'O nome tem de ter pelo menos 3 letras.' };
+    if (n.length > 28) return { ok: false, txt: 'O nome pode ter no máximo 28 caracteres.' };
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} .'&\-]*$/u.test(n) || !/\p{L}/u.test(n)) return { ok: false, txt: 'Usa só letras, números, espaços e . \' & - (começa por uma letra ou número).' };
+    if (badName(n)) return { ok: false, txt: 'Esse nome não é permitido. Escolhe outro.' };
+    if (n === c.name) return { ok: false, txt: 'Esse já é o nome do teu clube.' };
+    var low = n.toLowerCase(); if (S.clubs.some(function (x) { return x.id !== c.id && x.ytb !== c.id && String(x.name).toLowerCase() === low; })) return { ok: false, txt: 'Já existe um clube com esse nome. Escolhe outro.' };
+    return { ok: true, name: n };
+  }
+  function shopRename(hIdx, t) {
+    var h = S.humans[hIdx], c = S.clubs[h.club], r = shopRenameCheck(hIdx, t); if (!r.ok) return r;
+    var old = c.name; if (!c.on) c.on = old;
+    S.clubs.forEach(function (y) { if (y.ytb === c.id && y.name.indexOf(old + ' ') === 0) { if (!y.on) y.on = y.name; y.name = r.name + y.name.slice(old.length); } }); // equipas jovens
+    c.name = r.name; if (c.stad === 'Estádio do ' + old) c.stad = 'Estádio do ' + r.name;
+    msg(h, '✏️ O clube mudou de nome', 'O <b>' + old + '</b> passa a chamar-se <b>' + r.name + '</b> (Loja).');
+    return { ok: true, txt: 'O clube chama-se agora ' + r.name + '.' };
+  }
   function shopEvo(hIdx, n) {
     var h = S.humans[hIdx], inv = invOf(h); n = Math.round(+n || 0); if (n < 1) return { ok: false, txt: 'Pacote inválido.' };
     inv.pts += n; return { ok: true, txt: '+' + n + ' pontos de evolução no inventário.' };
@@ -7639,7 +7659,7 @@ var G = (function () {
     S.nm = 1;
     var R = DATA_.renames || {}, SR = DATA_.stadRenames || {}, CR = DATA_.compRenames || {}, any = false, k;
     var oldOf = {};
-    S.clubs.forEach(function (c) { if (c.ytb == null && R[c.name]) { oldOf[c.id] = c.name; c.name = R[c.name]; any = true; if (c.stad) { if (SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad === 'Estádio do ' + oldOf[c.id]) c.stad = 'Estádio do ' + c.name; } } });
+    S.clubs.forEach(function (c) { if (c.ytb == null && !c.on && R[c.name]) { oldOf[c.id] = c.name; c.name = R[c.name]; any = true; if (c.stad) { if (SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad === 'Estádio do ' + oldOf[c.id]) c.stad = 'Estádio do ' + c.name; } } });
     S.clubs.forEach(function (c) { // equipas jovens: "<clube antigo> Juniores" -> "<clube novo> Juniores"
       if (c.ytb == null) return; var o = oldOf[c.ytb], m = S.clubs[c.ytb]; if (o == null || !m) return;
       if (c.name.indexOf(o + ' ') === 0) c.name = m.name + c.name.slice(o.length);
@@ -7772,14 +7792,14 @@ var G = (function () {
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adPack: adPack, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7823,7 +7843,7 @@ if (typeof module !== 'undefined') module.exports = G;
   var REVN = {}; (function () { var r = DATA.renames || {}; for (var k in r) REVN[r[k]] = k; })();
   function oldName(n) { return REVN[n] || n; }
   function crestDef(c) {
-    var nm = oldName(c.name), d = CRESTDEF[nm] || CRESTDEF[baseName(nm)];
+    var nm = c.on || oldName(c.name), d = CRESTDEF[nm] || CRESTDEF[baseName(nm)];
     if (d) return d;
     for (var i = 0; i < KWCOL.length; i++) if (KWCOL[i][0].test(nm)) { var k = KWCOL[i][1]; return [CPAL[k[0]], CPAL[k[1]], k[2]]; }
     return null;
@@ -7843,7 +7863,7 @@ if (typeof module !== 'undefined') module.exports = G;
     c = mainC(c);
     if (c.col) return c.col;
     var cd = crestDef(c); if (cd) return [cd[0], cd[1]];
-    var nm = oldName(c.name); if (CLUBCOL[nm]) return CLUBCOL[nm];
+    var nm = c.on || oldName(c.name); if (CLUBCOL[nm]) return CLUBCOL[nm];
     var pal = [['#c8102e', '#ffffff'], ['#1d4fa0', '#ffffff'], ['#0a7a3a', '#ffffff'], ['#111111', '#ffffff'], ['#f2c300', '#111111'], ['#5b2a86', '#ffffff'], ['#e86a10', '#111111'], ['#6cabdd', '#111111'], ['#8e1f2f', '#f0bc42'], ['#ffffff', '#c8102e']];
     var h = 0; for (var i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
     return pal[h % pal.length];
@@ -7864,7 +7884,7 @@ if (typeof module !== 'undefined') module.exports = G;
     px = px || 22; c = mainC(c);
     var key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px;
     if (CRC[key]) return CRC[key];
-    var k = clubColors(c), h = hashN(c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
+    var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
     var sh = shapes[h % 3], pat = (h >> 3) % 6, a = k[0], b = k[1], body = '';
     if (cd) pat = { p: 0, v: 1, s: 2, h: 3, d: 4, c: 5 }[cd[2]];
@@ -8336,7 +8356,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -11020,7 +11040,8 @@ if (typeof module !== 'undefined') module.exports = G;
     { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. Os 3 são Comuns.' },
     { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. O 1.º é sempre Raro. Cada um dos outros 2 é Raro com 35% de probabilidade e Comum com 65%.' },
     { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. O 1.º é sempre Épico. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%.' },
-    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' }
+    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' },
+    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 500, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
@@ -11103,6 +11124,11 @@ if (typeof module !== 'undefined') module.exports = G;
         : '<p class="dim">Não tens nenhum jogador Lendário com a qualidade máxima (90). Treina-os na ficha até lá chegarem e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
       return;
     }
+    if (it.k === 'nome') {
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
+      return;
+    }
     ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
       SHOP.busy = true; SHOP.err = ''; render();
       SHOPAPI.spend(it).then(function (w) {
@@ -11119,6 +11145,17 @@ if (typeof module !== 'undefined') module.exports = G;
   function shopPackShow(it, ids) {
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p class="dim">Os 3 jogadores já estão no clube.</p>' + ids.map(function (id) { return rwFeat(S().players[id]); }).join('') + '<div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Fechar</button></div></div></div>');
+  }
+  function shopNomeGo() {
+    var it = SHOP_ITEMS.filter(function (x) { return x.k === 'nome'; })[0], hi = S().turn, inp = $('#shopnm'), c = G.shopRenameCheck(hi, inp ? inp.value : '');
+    if (!c.ok) return toast(c.txt, true);
+    if (SHOP.busy) return;
+    SHOP.busy = true; SHOP.err = '';
+    SHOPAPI.spend(it).then(function (w) {
+      SHOP.bal = w.gold; SHOP.busy = false;
+      var r = G.shopRename(hi, c.name); toast(r.txt, !r.ok);
+      if (r.ok) { closeOv(); rwSave(); render(); }
+    }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopMestreGo(pid) {
     var it = SHOP_ITEMS[0], hi = S().turn, c = G.shopMestreCheck(hi, pid); if (!c.ok) return toast(c.txt, true);
@@ -12963,6 +13000,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
+      case 'shopnome': shopNomeGo(); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
