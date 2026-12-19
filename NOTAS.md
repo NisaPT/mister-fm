@@ -184,6 +184,12 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
 - Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
 
+## v158
+
+- Ecrã inicial por modos: o Novo jogo passa a viver em **Jogar sozinho** (novo jogo + jogos gravados individuais) e a sala online em **Jogar com amigos** (criar sala, entrar com código, voltar à sala e as salas/jogos gravados online). O Mundo Livre mantém-se e o cartão **Continuar** continua a abrir o último jogo, seja de que modo for. Saiu o bloco «Jogar online com amigos» e o «Ver outros jogos» do ecrã inicial.
+- Como se separam os jogos gravados: as gravações feitas numa sala online levam o prefixo «🌐 » no rótulo (`saveLabel()`); sem prefixo = individual. Gravações antigas de salas ficam em Jogar sozinho até serem gravadas de novo; nada se apaga nem se perde, e abrem sempre (o `afterLoad` já reconhece o jogo de sala).
+- Novos ecrãs `solo` e `friends` (`modeScreen`); o botão voltar do telemóvel e o «Voltar» do Novo jogo regressam ao modo de onde vieram.
+
 ## v157
 
 - Mundo Livre: o erro «Messaging: unable to register the default service worker» vinha do SDK das funções (chamadas ao servidor), que pede um token FCM quando as notificações estão permitidas e o SDK de messaging está carregado. Agora o `firebase-messaging-compat.js` só carrega se houver `vapidKey` (hoje vazia), por isso nada pede `/firebase-messaging-sw.js`.
