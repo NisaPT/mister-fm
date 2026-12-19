@@ -184,6 +184,11 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
 - Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
 
+## v159
+
+- Barra de cima: o dinheiro (💰) já não fica tapado pelo nome do clube. O dinheiro é sempre o primeiro cartão e nunca encolhe; o nome do clube é que cede espaço (2 linhas no telemóvel vertical, reticências no resto), com um mínimo de 84px. Na vertical (até 900px) e no horizontal estreito (até 720px) o cartão da semana passa para a linha pequena por baixo do nome («Liga · 1º · Sem 3»); o calendário continua nas abas. Em 320–380px os botões e o emblema ficam um pouco mais pequenos.
+- Teste: `node tools/v159-topo.js` mede 10 tamanhos de ecrã com nome comprido e saldos grandes (positivos e negativos).
+
 ## v158
 
 - Ecrã inicial por modos: o Novo jogo passa a viver em **Jogar sozinho** (novo jogo + jogos gravados individuais) e a sala online em **Jogar com amigos** (criar sala, entrar com código, voltar à sala e as salas/jogos gravados online). O Mundo Livre mantém-se e o cartão **Continuar** continua a abrir o último jogo, seja de que modo for. Saiu o bloco «Jogar online com amigos» e o «Ver outros jogos» do ecrã inicial.

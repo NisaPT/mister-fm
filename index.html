@@ -2309,6 +2309,30 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .hm-sub .hm-col { align-content: start; }
 .hm-sub .hm-more { min-height: 40px; }
 @media (max-height: 460px) and (orientation: landscape) { .hm-st { font-size: 22px; } .hm-sub .hm-subh p { display: none; } }
+/* v159: barra de cima: o dinheiro nunca fica tapado nem cortado; o nome do clube cede o espaço (2 linhas ou reticências) */
+.t-chips { flex: 0 1 auto; margin: 0 auto; justify-content: flex-start; max-width: 100%; }
+.t-chips .chip3:first-child { flex: none; }
+.t-id { flex: 1 1 0; min-width: 84px; } .t-id > div { min-width: 0; }
+.t-chips { overflow: hidden; }
+.tsw { display: none; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .t-chips { margin: 0; }
+  .t-chips .chip3:nth-child(n+2), #daychip { display: none; }
+  .tsw { display: inline; }
+  .t-club { max-width: none; }
+  .t-act .ib:not([data-act=save]) { min-width: 30px; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .top2 { gap: 4px; padding: 0 4px; } .go2 { padding: 6px 6px; font-size: 11px; } .t-act { gap: 3px; }
+  .t-id .crest { width: 22px; height: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .t-club { max-width: none; }
+  #daychip .dl { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .t-chips .chip3:nth-child(n+2), #daychip { display: none; } .tsw { display: inline; }
+}
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -7755,7 +7779,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v158'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9781,7 +9805,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var all = []; NAV.forEach(function (g) { g[1].forEach(function (t) { all.push(t); }); });
     var cur = all.filter(function (t) { return t[0] === U.tab; })[0] || all[0];
     var cc = clubColors(c), pos = posIn(c.id), win = G.WINDOW(s.week), calOn = U.tab === 'fixtures';
-    var top = '<header class="top2"><div class="t-id">' + crest(c, 26) + '<div><b class="t-club">' + esc(c.name) + '</b><div class="t-sub">' + esc(s.leagues[c.lg].name) + ' · ' + pos + 'º<span class="lvsep"> · </span><a class="lvlink" data-act="lvinfo" title="Nível de treinador">⭐ Nv ' + G.coachLv(h) + '</a>' + (s.humans.length > 1 ? ' · <span style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</span>' : '') + '</div></div></div>' +
+    var top = '<header class="top2"><div class="t-id">' + crest(c, 26) + '<div><b class="t-club">' + esc(c.name) + '</b><div class="t-sub">' + esc(s.leagues[c.lg].name) + ' · ' + pos + 'º<span class="tsw"> · Sem ' + s.week + '</span><span class="lvsep"> · </span><a class="lvlink" data-act="lvinfo" title="Nível de treinador">⭐ Nv ' + G.coachLv(h) + '</a>' + (s.humans.length > 1 ? ' · <span style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</span>' : '') + '</div></div></div>' +
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
