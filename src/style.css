@@ -2302,3 +2302,27 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .hm-sub .hm-col { align-content: start; }
 .hm-sub .hm-more { min-height: 40px; }
 @media (max-height: 460px) and (orientation: landscape) { .hm-st { font-size: 22px; } .hm-sub .hm-subh p { display: none; } }
+/* v159: barra de cima: o dinheiro nunca fica tapado nem cortado; o nome do clube cede o espaço (2 linhas ou reticências) */
+.t-chips { flex: 0 1 auto; margin: 0 auto; justify-content: flex-start; max-width: 100%; }
+.t-chips .chip3:first-child { flex: none; }
+.t-id { flex: 1 1 0; min-width: 84px; } .t-id > div { min-width: 0; }
+.t-chips { overflow: hidden; }
+.tsw { display: none; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .t-chips { margin: 0; }
+  .t-chips .chip3:nth-child(n+2), #daychip { display: none; }
+  .tsw { display: inline; }
+  .t-club { max-width: none; }
+  .t-act .ib:not([data-act=save]) { min-width: 30px; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .top2 { gap: 4px; padding: 0 4px; } .go2 { padding: 6px 6px; font-size: 11px; } .t-act { gap: 3px; }
+  .t-id .crest { width: 22px; height: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .t-club { max-width: none; }
+  #daychip .dl { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .t-chips .chip3:nth-child(n+2), #daychip { display: none; } .tsw { display: inline; }
+}
