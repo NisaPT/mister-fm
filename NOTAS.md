@@ -206,3 +206,7 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 ## v155
 - Competições europeias e internacionais com nomes próprios: Taça dos Campeões Europeus → Grande Taça Europeia, Taça Europa → Taça de Prata Europeia, Taça Desafio → Taça de Bronze Europeia, Supertaça Europeia → Supertaça Continental, Taça Intercontinental → Taça Dois Continentes, Mundial de Clubes → Taça Planetária de Clubes, Liga das Nações → Taça das Nações; prémio Bola de Ouro → Bola Dourada. Tabela em `DATA.euRenames`.
 - Jogos gravados: `migrateEuro()` em `load()` (S.nm passa a 2) troca os nomes antigos (troféus, histórico, notícias, mensagens, também em «Campeonato… 2030» etc.). Mantidos por serem termos genéricos: Campeonato do Mundo, Campeonato da Europa.
+
+## v159
+- Loja: novo item «Mudar nome do clube» (500 Ouro Mister, id `nome_clube`, em SHOP_ITEMS de ui.js e ITENS de functions/loja.js). Abre um campo com o nome atual; engine `shopRenameCheck`/`shopRename`: 3 a 28 caracteres, só letras/números/espaços e `. ' & -`, filtro `badName`, sem nomes de outros clubes; valida antes de cobrar (SHOPAPI.spend) e só depois aplica. Bloqueado no modo espera (WBLOCK) e no Mundo Livre (Loja desligada).
+- O nome de origem fica em `club.on`: emblema e cores continuam os do nome antigo (crestDef/clubColors/crest usam `c.on`), o estádio mantém o nome e as equipas jovens mudam o prefixo. `migrateNames` ignora clubes com `on`. Saves antigos ficam como estão (campo novo opcional). Teste: tools/v159-nome.js (tools/v148-loja.js atualizado: 9 itens, novo ecrã inicial).

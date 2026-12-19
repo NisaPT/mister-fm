@@ -2880,6 +2880,26 @@ var G = (function () {
     msg(h, '👑 ' + pname(p) + ' é agora Mestre', fullName(p) + ' passou de <b>Lendário</b> a <b>Mestre</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
     return { ok: true, txt: pname(p) + ' é agora Mestre! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
   }
+  // v159: «Mudar nome do clube» (Loja, 500 Ouro Mister). O emblema e as cores continuam os do nome de origem (c.on), o estádio mantém o nome.
+  function clubNameClean(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function shopRenameCheck(hIdx, t) {
+    var h = S.humans[hIdx], c = S.clubs[h.club], n = clubNameClean(t);
+    if (n.length < 3) return { ok: false, txt: 'O nome tem de ter pelo menos 3 letras.' };
+    if (n.length > 28) return { ok: false, txt: 'O nome pode ter no máximo 28 caracteres.' };
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} .'&\-]*$/u.test(n) || !/\p{L}/u.test(n)) return { ok: false, txt: 'Usa só letras, números, espaços e . \' & - (começa por uma letra ou número).' };
+    if (badName(n)) return { ok: false, txt: 'Esse nome não é permitido. Escolhe outro.' };
+    if (n === c.name) return { ok: false, txt: 'Esse já é o nome do teu clube.' };
+    var low = n.toLowerCase(); if (S.clubs.some(function (x) { return x.id !== c.id && x.ytb !== c.id && String(x.name).toLowerCase() === low; })) return { ok: false, txt: 'Já existe um clube com esse nome. Escolhe outro.' };
+    return { ok: true, name: n };
+  }
+  function shopRename(hIdx, t) {
+    var h = S.humans[hIdx], c = S.clubs[h.club], r = shopRenameCheck(hIdx, t); if (!r.ok) return r;
+    var old = c.name; if (!c.on) c.on = old;
+    S.clubs.forEach(function (y) { if (y.ytb === c.id && y.name.indexOf(old + ' ') === 0) { if (!y.on) y.on = y.name; y.name = r.name + y.name.slice(old.length); } }); // equipas jovens
+    c.name = r.name; if (c.stad === 'Estádio do ' + old) c.stad = 'Estádio do ' + r.name;
+    msg(h, '✏️ O clube mudou de nome', 'O <b>' + old + '</b> passa a chamar-se <b>' + r.name + '</b> (Loja).');
+    return { ok: true, txt: 'O clube chama-se agora ' + r.name + '.' };
+  }
   function shopEvo(hIdx, n) {
     var h = S.humans[hIdx], inv = invOf(h); n = Math.round(+n || 0); if (n < 1) return { ok: false, txt: 'Pacote inválido.' };
     inv.pts += n; return { ok: true, txt: '+' + n + ' pontos de evolução no inventário.' };
@@ -4064,7 +4084,7 @@ var G = (function () {
     S.nm = 1;
     var R = DATA_.renames || {}, SR = DATA_.stadRenames || {}, CR = DATA_.compRenames || {}, any = false, k;
     var oldOf = {};
-    S.clubs.forEach(function (c) { if (c.ytb == null && R[c.name]) { oldOf[c.id] = c.name; c.name = R[c.name]; any = true; if (c.stad) { if (SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad === 'Estádio do ' + oldOf[c.id]) c.stad = 'Estádio do ' + c.name; } } });
+    S.clubs.forEach(function (c) { if (c.ytb == null && !c.on && R[c.name]) { oldOf[c.id] = c.name; c.name = R[c.name]; any = true; if (c.stad) { if (SR[c.stad]) c.stad = SR[c.stad]; else if (c.stad === 'Estádio do ' + oldOf[c.id]) c.stad = 'Estádio do ' + c.name; } } });
     S.clubs.forEach(function (c) { // equipas jovens: "<clube antigo> Juniores" -> "<clube novo> Juniores"
       if (c.ytb == null) return; var o = oldOf[c.ytb], m = S.clubs[c.ytb]; if (o == null || !m) return;
       if (c.name.indexOf(o + ' ') === 0) c.name = m.name + c.name.slice(o.length);
@@ -4197,7 +4217,7 @@ var G = (function () {
     nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adPack: adPack, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopEvo: shopEvo, shopPack: shopPack,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };

@@ -42,7 +42,7 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var REVN = {}; (function () { var r = DATA.renames || {}; for (var k in r) REVN[r[k]] = k; })();
   function oldName(n) { return REVN[n] || n; }
   function crestDef(c) {
-    var nm = oldName(c.name), d = CRESTDEF[nm] || CRESTDEF[baseName(nm)];
+    var nm = c.on || oldName(c.name), d = CRESTDEF[nm] || CRESTDEF[baseName(nm)];
     if (d) return d;
     for (var i = 0; i < KWCOL.length; i++) if (KWCOL[i][0].test(nm)) { var k = KWCOL[i][1]; return [CPAL[k[0]], CPAL[k[1]], k[2]]; }
     return null;
@@ -62,7 +62,7 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     c = mainC(c);
     if (c.col) return c.col;
     var cd = crestDef(c); if (cd) return [cd[0], cd[1]];
-    var nm = oldName(c.name); if (CLUBCOL[nm]) return CLUBCOL[nm];
+    var nm = c.on || oldName(c.name); if (CLUBCOL[nm]) return CLUBCOL[nm];
     var pal = [['#c8102e', '#ffffff'], ['#1d4fa0', '#ffffff'], ['#0a7a3a', '#ffffff'], ['#111111', '#ffffff'], ['#f2c300', '#111111'], ['#5b2a86', '#ffffff'], ['#e86a10', '#111111'], ['#6cabdd', '#111111'], ['#8e1f2f', '#f0bc42'], ['#ffffff', '#c8102e']];
     var h = 0; for (var i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
     return pal[h % pal.length];
@@ -83,7 +83,7 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     px = px || 22; c = mainC(c);
     var key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px;
     if (CRC[key]) return CRC[key];
-    var k = clubColors(c), h = hashN(c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
+    var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
     var sh = shapes[h % 3], pat = (h >> 3) % 6, a = k[0], b = k[1], body = '';
     if (cd) pat = { p: 0, v: 1, s: 2, h: 3, d: 4, c: 5 }[cd[2]];
@@ -555,7 +555,7 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -3239,7 +3239,8 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     { id: 'pk_0', k: 'pk', r: 0, ic: '📦', n: 'Pack Comum', g: 40, d: '3 jogadores. Os 3 são Comuns.' },
     { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. O 1.º é sempre Raro. Cada um dos outros 2 é Raro com 35% de probabilidade e Comum com 65%.' },
     { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. O 1.º é sempre Épico. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%.' },
-    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' }
+    { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' },
+    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 500, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
@@ -3322,6 +3323,11 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         : '<p class="dim">Não tens nenhum jogador Lendário com a qualidade máxima (90). Treina-os na ficha até lá chegarem e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
       return;
     }
+    if (it.k === 'nome') {
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
+      return;
+    }
     ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
       SHOP.busy = true; SHOP.err = ''; render();
       SHOPAPI.spend(it).then(function (w) {
@@ -3338,6 +3344,17 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function shopPackShow(it, ids) {
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p class="dim">Os 3 jogadores já estão no clube.</p>' + ids.map(function (id) { return rwFeat(S().players[id]); }).join('') + '<div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Fechar</button></div></div></div>');
+  }
+  function shopNomeGo() {
+    var it = SHOP_ITEMS.filter(function (x) { return x.k === 'nome'; })[0], hi = S().turn, inp = $('#shopnm'), c = G.shopRenameCheck(hi, inp ? inp.value : '');
+    if (!c.ok) return toast(c.txt, true);
+    if (SHOP.busy) return;
+    SHOP.busy = true; SHOP.err = '';
+    SHOPAPI.spend(it).then(function (w) {
+      SHOP.bal = w.gold; SHOP.busy = false;
+      var r = G.shopRename(hi, c.name); toast(r.txt, !r.ok);
+      if (r.ok) { closeOv(); rwSave(); render(); }
+    }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopMestreGo(pid) {
     var it = SHOP_ITEMS[0], hi = S().turn, c = G.shopMestreCheck(hi, pid); if (!c.ok) return toast(c.txt, true);
@@ -5182,6 +5199,7 @@ var APP_V='v159'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
+      case 'shopnome': shopNomeGo(); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
