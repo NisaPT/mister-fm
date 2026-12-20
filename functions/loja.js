@@ -144,3 +144,23 @@ exports.devolverNomeClube = async function (uid, ref) {
     tx.set(dRef, { delta: NOME_CLUBE.PRECO, motivo: 'mundo-nome-clube-devolvido', saldo: novo, at: FieldValue.serverTimestamp() });
   });
 };
+
+// Verificação diária das compras anuladas (Voided Purchases API): apanha reembolsos cujo RTDN falhou. Estorno com id fixo, por isso nunca retira duas vezes.
+// Duas anulações na mesma conta ficam marcadas para revisão humana (wallets/{uid}.revisao).
+async function estornar(db, cRef) {
+  await db.runTransaction(async (tx) => {
+    const c = await tx.get(cRef); if (!c.exists || c.data().estornada) return;
+    const { uid, produto } = c.data(), g = PACOTES[produto] || 0, wRef = db.doc('wallets/' + uid), w = await tx.get(wRef), wd = w.exists ? w.data() : {}, novo = (wd.gold || 0) - g, n = (wd.anulacoes || 0) + 1;
+    tx.set(wRef, { gold: novo, anulacoes: n, revisao: n >= 2, updated: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(wRef.collection('ledger').doc('estorno_' + cRef.id), { delta: -g, motivo: 'reembolso-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
+    tx.update(cRef, { estornada: true, estornadaEm: FieldValue.serverTimestamp() });
+  });
+}
+exports.anulacoesDiarias = require('firebase-functions/v2/scheduler').onSchedule({ region: REGION, schedule: 'every day 04:30', timeZone: 'Europe/Lisbon' }, async () => {
+  const cli = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }).getClient(), db = getFirestore();
+  const r = await cli.request({ url: 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PACOTE_APP + '/purchases/voidedpurchases?maxResults=100&startTime=' + (Date.now() - 30 * 24 * 3600 * 1000) });
+  for (const v of ((r.data && r.data.voidedPurchases) || [])) {
+    if (!v.purchaseToken) continue;
+    await estornar(db, db.doc('compras/' + crypto.createHash('sha256').update(String(v.purchaseToken)).digest('hex')));
+  }
+});

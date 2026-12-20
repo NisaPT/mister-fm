@@ -117,7 +117,8 @@
     // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
-    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
+    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
+    packsOk: function () { return fnCall('packsDisponiveis').then(function (r) { return !!(r && r.ok); }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {
