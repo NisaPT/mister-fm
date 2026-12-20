@@ -1,4 +1,4 @@
-var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7,7 +7,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: true, mundo: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  var FEATURES = { shop: true, mundo: true, signFee: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -2755,7 +2755,29 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (r.state === 'broken') { toast(r.txt, true); closeOv(); return render(); }
     D.oid = r.oid || D.oid; drawDeal();
   }
-  function dealCtSend() { var D = U.ct; ctResult(G.contractNegotiate(S().turn, D.pid, ctC(), D.mode, D.oid)); }
+  function dealCtSend() { ctGo(false); }
+  // v162: Ouro por contratação. Só em sala online, com conta e fora do Mundo Livre (lá a Loja de Ouro está desligada); a solo ou sem conta é grátis.
+  function signFeeOn() { return !!(FEATURES.signFee && S() && S().online && !S().mundo && shopRemote() && SHOPAPI.signOk()); }
+  var GOLD_EUR = 0.0099; // € por Ouro no pacote mais pequeno (0,99 € por 100): é o equivalente mais alto que o jogador pode ter pago
+  function ctNeg(gold, pay) { G.setSignFee(signFeeOn()); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
+  function ctGo(gold) { ctResult(ctNeg(gold, null), gold); }
+  // pede ao servidor o preço e mostra o aviso antes de gastar; se aceitar, cobra (atómico) e chama again(pay); se a assinatura falhar, devolve (refund)
+  function signPayAsk(pr, again, cancel) {
+    SHOPAPI.signPrice(pr).then(function (q) {
+      if (q.erro) { toast(q.erro, true); return cancel && cancel(); }
+      var g = q.cobrar, txt = '<b>' + esc(pr.name) + '</b> é ' + esc(pr.rar) + '. ';
+      if (q.tipo === 'emergencia') txt += 'É a tua <b>contratação de emergência</b> (plantel abaixo de ' + G.MIN_SQUAD + '): <b>grátis</b>.';
+      else if (q.tipo === 'ficha') txt += 'Gasta 1 das tuas fichas grátis desta época: <b>grátis</b> (restam ' + (q.fichas - 1) + ' de 8).';
+      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (até ≈ ' + eurFmt(g * GOLD_EUR) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
+      if (q.tipo === 'ouro' && q.gold < g) { toast('Não tens Ouro Mister suficiente (' + goldFmt(g) + ').', true); return cancel && cancel(); }
+      ask(txt, q.tipo === 'ouro' ? 'Gastar ' + goldFmt(g) + ' Ouro e assinar' : 'Assinar', function () {
+        SHOPAPI.signPay(pr).then(function (r) {
+          SHOP.bal = r.gold; var res = again({ ref: r.ref });
+          if (!res || !res.ok) SHOPAPI.signRefund(r.ref).then(function (d) { SHOP.bal = d.gold; if (d.devolvido) toast('Assinatura não concluída: devolvemos ' + goldFmt(d.devolvido) + ' Ouro.'); render(); }, function () { toast('Assinatura não concluída. Se o Ouro não voltar, fala com o apoio.', true); });
+        }, function (e) { toast((e && e.message) || 'Não consegui cobrar agora.', true); cancel && cancel(); });
+      });
+    }, function (e) { toast((e && e.message) || 'Não consegui obter o preço agora. Tenta outra vez.', true); cancel && cancel(); });
+  }
   // ---------- construtor de contratos ----------
   var RC_K = [[0, 'Sem cláusula'], [1.5, '1,5× o valor'], [2, '2× o valor'], [3, '3× o valor'], [5, '5× o valor']];
   function openContract(pid, mode, oid) {
@@ -2789,8 +2811,10 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 '<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && !pro && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
-  function ctResult(r) {
-    var D = U.ct; D.log.push(r.txt);
+  function ctResult(r, gold) {
+    var D = U.ct;
+    if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { var r2 = ctNeg(gold, pay); ctResult(r2, gold); return r2; }, function () { drawContract(); });
+    D.log.push(r.txt);
     if (r.state === 'signed') { toast(r.txt); closeOv(); return render(); }
     if (r.state === 'counter') { var c = r.counter; D.C = { wage: c.wage, yrs: c.yrs, sign: c.sign, ab: c.ab, gb: c.gb, rcK: D.C.rcK, raise: c.raise, role: c.role }; D.counter = true; return drawContract(); }
     if (r.state === 'broken' || r.state === 'dead') { toast(r.txt, true); closeOv(); return render(); }
@@ -3264,6 +3288,10 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (shopRemote()) return AUTH().wallet.spend(it.id);
       return Promise.reject(new Error('Entra com a conta Google para usar o Ouro Mister.'));
     },
+    signOk: function () { var A = AUTH(); return !!(A && A.wallet && A.wallet.signPay && !(A.anon && A.anon())); },
+    signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg); },
+    signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg); },
+    signRefund: function (ref) { return AUTH().wallet.signRefund(ref); },
     np: function () { return ADS.pl('NativePurchases'); },
     // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)
     buy: function (p) {
@@ -5142,7 +5170,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
-      case 'ctgold': (function () { var D = U.ct; D.counter = false; ctResult(G.contractNegotiate(S().turn, D.pid, ctC(), D.mode, D.oid, true)); })(); break;
+      case 'ctgold': (function () { U.ct.counter = false; ctGo(true); })(); break;
       case 'dealgold': (function () { readDeal(); var D = U.deal; dealResult(G.dealPropose(S().turn, D.pid, D.T, D.oid, true)); })(); break;
       case 'lvok': closeOv(); if (H().lvq) H().lvq.shift(); autosaveSoon(); lvPopups(); break;
       case 'lvgo': (function () { var un = document.querySelector('.tzov')&&U.tz&&U.tz.mode==='unlock'; closeOv(); if (un && H().lvq) { H().lvq.shift(); autosaveSoon(); } gotoTab(d.t); })(); break;
@@ -5263,7 +5291,11 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ytrain': (function () { var r = G.youthTrain(S().turn, +d.p, d.k); toast(r.txt, !r.ok); autosaveSoon(); if (r.ok) { var p = S().players[+d.p]; closeOv(); openPlayer(p.id); render(); } })(); break;
       case 'scsend': (function () { var i = +d.i, r = G.scoutSend(S().turn, i, $('#scc' + i).value, $('#scf' + i).value); if (!$('#scc' + i).value) return toast('Escolhe uma cidade.', true); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'screcall': (function () { toast(G.scoutRecall(S().turn, +d.i).txt); autosaveSoon(); render(); })(); break;
-      case 'prosign': (function () { var r = G.prospectSign(S().turn, +d.p); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
+      case 'prosign': (function () {
+        G.setSignFee(signFeeOn()); var pid = +d.p, r = G.prospectSign(S().turn, pid);
+        if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { G.setSignFee(signFeeOn()); var r2 = G.prospectSign(S().turn, pid, pay); toast(r2.txt, !r2.ok); autosaveSoon(); closeOv(); render(); return r2; });
+        toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render();
+      })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
       case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
