@@ -41,7 +41,7 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
       if (c.exists && c.data().uid === uid) await c.ref.delete();
       await m.collection('taticas').doc(String(club)).delete().catch(() => {});
     }
-    await Promise.all([m.collection('treinadores').doc(uid).delete(), m.collection('acoes').doc(uid).delete(), m.collection('tok').doc(uid).delete()]);
+    await Promise.all([m.collection('treinadores').doc(uid).delete(), m.collection('acoes').doc(uid).delete(), m.collection('tok').doc(uid).delete(), m.collection('videos').doc(uid).delete()]);
     for (const [col, campo] of [['pedidos', 'uid'], ['denuncias', 'de']]) {
       const q = await m.collection(col).where(campo, '==', uid).get();
       await Promise.all(q.docs.map((d) => d.ref.delete()));
@@ -50,9 +50,17 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
   // 2b. ligações de compras «sem anúncios» a esta conta (a compra continua na Google Play e pode ser restaurada noutra conta)
   const compras = await db.collection('compras').where('uid', '==', uid).get();
   await Promise.all(compras.docs.map((d) => d.ref.delete()));
+  // 2c. contagem diária e pedidos de vídeos recompensados (v162)
+  await db.doc('anuncios/' + uid).delete().catch(() => {});
+  const pend = await db.collection('anuncios_pend').where('uid', '==', uid).get();
+  await Promise.all(pend.docs.map((d) => d.ref.delete()));
+  const ssv = await db.collection('anuncios_ssv').where('uid', '==', uid).get();
+  await Promise.all(ssv.docs.map((d) => d.ref.delete()));
   // 3. jogos gravados e carteira (com o histórico de movimentos; se houver compras reais, guardar o registo fiscal à parte antes de ligar a loja)
   await db.recursiveDelete(db.doc('data/users/' + uid + '/saves'));
   await db.recursiveDelete(db.doc('wallets/' + uid));
+  // 3b. estado do bónus de boas-vindas (o aparelho só guarda o hash da conta, para o limite de 2 contas por instalação continuar a valer)
+  await db.doc('bonus/' + uid).delete().catch(() => {}); await db.doc('bonus_revisao/' + uid).delete().catch(() => {});
   // 4. a conta de acesso
   await getAuth().deleteUser(uid);
   return { ok: true };

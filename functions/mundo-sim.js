@@ -1,4 +1,4 @@
-// Mister – Mundo Livre, fase 2: o mundo único corre no servidor. Um passo por dia = uma semana de jogo (ver MUNDO-LIVRE.md).
+// Mister – Mundo Livre, fase 2: o mundo único corre no servidor. Um passo = uma jornada = uma semana de jogo; v161: duas jornadas por dia, às 09:00 e às 20:00 (ver MUNDO-LIVRE.md).
 // O motor é o do jogo (functions/motor/, gerado por tools/mk-motor.js). O estado do mundo fica em mundo/w1/estado (meta + partes comprimidas).
 // Os treinadores decidem a tática (mundo/w1/taticas/{clube}) e fazem propostas (mundo/w1/pedidos); o passo diário aplica tudo, joga a semana e publica
 // classificações, histórico e avisos. Os onzes são automáticos (autoLineup).
@@ -10,12 +10,12 @@ const { getMessaging } = require('firebase-admin/messaging');
 if (!getApps().length) initializeApp();
 
 const MUNDO = 'w1', REGION = 'europe-west1', PARTE = 900000; // bytes por documento (limite do Firestore: 1 MiB)
-const MAX_PROPOSTAS_SEMANA = 3, BANDA = [0.8, 3];
+const MAX_PROPOSTAS_SEMANA = 2, BANDA = [0.8, 3];
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
 // Regra: funções do motor cujo 1.º parâmetro é o índice do treinador (hIdx) e que não sejam jogos nem da Loja; mais algumas que levam um id e são verificadas à mão.
-const NEGADAS = /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
+const NEGADAS = /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
 function permitidas(G) {
   const o = {};
   Object.keys(G).forEach((n) => { if (typeof G[n] === 'function' && !NEGADAS.test(n) && /^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G[n]))) o[n] = 'h'; });
@@ -43,7 +43,7 @@ async function carregar(G, meta) {
   G.load(zlib.gunzipSync(buf).toString('utf8'));
   return true;
 }
-async function gravar(G, antigo, tick, dono) {
+async function gravar(G, antigo, tick, dono, slot) {
   // estado completo: só o servidor lê (firestore.rules). Os clientes recebem a cópia pública e o seu registo privado.
   const buf = zlib.gzipSync(Buffer.from(G.serialize(), 'utf8')), g = Date.now(), n = Math.ceil(buf.length / PARTE);
   for (let k = 0; k < n; k++) await estado().doc('p_' + g + '_' + k).set({ d: buf.subarray(k * PARTE, (k + 1) * PARTE) });
@@ -60,7 +60,7 @@ async function gravar(G, antigo, tick, dono) {
   await Promise.all(antigos.docs.filter((d) => !vivos.has(d.id)).map((d) => d.ref.delete().catch(() => {})));
   const humanos = G.S.humans.map((h) => h.club).sort((a, b) => a - b);
   await publico().doc('meta').set({ g, n: np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp() });
-  await estado().doc('meta').set({ g, n, np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp(), ocupado: null }, { merge: true });
+  await estado().doc('meta').set({ g, n, np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp(), ocupado: null, erro: null, ...(slot ? { slot } : {}) }, { merge: true });
   if (antigo) {
     await Promise.all(Array.from({ length: antigo.n }, (_, k) => estado().doc('p_' + antigo.g + '_' + k).delete().catch(() => {}))); // só depois de a nova estar completa
     await Promise.all(Array.from({ length: antigo.np || 4 }, (_, k) => publico().doc('p_' + antigo.g + '_' + k).delete().catch(() => {})));
@@ -93,33 +93,53 @@ async function aplicarTaticas(G, dono) {
 // Acções do dia de cada treinador (mundo/w1/acoes/{uid}): repete as chamadas ao motor, uma a uma, e aplica a tática completa se for válida.
 function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 
-async function aplicarAcoes(G, dono, resultados) {
+async function aplicarAcoes(G, dono, resultados, estat) {
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
   for (const d of snap.docs) {
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
     if (clube == null) { await d.ref.delete(); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
     if (hIdx < 0) { await d.ref.delete(); continue; }
-    let feitas = 0;
+    let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     for (const cmd of (x.lote || []).slice(0, 300)) {
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
-        if (!primitivo(a)) { falhas.push('Ação inválida.'); continue; }
+        E.tot++;
+        if (!primitivo(a)) { falhas.push('Ação inválida.'); E.rej++; continue; }
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
         if (f === 'pzStreak') a.splice(0, a.length, hojeLisboa());
         S.turn = hIdx; let r;
         if (perm[f]) r = G[f].apply(G, [hIdx].concat(a));
-        else if (EXTRA[f] && typeof G[f] === 'function') { if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); continue; } r = G[f].apply(G, a); }
-        else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); continue; }
+        else if (EXTRA[f] && typeof G[f] === 'function') {
+          if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
+          const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
+          S.turn = hIdx; r = G[f].apply(G, a);
+          // v161: só conta negócio EXECUTADO com sucesso e com treinador real (guarda quem é o parceiro)
+          if (outro && outro.human >= 0 && !(r && r.ok === false) && dono[outro.id] && dono[outro.id].uid !== uid) { E.hum++; E.par[dono[outro.id].uid] = (E.par[dono[outro.id].uid] || 0) + 1; }
+        }
+        else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); E.rej++; continue; }
         feitas++;
         if (r && r.ok === false && r.txt) falhas.push(String(r.txt).replace(/<[^>]+>/g, '').slice(0, 140));
-      } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); }
+      } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); E.rej++; }
     }
     S.turn = 0;
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
     (resultados[uid] = resultados[uid] || []).push('Ações do dia: ' + feitas + ' feita(s)' + (falhas.length ? ', ' + falhas.length + ' recusada(s).' : '.'));
     falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
     await d.ref.delete();
+  }
+}
+// v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
+// aqui o dinheiro (15% da TV semanal, 500 a 20 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
+async function aplicarVideos(G, dono, resultados, apagar) {
+  const snap = await dbm().collection('videos').get();
+  for (const d of snap.docs) {
+    const uid = d.id, n = Math.min(3, Math.max(0, Math.floor(Number(d.data().n) || 0))), clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
+    if (clube != null && n > 0) {
+      const c = G.S.clubs[+clube]; let tot = 0;
+      if (c && c.human >= 0) { for (let i = 0; i < n; i++) tot += G.adCashClub(c); (resultados[uid] = resultados[uid] || []).push('Vídeos recompensados: ' + n + ' → ' + G.money(tot) + ' para o clube.'); }
+    }
+    apagar.push(d.ref); // só se apaga depois de o mundo ficar gravado (se o passo falhar, o dinheiro não se perde)
   }
 }
 // tática completa enviada pelo cliente: formação, mentalidade, instruções, onze e suplentes (só se forem jogadores do clube)
@@ -155,17 +175,27 @@ async function aplicarPropostas(G, dono, resultados) {
   }
 }
 
+// todos os jogos do clube numa semana (liga + taças): v161, com 2 jornadas por dia pode haver até 4 jogos num dia
 function resumo(G, c, semana) {
-  const S = G.S, f = S.fx.filter((x) => x.w === semana && x.done && (x.h === c.id || x.a === c.id))[0];
-  let jogo = 'Sem jogo esta semana.';
-  if (f) { const casa = f.h === c.id, gf = casa ? f.hg : f.ag, ga = casa ? f.ag : f.hg, adv = S.clubs[casa ? f.a : f.h].name; jogo = (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.'; }
+  const S = G.S, fs = S.fx.filter((x) => x.w === semana && x.done && (x.h === c.id || x.a === c.id));
+  const jogos = fs.map((f) => {
+    const casa = f.h === c.id, gf = casa ? f.hg : f.ag, ga = casa ? f.ag : f.hg, adv = S.clubs[casa ? f.a : f.h].name;
+    let comp = ''; try { comp = G.compName(f); } catch (e) {}
+    return { comp, r: gf > ga ? 'V' : gf < ga ? 'D' : 'E', txt: (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.' };
+  });
+  const jogo = jogos.length ? jogos.map((j) => j.txt).join(' ') : 'Sem jogo esta semana.';
   const t = G.standings(c.lg, c.grp), pos = t.findIndex((r) => r.id === c.id) + 1;
-  return { jogo, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
+  return { jogo, jogos, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
+// hora da jornada em Lisboa: "09:00" ou "20:00" (a função arranca às horas certas; antes das 15:00 é a da manhã)
+function horaJornada() { try { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()) % 24; return h < 15 ? '09:00' : '20:00'; } catch (e) { return '20:00'; } }
 
-async function publicar(G, antes, dono, resultados) {
+async function publicar(G, antes, dono, resultados, tick, estat) {
   const S = G.S, db = getFirestore(), semanaJogada = antes.week, grupos = {}, b = db.batch();
   const vistos = {};
+  const hora = horaJornada(), antigos = {};
+  // últimas jornadas de cada treinador (ecrã "Desde a tua última visita"): lê-se o registo atual para juntar a nova
+  await Promise.all(Object.keys(dono).map(async (id) => { const d = await dbm().collection('treinadores').doc(dono[id].uid).get(); antigos[dono[id].uid] = (d.exists && d.data().recentes) || []; }));
   S.humans.forEach((h) => {
     const c = S.clubs[h.club], o = dono[c.id]; if (!o) return;
     const k = c.lg + '_' + c.grp;
@@ -175,8 +205,13 @@ async function publicar(G, antes, dono, resultados) {
       b.set(dbm().collection('classificacao').doc(k), { lg: c.lg, grp: c.grp, nome: L.name + (L.groups.length > 1 && L.groupNames ? ' (' + L.groupNames[c.grp] + ')' : ''), rows, semana: S.week, epoca: S.season });
     }
     const r = resumo(G, c, semanaJogada);
-    vistos[o.uid] = { c, r, h };
-    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo: { semana: semanaJogada, epoca: antes.season, jogo: r.jogo, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [] }, jogoEm: FieldValue.serverTimestamp() }, { merge: true });
+    const ultimo = { tick, hora, semana: semanaJogada, epoca: antes.season, jogo: r.jogo, jogos: r.jogos, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [], em: Date.now() };
+    const recentes = [ultimo].concat(antigos[o.uid] || []).filter((x, i, a) => a.findIndex((y) => y.tick === x.tick) === i).slice(0, 8);
+    vistos[o.uid] = { c, r, h, hora };
+    const E = estat[o.uid] || {};
+    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
+      // v162: contadores do anti-farm do bónus de boas-vindas (functions/bonus.js): jornadas jogadas, ações tentadas/recusadas e negócios executados com outros treinadores reais (por parceiro)
+      jornadas: FieldValue.increment(1), acoes: FieldValue.increment(E.tot || 0), acoesRec: FieldValue.increment(E.rej || 0), negHum: FieldValue.increment(E.hum || 0), negPar: Object.fromEntries(Object.entries(E.par || {}).map(([k, n]) => [k, FieldValue.increment(n)])) }, { merge: true });
   });
   if (S.season > antes.season) { // acabou a época: histórico de campeões e contagem de épocas
     const hs = S.hist[S.hist.length - 1];
@@ -188,42 +223,51 @@ async function publicar(G, antes, dono, resultados) {
   await Promise.all(Object.keys(vistos).map(async (uid) => {
     const tk = await dbm().collection('tok').doc(uid).get(); if (!tk.exists) return;
     const v = vistos[uid];
-    try { await getMessaging().send({ token: tk.data().t, data: { title: v.c.name + ': ' + v.r.jogo, body: v.r.pos + 'º em ' + v.r.de + ' · ' + v.r.pts + ' pontos' }, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } }); }
+    try { await getMessaging().send({ token: tk.data().t, data: { title: v.c.name + ' · jornada das ' + v.hora + ': ' + v.r.jogo, body: v.r.pos + 'º em ' + v.r.de + ' · ' + v.r.pts + ' pontos' }, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } }); }
     catch (e) { if (e.code === 'messaging/registration-token-not-registered') await tk.ref.delete(); }
   }));
 }
 
 // um passo do mundo. Devolve um relatório (usado no registo e nos testes).
 async function passo(opc) {
-  const jogar = !opc || opc.jogar !== false;
+  const jogar = !opc || opc.jogar !== false, slot = opc && opc.slot;
   const mref = estado().doc('meta'), db = getFirestore();
   const meta = await db.runTransaction(async (tx) => {
     const m = await tx.get(mref), d = m.exists ? m.data() : null;
     if (d && d.ocupado && d.ocupado.toMillis() > Date.now() - 9 * 60e3) return 'ocupado';
+    if (jogar && slot && d && d.slot === slot) return 'jogado'; // a jornada deste horário já foi jogada (o agendador pode disparar duas vezes)
+    if (d && d.ocupado) { // trava presa: um passo anterior morreu sem a libertar
+      console.error('MUNDO_ALERTA trava ocupado presa desde ' + new Date(d.ocupado.toMillis()).toISOString() + ' (assumida por um novo passo)');
+      tx.set(mref, { erro: 'trava presa desde ' + new Date(d.ocupado.toMillis()).toISOString(), erroEm: Timestamp.now() }, { merge: true });
+    }
     tx.set(mref, { ocupado: Timestamp.now() }, { merge: true });
     return d || null;
   });
+  if (meta === 'jogado') return { ok: true, ignorado: true, motivo: 'jornada ' + slot + ' já jogada' };
   if (meta === 'ocupado') return { ok: false, motivo: 'já está a correr' };
-  const t0 = Date.now(), G = motor(), avisos = [], resultados = {};
+  const t0 = Date.now(), G = motor(), avisos = [], resultados = {}, estat = {};
   try {
     const existia = await carregar(G, meta);
+    G.ritmoLigar(); // v161: 2 jornadas por dia: treino/olheiros/obras/idades/contratos ao ritmo de antes por dia real (ver RT, adayOf e ritmoDia no motor). Só migra uma vez.
     const dono = await sincronizar(G, avisos), t1 = Date.now();
-    const antes = { week: G.S.week, season: G.S.season };
+    const antes = { week: G.S.week, season: G.S.season }, videosApagar = [];
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarAcoes(G, dono, resultados, estat); garantirOnzes(G);
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
-    if (jogar) await publicar(G, antes, dono, resultados);
-    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono);
+    if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0), estat);
+    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono, jogar && slot ? slot : null);
+    for (const r of videosApagar) { try { await r.delete(); } catch (e) { console.error('MUNDO_ALERTA vídeos por apagar', e && e.message); } }
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
-    await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300) }, { merge: true }); throw e;
+    console.error('MUNDO_ALERTA o passo falhou: ' + String(e && e.message || e).slice(0, 300));
+    await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
 exports._passo = passo;
 
-// A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pelas 20:00, para poder jogar logo durante o dia.
+// A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).
 exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const m = await estado().doc('meta').get(), snap = await dbm().collection('clubes').get(), want = [];
@@ -235,9 +279,12 @@ exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes',
   const r = await passo({ jogar: false }); console.log('Mundo Livre juntar:', JSON.stringify(r));
 });
 
-// Todos os dias às 20:00 (Lisboa): 1 semana de jogo. Precisa de memória: o mundo tem ~10 MB em texto.
-exports.mundoPasso = onSchedule({ region: REGION, schedule: 'every day 20:00', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
-  let r = await passo();
-  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo(); } // o "juntar" pode estar a correr: tenta outra vez
+// v161: todos os dias às 09:00 e às 20:00 (Lisboa): 1 jornada = 1 semana de jogo (até 4 jogos por dia com as taças). Joga-se com ou sem o treinador ligado.
+// Precisa de memória: o mundo tem ~10 MB em texto.
+exports.mundoPasso = onSchedule({ region: REGION, schedule: '0 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+  const slot = hojeLisboa() + 'T' + horaJornada().slice(0, 2); // ex. 2026-12-20T09: cada horário joga no máximo uma vez
+  let r = await passo({ slot });
+  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // o "juntar" pode estar a correr: tenta outra vez
+  if (!r || r.ok === false) console.error('MUNDO_ALERTA jornada ' + slot + ' não foi jogada: ' + JSON.stringify(r));
   console.log('Mundo Livre passo:', JSON.stringify(r));
 });

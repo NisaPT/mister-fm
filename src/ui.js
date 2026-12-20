@@ -1,4 +1,4 @@
-var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v166'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7,7 +7,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: true, mundo: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  var FEATURES = { shop: true, mundo: true, signFee: true, signFeeHidden: false, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -555,7 +555,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -993,10 +993,41 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var T = U.tz; if (!T) return;
     if (a === 'tznext' && T.i < T.steps.length - 1) { T.i++; tzRender(); }
     else if (a === 'tzprev' && T.i > 0) { T.i--; tzRender(); }
-    else { tzClose(); if (a === 'tzall') { var h = H(); h.tz = h.tz || {}; TZ_ORDER.forEach(function (k) { h.tz[k] = 1; }); autosaveSoon(); toast('Tutoriais saltados. Podes revê-los em Ajuda.'); } if (U.screen !== 'match') render(); }
+    else { if (a === 'tzdone' && T.mode === 'first') bonusTz(T.z); tzClose(); if (a === 'tzall') { var h = H(); h.tz = h.tz || {}; TZ_ORDER.forEach(function (k) { h.tz[k] = 1; }); autosaveSoon(); toast('Tutoriais saltados. Podes revê-los em Ajuda.'); } if (U.screen !== 'match') render(); }
   }
   document.addEventListener('keydown', function (e) { if (!document.querySelector('.tzov')) return; if (e.key === 'ArrowRight' || e.key === 'Enter') { var b = document.querySelector('.tzov .pri'); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } } else if (e.key === 'ArrowLeft') { var p = document.querySelector('.tzov [data-act=tzprev]'); if (p) { e.preventDefault(); p.click(); } } else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); tzAct('tzdone'); } }, true);
   window.addEventListener('resize', function () { if (document.querySelector('.tzov')) tzPlace(); });
+  // v161: bónus de boas-vindas. 40 Ouro ao acabar o tutorial a sério (chegar ao fim de pelo menos 3 zonas; saltar não conta); 60 Ouro 7 dias reais e 10 jornadas no Mundo Livre depois.
+  // Quem paga é só o servidor (functions/bonus.js, uma vez por conta); aqui só se pede e se mostra o resultado.
+  var BONUS = { st: null, busy: false, tried: false };
+  function bonusTz(z) {
+    var h = H(); if (!h || !FEATURES.shop || h.bonusA) return;
+    h.tzd = h.tzd || {}; h.tzd[z] = 1; autosaveSoon();
+    if (Object.keys(h.tzd).length >= 3) bonusPedir('a');
+  }
+  // tutorial acabado sem conta ou sem rede: volta a pedir os 40 Ouro quando houver conta (no máx. 1 vez por minuto)
+  function bonusRetomar() {
+    var h = S() && S().humans && H(); if (!h || h.bonusA || !FEATURES.shop || !h.tzd || Object.keys(h.tzd).length < 3 || !shopRemote() || BONUS.busy || Date.now() - (BONUS.ret || 0) < 60000) return;
+    BONUS.ret = Date.now(); bonusPedir('a');
+  }
+  function bonusPedir(parte) {
+    var A = AUTH(); if (!A || !A.bonus || !shopRemote() || BONUS.busy) return;
+    BONUS.busy = true;
+    A.bonus.tutorial(parte).then(function (r) {
+      BONUS.st = r; if (r.gold != null) SHOP.bal = r.gold;
+      if (parte === 'a' && r.estado !== 'cedo') { var h = H(); if (h) { h.bonusA = 1; autosaveSoon(); } }
+      if (r.estado === 'creditado') toast(GCOIN + ' Bónus de boas-vindas: +' + r.ouro + ' Ouro Mister na tua conta!');
+      else if (parte === 'a' && r.estado === 'negado') toast('Esta instalação já deu o bónus de boas-vindas a 2 contas.', true);
+    }, function () {}).then(function () { BONUS.busy = false; if (U.tab === 'shop') render(); });
+  }
+  // uma vez por sessão, com conta: vê se já pode receber a 2.ª parte
+  function bonusVer() { if (BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
+  function bonusCard() {
+    var r = BONUS.st; if (!shopRemote() || !r || r.estado === 'sem-a') return '';
+    var t = r.estado === 'ja' || (r.a && r.b) ? '✅ Já recebeste os 100 Ouro de boas-vindas.' : r.estado === 'retido' ? '⏳ Os 60 Ouro da 2.ª parte estão em revisão. Não tens de fazer nada.' : r.estado === 'recusado' ? 'A 2.ª parte do bónus não foi atribuída.' :
+      '✅ 40 Ouro recebidos. Os outros <b>60 Ouro</b> chegam depois de <b>' + (r.diasMax || 7) + ' dias</b> (' + (r.dias || 0) + '/' + (r.diasMax || 7) + ') e <b>' + (r.jornadasMax || 10) + ' jornadas no Mundo Livre</b> (' + (r.jornadas || 0) + '/' + (r.jornadasMax || 10) + ').';
+    return '<p class="nx-sub">🎁 ' + t + '</p>';
+  }
   function lvProg(h) { var L = G.coachLv(h), a = G.lvXp(L), b = G.lvXp(L + 1), x = h.xp || 0; return L >= G.LV_MAX ? { L: L, pct: 100, txt: 'nível máximo' } : { L: L, pct: Math.max(0, Math.min(100, Math.round((x - a) / (b - a) * 100))), txt: Math.floor(x - a) + ' / ' + (b - a) + ' XP' }; }
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
@@ -1297,7 +1328,33 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function pzFace(k) { var I = G.PZ[k]; return '<span class="rwic">' + I.ic + '</span><b>' + esc(I.n) + '</b><small>' + esc(I.d) + '</small>'; }
   function pzTip(B, pl) {
     if (B.pi < 0) return 'Vira <b>uma</b> das ' + B.cd.length + ' cartas: só podes abrir 1!';
-    var I = G.PZ[B.k]; return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
+    var I = G.PZ[B.k]; if (B.k === 'au') return B.pend ? '🪙 Saiu <b>Ouro Mister</b>! ' + (B.err ? esc(B.err) : 'A pedir ao servidor…') : (B.g ? 'Saiu: <b>' + B.g + ' Ouro Mister</b>. Já está na tua conta.' : 'Saiu o Ouro, mas sem conta ou com o limite de Ouro atingido o prémio são <b>5.000 €</b> para o clube.');
+    return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
+  }
+  function pzFoot(h, B, pl) {
+    if (B.pend) return (B.err ? '<button class="pri" data-act="pzouro">Tentar outra vez</button>' : '<button disabled>A receber…</button>'); // só «Tentar outra vez»: os 5.000 € só vêm de erros definitivos (limite, conta sem direito), nunca de uma resposta que ainda pode chegar
+    return (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (h.pz.q.length > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>';
+  }
+  // v161: carta de Ouro Mister: o servidor sorteia (5 a 20) e credita uma só vez por caixa (id fixo); o jogo só mostra o resultado
+  function pzOuroPedir() {
+    var h = H(), B = G.pzCur(h), A = AUTH(); if (!B || B.k !== 'au' || !B.pend) return;
+    B.err = ''; var id = B.id;
+    var fim = function (txt) { var c = G.pzCur(H()); if (c && c.id === id) { c.err = txt || ''; var t = document.querySelector('.rwtip'), f = document.querySelector('.rwft'); if (t) t.innerHTML = pzTip(c, null); if (f) f.innerHTML = '<span class="grow"></span>' + pzFoot(H(), c, null); } };
+    if (!A || !A.bonus || !shopRemote()) return fim('Sem ligação à conta.');
+    var tm = setTimeout(function () { fim('O servidor está a demorar a responder.'); }, 15000); // passados 15 s oferece «Tentar outra vez» e «Receber 5.000 €»; se a resposta chegar depois, aplica-se na mesma
+    A.bonus.caixa(id).then(function (r) {
+      clearTimeout(tm);
+      var res = G.pzOuro(S().turn, r && r.g); if (!res.ok) return fim(res.txt);
+      rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast(GCOIN + ' +' + res.g + ' Ouro Mister na tua conta.'); fim('');
+    }, function (e) {
+      clearTimeout(tm);
+      var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
+      // limite atingido ou conta ainda sem direito ao Ouro: a carta dá logo os 5.000 € no clube e o ecrã explica porquê
+      if (/resource-exhausted|failed-precondition/.test(cd) && G.pzCur(H()) && G.pzCur(H()).id === id) {
+        var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); var c = G.pzCur(H()); if (c) c.err = ''; toast('💶 +5.000 € no saldo do clube. ' + esc(msg.replace(/ Podes receber 5\.000 € no clube em vez disso\.$/, '')), false); fim(''); return; }
+      }
+      fim(msg);
+    });
   }
   function showPz() {
     var h = H(), B = G.pzCur(h); if (!B) return;
@@ -1307,7 +1364,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (i === B.pi) return pl ? rwCard(i, 'pzpick', rwPFace(pl), 'on nt', 'pl rr' + G.rarOf(pl)) : rwCard(i, 'pzpick', pzFace(k), 'on nt', 'it rr0');
       return rwCard(i, 'pzpick', op ? pzFace(k) : '', op ? 'on rv nt' : '', 'it rr0');
     }).join('') + '</div>';
-    var foot = op ? (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (n > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>' : '';
+    var foot = op ? pzFoot(h, B, pl) : '';
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov rwov pzov"><div class="modal rwm pzm" data-stop="1">' + hd + '<p class="rwtip">' + pzTip(B, pl) + '</p>' + grid + '<div class="row rwft"><span class="grow"></span>' + foot + '</div></div></div>');
   }
@@ -1321,10 +1378,12 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else rwFlipEl(b, pzFace(r.k));
     }
     if (G.PZ[r.k].amt) toast('💶 +' + G.PZ[r.k].n + ' no saldo do clube.');
+    if (r.swap) toast('💶 +5.000 € no saldo do clube (sem conta, o Ouro não se aplica).');
+    if (r.pend) pzOuroPedir();
     setTimeout(function () {
       document.querySelectorAll('.pzg .rwc:not(.on)').forEach(function (x, j) { setTimeout(function () { x.classList.add('rv'); rwFlipEl(x, pzFace(B.cd[+x.dataset.i])); }, j * 110); });
       var t = document.querySelector('.rwtip'); if (t) t.innerHTML = pzTip(B, pl);
-      var f = document.querySelector('.rwft'); if (f) f.innerHTML = '<span class="grow"></span>' + (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (h.pz.q.length > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>';
+      var f = document.querySelector('.rwft'); if (f) f.innerHTML = '<span class="grow"></span>' + pzFoot(h, B, pl);
       U.rwBusy = 0; if (pl) plAnim(pl, 'card');
     }, pl ? 1100 : 800);
   }
@@ -1334,7 +1393,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 € ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia), 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
       '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
@@ -1459,6 +1518,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     load: function () {
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
+      if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Mundo Livre, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
       Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.api().presenca().catch(function () {}); MD.more(); } if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
@@ -1479,8 +1539,8 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         fcmToken(cfg).then(function (t) { return t && MD.api().token(t); }).then(function () { toast('Avisos ligados.'); render(); }).catch(function () { toast('Não consegui ligar os avisos.', true); });
       });
     },
-    // ---- v152: jogar o mundo durante o dia (tudo menos o jogo semanal, que é às 20:00) ----
-    NEG: /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
+    // ---- v152: jogar o mundo durante o dia (tudo menos a jornada, que é às 09:00 e às 20:00) ----
+    NEG: /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
@@ -1508,17 +1568,57 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       MD.ft = null; var m = U.mundo; if (!m || !S()) return Promise.resolve();
       return MD.api().acoes(m.q, MD.tacOf()).catch(function () { MD.flushSoon(); });
     },
-    // hora do jogo: 20:00 de Lisboa
-    nextTxt: function () {
+    // v161: duas jornadas por dia, às 09:00 e às 20:00 de Lisboa
+    JORN: [9, 20],
+    proxima: function () {
       try {
-        var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()), h = +p[0].value % 24, mi = +p[2].value, mins = ((20 * 60 - (h * 60 + mi)) + 1440) % 1440;
-        return 'às 20:00' + (mins ? ' (dentro de ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min)' : '');
-      } catch (e) { return 'às 20:00'; }
+        var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()), now = (+p[0].value % 24) * 60 + (+p[2].value), best = null;
+        MD.JORN.forEach(function (j) { var m = ((j * 60 - now) + 1440) % 1440; if (best === null || m < best.mins) best = { h: j, mins: m }; });
+        return best;
+      } catch (e) { return { h: 20, mins: 0 }; }
     },
+    hh: function (h) { return (h < 10 ? '0' : '') + h + ':00'; },
+    nextTxt: function () {
+      var n = MD.proxima(), mins = n.mins;
+      return 'às ' + MD.hh(n.h) + (mins ? ' (dentro de ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min)' : '');
+    },
+    // v162: contagem decrescente até à próxima jornada ("Jogo em 5 h 20 min")
+    cdTxt: function () {
+      var m = MD.proxima().mins, h = Math.floor(m / 60), r = m % 60;
+      return m < 1 ? 'Jogo a começar' : 'Jogo em ' + (h ? h + ' h' + (r ? ' ' : '') : '') + (r ? r + ' min' : '');
+    },
+    cdPill: function () { return '<span class="nx-pill info md-cd">⏳ ' + MD.cdTxt() + '</span>'; },
+    // v162: o resumo "Desde a tua última visita" fica guardado até ser dispensado ou até ao dia seguinte (hora de Lisboa)
+    dayKey: function () { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } },
+    sumKey: function () { return 'mfm_mdsum_' + (CLD.uid || ''); },
+    resumo: function () { try { var v = JSON.parse(localStorage.getItem(MD.sumKey()) || 'null'); return v && v.d === MD.dayKey() && v.l && v.l.length ? v.l : []; } catch (e) { return []; } },
+    saveResumo: function (nv) {
+      if (!nv.length) return; var old = MD.resumo(), t = {}; old.forEach(function (x) { t[x.tick] = 1; });
+      var l = old.concat(nv.filter(function (x) { return !t[x.tick]; })).slice(-8);
+      try { localStorage.setItem(MD.sumKey(), JSON.stringify({ d: MD.dayKey(), l: l })); } catch (e) {}
+    },
+    dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
+    // jogos desta jornada (liga + taças) que o clube ainda vai fazer
+    jogosJornada: function () {
+      var s = S(), m = U.mundo; if (!s || !m) return [];
+      return s.fx.filter(function (f) { return f.w === s.week && !f.done && !f.yt && (f.h === m.club || f.a === m.club); });
+    },
+    // v161: "Desde a tua última visita": jornadas jogadas desde a última vez que abriste o jogo
+    seenKey: function () { return 'mfm_mdseen_' + (CLD.uid || ''); },
+    seen: function () { try { return +localStorage.getItem(MD.seenKey()) || 0; } catch (e) { return 0; } },
+    novas: function () { var r = (MD.me && MD.me.recentes) || [], v = MD.seen(); return r.filter(function (x) { return x.tick > v; }).slice().sort(function (a, b) { return a.tick - b.tick; }); },
+    markSeen: function () { var r = (MD.me && MD.me.recentes) || [], t = r.reduce(function (m, x) { return Math.max(m, x.tick || 0); }, MD.seen()); try { localStorage.setItem(MD.seenKey(), String(t)); } catch (e) {} },
+    when: function (x) { try { return new Date(x.em).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (x.hora || ''); } catch (e) { return x.hora || ''; } },
+    jornadaHtml: function (x) {
+      var js = x.jogos && x.jogos.length ? x.jogos.map(function (j) { return '<span class="res ' + j.r + '">' + j.r + '</span> ' + esc(j.txt) + (j.comp ? ' <small class="dim">' + esc(j.comp) + '</small>' : ''); }).join('<br>') : esc(x.jogo || 'Sem jogo.');
+      return '<p style="margin:4px 0"><b>' + esc(MD.when(x)) + '</b><br>' + js + '<br><small class="dim">' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>' + (x.propostas || []).map(function (t) { return '<br><small class="dim">' + esc(t) + '</small>'; }).join('') + '</p>';
+    },
+    resumoCard: function (l) { return l.length ? nxCard('<div class="nx-lis">' + l.map(MD.jornadaHtml).join('') + '</div><div class="nx-acts"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div>', { t: 'Desde a tua última visita', ic: '📰', n: l.length, d: 2, cls: 'h-sum' }) : ''; },
+    novasHtml: function (l) { return l.length ? '<div class="panel"><h3>Desde a tua última visita</h3>' + l.map(MD.jornadaHtml).join('') + '</div>' : ''; },
     play: function () {
       if (MD.busy) return; MD.busy = true; toast('A abrir o mundo…');
       var api = MD.api(), meta, club = MD.mine();
-      api.meta().then(function (m) { if (!m) throw new Error('O mundo ainda não foi criado. Tenta daqui a pouco.'); meta = m; return api.estado(m); })
+      api.eu().then(function (me) { if (me) MD.me = me; }, function () {}).then(function () { return api.meta(); }).then(function (m) { if (!m) throw new Error('O mundo ainda não foi criado. Tenta daqui a pouco.'); meta = m; return api.estado(m); })
         .then(function (parts) {
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
@@ -1531,19 +1631,20 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           S().mundo = 1; S().turn = idx;
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
-          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true };
+          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} });
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
+          if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = 'home'; U.msgSel = null; U.autoOn = false; render();
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
     check: function () {
       var m = U.mundo; if (!m || MD.busy) return;
-      MD.api().meta().then(function (x) { if (x && (x.tick || 0) !== m.tick && U.mundo === m) { toast('O mundo jogou! A carregar o novo dia…'); MD.exit(); MD.play(); } }).catch(function () {});
+      MD.api().meta().then(function (x) { if (x && (x.tick || 0) !== m.tick && U.mundo === m) { toast('O mundo jogou uma jornada! A carregar…'); MD.exit(); MD.play(); } }).catch(function () {});
     },
-    exit: function () { if (MD.poll) clearInterval(MD.poll); MD.poll = null; if (MD.ft) { clearTimeout(MD.ft); MD.flush(); } U.mundo = null; },
+    exit: function () { if (MD.poll) clearInterval(MD.poll); MD.poll = null; if (MD.cdT) clearInterval(MD.cdT); MD.cdT = null; if (MD.ft) { clearTimeout(MD.ft); MD.flush(); } U.mundo = null; },
     mine: function () { return MD.me && MD.me.club != null && MD.me.club >= 0 ? MD.me.club : -1; },
     pick: function (n) { MD.sel = n; render(); },
     go: function () {
@@ -1559,8 +1660,11 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var MD_FORMS = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
   function mdTeam(t) {
     var u = t.ultimo, tt = MD.tac || { form: '4-4-2', ment: 'bal' };
-    var h = '<p class="dim">O mundo joga sozinho: <b>uma jornada por dia</b>, às 20:00. Durante o dia podes fazer tudo no jogo (plantel, tática, mercado, contratos, academia) menos jogar a jornada. Carrega em <b>Abrir o jogo</b>; o que fizeres é aplicado às 20:00.</p>';
-    if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
+    var h = '<p class="dim">O mundo joga sozinho: <b>duas jornadas por dia</b>, às 09:00 e às 20:00, mesmo que não estejas ligado: joga com a equipa e a tática que deixares definidas. Quando há taças, um dia pode ter até 4 jogos. Entre jornadas podes fazer tudo no jogo (plantel, tática, mercado, contratos, academia) menos jogar. Carrega em <b>Abrir o jogo</b>; o que fizeres é aplicado na jornada seguinte. Próxima jornada ' + MD.nextTxt() + '.</p>';
+    var nv = MD.novas(), rs = MD.resumo();
+    if (nv.length) h += MD.novasHtml(nv);
+    else if (rs.length) h += '<div class="panel"><h3>Desde a tua última visita</h3>' + rs.map(MD.jornadaHtml).join('') + '<div class="row"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div></div>';
+    else if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
     h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
     if (window.Notification && Notification.permission !== 'granted') h += '<div class="row"><button class="sm" data-act="mdnotif">🔔 Avisar-me dos jogos e do clube</button></div>';
@@ -1580,7 +1684,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var me = MD.mine(), cat = MD.cat || [], q = MD.q.toLowerCase(), h;
     var free = cat.filter(function (c) { return !(MD.taken[c.id] && MD.taken[c.id].uid); }).length;
     h = '<div class="panel mdw"><div class="row"><button class="sm" data-act="mdback">‹ Voltar</button><h2 style="margin:0 0 0 8px">🌍 Mundo Livre</h2></div>' +
-      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Durante o dia fazes tudo, menos jogar a jornada.</p>';
+      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Entre jornadas (09:00 e 20:00) fazes tudo, menos jogar.</p>';
     if (MD.err) h += '<p class="bad">' + esc(MD.err) + '</p>';
     if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
     if (me >= 0 && cat[me]) {
@@ -2028,7 +2132,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="Os jogos do mundo são às 20:00">⏳ Jogo às 20:00</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -2117,20 +2221,34 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function nxLi(ic, html, o) { o = o || {}; return '<div class="nx-li tapc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.act || '') + ' role="button" tabindex="0"><i aria-hidden="true">' + ic + '</i><span class="grow">' + html + '</span>' + (o.r != null ? '<b>' + o.r + '</b>' : '<em aria-hidden="true">›</em>') + '</div>'; }
   function nxMini(L) { return '<div class="nx-mini">' + L.map(function (x) { return '<div><small>' + x[0] + '</small><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('') + '</div>'; }
   function tabHome(m) {
-    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hot = 0;
+    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0;
     G.ensureFac(c);
     var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
     var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
-    function add(ic, t, tab, cls) { todo.push(nxLi(ic, t, { act: ' data-act="tab" data-t="' + tab + '"', cls: cls })); }
+    function add(ic, t, tab, cls) { (U.mundo && cls ? hi : todo).push(nxLi(ic, t, { act: ' data-act="tab" data-t="' + tab + '"', cls: cls })); } // v162: no Mundo Livre o que é urgente sobe na lista
+    if (U.mundo) { // v161: o que fazer hoje no Mundo Livre
+      var jg = MD.jogosJornada();
+      add('⏳', 'Jornada às ' + MD.hh(MD.proxima().h) + (jg.length ? '<small>' + jg.length + (jg.length === 1 ? ' jogo' : ' jogos') + ' nesta jornada: ' + jg.map(function (f) { return esc(G.compName(f)); }).join(' · ') + '. Tática e onze ficam como estão.</small>' : '<small>Sem jogo teu nesta jornada. Tática e onze ficam como estão.</small>'), 'tactics');
+    }
     blockers().forEach(function (b) { hot++; add(b.ic, '<b class="loss">Resolver:</b> ' + b.t, b.tab, 'bad'); });
     if (offs) add('🤝', '<b>' + offs + '</b> ' + (offs === 1 ? 'negociação ou proposta' : 'negociações ou propostas') + ' de empréstimo à espera de ti', 'transfers', 'hot');
+    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho' + (U.mundo ? '<small>' + exp.slice(0, 3).map(function (p) { return esc(G.pname(p)); }).join(' · ') + (exp.length > 3 ? ' · …' : '') + '</small>' : ''), 'squad');
+    if (U.mundo) { // v162: tarefas concretas: obra concluída e lista nova dos olheiros (mensagens por ler)
+      var um = vm(h).filter(function (x) { return !x.read; });
+      um.filter(function (x) { return /Obras conclu/i.test(x.t || ''); }).slice(0, 1).forEach(function (x) { add('🏗️', '<b>Obra concluída</b>: ' + esc((x.t || '').replace(/^Obras conclu[ií]das:\s*/i, '')) + '<small>Já podes começar outra.</small>', 'club'); });
+      if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista mensal nova<small>Vê os jovens que encontraram.</small>', 'youth');
+    }
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
-    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho', 'squad');
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔁', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🎯', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
+    if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
+      todo = todo.slice(0, 1).concat(hi, todo.slice(1));
+      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3) add(x[0], x[1], x[2]); });
+      todo = todo.slice(0, 5);
+    }
     var w = [], d = 1;
     // próximo jogo
     if (nf) {
@@ -2142,7 +2260,8 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
-    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : '') }));
+    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
+    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -2588,7 +2707,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function gauge(l, v, tone) { return '<div class="gg"><span>' + l + '</span><i class="gbar"><u class="' + tone + '" style="width:' + Math.max(2, Math.min(100, Math.round(v))) + '%"></u></i><b>' + Math.round(v) + '</b></div>'; }
   function openPlayer(pid, tab) {
-    var p = S().players[pid]; if (!p) return; tab = tab || 'sum';
+    var p = S().players[pid]; if (!p) { toast('Este jogador já não existe.', 1); return; } tab = tab || 'sum'; // v163: a poda de livres apaga jogadores; links antigos avisam em vez de não fazer nada
     var h = H(), c = myClub(), mine = p.club === c.id, lout = p.own === c.id && p.club >= 0 && p.club !== c.id, at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, D = G.detail(p), cl = p.club >= 0 ? club(p.club) : null;
     var ql = q(p), ringCol = ql >= 75 ? '#7fe39a' : ql >= 55 ? '#d9b865' : ql >= 40 ? '#e0903a' : '#e8705a';
     var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Carreira'], ['mgt', 'Gestão']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -2755,7 +2874,36 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (r.state === 'broken') { toast(r.txt, true); closeOv(); return render(); }
     D.oid = r.oid || D.oid; drawDeal();
   }
-  function dealCtSend() { var D = U.ct; ctResult(G.contractNegotiate(S().turn, D.pid, ctC(), D.mode, D.oid)); }
+  function dealCtSend() { ctGo(false); }
+  // v162: Ouro por contratação. Só em sala online, com conta e fora do Mundo Livre (lá a Loja de Ouro está desligada); a solo ou sem conta é grátis.
+  function signFeeOn() { return !!(FEATURES.signFee && S() && S().online && !S().mundo && shopRemote() && SHOPAPI.signOk()); }
+  var GOLD_EUR = 0.0099; // € por Ouro no pacote mais pequeno (0,99 € por 100): é o equivalente mais alto que o jogador pode ter pago
+  // equivalente em dinheiro, só informativo: preço local da Play do pacote mais pequeno (moeda do utilizador) quando existe, senão €; arredondado para cima em cêntimos
+  function goldMoney(g) {
+    var k = PACKS[0], v, cur = 'EUR';
+    if (k.pn && k.cur) { v = k.pn / k.g * g; cur = k.cur; } else v = g * GOLD_EUR;
+    v = Math.ceil(v * 100 - 1e-9) / 100;
+    try { return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: cur }).format(v); } catch (e) { return eurFmt(v); }
+  }
+  function ctNeg(gold, pay) { G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
+  function ctGo(gold) { ctResult(ctNeg(gold, null), gold); }
+  // pede ao servidor o preço e mostra o aviso antes de gastar; se aceitar, cobra (atómico) e chama again(pay); se a assinatura falhar, devolve (refund)
+  function signPayAsk(pr, again, cancel) {
+    SHOPAPI.signPrice(pr).then(function (q) {
+      if (q.erro) { toast(q.erro, true); return cancel && cancel(); }
+      var g = q.cobrar, txt = '<b>' + esc(pr.name) + '</b> ' + (pr.hid ? 'tem <b>raridade por descobrir</b>: preço fixo, igual para qualquer classe, e depois de descobrir não pagas mais. ' : 'é ' + esc(pr.rar) + '. ');
+      if (q.tipo === 'emergencia') txt += 'É a tua <b>contratação de emergência</b> (plantel abaixo de ' + G.MIN_SQUAD + '): <b>grátis</b>.';
+      else if (q.tipo === 'ficha') txt += 'Gasta 1 das tuas fichas grátis desta época: <b>grátis</b> (restam ' + (q.fichas - 1) + ' de 8).';
+      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (cerca de ' + goldMoney(g) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (!pr.hid && pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
+      if (q.tipo === 'ouro' && q.gold < g) { toast('Não tens Ouro Mister suficiente (' + goldFmt(g) + ').', true); return cancel && cancel(); }
+      ask(txt, q.tipo === 'ouro' ? 'Gastar ' + goldFmt(g) + ' Ouro e assinar' : 'Assinar', function () {
+        SHOPAPI.signPay(pr).then(function (r) {
+          SHOP.bal = r.gold; var res = again({ ref: r.ref });
+          if (!res || !res.ok) SHOPAPI.signRefund(r.ref).then(function (d) { SHOP.bal = d.gold; if (d.devolvido) toast('Assinatura não concluída: devolvemos ' + goldFmt(d.devolvido) + ' Ouro.'); render(); }, function () { toast('Assinatura não concluída. Se o Ouro não voltar, fala com o apoio.', true); });
+        }, function (e) { toast((e && e.message) || 'Não consegui cobrar agora.', true); cancel && cancel(); });
+      });
+    }, function (e) { toast((e && e.message) || 'Não consegui obter o preço agora. Tenta outra vez.', true); cancel && cancel(); });
+  }
   // ---------- construtor de contratos ----------
   var RC_K = [[0, 'Sem cláusula'], [1.5, '1,5× o valor'], [2, '2× o valor'], [3, '3× o valor'], [5, '5× o valor']];
   function openContract(pid, mode, oid) {
@@ -2789,8 +2937,10 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 '<div id="cmeter">' + ctMeterHTML() + '</div><div class="row" style="margin-top:12px"><button class="pri" data-act="ctsend">Propor contrato</button>' + (!ren && !pro && G.invOf(H()).gold > 0 && !G.goldWhy(p, myClub()) && !(D.oid && (S().offers.filter(function (x) { return x.id === D.oid; })[0] || {}).gold) ? '<button class="gold" data-act="ctgold">🏅 Usar Contrato Gold</button>' : '') + (D.mode === 'free' ? '<button data-act="trialsign" data-p="' + p.id + '">🧪 Experiência 3 meses</button>' : '') + (D.counter ? '<button class="ok" data-act="ctacc">Aceitar contraproposta</button>' : '') + '<button data-act="closeov">' + (D.mode === 'transfer' ? 'Adiar' : 'Cancelar') + '</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
-  function ctResult(r) {
-    var D = U.ct; D.log.push(r.txt);
+  function ctResult(r, gold) {
+    var D = U.ct;
+    if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { var r2 = ctNeg(gold, pay); ctResult(r2, gold); return r2; }, function () { drawContract(); });
+    D.log.push(r.txt);
     if (r.state === 'signed') { toast(r.txt); closeOv(); return render(); }
     if (r.state === 'counter') { var c = r.counter; D.C = { wage: c.wage, yrs: c.yrs, sign: c.sign, ab: c.ab, gb: c.gb, rcK: D.C.rcK, raise: c.raise, role: c.role }; D.counter = true; return drawContract(); }
     if (r.state === 'broken' || r.state === 'dead') { toast(r.txt, true); closeOv(); return render(); }
@@ -3248,9 +3398,12 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // botão sempre visível na barra de cima: moeda verde com brilho; pulsa mais até abrires a Loja pela primeira vez
   function shopBtn() {
     if (!FEATURES.shop) return '';
+    bonusRetomar();
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function () {}).then(function () { SHOP.busy = false; SHOP.loaded = true; var b = document.querySelector('.shopb .sb-n'); if (b && SHOP.bal != null) b.textContent = goldFmt(SHOP.bal); }); }
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
+  // v161: a carta de Ouro das caixas só vale no jogo online, com a conta Google ligada, e para o treinador deste aparelho
+  function ouroHookInit() { if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
   function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
@@ -3264,6 +3417,10 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (shopRemote()) return AUTH().wallet.spend(it.id);
       return Promise.reject(new Error('Entra com a conta Google para usar o Ouro Mister.'));
     },
+    signOk: function () { var A = AUTH(); return !!(A && A.wallet && A.wallet.signPay && !(A.anon && A.anon())); },
+    signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg, pr.hid); },
+    signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg, pr.hid); },
+    signRefund: function (ref) { return AUTH().wallet.signRefund(ref); },
     np: function () { return ADS.pl('NativePurchases'); },
     // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)
     buy: function (p) {
@@ -3288,7 +3445,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // preços do Google Play (na moeda do jogador)
     prices: function () {
       var NP = SHOPAPI.np(); if (!NP || !FEATURES.ads) return Promise.resolve();
-      return Promise.all(PACKS.map(function (p) { return NP.getProduct({ productIdentifier: p.id, productType: 'inapp' }).then(function (r) { var x = r && (r.product || r); if (x && x.priceString) p.price = x.priceString; }, function () {}); }));
+      return Promise.all(PACKS.map(function (p) { return NP.getProduct({ productIdentifier: p.id, productType: 'inapp' }).then(function (r) { var x = r && (r.product || r); if (x && x.priceString) p.price = x.priceString; if (x && +x.price > 0 && x.currencyCode) { p.pn = +x.price; p.cur = x.currencyCode; } }, function () {}); }));
     }
   };
   function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
@@ -3309,6 +3466,8 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return it.k !== 'pk' || SHOP.packsOk; }).map(function (it) {
       return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
+    if (remote && !BONUS.tried) bonusVer();
+    note = bonusCard() + note;
     m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
       '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
   }
@@ -3374,35 +3533,41 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
 
 
-  // ---------- v153: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md) ----------
-  // Os anúncios são opcionais: só se veem para abrir um pack ou ganhar +10% de ataque/defesa no próximo jogo. Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
+  // ---------- v153/v162: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md e functions/anuncios.js) ----------
+  // Os anúncios são opcionais: só se veem para ganhar dinheiro do jogo (15% da TV semanal, 500 a 20 000 €), 1 Ouro por dia ou, só a solo, +10% de ataque/defesa no próximo jogo.
+  // O servidor conta e credita (dia de Lisboa) e só aceita o vídeo depois da verificação do AdMob (SSV). Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
   var ADS = {
     pl: function (n) { try { return window.Capacitor.registerPlugin(n); } catch (e) { return null; } },
     cfg: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.admob) || {}; },
     prod: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.noAdsProduct) || 'sem_anuncios'; },
     noAds: (function () { try { return localStorage.getItem('mfm_noads') === '1'; } catch (e) { return false; } })(),
-    price: '', can: null, ready: null, busy: false,
+    price: '', can: null, ready: null, busy: false, srv: null,
     setNo: function (v) { ADS.noAds = !!v; try { localStorage.setItem('mfm_noads', v ? '1' : '0'); } catch (e) {} },
-    // arranca o AdMob e, se a lei o pedir (UE/Reino Unido…), mostra o formulário de consentimento da Google (UMP)
+    mode: function () { return S() && S().mundo ? 'mundo' : (ON && ON.code ? 'sala' : 'solo'); },
+    srvApi: function () { var A = AUTH(); return A && A.ads && A.ads.has() ? A.ads : null; }, // há sessão (mesmo anónima): o servidor é quem conta
+    // consentimento UMP (RGPD): pede-se ANTES do primeiro anúncio. Sem consentimento para personalizar, o AdMob serve anúncios não personalizados; se a Google disser que
+    // não se pode pedir anúncios (canRequestAds = false), não há anúncios nem recompensa por anúncio.
+    consent: function () {
+      var A = ADS.pl('AdMob');
+      return A.requestConsentInfo({ tagForUnderAgeOfConsent: false })
+        .then(function (i) { return i && i.isConsentFormAvailable && i.status === 'REQUIRED' ? A.showConsentForm() : i; })
+        .then(function (i) { ADS.can = !i || i.canRequestAds !== false; });
+    },
     init: function () {
       if (ADS.ready) return ADS.ready;
       var A = ADS.pl('AdMob'); if (!A) { ADS.can = false; return (ADS.ready = Promise.resolve()); }
-      ADS.ready = A.initialize({ initializeForTesting: ADS.cfg().testing !== false })
-        .then(function () { return A.requestConsentInfo({ tagForUnderAgeOfConsent: false }); })
-        .then(function (i) { return i && i.isConsentFormAvailable && i.status === 'REQUIRED' ? A.showConsentForm() : i; })
-        .then(function (i) { ADS.can = !i || i.canRequestAds !== false; })
-        .catch(function () { ADS.can = false; });
+      ADS.ready = A.initialize({ initializeForTesting: ADS.cfg().testing !== false }).then(function () { return ADS.consent(); }).catch(function () { ADS.can = false; });
       return ADS.ready;
     },
-    privacy: function () { var A = ADS.pl('AdMob'); if (!A) return; ADS.init().then(function () { return A.showPrivacyOptionsForm(); }).catch(function () { toast('Não foi possível abrir as opções de privacidade agora.', true); }); },
-    // resolve true se o jogador viu o anúncio até ao fim (ou se comprou «sem anúncios»)
-    reward: function () {
-      if (ADS.noAds) return Promise.resolve(true);
+    privacy: function () { var A = ADS.pl('AdMob'); if (!A) return; ADS.init().then(function () { return A.showPrivacyOptionsForm(); }).then(function () { return ADS.consent(); }).catch(function () { toast('Não foi possível abrir as opções de privacidade agora.', true); }); },
+    // resolve true se o jogador viu o anúncio até ao fim; ssv = { userId, customData } liga o vídeo ao pedido no servidor (verificação do AdMob)
+    show: function (ssv) {
       var A = ADS.pl('AdMob'); if (!A) return Promise.reject(new Error('Os anúncios só estão disponíveis na app Android.'));
       return ADS.init().then(function () {
         if (!ADS.can) throw new Error('Sem consentimento para anúncios. Podes mudá-lo em Recompensas → Privacidade dos anúncios.');
         var got = false, hd = null, id = ADS.cfg().rewardedId || 'ca-app-pub-3940256099942544/5224354917'; // o 2.º é o bloco de TESTE da Google
-        return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd({ adId: id, isTesting: ADS.cfg().testing !== false }); })
+        var o = { adId: id, isTesting: ADS.cfg().testing !== false, npa: true }; if (ssv) o.ssv = ssv; /* npa: anúncios não personalizados para todos (v162, Sofia) */
+        return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd(o); })
           .then(function () { return A.showRewardVideoAd(); })
           .then(function (r) { return got || !!r; }, function () { return got; })
           .then(function (ok) { if (hd) hd.remove(); return ok; }, function (e) { if (hd) hd.remove(); throw e; });
@@ -3413,7 +3578,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var Au = AUTH(); ADS.init();
       var NP = ADS.pl('NativePurchases');
       if (NP) NP.getProduct({ productIdentifier: ADS.prod(), productType: 'inapp' }).then(function (r) { ADS.price = (r && r.product && r.product.priceString) || ''; if (U.tab === 'rewards') render(); }, function () {});
-      if (Au && Au.wallet && Au.signedIn && Au.signedIn()) Au.wallet.get().then(function (w) { if (w && w.noAds && !ADS.noAds) { ADS.setNo(true); if (U.tab === 'rewards') render(); } }, function () {});
+      if (Au && Au.wallet && Au.signedIn && Au.signedIn()) Au.wallet.get().then(function (w) { if (w && w.noAds && !ADS.noAds) { ADS.setNo(true); if (U.tab === 'rewards') render(); } else if (w && !w.noAds && ADS.noAds) { ADS.setNo(false); if (U.tab === 'rewards') render(); } }, function () {});
     },
     confirm: function (tx) {
       var Au = AUTH(); if (!(Au && Au.wallet && Au.signedIn())) return Promise.reject(new Error('Entra com a conta Google para ligar a compra à tua conta.'));
@@ -3433,29 +3598,67 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
   };
   if (FEATURES.ads) setTimeout(function () { ADS.sync(); }, 2500);
+  // estado dos vídeos de hoje (do servidor, dia de Lisboa); sem sessão usa a contagem do aparelho (engine adLeft)
+  function adLeftNow() {
+    var m = ADS.mode(), l = G.adLeft(S().turn), sv = ADS.srv;
+    if (ADS.srvApi() && sv && sv.modo === m && sv.restam) return { cs: sv.restam.din, bf: m === 'solo' ? sv.restam.buf : 0, ouro: sv.restam.ouro, ouroOk: !!sv.ouroOk, srv: true };
+    return { cs: l.cs, bf: l.bf, ouro: 0, ouroOk: false, srv: false };
+  }
+  function adRefresh() {
+    var api = ADS.srvApi(); if (!api || ADS.srvBusy) return; ADS.srvBusy = true; var m = ADS.mode();
+    api.estado(m).then(function (r) { ADS.srv = { modo: m, restam: r.restam, ouroOk: r.ouroOk }; ADS.srvBusy = false; if (U.tab === 'rewards' && !ADS.busy) render(); }, function () { ADS.srvBusy = false; });
+  }
+  function adWait(api, nonce, n) {
+    return api.reclamar(nonce).then(function (r) { return r && r.pendente && n > 0 ? new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return adWait(api, nonce, n - 1); }) : r; });
+  }
+  // kind: 'din' (dinheiro do jogo), 'att' ou 'def' (bónus, só a solo). Ordem: pedir ao servidor → ver o anúncio (com SSV) → o servidor confirma e credita → o jogo aplica.
   function adGo(kind) {
-    if (ADS.busy || !S() || S().mundo) return; var hi = S().turn;
-    var left = G.adLeft(hi), need = kind === 'pack' ? left.pk : left.bf;
-    if (!need) return toast('Já usaste todas as de hoje. Volta amanhã.', true);
+    if (ADS.busy || !S()) return; var hi = S().turn, modo = ADS.mode(), tipo = kind === 'din' ? 'din' : 'buf', api = ADS.srvApi(), left = adLeftNow();
+    if (tipo === 'buf' && modo !== 'solo') return toast('Os bónus de ataque e defesa só existem no jogo a solo.', true);
+    if (!(tipo === 'din' ? left.cs : left.bf)) return toast('Já usaste todos os de hoje. Volta amanhã.', true);
     ADS.busy = true; render();
-    ADS.reward().then(function (ok) {
-      ADS.busy = false; if (!ok) { toast('Tens de ver o anúncio até ao fim para receber a recompensa.', true); render(); return; }
-      if (kind === 'pack') { var r = G.adPack(hi); if (!r.ok) { toast(r.txt, true); render(); return; } rwSave(); shopPackShow({ ic: '📦', n: 'Pack ' + G.RAR[G.AD_CFG.packR].n }, r.ids); }
-      else { var b = G.adBuff(hi, kind); toast(b.txt, !b.ok); if (b.ok) rwSave(); }
-      render();
-    }, function (e) { ADS.busy = false; toast((e && e.message) || 'Não foi possível mostrar o anúncio.', true); render(); });
+    var fim = function (e) { ADS.busy = false; ADS.srv = null; toast((e && e.message) || 'Não foi possível mostrar o anúncio.', true); render(); adRefresh(); };
+    var aplica = function (r) { // r = resposta do servidor (ou null sem sessão: contagem local)
+      var srv = !!r, msg = '', bad = false;
+      if (kind === 'din') {
+        if (modo === 'mundo') msg = 'Vídeo registado: o dinheiro chega ao clube no próximo dia de jogo (' + G.money(G.adCashAmt(myClub())) + ').';
+        else { var c = G.adCash(hi, srv); msg = c.txt; bad = !c.ok; if (c.ok) rwSave(); }
+      } else { var b = G.adBuff(hi, kind, srv); msg = b.txt; bad = !b.ok; if (b.ok) rwSave(); }
+      if (r && r.ouro) { msg += ' +' + r.ouro + ' Ouro Mister!'; if (typeof SHOP !== 'undefined' && r.gold != null) SHOP.bal = r.gold; }
+      ADS.busy = false; ADS.srv = r && r.restam ? { modo: modo, restam: r.restam, ouroOk: ADS.srv ? ADS.srv.ouroOk : false } : ADS.srv; toast(msg, bad); render(); adRefresh();
+    };
+    var veio = api ? api.pedir(tipo, modo) : Promise.resolve(null);
+    veio.then(function (pd) {
+      var ssv = pd ? { userId: pd.userId, customData: pd.nonce } : null;
+      return (ADS.noAds ? Promise.resolve(true) : ADS.show(ssv)).then(function (ok) {
+        if (!ok) { ADS.busy = false; toast('Tens de ver o anúncio até ao fim para receber a recompensa.', true); render(); return; }
+        if (!pd) return aplica(null);
+        return adWait(api, pd.nonce, 12).then(function (r) {
+          if (!r || r.pendente) throw new Error('Ainda não consegui confirmar o anúncio. Tenta outra vez daqui a pouco.');
+          aplica(r);
+        });
+      });
+    }).catch(fim);
   }
   function tabRewards(m) {
-    var hi = S().turn, left = G.adLeft(hi), C = G.AD_CFG, no = ADS.noAds, c = myClub(), R = G.RAR, r = C.packR;
+    var hi = S().turn, C = G.AD_CFG, no = ADS.noAds, c = myClub(), mode = ADS.mode(), left = adLeftNow(), dis = ADS.busy ? ' disabled' : '';
+    if (ADS.srvApi() && !(ADS.srv && ADS.srv.modo === mode)) adRefresh();
+    var Au = AUTH(), conta = !!(Au && Au.signedIn && Au.signedIn()), maxCs = G.adCashDay(mode === 'mundo');
     var bf = c.buff ? '<p class="nx-sub"><b>Bónus ativo:</b> +' + Math.round(c.buff.v * 100) + '% de ' + (c.buff.k === 'att' ? 'ataque' : 'defesa') + ' no próximo jogo.</p>' : '';
     var lbl = function (t) { return no ? t.replace('Ver anúncio e ', '') : t; };
-    var dis = ADS.busy ? ' disabled' : '';
-    var odds = '<p class="nx-sub"><b>Probabilidades do pack:</b> 3 jogadores. O 1.º é sempre ' + R[r].n + '. Cada um dos outros 2 é ' + R[r].n + ' com 35% de probabilidade e ' + R[r - 1].n + ' com 65%.</p>';
+    var cash = G.adCashAmt(c);
+    var ouro = mode === 'sala' ? 'Nas salas online os vídeos dão só dinheiro do jogo.'
+      : !conta ? 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia.'
+      : left.srv && !left.ouro ? '✅ Já ganhaste o Ouro de hoje.' : '🪙 O 1.º vídeo de cada dia dá também <b>1 Ouro Mister</b> (há um limite de Ouro grátis por conta).';
     var rew = '<p class="nx-sub">' + (no ? 'Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.' : 'Os anúncios são opcionais: só vês um se quiseres a recompensa.') + '</p>' + bf +
       '<div class="shop-items">' +
-      '<button class="shop-it" data-act="adpack"' + dis + (left.pk ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">📦</span><span class="si-t"><b>' + lbl('Ver anúncio e abrir um pack ' + R[r].n) + '</b><small>Hoje: ' + left.pk + ' de ' + C.packsDay + '</small></span></button>' +
-      '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button>' +
-      '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button></div>' + odds;
+      '<button class="shop-it" data-act="adcash"' + dis + (left.cs ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">💶</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar ' + G.money(cash)) + '</b><small>15% da TV semanal (' + G.money(C.cashMin) + ' a ' + G.money(C.cashMax) + ') · hoje: ' + (maxCs - left.cs) + ' de ' + maxCs + '</small></span></button>' +
+      (mode === 'solo' ? '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' +
+      '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' : '') +
+      '</div><p class="nx-sub">' + ouro + '</p>' +
+      (mode === 'mundo' ? '<p class="nx-sub">No Mundo Livre o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa.</p>' : '') +
+      (mode === 'sala' ? '<p class="nx-sub">Nas salas online não há bónus de ataque ou defesa.</p>' : '') +
+      '<p class="nx-sub">Os limites contam por dia (hora de Lisboa) e são verificados no servidor.</p>';
     var pay = no ? '<p class="nx-sub">✅ Compra «sem anúncios» ativa nesta conta.</p><div class="row"><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>'
       : '<p class="nx-sub">Uma compra única remove os anúncios para sempre: as recompensas abrem logo, sem ver nada.</p><div class="row"><button class="pri" data-act="noadsbuy"' + dis + '>Jogar sem anúncios' + (ADS.price ? ' · ' + esc(ADS.price) : '') + '</button><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>';
     m.innerHTML = '<div class="nx">' + nxHead('🎁', 'Recompensas', 'Opcional: ver um anúncio para ganhar um extra', '', '') +
@@ -5039,7 +5242,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!t) return;
     if ((t.dataset.act === 'closeov' || t.dataset.act === 'tclear') && e.target.closest('[data-stop]') && !e.target.closest('.x, button')) return;
     var a = t.dataset.act, d = t.dataset;
-    if (U.mundo && /^(endturn|autoday|ytplay|wtplay|chclub|addhuman)$/.test(a)) { toast('Os jogos do mundo são todos os dias ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
+    if (U.mundo && /^(endturn|autoday|ytplay|wtplay|chclub|addhuman)$/.test(a)) { toast('As jornadas do mundo são às 09:00 e às 20:00. Próxima ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
     if (U.wmode) { var wb = wBlocked(a, d); if (wb) { toast(wb === 'hire' ? 'Enquanto esperas podes fazer tudo menos contratar jogadores. Contratações só na tua vez.' : 'Isto só na tua vez: enquanto esperas o calendário não avança.', true); return; } }
     switch (a) {
       case 'wenter': WP.enter(); break;
@@ -5061,7 +5264,8 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'mdtac': MD.saveTac(); break;
       case 'mdnotif': MD.notif(); break;
       case 'mdplay': MD.play(); break;
-      case 'mdinfo': toast('⏳ O próximo jogo do mundo é ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.'); break;
+      case 'mddismiss': MD.dismissResumo(); render(); break;
+      case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
       case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
@@ -5125,6 +5329,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'yccont': if (!U.rwBusy && G.ycDone(S().turn)) { rwSave(); closeOv(); render(); } break;
       case 'pzpick': pzPickUI(+d.i); break;
       case 'pzopen': showPz(); break;
+      case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
       case 'rwpick': rwPickUI(+d.i); break;
@@ -5143,7 +5348,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
-      case 'ctgold': (function () { var D = U.ct; D.counter = false; ctResult(G.contractNegotiate(S().turn, D.pid, ctC(), D.mode, D.oid, true)); })(); break;
+      case 'ctgold': (function () { U.ct.counter = false; ctGo(true); })(); break;
       case 'dealgold': (function () { readDeal(); var D = U.deal; dealResult(G.dealPropose(S().turn, D.pid, D.T, D.oid, true)); })(); break;
       case 'lvok': closeOv(); if (H().lvq) H().lvq.shift(); autosaveSoon(); lvPopups(); break;
       case 'lvgo': (function () { var un = document.querySelector('.tzov')&&U.tz&&U.tz.mode==='unlock'; closeOv(); if (un && H().lvq) { H().lvq.shift(); autosaveSoon(); } gotoTab(d.t); })(); break;
@@ -5193,7 +5398,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
-      case 'adpack': adGo('pack'); break;
+      case 'adcash': adGo('din'); break;
       case 'adbuff': adGo(d.k); break;
       case 'noadsbuy': ADS.buy(); break;
       case 'noadsrestore': ADS.restore(true); break;
@@ -5216,7 +5421,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'list': (function () { var p = S().players[+d.p]; if (!p.listed && G.sellLock(p)) return toast(G.sellLockTxt(p), true); p.listed = !p.listed; closeOv(); render(); toast(p.listed ? G.pname(p) + ' está na lista de transferências.' : G.pname(p) + ' saiu da lista.'); })(); break;
       case 'renewform': (function () { var p = S().players[+d.p]; var want = G.renewDemand(p); document.getElementById('pact').innerHTML = '<div class="panel"><h3>Renovar contrato</h3><p>' + esc(G.fullName(p)) + ' pede <b>' + money(want) + '</b> por semana (agora ganha ' + money(p.wage) + ').</p><div class="row"><span>Salário/sem.</span><input id="wagein" type="number" step="50" value="' + want + '" style="width:130px"><span>Anos</span><select id="yrsin">' + [1, 2, 3, 4, 5].map(function (y) { return '<option' + (y === 3 ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><button class="pri" data-act="renew" data-p="' + p.id + '">Renovar</button></div></div>'; })(); break;
       case 'renew': (function () { var r = G.renew(+d.p, +$('#wagein').value, +$('#yrsin').value); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } })(); break;
-      case 'releaseask': (function () { var p = S().players[+d.p]; var comp = Math.round(p.wage * 52 * Math.max(0, p.cy - S().season) * 0.5); ask('Dispensar ' + esc(G.fullName(p)) + '? Vais pagar ' + money(comp) + ' de indemnização.', 'Dispensar', function () { toast(G.release(p.id)); render(); }); })(); break;
+      case 'releaseask': (function () { var p = S().players[+d.p]; var comp = Math.round(p.wage * 52 * Math.max(0, p.cy - S().season) / (S().ritmo2 ? 2 : 1) * 0.5); ask('Dispensar ' + esc(G.fullName(p)) + '? Vais pagar ' + money(comp) + ' de indemnização.', 'Dispensar', function () { toast(G.release(p.id)); render(); }); })(); break;
       case 'offer': (function () {
         var fee = Math.max(0, Math.round(+$('#feein').value || 0)), r = G.makeOffer(S().turn, +d.p, fee);
         if (r.accepted) { contractForm(S().players[+d.p], fee); toast(r.txt); return; }
@@ -5264,7 +5469,11 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ytrain': (function () { var r = G.youthTrain(S().turn, +d.p, d.k); toast(r.txt, !r.ok); autosaveSoon(); if (r.ok) { var p = S().players[+d.p]; closeOv(); openPlayer(p.id); render(); } })(); break;
       case 'scsend': (function () { var i = +d.i, r = G.scoutSend(S().turn, i, $('#scc' + i).value, $('#scf' + i).value); if (!$('#scc' + i).value) return toast('Escolhe uma cidade.', true); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'screcall': (function () { toast(G.scoutRecall(S().turn, +d.i).txt); autosaveSoon(); render(); })(); break;
-      case 'prosign': (function () { var r = G.prospectSign(S().turn, +d.p); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
+      case 'prosign': (function () {
+        G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); var pid = +d.p, r = G.prospectSign(S().turn, pid);
+        if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); var r2 = G.prospectSign(S().turn, pid, pay); toast(r2.txt, !r2.ok); autosaveSoon(); closeOv(); render(); return r2; });
+        toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render();
+      })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
       case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
@@ -5390,5 +5599,6 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (nd > 0) { BK.skip = 1; history.go(-nd); }
   });
 
+  ouroHookInit();
   DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).then(function () { if (U.screen === 'title') render(); });
 })();

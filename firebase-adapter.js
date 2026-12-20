@@ -118,7 +118,24 @@
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
-    packsOk: function () { return fnCall('packsDisponiveis').then(function (r) { return !!(r && r.ok); }); }
+    packsOk: function () { return fnCall('packsDisponiveis').then(function (r) { return !!(r && r.ok); }); },
+    // v162: Ouro por contratação (functions/loja.js): preço sem cobrar, cobrar (atómico) e devolver se a assinatura falhar
+    signPrice: function (cls, emerg, hid) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signRefund: function (ref) { return fnCall('devolverContratacao', { ref: ref }); }
+  };
+  // v162: vídeos recompensados. O servidor conta por dia (Lisboa) e credita; o jogo só pede (functions/anuncios.js).
+  window.MISTER_AUTH.ads = {
+    has: function () { return !!auth.currentUser; },
+    estado: function (modo) { return fnCall('anuncioEstado', { modo: modo }); },
+    pedir: function (tipo, modo) { return fnCall('anuncioPedir', { tipo: tipo, modo: modo }); },
+    reclamar: function (nonce) { return fnCall('anuncioReclamar', { nonce: nonce }); }
+  };
+  // v161: bónus de boas-vindas (tutorial) e Ouro das caixas. O Firebase installation id vai ao servidor só para ele guardar o hash (limite de 2 contas por instalação).
+  window.MISTER_AUTH.bonus = {
+    fid: function () { try { return firebase.installations().getId(); } catch (e) { return Promise.resolve(''); } },
+    tutorial: function (parte) { return window.MISTER_AUTH.bonus.fid().then(function (f) { return fnCall('bonusTutorial', { parte: parte, fid: parte === 'a' ? f : '' }); }); },
+    caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {
