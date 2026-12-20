@@ -291,3 +291,6 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 ## v176 (O que fazer hoje, ideia 2 do Bruno)
 - Mundo Livre, Painel: cartão "O que fazer hoje" (tática, mensagens, plantel, mercado; só os separadores já desbloqueados), com progresso n/total, contagem para a próxima jornada (09:00/20:00) e tarefas feitas riscadas. Só UI: guarda neste aparelho (`mfm_mdhoje_<uid>`, hora de Lisboa) que separadores abriste hoje. "Desde a tua última visita" já existia (v162). O cartão e o "Simular rápido" ficam logo a seguir ao próximo jogo (`.nx-dash.hj`). Teste: `node tools/v176-hoje.js`.
 - v177 (nota do Diogo): no Painel o rótulo "Classificação" passou a "Posição" e os rótulos dos KPI do cabeçalho nunca partem a palavra (360 e 390 px).
+
+## v178 (Academia só quando desbloqueada)
+- Nada sobre a Academia (mensagens de escalões, olheiros, fornadas, torneios de juniores, sugestões do Painel) antes de ela estar desbloqueada (nível 3 de treinador): `msg()` em engine.js descarta esses títulos (`YOUTH_MSG`) enquanto `featOpen(h,'youth')` for falso, e o Painel do Mundo Livre só sugere separadores desbloqueados. A introdução "Camadas jovens e olheiros" deixou de ir no arranque e chega ao subir ao nível 3. Saves em curso ficam como estão (a mensagem antiga, se já existir, não é apagada). Teste: `node tools/v178-academia.js`.

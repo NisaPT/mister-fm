@@ -1,4 +1,4 @@
-var APP_V='v177'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v178'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2323,7 +2323,7 @@ var APP_V='v177'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
-      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3) add(x[0], x[1], x[2]); });
+      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3 && G.featOpen(h, x[2])) add(x[0], x[1], x[2]); });
       todo = todo.slice(0, 5);
     }
     var w = [], d = 1;

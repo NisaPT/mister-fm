@@ -4206,7 +4206,6 @@ var G = (function () {
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; ensureBoard(h);
       msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
-      msg(h, 'Camadas jovens e olheiros', 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.');
     });
     return S;
   }
@@ -4228,7 +4227,12 @@ var G = (function () {
   function wageBill(cid) { return squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0) + staffBill(cid); }
 
   // ---------- mensagens ----------
+  // v177: nada sobre a Academia (nem avisos de jovens, escalões ou olheiros) antes de ela estar desbloqueada (nível 3 de treinador)
+  var YOUTH_MSG = /academia|Juniores|Juvenis|Iniciados|Infantis|escalõ|olheiro|Torneio de espera|Jovem em destaque|Pronto para a equipa principal|Júnior escolhido|fornada/i;
+  function youthMsgBlocked(h, title) { return !!h && YOUTH_MSG.test(title) && !/^Obras concluídas/.test(title) && !featOpen(h, 'youth'); }
+  var YOUTH_INTRO = 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.';
   function msg(h, title, body, extra) {
+    if (youthMsgBlocked(h, title)) return null;
     var m = { id: S.nextOid++, w: S.week, s: S.season, dy: S.humans.length === 1 ? (S.dayNow || 0) : 0, t: title, b: body, read: false };
     if (extra) for (var k in extra) m[k] = extra[k];
     h.msgs = h.msgs || []; h.msgs.unshift(m);
@@ -6251,6 +6255,7 @@ var G = (function () {
       var f = FEAT.filter(function (x) { return x.lv === L; })[0];
       h.lvq = h.lvq || []; h.lvq.push(L);
       rwAdd(h, L);
+      if (f && f.k === 'youth') msg(h, 'Camadas jovens e olheiros', YOUTH_INTRO);
       msg(h, '⭐ Subiste ao nível ' + L + ' de treinador!', f && !h.lvAll ? 'Desbloqueaste: <b>' + f.ic + ' ' + f.n + '</b>. Vê o mini tutorial em <b>Ajuda</b>.' : 'Os jogadores confiam mais em ti: ' + lvEffTxt(h) + '.');
     }
     return v;
@@ -7975,7 +7980,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v177'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v178'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10300,7 +10305,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
-      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3) add(x[0], x[1], x[2]); });
+      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3 && G.featOpen(h, x[2])) add(x[0], x[1], x[2]); });
       todo = todo.slice(0, 5);
     }
     var w = [], d = 1;
