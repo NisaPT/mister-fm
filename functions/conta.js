@@ -42,6 +42,7 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
       await m.collection('taticas').doc(String(club)).delete().catch(() => {});
     }
     await Promise.all([m.collection('treinadores').doc(uid).delete(), m.collection('acoes').doc(uid).delete(), m.collection('tok').doc(uid).delete(), m.collection('videos').doc(uid).delete()]);
+    const nn = await m.collection('nomes').where('uid', '==', uid).get(); await Promise.all(nn.docs.map((d) => d.ref.delete())); // índice de nomes de clube comprados
     for (const [col, campo] of [['pedidos', 'uid'], ['denuncias', 'de']]) {
       const q = await m.collection(col).where(campo, '==', uid).get();
       await Promise.all(q.docs.map((d) => d.ref.delete()));

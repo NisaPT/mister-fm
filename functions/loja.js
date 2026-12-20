@@ -41,6 +41,7 @@ async function mexer(uid, delta, motivo, extra) {
 // Compra real (Play Billing). O jogo compra no Google Play e envia o purchaseToken; aqui confirma-se na Google Play Developer API
 // (purchaseState 0 = paga), credita-se o Ouro UMA só vez por token (compras/{sha256(token)}) e o jogo consome a compra a seguir.
 // Pedir outra vez com o mesmo token não credita de novo (serve para recuperar compras que ficaram a meio).
+const OBFUSC_DESDE = Date.parse('2026-12-20T00:00:00Z'); // fixar na data do 1.º deploy com o id de conta obrigatório
 const PACOTE_APP = 'io.github.nisapt.mister';
 async function verificar(produto, token) {
   const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }), cli = await auth.getClient();
@@ -54,7 +55,8 @@ exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./app
   let d;
   try { d = await verificar(produto, token); } catch (e) { console.error('Play API', e && e.message); throw new HttpsError('unavailable', 'Não consegui confirmar a compra agora. Tenta outra vez daqui a pouco.'); }
   const hashUid = crypto.createHash('sha256').update('mister:' + uid).digest('hex').slice(0, 32);
-  if (d.obfuscatedExternalAccountId !== hashUid) throw new HttpsError('permission-denied', 'Esta compra foi feita noutra conta.'); // a app envia o hash do uid no pedido (appAccountToken do plugin = obfuscatedAccountId no Android); sem ele a compra é recusada
+  const antiga = !d.obfuscatedExternalAccountId && Number(d.purchaseTimeMillis) < OBFUSC_DESDE; // sem id só em compras anteriores ao deploy
+  if (!antiga && d.obfuscatedExternalAccountId !== hashUid) throw new HttpsError('permission-denied', 'Esta compra foi feita noutra conta.'); // a app envia o hash do uid no pedido (appAccountToken do plugin = obfuscatedAccountId no Android); sem ele a compra é recusada
   if (d.purchaseType === 0 && !(await ehTestador(uid))) throw new HttpsError('permission-denied', 'Compra de teste não permitida.'); // 0 = teste de licença
   await limitarPedidos(uid);
   if (d.purchaseState !== 0) throw new HttpsError('failed-precondition', d.purchaseState === 2 ? 'A compra está pendente: o Ouro chega quando o pagamento for confirmado.' : 'A compra não está ativa.');
@@ -191,7 +193,8 @@ exports.reembolsoOuro = onMessagePublished({ region: REGION, topic: 'play-rtdn' 
   const db = getFirestore(), cRef = db.doc('compras/' + crypto.createHash('sha256').update(String(v.purchaseToken)).digest('hex'));
   await db.runTransaction(async (tx) => {
     const c = await tx.get(cRef); if (!c.exists || c.data().estornada) return; // não é nossa ou já tratada
-    const { uid, produto } = c.data(), g = PACOTES[produto] || 0, wRef = db.doc('wallets/' + uid), w = await tx.get(wRef), novo = (w.exists ? (w.data().gold || 0) : 0) - g;
+    const { uid, produto } = c.data(); if (!uid) { tx.update(cRef, { estornada: true, estornadaEm: FieldValue.serverTimestamp() }); return; } // compra anonimizada (conta apagada): só marca
+    const g = PACOTES[produto] || 0, wRef = db.doc('wallets/' + uid), w = await tx.get(wRef), novo = (w.exists ? (w.data().gold || 0) : 0) - g;
     tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(wRef.collection('ledger').doc('estorno_' + cRef.id), { delta: -g, motivo: 'reembolso-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
     tx.update(cRef, { estornada: true, estornadaEm: FieldValue.serverTimestamp() });
@@ -239,7 +242,8 @@ exports.devolverNomeClube = async function (uid, ref) {
 async function estornar(db, cRef) {
   await db.runTransaction(async (tx) => {
     const c = await tx.get(cRef); if (!c.exists || c.data().estornada) return;
-    const { uid, produto } = c.data(), g = PACOTES[produto] || 0, wRef = db.doc('wallets/' + uid), w = await tx.get(wRef), wd = w.exists ? w.data() : {}, novo = (wd.gold || 0) - g, n = (wd.anulacoes || 0) + 1;
+    const { uid, produto } = c.data(); if (!uid) { tx.update(cRef, { estornada: true, estornadaEm: FieldValue.serverTimestamp() }); return; } // compra anonimizada (conta apagada): só marca
+    const g = PACOTES[produto] || 0, wRef = db.doc('wallets/' + uid), w = await tx.get(wRef), wd = w.exists ? w.data() : {}, novo = (wd.gold || 0) - g, n = (wd.anulacoes || 0) + 1;
     tx.set(wRef, { gold: novo, anulacoes: n, revisao: n >= 2, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(wRef.collection('ledger').doc('estorno_' + cRef.id), { delta: -g, motivo: 'reembolso-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
     tx.update(cRef, { estornada: true, estornadaEm: FieldValue.serverTimestamp() });
