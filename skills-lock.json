@@ -19,11 +19,29 @@
       "skillPath": "pm-product-discovery/skills/brainstorm-ideas-existing/SKILL.md",
       "computedHash": "32644235ef2da3916692b0b817aca226309bcc8c4b5007c892d41226fa7a0fd9"
     },
+    "capacitor-ci-cd": {
+      "source": "cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-ci-cd/SKILL.md",
+      "computedHash": "62ed04b30e873fa35381c8653829a465902ad7e0cbd47a06f81d487aacf8d29f"
+    },
+    "ci-cd-security": {
+      "source": "superagent-ai/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ci-cd-security/SKILL.md",
+      "computedHash": "494da8d318717d03dd71f482e66ba022372aacf501ebd04faa534b2693584098"
+    },
     "competitive-platform-analysis": {
       "source": "affaan-m/ecc",
       "sourceType": "github",
       "skillPath": "skills/competitive-platform-analysis/SKILL.md",
       "computedHash": "91098a52c35d8a3f7d3b84ab6864df7dd180451ad114f23ace451c6958fc5a21"
+    },
+    "gplay-submission-checks": {
+      "source": "tamtom/gplay-cli-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gplay-submission-checks/SKILL.md",
+      "computedHash": "8c3bc1c6b1f18dba12b1a1bb7fec2356506dd9555b698aee79c37f97897984f5"
     },
     "cs-sop": {
       "source": "asgard-ai-platform/skills",
