@@ -2396,3 +2396,11 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 /* v174: resumo da simulação rápida */
 .modal.fsm { height: auto !important; max-height: 90dvh; align-self: center; }
 .fsm .nx-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fsm .nx-kpi { padding: 6px 8px; min-width: 0; }
+.nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
+/* v176: "O que fazer hoje" (Mundo Livre) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
+.nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
+.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }
+@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next todo" "hoje hoje hoje" "tab sq fin" "sc msg prz"; } }
+/* v177: rótulos dos KPI do cabeçalho nunca partem a palavra (Diogo, Painel 390 px) */
+.nx-kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; }
