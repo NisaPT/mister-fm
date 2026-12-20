@@ -15,6 +15,10 @@ service cloud.firestore {
     // Ouro Mister (moeda premium da conta): o dono só lê; escrever é só das Cloud Functions (functions/loja.js)
     match /wallets/{uid} { allow read: if ownerOk(uid); allow write: if false; }
     match /wallets/{uid}/ledger/{id} { allow read: if ownerOk(uid); allow write: if false; }
+    // bónus de boas-vindas e anti-farm (v161): só as Cloud Functions (functions/bonus.js); o jogo consulta pela função bonusTutorial
+    match /bonus/{uid} { allow read, write: if false; }
+    match /bonus_aparelhos/{h} { allow read, write: if false; }
+    match /bonus_revisao/{uid} { allow read, write: if false; }
     // Mundo Livre (v149): qualquer conta com sessão lê; só as Cloud Functions escrevem (functions/mundo.js)
     match /mundo/{w} { allow get: if signedIn(); allow write: if false; }
     match /mundo/{w}/clubes/{id} { allow read: if signedIn(); allow write: if false; }
