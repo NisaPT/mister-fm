@@ -1,4 +1,4 @@
-var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v164'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1582,6 +1582,22 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var n = MD.proxima(), mins = n.mins;
       return 'às ' + MD.hh(n.h) + (mins ? ' (dentro de ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min)' : '');
     },
+    // v162: contagem decrescente até à próxima jornada ("Jogo em 5 h 20 min")
+    cdTxt: function () {
+      var m = MD.proxima().mins, h = Math.floor(m / 60), r = m % 60;
+      return m < 1 ? 'Jogo a começar' : 'Jogo em ' + (h ? h + ' h' + (r ? ' ' : '') : '') + (r ? r + ' min' : '');
+    },
+    cdPill: function () { return '<span class="nx-pill info md-cd">⏳ ' + MD.cdTxt() + '</span>'; },
+    // v162: o resumo "Desde a tua última visita" fica guardado até ser dispensado ou até ao dia seguinte (hora de Lisboa)
+    dayKey: function () { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } },
+    sumKey: function () { return 'mfm_mdsum_' + (CLD.uid || ''); },
+    resumo: function () { try { var v = JSON.parse(localStorage.getItem(MD.sumKey()) || 'null'); return v && v.d === MD.dayKey() && v.l && v.l.length ? v.l : []; } catch (e) { return []; } },
+    saveResumo: function (nv) {
+      if (!nv.length) return; var old = MD.resumo(), t = {}; old.forEach(function (x) { t[x.tick] = 1; });
+      var l = old.concat(nv.filter(function (x) { return !t[x.tick]; })).slice(-8);
+      try { localStorage.setItem(MD.sumKey(), JSON.stringify({ d: MD.dayKey(), l: l })); } catch (e) {}
+    },
+    dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer
     jogosJornada: function () {
       var s = S(), m = U.mundo; if (!s || !m) return [];
@@ -1597,6 +1613,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var js = x.jogos && x.jogos.length ? x.jogos.map(function (j) { return '<span class="res ' + j.r + '">' + j.r + '</span> ' + esc(j.txt) + (j.comp ? ' <small class="dim">' + esc(j.comp) + '</small>' : ''); }).join('<br>') : esc(x.jogo || 'Sem jogo.');
       return '<p style="margin:4px 0"><b>' + esc(MD.when(x)) + '</b><br>' + js + '<br><small class="dim">' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>' + (x.propostas || []).map(function (t) { return '<br><small class="dim">' + esc(t) + '</small>'; }).join('') + '</p>';
     },
+    resumoCard: function (l) { return l.length ? nxCard('<div class="nx-lis">' + l.map(MD.jornadaHtml).join('') + '</div><div class="nx-acts"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div>', { t: 'Desde a tua última visita', ic: '📰', n: l.length, d: 2, cls: 'h-sum' }) : ''; },
     novasHtml: function (l) { return l.length ? '<div class="panel"><h3>Desde a tua última visita</h3>' + l.map(MD.jornadaHtml).join('') + '</div>' : ''; },
     play: function () {
       if (MD.busy) return; MD.busy = true; toast('A abrir o mundo…');
@@ -1614,11 +1631,12 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           S().mundo = 1; S().turn = idx;
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
-          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.markSeen();
+          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} });
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
+          if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = 'home'; U.msgSel = null; U.autoOn = false; render();
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
@@ -1626,7 +1644,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var m = U.mundo; if (!m || MD.busy) return;
       MD.api().meta().then(function (x) { if (x && (x.tick || 0) !== m.tick && U.mundo === m) { toast('O mundo jogou uma jornada! A carregar…'); MD.exit(); MD.play(); } }).catch(function () {});
     },
-    exit: function () { if (MD.poll) clearInterval(MD.poll); MD.poll = null; if (MD.ft) { clearTimeout(MD.ft); MD.flush(); } U.mundo = null; },
+    exit: function () { if (MD.poll) clearInterval(MD.poll); MD.poll = null; if (MD.cdT) clearInterval(MD.cdT); MD.cdT = null; if (MD.ft) { clearTimeout(MD.ft); MD.flush(); } U.mundo = null; },
     mine: function () { return MD.me && MD.me.club != null && MD.me.club >= 0 ? MD.me.club : -1; },
     pick: function (n) { MD.sel = n; render(); },
     go: function () {
@@ -1643,8 +1661,9 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function mdTeam(t) {
     var u = t.ultimo, tt = MD.tac || { form: '4-4-2', ment: 'bal' };
     var h = '<p class="dim">O mundo joga sozinho: <b>duas jornadas por dia</b>, às 09:00 e às 20:00, mesmo que não estejas ligado: joga com a equipa e a tática que deixares definidas. Quando há taças, um dia pode ter até 4 jogos. Entre jornadas podes fazer tudo no jogo (plantel, tática, mercado, contratos, academia) menos jogar. Carrega em <b>Abrir o jogo</b>; o que fizeres é aplicado na jornada seguinte. Próxima jornada ' + MD.nextTxt() + '.</p>';
-    var nv = MD.novas();
+    var nv = MD.novas(), rs = MD.resumo();
     if (nv.length) h += MD.novasHtml(nv);
+    else if (rs.length) h += '<div class="panel"><h3>Desde a tua última visita</h3>' + rs.map(MD.jornadaHtml).join('') + '<div class="row"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div></div>';
     else if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
     h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
@@ -2202,25 +2221,34 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function nxLi(ic, html, o) { o = o || {}; return '<div class="nx-li tapc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.act || '') + ' role="button" tabindex="0"><i aria-hidden="true">' + ic + '</i><span class="grow">' + html + '</span>' + (o.r != null ? '<b>' + o.r + '</b>' : '<em aria-hidden="true">›</em>') + '</div>'; }
   function nxMini(L) { return '<div class="nx-mini">' + L.map(function (x) { return '<div><small>' + x[0] + '</small><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('') + '</div>'; }
   function tabHome(m) {
-    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hot = 0;
+    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0;
     G.ensureFac(c);
     var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
     var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
-    function add(ic, t, tab, cls) { todo.push(nxLi(ic, t, { act: ' data-act="tab" data-t="' + tab + '"', cls: cls })); }
+    function add(ic, t, tab, cls) { (U.mundo && cls ? hi : todo).push(nxLi(ic, t, { act: ' data-act="tab" data-t="' + tab + '"', cls: cls })); } // v162: no Mundo Livre o que é urgente sobe na lista
     if (U.mundo) { // v161: o que fazer hoje no Mundo Livre
       var jg = MD.jogosJornada();
-      add('⏳', 'Próxima jornada ' + MD.nextTxt() + (jg.length ? '<small>' + jg.length + (jg.length === 1 ? ' jogo' : ' jogos') + ' nesta jornada: ' + jg.map(function (f) { return esc(G.compName(f)); }).join(' · ') + '. Tática e onze ficam como estão.</small>' : '<small>Sem jogo teu nesta jornada. Tática e onze ficam como estão.</small>'), 'tactics');
-      if (U.mundo.novas && U.mundo.novas.length) U.mundo.novas.slice(-2).forEach(function (x) { add('📰', '<b>' + esc(MD.when(x)) + '</b>: ' + esc(x.jogo) + '<small>' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>', 'fixtures'); });
+      add('⏳', 'Jornada às ' + MD.hh(MD.proxima().h) + (jg.length ? '<small>' + jg.length + (jg.length === 1 ? ' jogo' : ' jogos') + ' nesta jornada: ' + jg.map(function (f) { return esc(G.compName(f)); }).join(' · ') + '. Tática e onze ficam como estão.</small>' : '<small>Sem jogo teu nesta jornada. Tática e onze ficam como estão.</small>'), 'tactics');
     }
     blockers().forEach(function (b) { hot++; add(b.ic, '<b class="loss">Resolver:</b> ' + b.t, b.tab, 'bad'); });
     if (offs) add('🤝', '<b>' + offs + '</b> ' + (offs === 1 ? 'negociação ou proposta' : 'negociações ou propostas') + ' de empréstimo à espera de ti', 'transfers', 'hot');
+    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho' + (U.mundo ? '<small>' + exp.slice(0, 3).map(function (p) { return esc(G.pname(p)); }).join(' · ') + (exp.length > 3 ? ' · …' : '') + '</small>' : ''), 'squad');
+    if (U.mundo) { // v162: tarefas concretas: obra concluída e lista nova dos olheiros (mensagens por ler)
+      var um = vm(h).filter(function (x) { return !x.read; });
+      um.filter(function (x) { return /Obras conclu/i.test(x.t || ''); }).slice(0, 1).forEach(function (x) { add('🏗️', '<b>Obra concluída</b>: ' + esc((x.t || '').replace(/^Obras conclu[ií]das:\s*/i, '')) + '<small>Já podes começar outra.</small>', 'club'); });
+      if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista mensal nova<small>Vê os jovens que encontraram.</small>', 'youth');
+    }
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
-    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho', 'squad');
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔁', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🎯', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
+    if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
+      todo = todo.slice(0, 1).concat(hi, todo.slice(1));
+      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3) add(x[0], x[1], x[2]); });
+      todo = todo.slice(0, 5);
+    }
     var w = [], d = 1;
     // próximo jogo
     if (nf) {
@@ -2232,7 +2260,8 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
-    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : '') }));
+    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
+    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -5190,6 +5219,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'mdtac': MD.saveTac(); break;
       case 'mdnotif': MD.notif(); break;
       case 'mdplay': MD.play(); break;
+      case 'mddismiss': MD.dismissResumo(); render(); break;
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
