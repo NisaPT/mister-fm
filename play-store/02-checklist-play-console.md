@@ -40,6 +40,7 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 | Nome | Sim (nome da conta Google) | Gestão da conta | Não | Não |
 | Identificadores de utilizador (uid do Firebase) | Sim | Gestão da conta, funcionalidade | Não | Não |
 | Fotografia de perfil | Lida da conta Google para mostrar o avatar | Funcionalidade | Não | Não |
+| **Identificadores de dispositivo ou outros** (Firebase installation ID, guardado só como hash 12 meses) | Sim, desde a v161 (bónus de boas-vindas) | Prevenção de fraude e abuso | Não (prestador de serviços: Firebase) | Não |
 | Conteúdo gerado pelo utilizador / dados do jogo (jogos gravados, nome de treinador, salas) | Sim | Funcionalidade (gravação na nuvem, jogo online) | Não | Não |
 | **Identificador de publicidade (Android Advertising ID)** | Sim (pelo Google AdMob SDK) | Publicidade ou marketing, prevenção de fraude, análise | **Sim**, com a Google AdMob | Sim: depende do consentimento UMP; sem consentimento, anúncios não personalizados |
 | Interações com a app / diagnóstico (dados do SDK de anúncios: IP, modelo, idioma, vídeos vistos) | Sim | Publicidade, prevenção de fraude | Sim, com a Google AdMob | Sim |
@@ -49,6 +50,7 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 - **Encriptado em trânsito:** Sim (HTTPS/Firebase).
 - **Pedido de eliminação:** Sim (dentro da app e por `apagar-conta.html`).
 - O Firebase (Google) trata os dados em nome do Mister: segundo a Google, isso é *prestador de serviços*, **não** conta como "partilha". Mas confirma na ajuda da Play Console ("Dados do utilizador").
+- **v161:** a linha «Identificadores de dispositivo» é nova: declara-a em *Segurança dos dados → Identificadores de dispositivo ou outros*, finalidade «Prevenção de fraude, segurança e conformidade». Atualiza também a política publicada (privacidade.html) antes de enviar a versão.
 - Avisos push: o código tem suporte mas `vapidKey` está vazia, ou seja, **não está ativo**. Se o ativares um dia, passa a recolher "identificadores de dispositivo" (token FCM) e tens de atualizar esta declaração e a política.
 - **Anúncios (v162):** na Segurança dos dados, o AdMob conta como **partilha** (não como prestador de serviços): declarar o ID de publicidade e os dados do SDK como partilhados para «Publicidade ou marketing». Guardamos também, por conta, a contagem diária de vídeos e os registos de verificação (SSV), apagados com a conta.
 - Não há Firebase Analytics nem Crashlytics no código: se um dia os acrescentares, atualiza a declaração.

@@ -555,7 +555,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -993,10 +993,41 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var T = U.tz; if (!T) return;
     if (a === 'tznext' && T.i < T.steps.length - 1) { T.i++; tzRender(); }
     else if (a === 'tzprev' && T.i > 0) { T.i--; tzRender(); }
-    else { tzClose(); if (a === 'tzall') { var h = H(); h.tz = h.tz || {}; TZ_ORDER.forEach(function (k) { h.tz[k] = 1; }); autosaveSoon(); toast('Tutoriais saltados. Podes revê-los em Ajuda.'); } if (U.screen !== 'match') render(); }
+    else { if (a === 'tzdone' && T.mode === 'first') bonusTz(T.z); tzClose(); if (a === 'tzall') { var h = H(); h.tz = h.tz || {}; TZ_ORDER.forEach(function (k) { h.tz[k] = 1; }); autosaveSoon(); toast('Tutoriais saltados. Podes revê-los em Ajuda.'); } if (U.screen !== 'match') render(); }
   }
   document.addEventListener('keydown', function (e) { if (!document.querySelector('.tzov')) return; if (e.key === 'ArrowRight' || e.key === 'Enter') { var b = document.querySelector('.tzov .pri'); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } } else if (e.key === 'ArrowLeft') { var p = document.querySelector('.tzov [data-act=tzprev]'); if (p) { e.preventDefault(); p.click(); } } else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); tzAct('tzdone'); } }, true);
   window.addEventListener('resize', function () { if (document.querySelector('.tzov')) tzPlace(); });
+  // v161: bónus de boas-vindas. 40 Ouro ao acabar o tutorial a sério (chegar ao fim de pelo menos 3 zonas; saltar não conta); 60 Ouro 7 dias reais e 10 jornadas no Mundo Livre depois.
+  // Quem paga é só o servidor (functions/bonus.js, uma vez por conta); aqui só se pede e se mostra o resultado.
+  var BONUS = { st: null, busy: false, tried: false };
+  function bonusTz(z) {
+    var h = H(); if (!h || !FEATURES.shop || h.bonusA) return;
+    h.tzd = h.tzd || {}; h.tzd[z] = 1; autosaveSoon();
+    if (Object.keys(h.tzd).length >= 3) bonusPedir('a');
+  }
+  // tutorial acabado sem conta ou sem rede: volta a pedir os 40 Ouro quando houver conta (no máx. 1 vez por minuto)
+  function bonusRetomar() {
+    var h = S() && S().humans && H(); if (!h || h.bonusA || !FEATURES.shop || !h.tzd || Object.keys(h.tzd).length < 3 || !shopRemote() || BONUS.busy || Date.now() - (BONUS.ret || 0) < 60000) return;
+    BONUS.ret = Date.now(); bonusPedir('a');
+  }
+  function bonusPedir(parte) {
+    var A = AUTH(); if (!A || !A.bonus || !shopRemote() || BONUS.busy) return;
+    BONUS.busy = true;
+    A.bonus.tutorial(parte).then(function (r) {
+      BONUS.st = r; if (r.gold != null) SHOP.bal = r.gold;
+      if (parte === 'a' && r.estado !== 'cedo') { var h = H(); if (h) { h.bonusA = 1; autosaveSoon(); } }
+      if (r.estado === 'creditado') toast(GCOIN + ' Bónus de boas-vindas: +' + r.ouro + ' Ouro Mister na tua conta!');
+      else if (parte === 'a' && r.estado === 'negado') toast('Esta instalação já deu o bónus de boas-vindas a 2 contas.', true);
+    }, function () {}).then(function () { BONUS.busy = false; if (U.tab === 'shop') render(); });
+  }
+  // uma vez por sessão, com conta: vê se já pode receber a 2.ª parte
+  function bonusVer() { if (BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
+  function bonusCard() {
+    var r = BONUS.st; if (!shopRemote() || !r || r.estado === 'sem-a') return '';
+    var t = r.estado === 'ja' || (r.a && r.b) ? '✅ Já recebeste os 100 Ouro de boas-vindas.' : r.estado === 'retido' ? '⏳ Os 60 Ouro da 2.ª parte estão em revisão. Não tens de fazer nada.' : r.estado === 'recusado' ? 'A 2.ª parte do bónus não foi atribuída.' :
+      '✅ 40 Ouro recebidos. Os outros <b>60 Ouro</b> chegam depois de <b>' + (r.diasMax || 7) + ' dias</b> (' + (r.dias || 0) + '/' + (r.diasMax || 7) + ') e <b>' + (r.jornadasMax || 10) + ' jornadas no Mundo Livre</b> (' + (r.jornadas || 0) + '/' + (r.jornadasMax || 10) + ').';
+    return '<p class="nx-sub">🎁 ' + t + '</p>';
+  }
   function lvProg(h) { var L = G.coachLv(h), a = G.lvXp(L), b = G.lvXp(L + 1), x = h.xp || 0; return L >= G.LV_MAX ? { L: L, pct: 100, txt: 'nível máximo' } : { L: L, pct: Math.max(0, Math.min(100, Math.round((x - a) / (b - a) * 100))), txt: Math.floor(x - a) + ' / ' + (b - a) + ' XP' }; }
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
@@ -1297,7 +1328,33 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function pzFace(k) { var I = G.PZ[k]; return '<span class="rwic">' + I.ic + '</span><b>' + esc(I.n) + '</b><small>' + esc(I.d) + '</small>'; }
   function pzTip(B, pl) {
     if (B.pi < 0) return 'Vira <b>uma</b> das ' + B.cd.length + ' cartas: só podes abrir 1!';
-    var I = G.PZ[B.k]; return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
+    var I = G.PZ[B.k]; if (B.k === 'au') return B.pend ? '🪙 Saiu <b>Ouro Mister</b>! ' + (B.err ? esc(B.err) : 'A pedir ao servidor…') : (B.g ? 'Saiu: <b>' + B.g + ' Ouro Mister</b>. Já está na tua conta.' : 'Saiu o Ouro, mas sem conta ou com o limite de Ouro atingido o prémio são <b>5.000 €</b> para o clube.');
+    return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
+  }
+  function pzFoot(h, B, pl) {
+    if (B.pend) return (B.err ? '<button class="pri" data-act="pzouro">Tentar outra vez</button>' : '<button disabled>A receber…</button>'); // só «Tentar outra vez»: os 5.000 € só vêm de erros definitivos (limite, conta sem direito), nunca de uma resposta que ainda pode chegar
+    return (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (h.pz.q.length > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>';
+  }
+  // v161: carta de Ouro Mister: o servidor sorteia (5 a 20) e credita uma só vez por caixa (id fixo); o jogo só mostra o resultado
+  function pzOuroPedir() {
+    var h = H(), B = G.pzCur(h), A = AUTH(); if (!B || B.k !== 'au' || !B.pend) return;
+    B.err = ''; var id = B.id;
+    var fim = function (txt) { var c = G.pzCur(H()); if (c && c.id === id) { c.err = txt || ''; var t = document.querySelector('.rwtip'), f = document.querySelector('.rwft'); if (t) t.innerHTML = pzTip(c, null); if (f) f.innerHTML = '<span class="grow"></span>' + pzFoot(H(), c, null); } };
+    if (!A || !A.bonus || !shopRemote()) return fim('Sem ligação à conta.');
+    var tm = setTimeout(function () { fim('O servidor está a demorar a responder.'); }, 15000); // passados 15 s oferece «Tentar outra vez» e «Receber 5.000 €»; se a resposta chegar depois, aplica-se na mesma
+    A.bonus.caixa(id).then(function (r) {
+      clearTimeout(tm);
+      var res = G.pzOuro(S().turn, r && r.g); if (!res.ok) return fim(res.txt);
+      rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast(GCOIN + ' +' + res.g + ' Ouro Mister na tua conta.'); fim('');
+    }, function (e) {
+      clearTimeout(tm);
+      var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
+      // limite atingido ou conta ainda sem direito ao Ouro: a carta dá logo os 5.000 € no clube e o ecrã explica porquê
+      if (/resource-exhausted|failed-precondition/.test(cd) && G.pzCur(H()) && G.pzCur(H()).id === id) {
+        var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); var c = G.pzCur(H()); if (c) c.err = ''; toast('💶 +5.000 € no saldo do clube. ' + esc(msg.replace(/ Podes receber 5\.000 € no clube em vez disso\.$/, '')), false); fim(''); return; }
+      }
+      fim(msg);
+    });
   }
   function showPz() {
     var h = H(), B = G.pzCur(h); if (!B) return;
@@ -1307,7 +1364,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (i === B.pi) return pl ? rwCard(i, 'pzpick', rwPFace(pl), 'on nt', 'pl rr' + G.rarOf(pl)) : rwCard(i, 'pzpick', pzFace(k), 'on nt', 'it rr0');
       return rwCard(i, 'pzpick', op ? pzFace(k) : '', op ? 'on rv nt' : '', 'it rr0');
     }).join('') + '</div>';
-    var foot = op ? (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (n > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>' : '';
+    var foot = op ? pzFoot(h, B, pl) : '';
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov rwov pzov"><div class="modal rwm pzm" data-stop="1">' + hd + '<p class="rwtip">' + pzTip(B, pl) + '</p>' + grid + '<div class="row rwft"><span class="grow"></span>' + foot + '</div></div></div>');
   }
@@ -1321,10 +1378,12 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else rwFlipEl(b, pzFace(r.k));
     }
     if (G.PZ[r.k].amt) toast('💶 +' + G.PZ[r.k].n + ' no saldo do clube.');
+    if (r.swap) toast('💶 +5.000 € no saldo do clube (sem conta, o Ouro não se aplica).');
+    if (r.pend) pzOuroPedir();
     setTimeout(function () {
       document.querySelectorAll('.pzg .rwc:not(.on)').forEach(function (x, j) { setTimeout(function () { x.classList.add('rv'); rwFlipEl(x, pzFace(B.cd[+x.dataset.i])); }, j * 110); });
       var t = document.querySelector('.rwtip'); if (t) t.innerHTML = pzTip(B, pl);
-      var f = document.querySelector('.rwft'); if (f) f.innerHTML = '<span class="grow"></span>' + (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (h.pz.q.length > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>';
+      var f = document.querySelector('.rwft'); if (f) f.innerHTML = '<span class="grow"></span>' + pzFoot(h, B, pl);
       U.rwBusy = 0; if (pl) plAnim(pl, 'card');
     }, pl ? 1100 : 800);
   }
@@ -1334,7 +1393,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €, 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 € ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia), 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
       '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
@@ -1459,6 +1518,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     load: function () {
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
+      if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Mundo Livre, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
       Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.api().presenca().catch(function () {}); MD.more(); } if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
@@ -3278,9 +3338,12 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // botão sempre visível na barra de cima: moeda verde com brilho; pulsa mais até abrires a Loja pela primeira vez
   function shopBtn() {
     if (!FEATURES.shop) return '';
+    bonusRetomar();
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function () {}).then(function () { SHOP.busy = false; SHOP.loaded = true; var b = document.querySelector('.shopb .sb-n'); if (b && SHOP.bal != null) b.textContent = goldFmt(SHOP.bal); }); }
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
+  // v161: a carta de Ouro das caixas só vale no jogo online, com a conta Google ligada, e para o treinador deste aparelho
+  function ouroHookInit() { if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
   function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
@@ -3338,6 +3401,8 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
       return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
+    if (remote && !BONUS.tried) bonusVer();
+    note = bonusCard() + note;
     m.innerHTML = '<div class="nx">' + nxHead(GCOIN, 'Loja', 'Ouro Mister: a moeda premium da tua conta (não é o dinheiro do clube)', pill, kp) +
       '<div class="nx-cols">' + nxCard(note + packs + (SHOP.err ? '<p class="nx-sub shop-err">' + esc(SHOP.err) + '</p>' : ''), { t: 'Comprar Ouro Mister', ic: '🛍️', d: 1 }) + nxCard(items, { t: 'Itens', ic: '🎁', d: 2 }) + '</div></div>';
   }
@@ -5198,6 +5263,7 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'yccont': if (!U.rwBusy && G.ycDone(S().turn)) { rwSave(); closeOv(); render(); } break;
       case 'pzpick': pzPickUI(+d.i); break;
       case 'pzopen': showPz(); break;
+      case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
       case 'rwpick': rwPickUI(+d.i); break;
@@ -5463,5 +5529,6 @@ var APP_V='v163'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (nd > 0) { BK.skip = 1; history.go(-nd); }
   });
 
+  ouroHookInit();
   DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).then(function () { if (U.screen === 'title') render(); });
 })();

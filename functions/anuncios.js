@@ -13,7 +13,8 @@ const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { GoogleAuth } = require('google-auth-library');
 const crypto = require('crypto');
-const G = require('./ouro-gratis');
+const G = require('./ouro-gratis'); // creditar(): único contador de Ouro grátis (1000 por 50 dias) partilhado com caixas, tutorial e vídeos
+function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 if (!getApps().length) initializeApp();
 
 const REGION = 'europe-west1', PACOTE = 'io.github.nisapt.mister', PRODUTO = 'sem_anuncios';
@@ -38,7 +39,7 @@ exports.confirmarSemAnuncios = onCall({ region: REGION, enforceAppCheck: require
     const c = await tx.get(cRef);
     if (c.exists && c.data().uid !== a.uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); // um token só serve uma conta
     if (!c.exists) tx.set(cRef, { uid: a.uid, produto: PRODUTO, em: FieldValue.serverTimestamp(), orderId: d.orderId || null });
-    tx.set(db.doc('wallets/' + a.uid), { semAnuncios: true, semAnunciosEm: FieldValue.serverTimestamp(), semAnunciosToken: token, semAnunciosVerif: G.hojeLisboa() }, { merge: true });
+    tx.set(db.doc('wallets/' + a.uid), { semAnuncios: true, semAnunciosEm: FieldValue.serverTimestamp(), semAnunciosToken: token, semAnunciosVerif: hojeLisboa() }, { merge: true });
   });
   return { ok: true };
 });
@@ -59,7 +60,7 @@ const ehModo = (m) => m === 'solo' || m === 'sala' || m === 'mundo';
 // Quantos vídeos faltam hoje (para o ecrã Recompensas)
 exports.anuncioEstado = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidAnuncio(req), modo = String((req.data && req.data.modo) || 'solo'); if (!ehModo(modo)) throw new HttpsError('invalid-argument', 'Modo inválido.');
-  const d = diaDe((await getFirestore().doc('anuncios/' + uid).get()).data(), G.hojeLisboa());
+  const d = diaDe((await getFirestore().doc('anuncios/' + uid).get()).data(), hojeLisboa());
   return { restam: restam(d, modo), ouroOk: !anonimo(req) && modo !== 'sala' };
 });
 
@@ -68,7 +69,7 @@ exports.anuncioPedir = onCall({ region: REGION, enforceAppCheck: require('./appc
   const uid = uidAnuncio(req), tipo = String((req.data && req.data.tipo) || ''), modo = String((req.data && req.data.modo) || '');
   if ((tipo !== 'din' && tipo !== 'buf') || !ehModo(modo)) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   if (tipo === 'buf' && !LIM.buf[modo]) throw new HttpsError('failed-precondition', 'Os bónus de ataque e defesa só existem no jogo a solo.');
-  const db = getFirestore(), d = diaDe((await db.doc('anuncios/' + uid).get()).data(), G.hojeLisboa());
+  const db = getFirestore(), d = diaDe((await db.doc('anuncios/' + uid).get()).data(), hojeLisboa());
   if (!restam(d, modo)[tipo]) throw new HttpsError('resource-exhausted', 'Já usaste todos os vídeos de hoje. Volta amanhã.');
   const nonce = crypto.randomBytes(16).toString('hex');
   await db.doc('anuncios_pend/' + nonce).set({ uid, tipo, modo, em: FieldValue.serverTimestamp(), ssv: null, feito: false });
@@ -116,21 +117,21 @@ exports.admobSSV = onRequest({ region: REGION, maxInstances: 5, memory: '256MiB'
 // Reembolso da compra «sem anúncios»: se a Google Play já não a der como paga, a conta deixa de dispensar o vídeo (e passa a precisar de SSV).
 async function revalidarSemAnuncios(db, uid) {
   const wRef = db.doc('wallets/' + uid), w = await wRef.get(), W = w.exists ? w.data() : {};
-  if (!W.semAnuncios || W.semAnunciosVerif === G.hojeLisboa()) return;
-  if (!W.semAnunciosToken) { await wRef.set({ semAnuncios: false, semAnunciosVerif: G.hojeLisboa() }, { merge: true }); return; } // sem token guardado: tem de restaurar a compra
+  if (!W.semAnuncios || W.semAnunciosVerif === hojeLisboa()) return;
+  if (!W.semAnunciosToken) { await wRef.set({ semAnuncios: false, semAnunciosVerif: hojeLisboa() }, { merge: true }); return; } // sem token guardado: tem de restaurar a compra
   try {
     const d = await verificar(W.semAnunciosToken);
-    await wRef.set(d.purchaseState === 0 ? { semAnunciosVerif: G.hojeLisboa() } : { semAnuncios: false, semAnunciosVerif: G.hojeLisboa() }, { merge: true });
+    await wRef.set(d.purchaseState === 0 ? { semAnunciosVerif: hojeLisboa() } : { semAnuncios: false, semAnunciosVerif: hojeLisboa() }, { merge: true });
   } catch (e) { console.error('ADS_ALERTA revalidação sem anúncios', e && e.message); } // se a Google falhar, mantém-se e tenta-se mais tarde
 }
 // 3) O jogo pede a recompensa. Devolve { pendente: true } enquanto o SSV não chegou (o jogo repete); o que conta e credita é decidido aqui.
 exports.anuncioReclamar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidAnuncio(req), anon = anonimo(req), nonce = String((req.data && req.data.nonce) || '');
   if (!/^[a-f0-9]{32}$/.test(nonce)) throw new HttpsError('invalid-argument', 'Pedido inválido.');
-  const db = getFirestore(), pRef = db.doc('anuncios_pend/' + nonce), aRef = db.doc('anuncios/' + uid), wRef = db.doc('wallets/' + uid), hoje = G.hojeLisboa();
+  const db = getFirestore(), pRef = db.doc('anuncios_pend/' + nonce), aRef = db.doc('anuncios/' + uid), wRef = db.doc('wallets/' + uid), hoje = hojeLisboa();
   await revalidarSemAnuncios(db, uid); // reembolsos: a compra «sem anúncios» é confirmada outra vez na Google Play no máximo 1 vez por dia
   const out = await db.runTransaction(async (tx) => {
-    const [p, a, w] = await Promise.all([tx.get(pRef), tx.get(aRef), tx.get(wRef)]);
+    const [p, a, w, b] = await Promise.all([tx.get(pRef), tx.get(aRef), tx.get(wRef), tx.get(db.doc('bonus/' + uid))]);
     if (!p.exists || p.data().uid !== uid) throw new HttpsError('not-found', 'Pedido desconhecido.');
     const P = p.data(), W = w.exists ? w.data() : {}, sem = !!W.semAnuncios;
     if (P.feito) return { feito: true, tipo: P.tipo }; // repetido: não conta outra vez
@@ -147,9 +148,9 @@ exports.anuncioReclamar = onCall({ region: REGION, enforceAppCheck: require('./a
     }
     d[P.tipo]++;
     let ouro = 0, gold = null;
-    if (r.ouro && !anon && P.modo !== 'sala') { // 1 Ouro por dia (1.º vídeo do dia), dentro do teto global de Ouro grátis
-      const g = G.gratisAplicar(W, hoje, OURO_DIA);
-      if (g.pode > 0) { ouro = g.pode; d.ouro = OURO_DIA; gold = (W.gold || 0) + ouro; tx.set(wRef, { gold, gratis: g.gratis, updated: FieldValue.serverTimestamp() }, { merge: true }); tx.set(wRef.collection('ledger').doc(), { delta: ouro, motivo: 'video', saldo: gold, at: FieldValue.serverTimestamp() }); }
+    if (r.ouro && !anon && P.modo !== 'sala') { // 1 Ouro por dia (1.º vídeo do dia), dentro do teto global de Ouro grátis (g pode vir 0 se o teto estiver cheio)
+      const c = G.creditar(tx, db, uid, { b, w, id: 'video_' + nonce, delta: OURO_DIA, motivo: 'video', fonte: 'video' });
+      if (c.g > 0) { ouro = c.g; d.ouro = OURO_DIA; gold = c.gold; }
     }
     tx.set(aRef, d);
     tx.update(pRef, { feito: true, feitoEm: FieldValue.serverTimestamp() });

@@ -126,6 +126,12 @@
     pedir: function (tipo, modo) { return fnCall('anuncioPedir', { tipo: tipo, modo: modo }); },
     reclamar: function (nonce) { return fnCall('anuncioReclamar', { nonce: nonce }); }
   };
+  // v161: bónus de boas-vindas (tutorial) e Ouro das caixas. O Firebase installation id vai ao servidor só para ele guardar o hash (limite de 2 contas por instalação).
+  window.MISTER_AUTH.bonus = {
+    fid: function () { try { return firebase.installations().getId(); } catch (e) { return Promise.resolve(''); } },
+    tutorial: function (parte) { return window.MISTER_AUTH.bonus.fid().then(function (f) { return fnCall('bonusTutorial', { parte: parte, fid: parte === 'a' ? f : '' }); }); },
+    caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); }
+  };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {
     clubes: function () { return db.collection('mundo/w1/clubes').get().then(function (q) { var o = {}; q.forEach(function (d) { o[d.id] = d.data(); }); return o; }); },

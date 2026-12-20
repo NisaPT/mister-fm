@@ -1,17 +1,25 @@
-// Mister – teto global de Ouro grátis (v162). TODO o Ouro que não se compra (vídeos, e no futuro prémios, missões…) passa por aqui:
-// no máximo TETO por conta em cada janela de JANELA_DIAS dias (1000 em 50 dias). A janela abre no 1.º Ouro grátis e fecha ao fim de 50 dias.
-// Estado em wallets/{uid}.gratis = { ini: 'AAAA-MM-DD' (Lisboa), n: Ouro grátis já dado na janela }. Só estas funções escrevem (regras: wallets só leitura).
-// Não é uma Cloud Function: é um módulo de apoio (não é exportado em index.js).
+// Mister – teto global de Ouro grátis (v161, parecer do Pedro): no máximo TETO Ouro por JANELA_DIAS dias reais, por conta.
+// Soma TODAS as fontes grátis (cartas de Ouro das caixas, prémios de campeão, vídeos recompensados, ...). O bónus do tutorial (bonus.js) fica de fora.
+// Uso, dentro de uma transação que já leu bonus/{uid} (b) e wallets/{uid} (w):
+//   const r = gratis.creditar(tx, db, uid, { b, w, id: 'caixa_x', delta: 15, motivo: 'caixa-ouro', fonte: 'caixa' });  // r = { gold, g, usado, restante }
+// Se o teto estiver cheio, g = 0 e nada é escrito; se só couber parte, credita só o que cabe. Cada fonte nova (outros PRs) chama esta função e não conta Ouro por conta própria.
+// Estado: bonus/{uid}.gratis = [{ t: ms, g, f: fonte }] (só as entradas da janela; no máx. TETO/5 entradas).
+const { FieldValue } = require('firebase-admin/firestore');
 const TETO = 1000, JANELA_DIAS = 50;
 
-function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-function diasEntre(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
-
-// Dado o documento da carteira (dados) e o Ouro que se quer dar, devolve quanto cabe no teto e o novo estado da janela. Chamar DENTRO de uma transação.
-function gratisAplicar(w, hoje, quer) {
-  let g = w && w.gratis;
-  if (!g || !g.ini || diasEntre(g.ini, hoje) >= JANELA_DIAS || diasEntre(g.ini, hoje) < 0) g = { ini: hoje, n: 0 };
-  const pode = Math.max(0, Math.min(Math.floor(quer), TETO - (g.n || 0)));
-  return { pode, gratis: { ini: g.ini, n: (g.n || 0) + pode } };
+function janela(bData, agora) {
+  const corte = agora - JANELA_DIAS * 86400e3, lista = ((bData && bData.gratis) || []).filter((x) => x && x.t > corte);
+  const usado = lista.reduce((s, x) => s + (x.g || 0), 0);
+  return { lista, usado, restante: Math.max(0, TETO - usado) };
 }
-module.exports = { TETO, JANELA_DIAS, hojeLisboa, diasEntre, gratisAplicar };
+function creditar(tx, db, uid, o) {
+  const agora = Date.now(), bData = o.b && o.b.exists ? o.b.data() : {}, j = janela(bData, agora), g = Math.min(Math.max(0, Math.round(o.delta)), j.restante);
+  const atual = o.w && o.w.exists ? (o.w.data().gold || 0) : 0;
+  if (g <= 0) return { gold: atual, g: 0, usado: j.usado, restante: j.restante };
+  const wRef = db.doc('wallets/' + uid), novo = atual + g;
+  tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+  tx.set(wRef.collection('ledger').doc(o.id), Object.assign({ delta: g, motivo: o.motivo, saldo: novo, gratis: true, at: FieldValue.serverTimestamp() }, o.extra || {}));
+  tx.set(db.doc('bonus/' + uid), { gratis: j.lista.concat({ t: agora, g, f: o.fonte || o.motivo }) }, { merge: true });
+  return { gold: novo, g, usado: j.usado + g, restante: j.restante - g };
+}
+module.exports = { creditar, janela, TETO, JANELA_DIAS };

@@ -18,10 +18,13 @@ S.mundo = 1; S.humans[0].ads = undefined; G.adCash(0); G.adCash(0); ok(!G.adCash
 S.humans[0].ads = undefined; ok(G.adBuff(0, 'att').ok && c.buff && c.buff.k === 'att' && c.buff.v === 0.1, 'solo: bónus +10% ataque');
 S.humans[0].ads = { d: S.humans[0].ads.d, pk: 2, bf: 1 }; ok(G.adLeft(0).cs === 3 && G.adLeft(0).bf === 2, 'save v153 (pk) lido sem erro');
 const bc = c.bal; r = G.adCash(0, true); ok(r.ok && c.bal > bc && S.humans[0].ads.cs === 0, 'com OK do servidor (srv) não conta no aparelho');
+const Mod = require('module'), ol = Mod._load; Mod._load = function (n, ...a) { return n === 'firebase-admin/firestore' ? { FieldValue: { serverTimestamp: () => 0 } } : ol.call(this, n, ...a); }; // sem instalar o firebase-admin
 const G2 = require(R('functions/ouro-gratis.js'));
-let g = G2.gratisAplicar({}, '2026-12-20', 1); ok(g.pode === 1 && g.gratis.n === 1 && g.gratis.ini === '2026-12-20', 'Ouro grátis: 1.º');
-g = G2.gratisAplicar({ gratis: { ini: '2026-12-20', n: 1000 } }, '2027-01-01', 1); ok(g.pode === 0, 'Ouro grátis: teto 1000 na janela');
-g = G2.gratisAplicar({ gratis: { ini: '2026-12-20', n: 999 } }, '2026-12-25', 5); ok(g.pode === 1 && g.gratis.n === 1000, 'Ouro grátis: só cabe o que falta');
-g = G2.gratisAplicar({ gratis: { ini: '2026-12-20', n: 1000 } }, '2027-02-08', 1); ok(g.pode === 1 && g.gratis.n === 1 && g.gratis.ini === '2027-02-08', 'Ouro grátis: janela nova ao fim de 50 dias');
-g = G2.gratisAplicar({ gratis: { ini: '2026-12-20', n: 1000 } }, '2027-02-07', 1); ok(g.pode === 0, 'Ouro grátis: dia 49 ainda na janela');
+const snap = d => ({ exists: !!d, data: () => d }), fdb = { doc: () => ({ collection: () => ({ doc: () => ({}) }) }) }, ftx = { set() {} };
+const cred = (b, delta, w) => G2.creditar(ftx, fdb, 'u', { b: snap(b), w: snap(w || { gold: 10 }), id: 'x', delta, motivo: 'video', fonte: 'video' });
+const agora = Date.now(), dia = 864e5;
+let g = cred(null, 1); ok(g.g === 1 && g.gold === 11, 'Ouro grátis (creditar): 1.º vídeo dá 1');
+g = cred({ gratis: [{ t: agora - dia, g: 1000, f: 'caixa' }] }, 1); ok(g.g === 0 && g.restante === 0, 'teto 1000 partilhado com outras fontes (caixas): vídeo dá 0');
+g = cred({ gratis: [{ t: agora - dia, g: 999, f: 'caixa' }] }, 5); ok(g.g === 1, 'só cabe o que falta');
+g = cred({ gratis: [{ t: agora - 51 * dia, g: 1000, f: 'caixa' }] }, 1); ok(g.g === 1, 'depois de 50 dias o teto liberta-se');
 console.log(bad ? bad + ' FALHAS' : 'Tudo OK'); process.exit(bad ? 1 : 0);
