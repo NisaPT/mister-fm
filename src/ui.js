@@ -1323,7 +1323,7 @@ var APP_V='v161'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function pzFace(k) { var I = G.PZ[k]; return '<span class="rwic">' + I.ic + '</span><b>' + esc(I.n) + '</b><small>' + esc(I.d) + '</small>'; }
   function pzTip(B, pl) {
     if (B.pi < 0) return 'Vira <b>uma</b> das ' + B.cd.length + ' cartas: só podes abrir 1!';
-    var I = G.PZ[B.k]; if (B.k === 'au') return B.pend ? '🪙 Saiu <b>Ouro Mister</b>! ' + (B.err ? esc(B.err) : 'A pedir ao servidor…') : (B.g ? 'Saiu: <b>' + B.g + ' Ouro Mister</b>. Já está na tua conta.' : 'Saiu o Ouro, mas sem conta foram <b>5.000 €</b> para o clube.');
+    var I = G.PZ[B.k]; if (B.k === 'au') return B.pend ? '🪙 Saiu <b>Ouro Mister</b>! ' + (B.err ? esc(B.err) : 'A pedir ao servidor…') : (B.g ? 'Saiu: <b>' + B.g + ' Ouro Mister</b>. Já está na tua conta.' : 'Saiu o Ouro, mas sem conta ou com o limite de Ouro atingido o prémio são <b>5.000 €</b> para o clube.');
     return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
   }
   function pzFoot(h, B, pl) {
@@ -1339,7 +1339,14 @@ var APP_V='v161'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     A.bonus.caixa(id).then(function (r) {
       var res = G.pzOuro(S().turn, r && r.g); if (!res.ok) return fim(res.txt);
       rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast(GCOIN + ' +' + res.g + ' Ouro Mister na tua conta.'); fim('');
-    }, function (e) { fim((e && e.message) || 'Não consegui falar com o servidor.'); });
+    }, function (e) {
+      var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
+      // limite atingido ou conta ainda sem direito ao Ouro: a carta dá logo os 5.000 € no clube e o ecrã explica porquê
+      if (/resource-exhausted|failed-precondition/.test(cd) && G.pzCur(H()) && G.pzCur(H()).id === id) {
+        var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); var c = G.pzCur(H()); if (c) c.err = ''; toast('💶 +5.000 € no saldo do clube. ' + esc(msg.replace(/ Podes receber 5\.000 € no clube em vez disso\.$/, '')), false); fim(''); return; }
+      }
+      fim(msg);
+    });
   }
   function showPz() {
     var h = H(), B = G.pzCur(h); if (!B) return;
