@@ -10,7 +10,7 @@
 O Mister é um jogo de gestão de futebol gratuito, para jogar sozinho ou com até 4 treinadores. Esta política explica que dados usamos e porquê.
 
 ## Quem trata os dados
-[O teu nome], programador do Mister. Contacto: nisartspt@gmail.com.
+Nelson, programador do Mister. Contacto: nisartspt@gmail.com.
 
 ## Que dados recolhemos
 1. **Dados da conta Google**, quando entras com Google: identificador de utilizador, endereço de email, nome e fotografia de perfil da tua conta. Servem para te identificar e mostrar o teu nome/avatar.

@@ -235,7 +235,7 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Mundo Livre, ecrã inicial (só ecrã, sem recompensas nem servidor): cartão «Para fazer» com contagem decrescente até à próxima jornada (09:00 ou 20:00), ex. «Jogo em 5 h 20 min» (atualiza a cada 20 s, `MD.cdTxt`); lista de 3 a 5 tarefas concretas (urgentes primeiro): contratos a acabar com nomes, propostas pendentes, obra concluída e lista nova dos olheiros (mensagens por ler), com sugestões só quando há menos de 3.
 - «Desde a tua última visita» deixa de desaparecer depois de «Abrir o jogo»: fica guardado em `localStorage` (`mfm_mdsum_<uid>`, máx. 8 jornadas) como cartão no ecrã inicial até «Dispensar resumo» ou até mudar o dia (hora de Lisboa). Contratos a acabar passam à frente das mensagens por ler. Sem alterações a saves nem ao motor.
 
-## v170 (privacidade, termos e suporte)
+## v171 (privacidade, termos e suporte)
 - Preenchido responsável (Nelson) e email de contacto nas páginas privacidade/termos (PT e EN) e em play-store/03-*. Removido o aviso "Por preencher".
 - Termos: nova cláusula 5.1 (reembolsos da Google Play podem retirar o Ouro) e classificação etária segue o questionário da Play (sem afirmar idades).
 - Ajuda: painel "Suporte e perguntas frequentes" (9 perguntas, texto da Carla) com email de suporte e links legais.
@@ -268,3 +268,12 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - D5: avisos duram 2,2–3,8 s consoante o tamanho. D6: em horizontal o cartão do tutorial sem alvo vai para a direita e, à esquerda, deixa o menu lateral livre. D7: "É a vez de…" em duas colunas em horizontal; sem "·" solto.
 - D10: cabeçalho compacto nos separadores (menos o Painel). D11: `--dim` #9aa6bd. D12: contorno dourado em `:focus-visible`. D13: Opções → "Texto maior" (`mfm_bigtext`, `html.bigtext{zoom:1.15}`).
 - D14 (idioma por defeito) não alterado: é decisão de produto (o i18n segue o idioma do aparelho). D15: os separadores bloqueados já abrem o cartão "locked" do tutorial.
+
+## v170 (Sofia: regras do Firestore, App Check Android, apagar conta, denúncias)
+- **A3 regras:** `rooms/{code}/c/{id}` só grava se a sala JÁ existe e a conta é membro (ids `{g}_{k}`, só o campo `d`); o jogo cria agora a sala primeiro e só depois as partes (`ON.putSnap(antes)` em `src/ui.js`; se falhar, apaga a sala). Código da sala `[A-Z0-9]{5,8}`. `data/users/{uid}` deixou de ser `{rest=**}`: só `saves/m/{id}` e `saves/c/{id}` (ids curtos, só `d` nas partes) e `delete` de `saves`.
+- **A2 App Check:** na app Android usa **Play Integrity** pelo plugin `@capacitor-firebase/app-check` (fornecedor personalizado do SDK web em `firebase-adapter.js`; `appCheckPlayIntegrity` em `firebase-config.js`); o reCAPTCHA v3 fica só para o site. Passos da consola (Hugo): `play-store/09-app-check.md`. **Não testado numa app real** (sem Android aqui): confirmar em App Check → Pedidos depois da 1.ª build.
+- **M5 apagar conta:** agora apaga também `denuncias_salas` (feitas e recebidas), `mundo/w1/privado/{uid}`, tudo em `data/users/{uid}`, anonimiza o nome nas salas («Treinador n», também as encontradas por `uids`) e no `historico` do Mundo Livre.
+- **M2 denúncias:** o nome só é trocado automaticamente se o filtro do servidor (`badName`) o apanhar; 2 ou mais denunciantes marcam `estado: 'para-revisao'` (decisão humana). Antes, 2 contas trocavam o nome de qualquer treinador.
+- **M6 testes:** `tests/rules` (emulador Firestore+Auth): 15 testes das regras e das funções `apagarConta`/`denunciarNome`; CI em `.github/workflows/regras.yml`. Local: `cd functions && npm i && cd ../tests/rules && npm ci && npm test` (precisa de Java).
+- **M3:** código das salas novas com 6 caracteres (as de 5 continuam a funcionar; regras e `denunciarNome` aceitam 5 a 8); quem se junta a uma sala só pode alterar `uids` e `slots` (não `g`, `n`, `turn`…). **A4:** `privacidade.html`, `termos.html` e a cópia em `play-store/03` com o nome (Nelson) e o email de contacto; falta só confirmar a região do Firestore. A política declara o App Check/Play Integrity. **B3:** `pzOuro` em `NEGADAS` (Mundo Livre). **B4/B5/M4/B6:** lista para o Hugo em `play-store/10-lista-seguranca-hugo.md`.
+- Ainda por fazer: A1 (PR 166), M1 (PR 170), M4 no servidor (veredicto Play Integrity), B1, B2 (registo fiscal das compras), `npm audit` de `app/`.
