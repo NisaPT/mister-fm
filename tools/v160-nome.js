@@ -20,9 +20,9 @@ require('fs').mkdirSync(out,{recursive:true});
   await pg.evaluate(()=>{document.querySelectorAll('.ov').forEach(e=>e.remove()); });
   await pg.click('.shopb'); await sleep(700);
   const old=await pg.evaluate(()=>G.S.clubs[G.S.humans[0].club].name);
-  ok((await pg.$$('.shop-it')).length===9, nm+': 9 itens');
+  ok((await pg.$$('.shop-it')).length===5, nm+': 5 itens (sem packs)');
   const bal0=await pg.evaluate(()=>+window.__gold);
-  await pg.click('.shop-it >> nth=8'); await sleep(300);
+  await pg.click('.shop-it[data-k=nome_clube]'); await sleep(300);
   ok(await pg.evaluate(()=>!!document.querySelector('#shopnm')), nm+': abre o campo do nome');
   await pg.screenshot({path:out+'/'+nm+'_modal.png'});
   for(const x of ['ab','Merda FC','A'.repeat(29),'<b>x</b>','12345',old]){ await pg.evaluate(v=>{document.querySelector('#shopnm').value=v;},x); await pg.click('[data-act=shopnome]'); await sleep(250); }
