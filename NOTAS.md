@@ -245,3 +245,10 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Textos: play-store/02, 03, 04, 08, `privacidade.html`, `termos.html` e `app/README.md` (configuração do AdMob/Firebase). Testes: `node tools/v162-videos.js` (motor e teto de Ouro) e `node tools/v162-ui.js` (ecrã Recompensas com AdMob simulado).
 - Sofia (PR 165): `ADMOB_AD_UNIT` obrigatório (SSV falha fechado); `ANUNCIOS_TESTE_UIDS` em vez de ANUNCIOS_TESTE; chaves gstatic 1 atualização/min e `maxInstances: 5`; `aplicarVideos` só apaga `videos/{uid}` depois de `gravar` o mundo; anúncios sempre `npa: true`; a compra «sem anúncios» é revalidada na Play 1×/dia (`wallets.semAnunciosToken`, reembolso → volta a precisar de SSV).
 - Sofia (2.ª ronda): `creditar` põe `expira` (12 meses) ao criar `bonus/{uid}` e mantém o existente (TTL de privacidade); o comentário do contador já não diz que inclui o tutorial.
+
+## v167 (segurança dos nomes)
+- Rui (auditorias RUI #1 e SOFIA M1): `toast()` escreve a mensagem com `textContent` (nunca HTML); os 6 avisos que escapavam à mão deixaram de o fazer (para não duplicar); `ask('Saltar a vez de …')` escapa o nome do treinador.
+- `badName` (cliente `src/engine.js` e servidor `functions/palavras.js`, mantidos iguais) recusa `<` e `>`; `functions/motor/engine.js` regenerado com `tools/mk-motor.js`. O servidor já aplicava `badName` em `nomeLimpo` (Mundo Livre) e nas denúncias.
+- `renamePlayer` passa a usar `badName(nome + ' ' + apelido)`.
+- Teste: `node tools/v167-nomes.js` (falha na v166, passa na v167).
+- Falta (fora deste PR): regras do Firestore não validam `slots[].name` das salas (as regras não percorrem listas; fica a defesa no cliente) e `denunciarNome` com 2 denúncias (SOFIA M2).

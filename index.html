@@ -4181,6 +4181,7 @@ var G = (function () {
   var BAD_SHORT = ['puta', 'puto', 'merda', 'foda', 'fodas', 'fode', 'cona', 'cu', 'piroca', 'porra', 'nazi', 'fuck', 'shit', 'cunt', 'slut', 'whore', 'bitch', 'puta', 'mierda', 'joder', 'coño', 'cono', 'polla', 'putain', 'pute', 'merde', 'encule', 'salope', 'scheisse', 'scheiss', 'fotze', 'hure', 'wichser', 'nutte', 'arsch', 'kanake'], BAD_LONG = ['caralho', 'paneleiro', 'cabrao', 'filhodaputa', 'filhadaputa', 'vaitefoder', 'hitler', 'nigger', 'nigga', 'faggot', 'motherfucker', 'bastard', 'retard', 'pendejo', 'cabron', 'maricon', 'hijodeputa', 'gilipollas', 'connard', 'enculer', 'nique', 'bordel', 'arschloch', 'hurensohn', 'schwuchtel', 'heilhitler', 'holocaust', 'terrorist', 'pedofilo', 'pedophile', 'violador', 'estuprador'];
   var BAD_SET = {}; BAD_SHORT.forEach(function (w) { BAD_SET[w] = 1; });
   function badName(t) {
+    if (/[<>]/.test(String(t == null ? '' : t))) return true; // v167: nada de HTML nos nomes
     var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
     var s = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
     var tk = s.split(/[^a-z]+/).filter(Boolean);
@@ -6094,6 +6095,7 @@ var G = (function () {
     if (!fn || !ln) return { ok: false, txt: 'Escreve o nome e o apelido.' };
     if (fn.length > 20 || ln.length > 24) return { ok: false, txt: 'Nome até 20 letras e apelido até 24.' };
     if (!NAME_RE.test(fn) || !NAME_RE.test(ln)) return { ok: false, txt: 'Usa só letras, espaços, hífen e apóstrofo.' };
+    if (badName(fn + ' ' + ln)) return { ok: false, txt: 'Esse nome não é permitido. Escolhe outro.' }; // v167: mesmo filtro dos treinadores
     if (fn === p.fn && ln === p.ln) return { ok: false, txt: 'O nome é o mesmo.' };
     var old = fullName(p); p.fn = fn; p.ln = ln;
     return { ok: true, txt: old + ' passou a chamar-se ' + fullName(p) + '.' };
@@ -7895,7 +7897,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v166'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7920,7 +7922,7 @@ if (typeof module !== 'undefined') module.exports = G;
     Array.prototype.forEach.call(box.children, function (x) { if (x.getAttribute('data-k') === key) d = x; });
     if (!d) {
       d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.setAttribute('data-k', key);
-      d.innerHTML = '<i class="tic" aria-hidden="true">' + (err ? '!' : '✓') + '</i><span class="tmsg">' + t + '</span><b class="tbar" aria-hidden="true"></b>'; // v74: aviso com o desenho nx-*
+      d.innerHTML = '<i class="tic" aria-hidden="true">' + (err ? '!' : '✓') + '</i><span class="tmsg"></span><b class="tbar" aria-hidden="true"></b>'; d.querySelector('.tmsg').textContent = String(t == null ? '' : t); // v167: texto simples (nomes de outros jogadores nunca viram HTML) // v74: aviso com o desenho nx-*
       if (b) { var bt = document.createElement('button'); bt.className = 'sm pri'; bt.textContent = b.t; Object.keys(b).forEach(function (k) { if (k !== 't') bt.dataset[k] = b[k]; }); bt.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); }); d.appendChild(bt); }
       box.appendChild(d); while (box.children.length > 4) box.firstChild.remove();
     }
@@ -9248,7 +9250,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
       // limite atingido ou conta ainda sem direito ao Ouro: a carta dá logo os 5.000 € no clube e o ecrã explica porquê
       if (/resource-exhausted|failed-precondition/.test(cd) && G.pzCur(H()) && G.pzCur(H()).id === id) {
-        var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); var c = G.pzCur(H()); if (c) c.err = ''; toast('💶 +5.000 € no saldo do clube. ' + esc(msg.replace(/ Podes receber 5\.000 € no clube em vez disso\.$/, '')), false); fim(''); return; }
+        var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); var c = G.pzCur(H()); if (c) c.err = ''; toast('💶 +5.000 € no saldo do clube. ' + msg.replace(/ Podes receber 5\.000 € no clube em vez disso\.$/, ''), false); fim(''); return; }
       }
       fim(msg);
     });
@@ -9993,14 +9995,14 @@ if (typeof module !== 'undefined') module.exports = G;
     U.dt = null;
     if (!U.autoOn || U.screen !== 'game' || S().humans.length > 1) return;
     var why = needsAction();
-    if (why) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(why), false, naBtn()); return; }
+    if (why) { U.autoOn = false; autoUI(); toast('⏸ ' + why, false, naBtn()); return; }
     var hm = G.humanFixtures().length > 0;
     if (U.day >= MATCHDAY) { if (hm) { U.autoOn = false; autoUI(); toast('Dia do jogo! Carrega em Jogar jornada.'); } else endTurn(); return; }
     var nb = vm(H()).length; U.day++; autoUI();
     if (vm(H()).length > nb) {
       softRender(); toast('📩 Nova mensagem');
       // v145: a mensagem que acabou de chegar é avaliada já, antes de o dia seguinte (ou o fim da semana) avançar
-      var w2 = needsAction(); if (w2) { U.autoOn = false; autoUI(); toast('⏸ ' + esc(w2), false, naBtn()); return; }
+      var w2 = needsAction(); if (w2) { U.autoOn = false; autoUI(); toast('⏸ ' + w2, false, naBtn()); return; }
     }
     if (U.day >= MATCHDAY && hm) { U.autoOn = false; softRender(); toast('Dia do jogo! Carrega em Jogar jornada.'); return; }
     U.dt = setTimeout(autoTick, 1100);
@@ -13148,7 +13150,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'ednewp': (function () { var E = ED(), c = club(E.cid), lvl = Math.round(G.teamLevel(c.rep)); var p = G.edCreatePlayer({ pos: 'MC', ca: lvl, age: 22, club: c.id, origin: DATA.countries[c.c].nat }); E.pid = p.id; autosaveSoon(); rerender(); toast('Novo jogador criado. Edita os dados ao lado.'); })(); break;
       case 'eddelp': ask('Apagar ' + esc(G.fullName(S().players[+d.p])) + ' do jogo?', 'Apagar', function () { G.edDeletePlayer(+d.p); ED().pid = null; autosaveSoon(); rerender(); }); break;
       case 'edbal': club(ED().ccid).bal += +d.v; autosaveSoon(); rerender(); break;
-      case 'edsquad': (function () { var c = club(ED().ccid), lvl = G.teamLevel(c.rep); var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }); sq.forEach(function (p, i) { var target = lvl + 6 - i * 1.2 - Math.max(0, p.age - 31) * 3; p.ca = Math.round(clamp(target, 30, 195)); if (p.pa < p.ca) p.pa = p.ca; p.val = G.valueOf(p); }); autosaveSoon(); rerender(); toast('Plantel do ' + esc(c.name) + ' reajustado.'); })(); break;
+      case 'edsquad': (function () { var c = club(ED().ccid), lvl = G.teamLevel(c.rep); var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }); sq.forEach(function (p, i) { var target = lvl + 6 - i * 1.2 - Math.max(0, p.age - 31) * 3; p.ca = Math.round(clamp(target, 30, 195)); if (p.pa < p.ca) p.pa = p.ca; p.val = G.valueOf(p); }); autosaveSoon(); rerender(); toast('Plantel do ' + c.name + ' reajustado.'); })(); break;
       case 'edheal': Object.keys(S().players).forEach(function (k) { var p = S().players[k]; p.inj = 0; p.sus = 0; p.fit = 100; }); autosaveSoon(); toast('Todos os jogadores estão curados.'); break;
       case 'edrichall': S().clubs.forEach(function (c) { c.bal += 5e6; }); toast('+5 M a todos os clubes.'); break;
       case 'openeditor': closeOv(); (function () { if (U.world) { U.screen = 'editor'; return render(); } $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar o mundo…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>'; setTimeout(function () { G.newWorld(); U.world = true; U.ed = null; U.screen = 'editor'; render(); }, 30); })(); break;
@@ -13187,7 +13189,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'wtgo': wtGo(); break;
       case 'wtst': wtToggle(+d.p); break;
       case 'wtauto': if (U.wtP) { U.wtP.st = null; wtPick(); } break;
-      case 'onskip': ask('Saltar a vez de ' + H().name + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; if (S().mday) { ownedFx(S().turn).forEach(function (f) { G.simFixture(f); }); mdayNext(true); toast('Jogo de ' + t.name + ' simulado.'); return; } endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
+      case 'onskip': ask('Saltar a vez de ' + esc(H().name) + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; if (S().mday) { ownedFx(S().turn).forEach(function (f) { G.simFixture(f); }); mdayNext(true); toast('Jogo de ' + t.name + ' simulado.'); return; } endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
       case 'import': closeOv(); $('#impf').click(); break;
       case 'hmore': hmMore(); break;
       case 'hmlist': (function () { hmOpen = !hmOpen; var L = $('.hm-list'); if (L) { L.classList.toggle('open', hmOpen); var b = L.querySelector('.hm-tg'); if (b) b.setAttribute('aria-expanded', hmOpen ? 'true' : 'false'); } })(); break;
@@ -13266,7 +13268,7 @@ if (typeof module !== 'undefined') module.exports = G;
       })(); break;
       case 'hmmsg': U.tab = 'news'; // segue para 'msg'
       case 'msg': (function () { var id = +d.id, mm = (H().msgs || []).filter(function (x) { return x.id === id; })[0], tg = mm && msgTarget(mm); U.msgSel = id; if (mm) mm.read = true; if (tg) { if (tg[1]) { if (tg[0] === 'youth') U.ySub = tg[1]; else U.trSub = tg[1]; } gotoTab(tg[0]); } else { render(); var dp = document.querySelector('#msgread'); if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'start' }); } })(); break;
-      case 'autoday': U.autoOn = !U.autoOn; if (U.autoOn) { var wy = needsAction(); if (wy) { U.autoOn = false; toast('⏸ ' + esc(wy), false, naBtn()); } } autoUI(); autoStart(); break;
+      case 'autoday': U.autoOn = !U.autoOn; if (U.autoOn) { var wy = needsAction(); if (wy) { U.autoOn = false; toast('⏸ ' + wy, false, naBtn()); } } autoUI(); autoStart(); break;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
@@ -13332,7 +13334,7 @@ if (typeof module !== 'undefined') module.exports = G;
         if (fee === 0 && p.club < 0) { var r = G.signFree(S().turn, p.id, wage, yrs, yth); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } return; }
         if (c.bal < fee) return toast('Não tens dinheiro suficiente.', true);
         if (!yth && !G.contractOK(p, wage, c.id)) return toast(G.fullName(p) + ' recusa: quer pelo menos ' + money(G.wageDemand(p, c.id)) + '/semana.', true);
-        G.completeTransfer(p.id, c.id, fee, yth ? G.youthWage(p) : wage, yrs, yth); toast('🎉 ' + G.fullName(p) + ' é reforço do ' + esc(c.name) + '!'); closeOv(); render();
+        G.completeTransfer(p.id, c.id, fee, yth ? G.youthWage(p) : wage, yrs, yth); toast('🎉 ' + G.fullName(p) + ' é reforço do ' + c.name + '!'); closeOv(); render();
       })(); break;
       case 'dealopen': openDeal(+d.p, d.o ? +d.o : null); break;
       case 'dealfee': (function () { var e = $('[data-dt=fee]'), v = Math.round(+e.value * (1 + +d.k) / 1e4) * 1e4; e.value = v; readDeal(); $('#feetxt').textContent = money(v); $('#dmeter').innerHTML = dealMeterHTML(); })(); break;
