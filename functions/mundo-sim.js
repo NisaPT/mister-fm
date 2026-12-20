@@ -15,7 +15,7 @@ const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremo
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
 // Regra: funções do motor cujo 1.º parâmetro é o índice do treinador (hIdx) e que não sejam jogos nem da Loja; mais algumas que levam um id e são verificadas à mão.
-const NEGADAS = /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
+const NEGADAS = /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
 function permitidas(G) {
   const o = {};
   Object.keys(G).forEach((n) => { if (typeof G[n] === 'function' && !NEGADAS.test(n) && /^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G[n]))) o[n] = 'h'; });
@@ -122,6 +122,19 @@ async function aplicarAcoes(G, dono, resultados) {
     await d.ref.delete();
   }
 }
+// v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
+// aqui o dinheiro (10% da TV semanal, 5 000 a 25 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
+async function aplicarVideos(G, dono, resultados) {
+  const snap = await dbm().collection('videos').get();
+  for (const d of snap.docs) {
+    const uid = d.id, n = Math.min(3, Math.max(0, Math.floor(Number(d.data().n) || 0))), clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
+    if (clube != null && n > 0) {
+      const c = G.S.clubs[+clube]; let tot = 0;
+      if (c && c.human >= 0) { for (let i = 0; i < n; i++) tot += G.adCashClub(c); (resultados[uid] = resultados[uid] || []).push('Vídeos recompensados: ' + n + ' → ' + G.money(tot) + ' para o clube.'); }
+    }
+    await d.ref.delete();
+  }
+}
 // tática completa enviada pelo cliente: formação, mentalidade, instruções, onze e suplentes (só se forem jogadores do clube)
 function aplicarTacCompleta(G, c, t) {
   const S = G.S, ok = (id) => id === -1 || (S.players[id] && S.players[id].club === c.id && !S.players[id].yth);
@@ -210,7 +223,7 @@ async function passo(opc) {
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     const antes = { week: G.S.week, season: G.S.season };
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();

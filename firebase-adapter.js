@@ -119,6 +119,13 @@
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
   };
+  // v162: vídeos recompensados. O servidor conta por dia (Lisboa) e credita; o jogo só pede (functions/anuncios.js).
+  window.MISTER_AUTH.ads = {
+    has: function () { return !!auth.currentUser; },
+    estado: function (modo) { return fnCall('anuncioEstado', { modo: modo }); },
+    pedir: function (tipo, modo) { return fnCall('anuncioPedir', { tipo: tipo, modo: modo }); },
+    reclamar: function (nonce) { return fnCall('anuncioReclamar', { nonce: nonce }); }
+  };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {
     clubes: function () { return db.collection('mundo/w1/clubes').get().then(function (q) { var o = {}; q.forEach(function (d) { o[d.id] = d.data(); }); return o; }); },

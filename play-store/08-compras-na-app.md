@@ -24,7 +24,7 @@
    Os preços por país a Google converte sozinha; confirma-os. O jogo mostra o preço que o Google Play devolve.
 3. **Acesso à API:** Play Console → Configuração → Acesso à API → ligar a conta de serviço do projeto Firebase (`<id>@appspot.gserviceaccount.com`) com permissão de «Ver informações financeiras» e «Gerir encomendas e subscrições». Sem isto o servidor não consegue confirmar compras (o jogador vê «Não consegui confirmar a compra»).
 4. **Testadores de licença** (Configuração → Testes de licença): põe o teu email para comprares sem cobrança no teste interno.
-5. Declarações: «Anúncios» (sim), «Compras na app» (sim), classificação etária (packs aleatórios: indica itens aleatórios pagos) e **Segurança dos dados** (compras, identificadores). Os packs mostram as probabilidades, como a política da Google exige.
+5. Declarações: «Anúncios» (sim), «Compras na app» (sim), classificação etária (packs aleatórios: indica itens aleatórios pagos) e **Segurança dos dados** (compras, identificadores). Os packs mostram as probabilidades, como a política da Google exige. Anúncios: ver 02 (Anúncios e Segurança dos dados: ID de publicidade).
 6. Depois de publicares as funções: `firebase deploy --only functions,firestore:rules`. **Não** uses `LOJA_MODO_TESTE`: a compra de teste foi removida.
 
 ## Itens da Loja (preços em Ouro Mister)

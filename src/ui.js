@@ -1,4 +1,4 @@
-var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3373,35 +3373,41 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
 
 
-  // ---------- v153: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md) ----------
-  // Os anúncios são opcionais: só se veem para abrir um pack ou ganhar +10% de ataque/defesa no próximo jogo. Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
+  // ---------- v153/v162: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md e functions/anuncios.js) ----------
+  // Os anúncios são opcionais: só se veem para ganhar dinheiro do jogo (10% da TV semanal, 5 000 a 25 000 €), 1 Ouro por dia ou, só a solo, +10% de ataque/defesa no próximo jogo.
+  // O servidor conta e credita (dia de Lisboa) e só aceita o vídeo depois da verificação do AdMob (SSV). Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
   var ADS = {
     pl: function (n) { try { return window.Capacitor.registerPlugin(n); } catch (e) { return null; } },
     cfg: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.admob) || {}; },
     prod: function () { return (window.MISTER_FIREBASE && window.MISTER_FIREBASE.noAdsProduct) || 'sem_anuncios'; },
     noAds: (function () { try { return localStorage.getItem('mfm_noads') === '1'; } catch (e) { return false; } })(),
-    price: '', can: null, ready: null, busy: false,
+    price: '', can: null, ready: null, busy: false, srv: null,
     setNo: function (v) { ADS.noAds = !!v; try { localStorage.setItem('mfm_noads', v ? '1' : '0'); } catch (e) {} },
-    // arranca o AdMob e, se a lei o pedir (UE/Reino Unido…), mostra o formulário de consentimento da Google (UMP)
+    mode: function () { return S() && S().mundo ? 'mundo' : (ON && ON.code ? 'sala' : 'solo'); },
+    srvApi: function () { var A = AUTH(); return A && A.ads && A.ads.has() ? A.ads : null; }, // há sessão (mesmo anónima): o servidor é quem conta
+    // consentimento UMP (RGPD): pede-se ANTES do primeiro anúncio. Sem consentimento para personalizar, o AdMob serve anúncios não personalizados; se a Google disser que
+    // não se pode pedir anúncios (canRequestAds = false), não há anúncios nem recompensa por anúncio.
+    consent: function () {
+      var A = ADS.pl('AdMob');
+      return A.requestConsentInfo({ tagForUnderAgeOfConsent: false })
+        .then(function (i) { return i && i.isConsentFormAvailable && i.status === 'REQUIRED' ? A.showConsentForm() : i; })
+        .then(function (i) { ADS.can = !i || i.canRequestAds !== false; });
+    },
     init: function () {
       if (ADS.ready) return ADS.ready;
       var A = ADS.pl('AdMob'); if (!A) { ADS.can = false; return (ADS.ready = Promise.resolve()); }
-      ADS.ready = A.initialize({ initializeForTesting: ADS.cfg().testing !== false })
-        .then(function () { return A.requestConsentInfo({ tagForUnderAgeOfConsent: false }); })
-        .then(function (i) { return i && i.isConsentFormAvailable && i.status === 'REQUIRED' ? A.showConsentForm() : i; })
-        .then(function (i) { ADS.can = !i || i.canRequestAds !== false; })
-        .catch(function () { ADS.can = false; });
+      ADS.ready = A.initialize({ initializeForTesting: ADS.cfg().testing !== false }).then(function () { return ADS.consent(); }).catch(function () { ADS.can = false; });
       return ADS.ready;
     },
-    privacy: function () { var A = ADS.pl('AdMob'); if (!A) return; ADS.init().then(function () { return A.showPrivacyOptionsForm(); }).catch(function () { toast('Não foi possível abrir as opções de privacidade agora.', true); }); },
-    // resolve true se o jogador viu o anúncio até ao fim (ou se comprou «sem anúncios»)
-    reward: function () {
-      if (ADS.noAds) return Promise.resolve(true);
+    privacy: function () { var A = ADS.pl('AdMob'); if (!A) return; ADS.init().then(function () { return A.showPrivacyOptionsForm(); }).then(function () { return ADS.consent(); }).catch(function () { toast('Não foi possível abrir as opções de privacidade agora.', true); }); },
+    // resolve true se o jogador viu o anúncio até ao fim; ssv = { userId, customData } liga o vídeo ao pedido no servidor (verificação do AdMob)
+    show: function (ssv) {
       var A = ADS.pl('AdMob'); if (!A) return Promise.reject(new Error('Os anúncios só estão disponíveis na app Android.'));
       return ADS.init().then(function () {
         if (!ADS.can) throw new Error('Sem consentimento para anúncios. Podes mudá-lo em Recompensas → Privacidade dos anúncios.');
         var got = false, hd = null, id = ADS.cfg().rewardedId || 'ca-app-pub-3940256099942544/5224354917'; // o 2.º é o bloco de TESTE da Google
-        return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd({ adId: id, isTesting: ADS.cfg().testing !== false }); })
+        var o = { adId: id, isTesting: ADS.cfg().testing !== false }; if (ssv) o.ssv = ssv;
+        return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd(o); })
           .then(function () { return A.showRewardVideoAd(); })
           .then(function (r) { return got || !!r; }, function () { return got; })
           .then(function (ok) { if (hd) hd.remove(); return ok; }, function (e) { if (hd) hd.remove(); throw e; });
@@ -3432,29 +3438,67 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
   };
   if (FEATURES.ads) setTimeout(function () { ADS.sync(); }, 2500);
+  // estado dos vídeos de hoje (do servidor, dia de Lisboa); sem sessão usa a contagem do aparelho (engine adLeft)
+  function adLeftNow() {
+    var m = ADS.mode(), l = G.adLeft(S().turn), sv = ADS.srv;
+    if (ADS.srvApi() && sv && sv.modo === m && sv.restam) return { cs: sv.restam.din, bf: m === 'solo' ? sv.restam.buf : 0, ouro: sv.restam.ouro, ouroOk: !!sv.ouroOk, srv: true };
+    return { cs: l.cs, bf: l.bf, ouro: 0, ouroOk: false, srv: false };
+  }
+  function adRefresh() {
+    var api = ADS.srvApi(); if (!api || ADS.srvBusy) return; ADS.srvBusy = true; var m = ADS.mode();
+    api.estado(m).then(function (r) { ADS.srv = { modo: m, restam: r.restam, ouroOk: r.ouroOk }; ADS.srvBusy = false; if (U.tab === 'rewards' && !ADS.busy) render(); }, function () { ADS.srvBusy = false; });
+  }
+  function adWait(api, nonce, n) {
+    return api.reclamar(nonce).then(function (r) { return r && r.pendente && n > 0 ? new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return adWait(api, nonce, n - 1); }) : r; });
+  }
+  // kind: 'din' (dinheiro do jogo), 'att' ou 'def' (bónus, só a solo). Ordem: pedir ao servidor → ver o anúncio (com SSV) → o servidor confirma e credita → o jogo aplica.
   function adGo(kind) {
-    if (ADS.busy || !S() || S().mundo) return; var hi = S().turn;
-    var left = G.adLeft(hi), need = kind === 'pack' ? left.pk : left.bf;
-    if (!need) return toast('Já usaste todas as de hoje. Volta amanhã.', true);
+    if (ADS.busy || !S()) return; var hi = S().turn, modo = ADS.mode(), tipo = kind === 'din' ? 'din' : 'buf', api = ADS.srvApi(), left = adLeftNow();
+    if (tipo === 'buf' && modo !== 'solo') return toast('Os bónus de ataque e defesa só existem no jogo a solo.', true);
+    if (!(tipo === 'din' ? left.cs : left.bf)) return toast('Já usaste todos os de hoje. Volta amanhã.', true);
     ADS.busy = true; render();
-    ADS.reward().then(function (ok) {
-      ADS.busy = false; if (!ok) { toast('Tens de ver o anúncio até ao fim para receber a recompensa.', true); render(); return; }
-      if (kind === 'pack') { var r = G.adPack(hi); if (!r.ok) { toast(r.txt, true); render(); return; } rwSave(); shopPackShow({ ic: '📦', n: 'Pack ' + G.RAR[G.AD_CFG.packR].n }, r.ids); }
-      else { var b = G.adBuff(hi, kind); toast(b.txt, !b.ok); if (b.ok) rwSave(); }
-      render();
-    }, function (e) { ADS.busy = false; toast((e && e.message) || 'Não foi possível mostrar o anúncio.', true); render(); });
+    var fim = function (e) { ADS.busy = false; ADS.srv = null; toast((e && e.message) || 'Não foi possível mostrar o anúncio.', true); render(); adRefresh(); };
+    var aplica = function (r) { // r = resposta do servidor (ou null sem sessão: contagem local)
+      var srv = !!r, msg = '', bad = false;
+      if (kind === 'din') {
+        if (modo === 'mundo') msg = 'Vídeo registado: o dinheiro chega ao clube no próximo dia de jogo (' + G.money(G.adCashAmt(myClub())) + ').';
+        else { var c = G.adCash(hi, srv); msg = c.txt; bad = !c.ok; if (c.ok) rwSave(); }
+      } else { var b = G.adBuff(hi, kind, srv); msg = b.txt; bad = !b.ok; if (b.ok) rwSave(); }
+      if (r && r.ouro) { msg += ' +' + r.ouro + ' Ouro Mister!'; if (typeof SHOP !== 'undefined' && r.gold != null) SHOP.bal = r.gold; }
+      ADS.busy = false; ADS.srv = r && r.restam ? { modo: modo, restam: r.restam, ouroOk: ADS.srv ? ADS.srv.ouroOk : false } : ADS.srv; toast(msg, bad); render(); adRefresh();
+    };
+    var veio = api ? api.pedir(tipo, modo) : Promise.resolve(null);
+    veio.then(function (pd) {
+      var ssv = pd ? { userId: pd.userId, customData: pd.nonce } : null;
+      return (ADS.noAds ? Promise.resolve(true) : ADS.show(ssv)).then(function (ok) {
+        if (!ok) { ADS.busy = false; toast('Tens de ver o anúncio até ao fim para receber a recompensa.', true); render(); return; }
+        if (!pd) return aplica(null);
+        return adWait(api, pd.nonce, 12).then(function (r) {
+          if (!r || r.pendente) throw new Error('Ainda não consegui confirmar o anúncio. Tenta outra vez daqui a pouco.');
+          aplica(r);
+        });
+      });
+    }).catch(fim);
   }
   function tabRewards(m) {
-    var hi = S().turn, left = G.adLeft(hi), C = G.AD_CFG, no = ADS.noAds, c = myClub(), R = G.RAR, r = C.packR;
+    var hi = S().turn, C = G.AD_CFG, no = ADS.noAds, c = myClub(), mode = ADS.mode(), left = adLeftNow(), dis = ADS.busy ? ' disabled' : '';
+    if (ADS.srvApi() && !(ADS.srv && ADS.srv.modo === mode)) adRefresh();
+    var Au = AUTH(), conta = !!(Au && Au.signedIn && Au.signedIn()), maxCs = G.adCashDay(mode === 'mundo');
     var bf = c.buff ? '<p class="nx-sub"><b>Bónus ativo:</b> +' + Math.round(c.buff.v * 100) + '% de ' + (c.buff.k === 'att' ? 'ataque' : 'defesa') + ' no próximo jogo.</p>' : '';
     var lbl = function (t) { return no ? t.replace('Ver anúncio e ', '') : t; };
-    var dis = ADS.busy ? ' disabled' : '';
-    var odds = '<p class="nx-sub"><b>Probabilidades do pack:</b> 3 jogadores. O 1.º é sempre ' + R[r].n + '. Cada um dos outros 2 é ' + R[r].n + ' com 35% de probabilidade e ' + R[r - 1].n + ' com 65%.</p>';
+    var cash = G.adCashAmt(c);
+    var ouro = mode === 'sala' ? 'Nas salas online os vídeos dão só dinheiro do jogo.'
+      : !conta ? 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia.'
+      : left.srv && !left.ouro ? '✅ Já ganhaste o Ouro de hoje.' : '🪙 O 1.º vídeo de cada dia dá também <b>1 Ouro Mister</b> (há um limite de Ouro grátis por conta).';
     var rew = '<p class="nx-sub">' + (no ? 'Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.' : 'Os anúncios são opcionais: só vês um se quiseres a recompensa.') + '</p>' + bf +
       '<div class="shop-items">' +
-      '<button class="shop-it" data-act="adpack"' + dis + (left.pk ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">📦</span><span class="si-t"><b>' + lbl('Ver anúncio e abrir um pack ' + R[r].n) + '</b><small>Hoje: ' + left.pk + ' de ' + C.packsDay + '</small></span></button>' +
-      '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button>' +
-      '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + left.bf + ' de ' + C.buffsDay + '</small></span></button></div>' + odds;
+      '<button class="shop-it" data-act="adcash"' + dis + (left.cs ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">💶</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar ' + G.money(cash)) + '</b><small>10% da TV semanal (' + G.money(C.cashMin) + ' a ' + G.money(C.cashMax) + ') · hoje: ' + (maxCs - left.cs) + ' de ' + maxCs + '</small></span></button>' +
+      (mode === 'solo' ? '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' +
+      '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' : '') +
+      '</div><p class="nx-sub">' + ouro + '</p>' +
+      (mode === 'mundo' ? '<p class="nx-sub">No Mundo Livre o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa.</p>' : '') +
+      (mode === 'sala' ? '<p class="nx-sub">Nas salas online não há bónus de ataque ou defesa.</p>' : '') +
+      '<p class="nx-sub">Os limites contam por dia (hora de Lisboa) e são verificados no servidor.</p>';
     var pay = no ? '<p class="nx-sub">✅ Compra «sem anúncios» ativa nesta conta.</p><div class="row"><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>'
       : '<p class="nx-sub">Uma compra única remove os anúncios para sempre: as recompensas abrem logo, sem ver nada.</p><div class="row"><button class="pri" data-act="noadsbuy"' + dis + '>Jogar sem anúncios' + (ADS.price ? ' · ' + esc(ADS.price) : '') + '</button><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>';
     m.innerHTML = '<div class="nx">' + nxHead('🎁', 'Recompensas', 'Opcional: ver um anúncio para ganhar um extra', '', '') +
@@ -5192,7 +5236,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
-      case 'adpack': adGo('pack'); break;
+      case 'adcash': adGo('din'); break;
       case 'adbuff': adGo(d.k); break;
       case 'noadsbuy': ADS.buy(); break;
       case 'noadsrestore': ADS.restore(true); break;

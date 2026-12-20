@@ -29,7 +29,7 @@ JOGA COMO QUISERES
 • Sozinho, ou com 1 a 4 treinadores, no mesmo ecrã ou online com amigos através de um código de sala.
 • Os teus jogos ficam gravados na nuvem com a tua conta Google, para continuares no telemóvel, no tablet ou no computador.
 • Funciona no telemóvel na vertical e na horizontal, e continua a funcionar sem ligação à internet (jogos individuais).
-• Gratuito, sem anúncios e sem compras.
+• Gratuito. Contém anúncios opcionais (vídeos recompensados: dinheiro do jogo, Ouro e bónus) e compras opcionais na app, incluindo uma compra única para jogar sem anúncios.
 
 O Mister é um jogo independente, sem ligação oficial a clubes, ligas ou federações.
 ```
@@ -60,13 +60,14 @@ PLAY YOUR WAY
 • Solo, or with 1 to 4 managers on the same screen or online with friends using a room code.
 • Your saves are stored in the cloud with your Google account so you can continue on phone, tablet or computer.
 • Works in portrait and landscape and keeps working offline (single-player).
-• Free, no ads, no in-app purchases.
+• Free to play. Contains optional rewarded video ads (in-game money, Gold and bonuses) and optional in-app purchases, including a one-time purchase to remove ads.
 
 Mister is an independent game with no official connection to any club, league or federation.
 ```
 
 ---
 ## Outros campos
+- **Etiquetas da Play Store (v162):** a ficha passa a mostrar «Contém anúncios» e «Compras na app». Não escrever «sem anúncios» em nenhum texto, gráfico ou vídeo da ficha.
 - **Email de contacto, site, política de privacidade:** ver [02](02-checklist-play-console.md) e [03](03-politica-de-privacidade.md).
 - **Notas de versão (teste fechado):** `Primeira versão de teste. Diz-nos o que achas!`
 - **Antes de publicar, confirma que todas as frases são verdade** (por exemplo, "sem ligação à internet" só vale para jogo individual; o login Google precisa de ligação na primeira vez).
