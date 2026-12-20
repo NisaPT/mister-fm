@@ -8394,7 +8394,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // guardadas como "rascunho" e são aplicadas por cima do jogo atualizado quando chega a nossa vez.
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
-  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzoutroca pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
+  var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
   'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
@@ -9171,7 +9171,7 @@ if (typeof module !== 'undefined') module.exports = G;
     return 'Saiu: <b>' + esc(pl ? G.fullName(pl) : I.n) + '</b>' + (pl ? ' (' + G.RAR[G.rarOf(pl)].n + ', ' + pl.age + ' anos). Já está no teu clube.' : '. ' + (I.amt ? 'Já está no saldo do clube.' : 'Está no teu inventário.'));
   }
   function pzFoot(h, B, pl) {
-    if (B.pend) return (B.err ? '<button data-act="pzoutroca">Receber 5.000 € no clube</button><button class="pri" data-act="pzouro">Tentar outra vez</button>' : '<button disabled>A receber…</button>');
+    if (B.pend) return (B.err ? '<button class="pri" data-act="pzouro">Tentar outra vez</button>' : '<button disabled>A receber…</button>'); // só «Tentar outra vez»: os 5.000 € só vêm de erros definitivos (limite, conta sem direito), nunca de uma resposta que ainda pode chegar
     return (pl ? '<button data-act="pzficha" data-p="' + pl.id + '">Ver ficha</button>' : '') + '<button class="pri" data-act="pzdone">' + (h.pz.q.length > 1 ? 'Próxima caixa ▶' : 'Continuar') + '</button>';
   }
   // v161: carta de Ouro Mister: o servidor sorteia (5 a 20) e credita uma só vez por caixa (id fixo); o jogo só mostra o resultado
@@ -13059,7 +13059,6 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'pzpick': pzPickUI(+d.i); break;
       case 'pzopen': showPz(); break;
       case 'pzouro': pzOuroPedir(); break;
-      case 'pzoutroca': { var rr = G.pzOuroTroca(S().turn); if (rr.ok) { rwSave(); toast('💶 +5.000 € no saldo do clube.'); showPz(); } break; }
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
       case 'rwpick': rwPickUI(+d.i); break;
