@@ -9,6 +9,7 @@ function limpo(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, (c) => LEET[c] || c);
 }
 function badName(t) {
+  if (/[<>]/.test(String(t == null ? '' : t))) return true; // v167: nada de HTML nos nomes (igual a G.badName)
   const s = limpo(t);
   const tokens = s.split(/[^a-z]+/).filter(Boolean);
   if (tokens.some((w) => SET.has(w))) return true;
