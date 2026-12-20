@@ -4,7 +4,9 @@ const G = require('../functions/motor/engine.js'), zlib = require('zlib');
 const N = +process.argv[2] || 150; let falhas = 0;
 const ok = (c, t) => { console.log((c ? 'OK    ' : 'FALHA ') + t); if (!c) falhas++; };
 const S0 = () => G.S;
+function mist(S, f) { const m = [0, 0, 0]; for (const k in S.players) { const p = S.players[k]; if (p.club < 0 && f(p)) m[Math.min(2, G.rarOf(p))]++; } const t = m[0] + m[1] + m[2] || 1; return m.map((x) => Math.round(100 * x / t)).join('/') + ' (' + m.join('/') + ')'; }
 function medir(tag) { const S = S0(), str = G.serialize(); let l = 0; for (const k in S.players) if (S.players[k].club < 0) l++;
+  console.log(' '.repeat(14), 'mistura Comum/Raro/Épico: jovens ≤18', mist(S, (p) => p.age <= 18), '| adultos', mist(S, (p) => p.age > 18));
   const r = { livres: l, jog: Object.keys(S.players).length, mb: str.length / 1e6, gz: zlib.gzipSync(Buffer.from(str)).length / 1e6 };
   console.log(tag.padEnd(14), 'livres', r.livres, '| jogadores', r.jog, '| JSON', r.mb.toFixed(2), 'MB | gzip', r.gz.toFixed(2), 'MB'); return r; }
 function mundo(poda) { G.newWorld(); G.rarCheck(true); G.ritmoLigar(); if (!poda) G.S.ritmo2 = 0; return G.S; }
@@ -13,6 +15,8 @@ let S = mundo(false); for (let i = 0; i < N; i++) G.endWeek(); const A = medir('
 S = mundo(true); for (let i = 0; i < N; i++) G.endWeek(); const B = medir('com poda');
 ok(!S.players || B.livres < A.livres / 3, 'livres com poda < 1/3 dos de sem poda (' + B.livres + ' vs ' + A.livres + ')');
 ok(B.jog < A.jog, 'menos jogadores no mundo');
+{ const f = (p) => p.club < 0 && p.age <= 18, m = (S) => { const o = [0, 0, 0]; for (const k in S.players) if (f(S.players[k])) o[Math.min(2, G.rarOf(S.players[k]))]++; const t = o[0] + o[1] + o[2]; return o.map((x) => x / t); };
+  const mb = m(S), ok2 = Math.abs(mb[0] - 0.55) < 0.1 && Math.abs(mb[1] - 0.25) < 0.1 && Math.abs(mb[2] - 0.2) < 0.1; ok(ok2, 'mistura dos jovens livres com poda perto de 55/25/20 (' + mb.map((x) => Math.round(x * 100)).join('/') + ')'); }
 // 2) proteções e dispensa, num mundo novo logo no fim da época
 S = mundo(true); const cid = 5; G.mundoAdd('T', cid, 0);
 const sq = Object.values(S.players).filter((x) => x.club === cid && !x.yth);

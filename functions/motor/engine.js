@@ -1910,9 +1910,9 @@ var G = (function () {
     S._dref = null;
   }
   // v163: poda de jogadores livres sem valor no fim de cada época (só Mundo Livre, S.ritmo2). Nunca apaga: quem tem contrato (club >= 0), emprestados,
-  // olheiros/experiência, quem tem prémios, raridade >= 3 ou pa >= 150, quem aparece em ofertas, negociações, cláusulas, mercado recente, hall of fame
+  // olheiros/experiência, quem tem prémios, raridade >= 3 (lendários, pa >= 161), quem aparece em ofertas, negociações, cláusulas, mercado recente, hall of fame
   // ou vigilância dos treinadores, nem o que um treinador dispensou há menos de PODA.prot épocas (p.dispEp).
-  var PODA = { porFaixa: 3, faixa: 10, kidsMax: 300, idadeMax: 32, prot: 3 };
+  var PODA = { porFaixa: 3, faixa: 10, kids: [165, 75, 60], idadeMax: 32, prot: 3 }; // kids: máximo de juniores livres por classe de raridade (Comum, Raro, Épico): a mistura 55/25/20 fica como no mundo sem poda
   function dispProt(p) { return !!(S.ritmo2 && p.dispEp != null && S.season - p.dispEp < PODA.prot); }
   function poolRefs() {
     var r = {};
@@ -1924,17 +1924,17 @@ var G = (function () {
   }
   function prunePool() {
     if (!S.ritmo2) return;
-    var ref = poolRefs(), adults = {}, kids = [], n = 0, before = 0;
+    var ref = poolRefs(), adults = {}, kids = [[], [], []], n = 0, before = 0;
     function del(p) { delete S.players[p.id]; n++; }
     freeAgents().forEach(function (p) {
       before++;
-      if (p.pros || p.trial || onTrial(p) || (p.own != null && p.own >= 0) || (p.aw && p.aw.length) || rarOf(p) >= 3 || p.pa >= 150 || ref[p.id] || dispProt(p)) return;
-      if (p.age <= 18) { kids.push(p); return; }
+      if (p.pros || p.trial || onTrial(p) || (p.own != null && p.own >= 0) || (p.aw && p.aw.length) || rarOf(p) >= 3 || ref[p.id] || dispProt(p)) return;
+      if (p.age <= 18) { var rc = Math.min(2, rarOf(p)); (kids[rc] = kids[rc] || []).push(p); return; }
       if (p.age > PODA.idadeMax) { del(p); return; }
-      var key = p.pos + '|' + Math.floor(p.ca / PODA.faixa); (adults[key] = adults[key] || []).push(p);
+      var key = p.pos + '|' + Math.floor(p.ca / PODA.faixa) + '|' + Math.min(2, rarOf(p)); (adults[key] = adults[key] || []).push(p);
     });
     Object.keys(adults).forEach(function (k) { adults[k].sort(function (a, b) { return b.ca - a.ca; }).slice(PODA.porFaixa).forEach(del); });
-    kids.sort(function (a, b) { return (b.pa + b.ca * 0.3) - (a.pa + a.ca * 0.3); }).slice(PODA.kidsMax).forEach(del);
+    kids.forEach(function (L, rc) { L.sort(function (a, b) { return (b.pa + b.ca * 0.3) - (a.pa + a.ca * 0.3); }).slice(PODA.kids[rc]).forEach(del); }); // os melhores de cada classe
     S._poda = { s: S.season, n: n, antes: before };
   }
   var faMemo = null;
