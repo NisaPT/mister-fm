@@ -123,7 +123,7 @@ async function aplicarAcoes(G, dono, resultados) {
   }
 }
 // v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
-// aqui o dinheiro (10% da TV semanal, 5 000 a 25 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
+// aqui o dinheiro (15% da TV semanal, 500 a 20 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
 async function aplicarVideos(G, dono, resultados, apagar) {
   const snap = await dbm().collection('videos').get();
   for (const d of snap.docs) {

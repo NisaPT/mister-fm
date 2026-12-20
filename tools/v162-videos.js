@@ -1,5 +1,5 @@
 // v162: teste dos vídeos recompensados. Uso: node tools/v162-videos.js
-// 1) motor: dinheiro 10% da TV (mín. 5 000, máx. 25 000), limites 3/dia (2 no Mundo Livre), sem packs, bónus só a solo, saves antigos (pk).
+// 1) motor: dinheiro 15% da TV (mín. 500, máx. 20 000), limites 3/dia (2 no Mundo Livre), sem packs, bónus só a solo, saves antigos (pk).
 // 2) servidor: teto de Ouro grátis (1000 em 50 dias) e janelas.
 const vm = require('vm'), fs = require('fs'), path = require('path'); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
 const R = p => path.join(__dirname, '..', p);
