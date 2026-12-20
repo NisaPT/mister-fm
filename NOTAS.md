@@ -235,6 +235,12 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Mundo Livre, ecrã inicial (só ecrã, sem recompensas nem servidor): cartão «Para fazer» com contagem decrescente até à próxima jornada (09:00 ou 20:00), ex. «Jogo em 5 h 20 min» (atualiza a cada 20 s, `MD.cdTxt`); lista de 3 a 5 tarefas concretas (urgentes primeiro): contratos a acabar com nomes, propostas pendentes, obra concluída e lista nova dos olheiros (mensagens por ler), com sugestões só quando há menos de 3.
 - «Desde a tua última visita» deixa de desaparecer depois de «Abrir o jogo»: fica guardado em `localStorage` (`mfm_mdsum_<uid>`, máx. 8 jornadas) como cartão no ecrã inicial até «Dispensar resumo» ou até mudar o dia (hora de Lisboa). Contratos a acabar passam à frente das mensagens por ler. Sem alterações a saves nem ao motor.
 
+## v171 (privacidade, termos e suporte)
+- Preenchido responsável (Nelson) e email de contacto nas páginas privacidade/termos (PT e EN) e em play-store/03-*. Removido o aviso "Por preencher".
+- Termos: nova cláusula 5.1 (reembolsos da Google Play podem retirar o Ouro) e classificação etária segue o questionário da Play (sem afirmar idades).
+- Ajuda: painel "Suporte e perguntas frequentes" (9 perguntas, texto da Carla) com email de suporte e links legais.
+- Pendente: confirmar região do Firestore na privacidade (EN ainda tem [CONFIRM REGION]); ligar notificações de reembolso no servidor (Sofia/Hugo).
+
 ## v166 (vídeos recompensados)
 - Vídeos recompensados revistos (Pedro): **sem packs** (adPack removido). Cada vídeo dá dinheiro do jogo = 15% da TV semanal do clube (`c.tv`), mín. 500 € e máx. 20 000 € (`G.adCashAmt`), até 3 por dia (2 no Mundo Livre). Mediana da TV hoje ≈ 8 000 €/sem. (≈ 1 200 € por vídeo); o teto só se atinge com TV ≥ 133 000 €/sem. O valor vem de `c.tv` do clube do jogador e calcula-se no momento em que o vídeo é creditado.
 - 1 Ouro Mister por dia (1.º vídeo do dia), só com conta Google, fora das salas, creditado só pelo servidor e dentro do **teto global de Ouro grátis** (1000 por 50 dias; contador único `creditar` de `functions/ouro-gratis.js`, partilhado com caixas e outras fontes, estado em `bonus/{uid}.gratis`; o vídeo usa `fonte: "video"`).
