@@ -12,7 +12,7 @@ exports.denunciarNome = onCall({ region: REGION, enforceAppCheck: require('./app
   const a = req.auth;
   if (!a || (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous')) throw new HttpsError('unauthenticated', 'Entra na tua conta para denunciar.');
   const uid = a.uid, code = String((req.data || {}).code || '').toUpperCase(), slot = Number((req.data || {}).slot);
-  if (!/^[A-Z0-9]{5}$/.test(code) || !Number.isInteger(slot) || slot < 0 || slot > 3) throw new HttpsError('invalid-argument', 'Pedido inválido.');
+  if (!/^[A-Z0-9]{5,8}$/.test(code) || !Number.isInteger(slot) || slot < 0 || slot > 3) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   const db = getFirestore();
   const sala = await db.doc('rooms/' + code).get();
   if (!sala.exists) throw new HttpsError('not-found', 'Sala não encontrada.');

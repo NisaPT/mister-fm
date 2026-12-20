@@ -104,3 +104,11 @@ test('denúncias de nomes e estado do mundo: nem leitura pelo cliente', async ()
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/estado/a')));
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/privado/outro')));
 });
+
+test('M3: quem se junta só mexe em uids e slots, não noutros campos da sala', async () => {
+  await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'rooms/ABCDEF'), sala('host')));
+  await assertFails(updateDoc(doc(ctx('novo'), 'rooms/ABCDEF'), { uids: ['host', 'novo'], g: 5 }));
+  await assertFails(updateDoc(doc(ctx('novo'), 'rooms/ABCDEF'), { uids: ['host', 'novo'], n: 99, turn: 3 }));
+  await assertFails(updateDoc(doc(ctx('novo'), 'rooms/ABCDEF'), { uids: ['host', 'novo'], slots: [{ name: 'x', uid: 'novo' }] }));
+  await assertSucceeds(updateDoc(doc(ctx('novo'), 'rooms/ABCDEF'), { uids: ['host', 'novo'], slots: [{ name: 'A', uid: 'host' }, { name: 'B', uid: 'novo' }] }));
+});
