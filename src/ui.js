@@ -2765,10 +2765,10 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function signPayAsk(pr, again, cancel) {
     SHOPAPI.signPrice(pr).then(function (q) {
       if (q.erro) { toast(q.erro, true); return cancel && cancel(); }
-      var g = q.cobrar, txt = '<b>' + esc(pr.name) + '</b> é ' + esc(pr.rar) + '. ';
+      var g = q.cobrar, txt = '<b>' + esc(pr.name) + '</b> ' + (pr.hid ? 'tem <b>raridade por descobrir</b>: preço fixo, igual para qualquer classe, e depois de descobrir não pagas mais. ' : 'é ' + esc(pr.rar) + '. ');
       if (q.tipo === 'emergencia') txt += 'É a tua <b>contratação de emergência</b> (plantel abaixo de ' + G.MIN_SQUAD + '): <b>grátis</b>.';
       else if (q.tipo === 'ficha') txt += 'Gasta 1 das tuas fichas grátis desta época: <b>grátis</b> (restam ' + (q.fichas - 1) + ' de 8).';
-      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (até ≈ ' + eurFmt(g * GOLD_EUR) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
+      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (até ≈ ' + eurFmt(Math.ceil(g * GOLD_EUR * 100 - 1e-9) / 100) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (!pr.hid && pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
       if (q.tipo === 'ouro' && q.gold < g) { toast('Não tens Ouro Mister suficiente (' + goldFmt(g) + ').', true); return cancel && cancel(); }
       ask(txt, q.tipo === 'ouro' ? 'Gastar ' + goldFmt(g) + ' Ouro e assinar' : 'Assinar', function () {
         SHOPAPI.signPay(pr).then(function (r) {
@@ -3289,8 +3289,8 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return Promise.reject(new Error('Entra com a conta Google para usar o Ouro Mister.'));
     },
     signOk: function () { var A = AUTH(); return !!(A && A.wallet && A.wallet.signPay && !(A.anon && A.anon())); },
-    signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg); },
-    signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg); },
+    signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg, pr.hid); },
+    signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg, pr.hid); },
     signRefund: function (ref) { return AUTH().wallet.signRefund(ref); },
     np: function () { return ADS.pl('NativePurchases'); },
     // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)

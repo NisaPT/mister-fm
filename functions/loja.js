@@ -78,15 +78,17 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
 // no máximo 4 contratações pagas de Épicos ou Lendários, e 1 contratação de emergência (Comum, plantel abaixo do mínimo) grátis.
 // O débito é atómico (transação) e fica no ledger; se a assinatura falhar o cliente pede a devolução (idempotente, máx. 3 por época).
 // O save vive no aparelho, por isso a classe e a emergência vêm do cliente: o servidor limita o que pode (preço por classe, fichas, teto, emergência, devoluções).
-const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 3, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
+const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], OCULTA: 15, FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 3, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
 function pedidoContratar(req) {
   if (!CONTRATAR.ATIVA) throw new HttpsError('failed-precondition', 'A cobrança por contratação está desligada.');
   const uid = uidDe(req), cls = req.data && req.data.cls, emerg = !!(req.data && req.data.emerg);
+  if (req.data && req.data.oculta === true) return { uid, cls: null, emerg: false, oculta: true }; // raridade por descobrir: 15 Ouro fixos
   if (typeof cls !== 'number' || !Number.isInteger(cls) || cls < 0 || cls > 3) throw new HttpsError('invalid-argument', 'Classe inválida.');
   return { uid, cls, emerg };
 }
 // decide o que custa esta contratação com o contador da época (sem escrever nada)
-function decidirContratacao(cls, emerg, per) {
+function decidirContratacao(cls, emerg, per, oculta) {
+  if (oculta) return { cobrar: CONTRATAR.OCULTA, tipo: 'oculta', preco: CONTRATAR.OCULTA }; // sem ficha, sem teto, sem emergência
   const preco = CONTRATAR.PRECO[cls];
   if (emerg && cls === 0 && (per.emerg || 0) < CONTRATAR.EMERG_MAX) return { cobrar: 0, tipo: 'emergencia', preco };
   if (cls <= 1 && (per.gratis || 0) < CONTRATAR.FICHAS) return { cobrar: 0, tipo: 'ficha', preco };
@@ -96,19 +98,19 @@ function decidirContratacao(cls, emerg, per) {
 function epocaAtual() { return String(Math.floor(Date.now() / CONTRATAR.EPOCA_MS)); }
 // preço e estado das fichas, sem cobrar (para o aviso antes de gastar)
 exports.precoContratacao = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
-  const { uid, cls, emerg } = pedidoContratar(req), db = getFirestore();
+  const { uid, cls, emerg, oculta } = pedidoContratar(req), db = getFirestore();
   const [w, p] = await Promise.all([db.doc('wallets/' + uid).get(), db.doc('wallets/' + uid + '/epocas/' + epocaAtual()).get()]);
-  const per = p.exists ? p.data() : {}, d = decidirContratacao(cls, emerg, per), gold = w.exists ? (w.data().gold || 0) : 0;
-  return { gold, preco: CONTRATAR.PRECO[cls], cobrar: d.erro ? null : d.cobrar, tipo: d.tipo || null, erro: d.erro || null, fichas: Math.max(0, CONTRATAR.FICHAS - (per.gratis || 0)), caras: Math.max(0, CONTRATAR.CARAS_MAX - (per.caras || 0)), emergencia: (per.emerg || 0) < CONTRATAR.EMERG_MAX };
+  const per = p.exists ? p.data() : {}, d = decidirContratacao(cls, emerg, per, oculta), gold = w.exists ? (w.data().gold || 0) : 0;
+  return { gold, preco: d.preco || null, cobrar: d.erro ? null : d.cobrar, tipo: d.tipo || null, erro: d.erro || null, fichas: Math.max(0, CONTRATAR.FICHAS - (per.gratis || 0)), caras: Math.max(0, CONTRATAR.CARAS_MAX - (per.caras || 0)), emergencia: (per.emerg || 0) < CONTRATAR.EMERG_MAX };
 });
 exports.cobrarContratacao = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
-  const { uid, cls, emerg } = pedidoContratar(req), db = getFirestore(), wRef = db.doc('wallets/' + uid), pRef = db.doc('wallets/' + uid + '/epocas/' + epocaAtual()), lRef = wRef.collection('ledger').doc();
+  const { uid, cls, emerg, oculta } = pedidoContratar(req), db = getFirestore(), wRef = db.doc('wallets/' + uid), pRef = db.doc('wallets/' + uid + '/epocas/' + epocaAtual()), lRef = wRef.collection('ledger').doc();
   return db.runTransaction(async (tx) => {
-    const w = await tx.get(wRef), p = await tx.get(pRef), per = p.exists ? p.data() : {}, atual = w.exists ? (w.data().gold || 0) : 0, d = decidirContratacao(cls, emerg, per);
+    const w = await tx.get(wRef), p = await tx.get(pRef), per = p.exists ? p.data() : {}, atual = w.exists ? (w.data().gold || 0) : 0, d = decidirContratacao(cls, emerg, per, oculta);
     if (d.erro) throw new HttpsError('resource-exhausted', d.erro);
     if (atual < d.cobrar) throw new HttpsError('failed-precondition', 'Não tens Ouro Mister suficiente (precisas de ' + d.cobrar + ').');
     const novo = atual - d.cobrar, inc = { gratis: per.gratis || 0, caras: per.caras || 0, emerg: per.emerg || 0, devol: per.devol || 0 };
-    if (d.tipo === 'ficha') inc.gratis++; else if (d.tipo === 'emergencia') inc.emerg++; else if (cls >= 2) inc.caras++;
+    if (d.tipo === 'ficha') inc.gratis++; else if (d.tipo === 'emergencia') inc.emerg++; else if (d.tipo === 'ouro' && cls >= 2) inc.caras++;
     tx.set(pRef, Object.assign(inc, { updated: FieldValue.serverTimestamp() }), { merge: true });
     if (d.cobrar) tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(lRef, { delta: -d.cobrar, motivo: 'contratacao', tipo: d.tipo, cls, epoca: epocaAtual(), saldo: novo, revertida: false, at: FieldValue.serverTimestamp() });
@@ -127,7 +129,7 @@ exports.devolverContratacao = onCall({ region: REGION, enforceAppCheck: require(
     const t = x.at && x.at.toMillis ? x.at.toMillis() : 0; if (!t || Date.now() - t > CONTRATAR.DEVOL_MS) throw new HttpsError('failed-precondition', 'Já passou o tempo para devolver esta contratação.');
     if ((per.devol || 0) >= CONTRATAR.DEVOL_MAX) throw new HttpsError('resource-exhausted', 'Muitas devoluções nesta época. Fala com o apoio se foi um erro.');
     const dev = -x.delta, novo = atual + dev, up = { devol: (per.devol || 0) + 1, updated: FieldValue.serverTimestamp() };
-    if (x.tipo === 'ficha') up.gratis = Math.max(0, (per.gratis || 0) - 1); else if (x.tipo === 'emergencia') up.emerg = Math.max(0, (per.emerg || 0) - 1); else if (x.cls >= 2) up.caras = Math.max(0, (per.caras || 0) - 1);
+    if (x.tipo === 'ficha') up.gratis = Math.max(0, (per.gratis || 0) - 1); else if (x.tipo === 'emergencia') up.emerg = Math.max(0, (per.emerg || 0) - 1); else if (x.tipo === 'ouro' && x.cls >= 2) up.caras = Math.max(0, (per.caras || 0) - 1);
     tx.set(pRef, up, { merge: true });
     if (dev) tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.update(lRef, { revertida: true, revertidaEm: FieldValue.serverTimestamp() });

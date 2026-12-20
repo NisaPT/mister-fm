@@ -3432,7 +3432,7 @@ var G = (function () {
   }
   // v162: cobrança de Ouro por contratação (só em jogo online com conta; o cliente liga com setSignFee e o servidor cobra em wallets/{uid}, ver functions/loja.js)
   // Preço por classe no momento de assinar. Isento: renovações, subida da academia, jogadores à experiência, empréstimos, trocas entre humanos, caixas/prémios, IA.
-  var SIGN_GOLD = [5, 40, 80, 200], SIGN_FREE_MAX = 8, SIGN_PAID_MAX = 4, MIN_SQUAD = 16, SIGNFEE = false;
+  var SIGN_GOLD = [5, 40, 80, 200], SIGN_FREE_MAX = 8, SIGN_PAID_MAX = 4, MIN_SQUAD = 16, SIGN_HIDDEN = 15, SIGNFEE = false;
   function setSignFee(on) { SIGNFEE = !!on; }
   // devolve null quando é grátis para sempre (isento) e {cls, gold, emerg, name} quando tem de passar pelo servidor (que decide ficha grátis, teto e emergência)
   function signPricing(hIdx, pid, mode) {
@@ -3440,6 +3440,7 @@ var G = (function () {
     if (mode !== 'free' && mode !== 'transfer' && mode !== 'prospect') return null;
     if (p.trial || p.own >= 0) return null;
     if (p.club >= 0 && S.clubs[p.club] && S.clubs[p.club].human >= 0) return null; // troca entre humanos
+    if (!rarKnown(p, h.club)) return { hid: true, cls: null, gold: SIGN_HIDDEN, emerg: false, name: fullName(p), rar: '' }; // raridade por descobrir: preço fixo, sem ficha, sem revelar a classe
     var cls = Math.min(3, rarOf(p));
     return { cls: cls, gold: SIGN_GOLD[cls], emerg: cls === 0 && squad(h.club).length < MIN_SQUAD, name: fullName(p), rar: RAR[cls].n };
   }

@@ -48,6 +48,9 @@ const file='file://'+path.resolve(process.argv[2]||'index.html');
  ok(R.renew===null&&R.mineFree===null,'renovação e jogador do próprio clube: isento');
  ok(R.aiTransfer===true,'compra a clube da IA: cobra');
  ok(R.trial===null&&R.loan===null&&R.humanTrade===null,'experiência, empréstimo e troca entre humanos: isentos');
+ // raridade por descobrir
+ const H=await pg.evaluate(()=>{const S=G.S,me=S.humans[0].club; const p=Object.values(S.players).find(p=>p.club<0&&G.rarKnown&&true); S.humans[0].watch=[]; const q=Object.values(S.players).filter(p=>p.club<0).find(p=>{p.age=17;p.tap=0;return !G.rarKnown(p,me);}); if(!q) return {nq:1}; const C={wage:99999,yrs:3,sign:0,ab:0,gb:0,rc:0,raise:0,role:''}; const pr=G.signPricing(0,q.id,'free'); return {hid:pr.hid,gold:pr.gold,cls:pr.cls,rar:pr.rar};});
+ ok(H.hid===true&&H.gold===15&&H.cls===null&&H.rar==='','raridade por descobrir: 15 Ouro, sem classe '+JSON.stringify(H));
  // --- ecrã: contrato com débito e devolução ---
  await pg.evaluate(()=>{G.S.online='TESTE'; const S=G.S; S.humans[0].tut={}; });
  const ui=async(cls)=>{ await pg.evaluate(()=>document.querySelectorAll('.rvov,.sgov,.ov').forEach(e=>e.remove())); const pid=await pg.evaluate(c=>{const p=Object.values(G.S.players).filter(p=>p.club<0).find(p=>Math.min(3,G.rarOf(p))===c&&!p.trial); const b=document.createElement('button'); b.dataset.act='ctopen'; b.dataset.p=p.id; b.dataset.mode='free'; b.style.cssText='position:fixed;top:0;left:0;z-index:99999'; b.id='tmpct'; document.body.appendChild(b); return p.id;},cls);

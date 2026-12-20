@@ -119,8 +119,8 @@
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
     // v162: Ouro por contratação (functions/loja.js): preço sem cobrar, cobrar (atómico) e devolver se a assinatura falhar
-    signPrice: function (cls, emerg) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg }); },
-    signPay: function (cls, emerg) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg }); },
+    signPrice: function (cls, emerg, hid) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
     signRefund: function (ref) { return fnCall('devolverContratacao', { ref: ref }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
