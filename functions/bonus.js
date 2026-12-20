@@ -14,6 +14,7 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const crypto = require('crypto');
+const gratis = require('./ouro-gratis');
 if (!getApps().length) initializeApp();
 
 const REGION = 'europe-west1', MUNDO = 'w1';
@@ -109,9 +110,11 @@ exports.sortearOuroCaixa = onCall(enf(), async (req) => {
     if (cx >= CAIXAS_DIA) throw new HttpsError('resource-exhausted', 'Já recebeste o Ouro de ' + CAIXAS_DIA + ' caixas hoje. Podes receber 5.000 € no clube em vez disso.');
     let r = crypto.randomInt(100), g = CAIXA_PESOS[CAIXA_PESOS.length - 1][0];
     for (const [v, p] of CAIXA_PESOS) { if (r < p) { g = v; break; } r -= p; }
-    const gold = creditar(tx, db, uid, w, 'caixa_' + uid + '_' + id, g, 'caixa-ouro', { caixa: id });
+    // teto global de Ouro grátis (ouro-gratis.js): se já está cheio, a carta não paga e o jogador fica com os 5.000 € no clube
+    const c = gratis.creditar(tx, db, uid, { b, w, id: 'caixa_' + uid + '_' + id, delta: g, motivo: 'caixa-ouro', fonte: 'caixa', extra: { caixa: id } });
+    if (c.g <= 0) throw new HttpsError('resource-exhausted', 'Atingiste o limite de Ouro grátis (' + gratis.TETO + ' em ' + gratis.JANELA_DIAS + ' dias). Podes receber 5.000 € no clube em vez disso.');
     tx.set(R.b, { caixas: { dia: hoje, n: cx + 1 }, expira: b.exists && b.data().expira ? b.data().expira : expira() }, { merge: true });
-    return { g, gold };
+    return { g: c.g, gold: c.gold };
   });
 });
 

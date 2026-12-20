@@ -75,5 +75,12 @@ const FID = 'abcdefghij1234567890';
   for (let i = 0; i < 4000; i++) { const u = 'm' + i; await B.sortearOuroCaixa(req(u, { id: 'caixa' + String(i).padStart(8, '0') })); const g = gold(u); cnt[g]++; tot += g; }
   console.log('distribuição', cnt, 'média', (tot / 4000).toFixed(2));
   assert.ok(Math.abs(cnt[5] / 4000 - 0.4) < 0.04 && Math.abs(cnt[20] / 4000 - 0.1) < 0.03);
+  // ---- teto global de Ouro grátis: 1000 por 50 dias
+  DB['wallets/t1'] = { gold: 0 }; DB['bonus/t1'] = { gratis: [{ t: Date.now() - 10 * 86400e3, g: 995, f: 'video' }] };
+  r = await B.sortearOuroCaixa(req('t1', { id: 'teto0000001' })); assert.strictEqual(r.g, 5); assert.strictEqual(gold('t1'), 5);
+  await rej(B.sortearOuroCaixa(req('t1', { id: 'teto0000002' })), 'resource-exhausted'); assert.strictEqual(gold('t1'), 5);
+  offset = 45 * 86400e3; // as entradas de há 55 dias saem da janela
+  r = await B.sortearOuroCaixa(req('t1', { id: 'teto0000003' })); assert.ok(r.g >= 5); offset = 0;
+  assert.strictEqual(require('../functions/ouro-gratis.js').TETO, 1000);
   console.log('v161-bonus: tudo OK');
 })().catch((e) => { console.error('FALHOU', e); process.exit(1); });

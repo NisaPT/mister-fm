@@ -2678,7 +2678,7 @@ var G = (function () {
     m50: { ic: '💎', n: '50.000 €', d: 'Entra logo no saldo do clube.', amt: 50000 },
     cwk: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' },
     // v161: no jogo online com conta, a carta de 5.000 € passa a ser Ouro Mister (5 a 20), sorteado e creditado pelo servidor (functions/bonus.js)
-    au: { ic: '🪙', n: '5 a 20 Ouro Mister', d: 'Sorteado pelo servidor e creditado na tua conta. Sem conta, são 5.000 € no clube.', au: 1 },
+    au: { ic: '🪙', n: '5 a 20 Ouro Mister', d: 'Só no jogo online com conta. Sem conta, o prémio é 5.000 € no clube.', au: 1 },
     pcom: { ic: '💶', n: '25.000 €', d: 'Entra logo no saldo do clube.', amt: 25000 },
     prar: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' }
   };
