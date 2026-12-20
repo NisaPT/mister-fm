@@ -1,4 +1,4 @@
-var APP_V='v176'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v177'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2366,7 +2366,7 @@ var APP_V='v176'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Valores da tua divisão: iguais para todos os clubes dela.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week;
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🎯 ' + esc((c._obj || G.objective(c)).txt), 'info'),
-        nxKpi('📊', 'Classificação', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
+        nxKpi('📊', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
       '<div class="nx-dash' + (hasHj ? ' hj' : '') + '">' + w.join('') + '</div></div>';
   }
 
