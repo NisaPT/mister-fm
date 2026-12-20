@@ -1,4 +1,4 @@
-var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v173'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3426,7 +3426,7 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. O 1.º é sempre Raro. Cada um dos outros 2 é Raro com 35% de probabilidade e Comum com 65%.' },
     { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. O 1.º é sempre Épico. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%.' },
     { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' },
-    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 500, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
+    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 150, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
@@ -3442,6 +3442,9 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function ouroHookInit() { if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
+  var ML_NOME = 150; // Ouro: nome do clube no Mundo Livre (tem de bater com NOME_CLUBE.PRECO em functions/loja.js)
+  function itG(it) { return S() && S().mundo && it.k === 'nome' ? ML_NOME : it.g; }
+  function eurOf(g) { return eurFmt(Math.ceil(g * GOLD_EUR * 100 - 1e-9) / 100); }
   function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
   var SHOPAPI = {
     get: function () {
@@ -3457,13 +3460,14 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg, pr.hid); },
     signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg, pr.hid); },
     signRefund: function (ref) { return AUTH().wallet.signRefund(ref); },
+    delivered: function (w) { if (w && w.ref && shopRemote()) AUTH().wallet.entregue(w.ref).catch(function () {}); }, // marca a compra como entregue no registo
     np: function () { return ADS.pl('NativePurchases'); },
     // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)
     buy: function (p) {
       var NP = SHOPAPI.np();
       if (!shopRemote()) return Promise.reject(new Error('Entra com a conta Google para comprar Ouro Mister.'));
       if (!NP || !FEATURES.ads) return Promise.reject(new Error('As compras só estão disponíveis na app Android.'));
-      return NP.purchaseProduct({ productIdentifier: p.id, productType: 'inapp', autoAcknowledgePurchases: false }).then(function (tx) { return SHOPAPI.confirm(p.id, tx); });
+      return AUTH().wallet.acct().then(function (acct) { return NP.purchaseProduct({ productIdentifier: p.id, productType: 'inapp', appAccountToken: acct, autoAcknowledgePurchases: false }); }).then(function (tx) { return SHOPAPI.confirm(p.id, tx); });
     },
     confirm: function (id, tx) {
       var NP = SHOPAPI.np(), tok = tx && tx.purchaseToken; if (!tok) return Promise.reject(new Error('A compra não devolveu o código. Se pagaste, toca em «Recuperar compras».'));
@@ -3491,15 +3495,16 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
     if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast(GCOIN + ' Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || SHOP.packsOk); }).length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
     }).join('') + '</div>';
     var note = !remote ? '<p class="nx-sub">Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.</p>'
       : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
-      : '<p class="nx-sub">Pagas com o Google Play. O Ouro chega à tua conta assim que a compra for confirmada. Tens de ter a conta Google iniciada no jogo.</p>';
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
-      return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
+      : '<p class="nx-sub">Pagas com o Google Play, com o preço local indicado em cada pacote. O Ouro é entregue de imediato e os reembolsos são tratados pelo Google Play. Ao comprar, aceitas a entrega imediata. O Ouro não se transfere entre contas. Para menores de 18 anos, compra só com autorização de um adulto. Gastaste mais de 50 € num mês? Faz uma pausa.</p>';
+    if (remote && SHOP.packsOk == null && !SHOP.pkBusy) { SHOP.pkBusy = true; AUTH().wallet.packsOk().then(function (ok) { SHOP.packsOk = ok; }, function () { SHOP.packsOk = false; }).then(function () { SHOP.pkBusy = false; if (U.tab === 'shop') render(); }); }
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || SHOP.packsOk); }).map(function (it) {
+      return '<button class="shop-it' + (itG(it) > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     if (remote && !BONUS.tried) bonusVer();
     note = bonusCard() + note;
@@ -3508,8 +3513,8 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function shopItem(id) {
     var it = SHOP_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it || SHOP.busy) return;
-    var hi = S().turn, cost = '<b>' + goldFmt(it.g) + '</b> Ouro Mister';
-    if (SHOP.bal != null && SHOP.bal < it.g) return toast('Precisas de ' + goldFmt(it.g) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
+    var hi = S().turn, cost = '<b>' + goldFmt(itG(it)) + '</b> Ouro Mister (≈ ' + eurOf(itG(it)) + ')';
+    if (SHOP.bal != null && SHOP.bal < itG(it)) return toast('Precisas de ' + goldFmt(itG(it)) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
     if (it.k === 'mestre') {
       var L = G.shopMestreList(hi);
       closeOv();
@@ -3520,7 +3525,7 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (it.k === 'nome') {
       closeOv();
-      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.' + (S().mundo ? ' <b>O nome muda na próxima jornada (09:00 ou 20:00), fica visível a todos e não há reembolso.</b>' : '') + '</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
       return;
     }
     ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
@@ -3529,7 +3534,7 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         SHOP.bal = w.gold; SHOP.busy = false;
         var r = it.k === 'evo' ? G.shopEvo(hi, it.pts) : G.shopPack(hi, it.r);
         if (!r.ok) { toast(r.txt, true); render(); return; }
-        rwSave();
+        rwSave(); SHOPAPI.delivered(w);
         if (it.k === 'evo') toast(it.ic + ' ' + r.txt + ' Dá-os a um jogador em Treinador → Inventário.');
         else shopPackShow(it, r.ids);
         render();
@@ -3545,10 +3550,13 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!c.ok) return toast(c.txt, true);
     if (SHOP.busy) return;
     SHOP.busy = true; SHOP.err = '';
+    if (S().mundo) { // Mundo Livre: o servidor cobra e muda o nome na próxima jornada (09:00 ou 20:00); o nome fica visível a todos
+      return AUTH().wallet.mundoNome(c.name).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast('Nome pedido: muda na próxima jornada. Custou ' + goldFmt(ML_NOME) + ' Ouro (sem reembolso).'); closeOv(); render(); }, function (e) { SHOP.busy = false; toast((e && e.message) || 'Não consegui pedir a mudança de nome.', true); });
+    }
     SHOPAPI.spend(it).then(function (w) {
       SHOP.bal = w.gold; SHOP.busy = false;
       var r = G.shopRename(hi, c.name); toast(r.txt, !r.ok);
-      if (r.ok) { closeOv(); rwSave(); render(); }
+      if (r.ok) { closeOv(); rwSave(); SHOPAPI.delivered(w); render(); }
     }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopMestreGo(pid) {
@@ -3558,13 +3566,13 @@ var APP_V='v172'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     SHOPAPI.spend(it).then(function (w) {
       SHOP.bal = w.gold; SHOP.busy = false;
       var r = G.shopMestre(hi, pid); toast(r.txt, !r.ok);
-      if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
+      if (r.ok) { closeOv(); rwSave(); SHOPAPI.delivered(w); render(); openPlayer(pid); }
     }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
-    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); if (w.gastoMes > 50) toast('Já gastaste ' + eurFmt(w.gastoMes) + ' este mês em Ouro. Faz uma pausa se for demais.', true); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
 

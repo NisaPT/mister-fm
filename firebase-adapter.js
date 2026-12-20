@@ -129,6 +129,11 @@
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
+    entregue: function (ref) { return fnCall('confirmarEntrega', { ref: ref }); },
+    // id ofuscado da conta (hash do uid) que vai na compra do Google Play; o servidor confere-o
+    acct: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return crypto.subtle.digest('SHA-256', new TextEncoder().encode('mister:' + u.uid)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 32); }); },
+    mundoNome: function (nome) { return fnCall('mundoNomeClube', { nome: nome }); },
+    packsOk: function () { return fnCall('packsDisponiveis').then(function (r) { return !!(r && r.ok); }); },
     // v162: Ouro por contratação (functions/loja.js): preço sem cobrar, cobrar (atómico) e devolver se a assinatura falhar
     signPrice: function (cls, emerg, hid) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
     signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },

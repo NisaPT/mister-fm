@@ -93,15 +93,46 @@ async function aplicarTaticas(G, dono) {
 // Acções do dia de cada treinador (mundo/w1/acoes/{uid}): repete as chamadas ao motor, uma a uma, e aplica a tática completa se for válida.
 function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 
-async function aplicarAcoes(G, dono, resultados, estat) {
+// Contratações no Mundo Livre: liga a cobrança no motor; se o motor pedir o preço, o servidor cobra (classe real) e repete a ação com a prova de pagamento.
+const COM_PRECO = { contractNegotiate: 5, prospectSign: 1 }; // posição do argumento «pay» (sem o hIdx)
+async function comCobranca(G, f, hIdx, a, uid, lid) {
+  if (f === 'signFree') { G.setSignFee(true); try { return G[f].apply(G, [hIdx].concat(a)); } finally { G.setSignFee(false); } } // com cobrança ativa o motor recusa contratar jogadores com preço por aqui
+  if (!(f in COM_PRECO)) return G[f].apply(G, [hIdx].concat(a));
+  const L = require('./loja'), pos = COM_PRECO[f], args = a.slice(); while (args.length <= pos) args.push(undefined); args[pos] = undefined;
+  G.setSignFee(true);
+  try {
+    let r = G[f].apply(G, [hIdx].concat(args));
+    if (r && r.state === 'pay') {
+      const c = await L.cobrarNoMundo(uid, r.pr, lid, G.S.season);
+      if (!c.ok) return { ok: false, state: 'error', txt: c.erro };
+      args[pos] = { ref: c.ref }; r = G[f].apply(G, [hIdx].concat(args));
+      if (!r || r.state === 'pay' || r.ok === false || r.state === 'error' || r.state === 'broken' || r.state === 'dead') { if (c.cobrado && !c.repetido) await L.devolverNoMundo(uid, lid, c.cobrado); return r && r.ok === false ? r : { ok: false, txt: 'Contratação não concluída: Ouro devolvido.' }; }
+    }
+    return r;
+  } finally { G.setSignFee(false); }
+}
+// Nome do clube comprado (functions/loja.js mundoNomeClube): aplica no motor; se o nome já não for válido devolve o Ouro. A limpeza do pedido só depois de gravar.
+async function aplicarNomes(G, resultados, pos) {
+  const snap = await dbm().collection('clubes').get();
+  for (const d of snap.docs) {
+    const x = d.data(), c = G.S.clubs[+d.id]; if (!x.nomePedido || !x.uid) continue;
+    if (!c || c.human < 0) { pos.push(async () => { await require('./loja').devolverNomeClube(x.uid, x.nomeRef); await d.ref.update({ nomePedido: FieldValue.delete(), nomeRef: FieldValue.delete() }); }); continue; }
+    const r = G.shopRename(c.human, x.nomePedido);
+    (resultados[x.uid] = resultados[x.uid] || []).push(r.ok ? 'Nome do clube mudado para ' + x.nomePedido + '.' : 'Nome do clube não mudou (' + String(r.txt).replace(/<[^>]+>/g, '').slice(0, 100) + '): Ouro devolvido.');
+    pos.push(async () => { if (!r.ok) await require('./loja').devolverNomeClube(x.uid, x.nomeRef); await d.ref.update(Object.assign({ nomePedido: FieldValue.delete(), nomeRef: FieldValue.delete() }, r.ok ? { nome2: x.nomePedido } : {})); });
+  }
+}
+async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
   for (const d of snap.docs) {
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
-    if (clube == null) { await d.ref.delete(); continue; }
+    if (clube == null) { apagar.push(d.ref); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
-    if (hIdx < 0) { await d.ref.delete(); continue; }
+    if (hIdx < 0) { apagar.push(d.ref); continue; }
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
+    let idx = -1;
     for (const cmd of (x.lote || []).slice(0, 300)) {
+      idx++;
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
@@ -109,7 +140,7 @@ async function aplicarAcoes(G, dono, resultados, estat) {
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
         if (f === 'pzStreak') a.splice(0, a.length, hojeLisboa());
         S.turn = hIdx; let r;
-        if (perm[f]) r = G[f].apply(G, [hIdx].concat(a));
+        if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
         else if (EXTRA[f] && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
           const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
@@ -126,7 +157,7 @@ async function aplicarAcoes(G, dono, resultados, estat) {
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
     (resultados[uid] = resultados[uid] || []).push('Ações do dia: ' + feitas + ' feita(s)' + (falhas.length ? ', ' + falhas.length + ' recusada(s).' : '.'));
     falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
-    await d.ref.delete();
+    apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
   }
 }
 // v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
@@ -250,15 +281,16 @@ async function passo(opc) {
     const existia = await carregar(G, meta);
     G.ritmoLigar(); // v161: 2 jornadas por dia: treino/olheiros/obras/idades/contratos ao ritmo de antes por dia real (ver RT, adayOf e ritmoDia no motor). Só migra uma vez.
     const dono = await sincronizar(G, avisos), t1 = Date.now();
-    const antes = { week: G.S.week, season: G.S.season }, videosApagar = [];
+    const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarAcoes(G, dono, resultados, estat); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
     if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0), estat);
     const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono, jogar && slot ? slot : null);
-    for (const r of videosApagar) { try { await r.delete(); } catch (e) { console.error('MUNDO_ALERTA vídeos por apagar', e && e.message); } }
+    for (const f of posGravar) { try { await f(); } catch (e) { console.error('MUNDO_ALERTA pós-gravação', e && e.message); } }
+    for (const r of acoesApagar.concat(videosApagar)) { try { await r.delete(); } catch (e) { console.error('MUNDO_ALERTA vídeos por apagar', e && e.message); } }
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
     console.error('MUNDO_ALERTA o passo falhou: ' + String(e && e.message || e).slice(0, 300));
