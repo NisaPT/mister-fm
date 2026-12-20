@@ -67,7 +67,6 @@ exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./app
     if (c.exists) { if (c.data().uid !== uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); return atual; } // já creditada
     const novo = atual + PACOTES[produto];
     tx.set(cRef, { uid, uidHash: hashUid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null, pais: d.regionCode || null, preco: d.priceAmountMicros || null, moeda: d.priceCurrencyCode || null });
-    if (d.regionCode) tx.set(wRef, { pais: d.regionCode }, { merge: true }); // país da última compra: decide os packs
     const mes = new Date().toISOString().slice(0, 7), eur = d.priceCurrencyCode === 'EUR' ? (Number(d.priceAmountMicros) || 0) / 1e6 : 0, gm = (w.exists && w.data().gastoMes && w.data().gastoMes.m === mes ? w.data().gastoMes.eur : 0) + eur;
     gastoEur = gm;
     tx.set(wRef, { gold: novo, gastoMes: { m: mes, eur: gm }, updated: FieldValue.serverTimestamp() }, { merge: true });
@@ -91,8 +90,12 @@ async function limitarPedidos(uid) {
   await getFirestore().runTransaction(async (tx) => { const d = await tx.get(ref), x = d.exists && d.data().h === h ? d.data().n : 0; if (x >= 20) throw new HttpsError('resource-exhausted', 'Demasiados pedidos. Tenta daqui a uma hora.'); tx.set(ref, { h, n: x + 1 }); });
 }
 // packs aleatórios (pk_*): só em países PERMITIDOS e conhecidos (país da compra no Google Play). Bélgica, Países Baixos e Brasil ficam fora até haver parecer jurídico.
+const PACKS_ATIVOS = false; // packs aleatórios fora da v1 (decisão do Nelson, 20/12). Para reativar: true aqui, FEATURES.packs na app e parecer jurídico.
 const PAISES_PACKS = ['PT', 'ES', 'FR', 'DE', 'IT', 'IE', 'LU', 'AT', 'GB', 'US', 'CA'];
-async function packsPermitidos(uid) { const w = await getFirestore().doc('wallets/' + uid).get(); return w.exists && PAISES_PACKS.indexOf(w.data().pais) >= 0; }
+async function packsPermitidos(uid) { // país vem do registo da compra (compras/{hash}.pais, registo fiscal); a carteira já não o guarda
+  if (!PACKS_ATIVOS) return false;
+  try { const q = await getFirestore().collection('compras').where('uid', '==', uid).limit(10).get(); return q.docs.some((x) => PAISES_PACKS.indexOf(x.data().pais) >= 0) && !q.docs.some((x) => PAISES_PACKS.indexOf(x.data().pais) < 0); } catch (e) { return false; }
+}
 exports.packsDisponiveis = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => ({ ok: await packsPermitidos(uidDe(req)) }));
 
 // a conta tem clube no Mundo Livre? (lista branca: lá só se gasta em contratações e cosmética)
@@ -105,7 +108,7 @@ async function noMundoLivre(uid) {
 exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
-  if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis na tua região.');
+  if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis.');
   if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Mundo Livre o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
   // registo pendente/entregue: o Ouro sai e a linha fica 'pendente' até a app confirmar a entrega (confirmarEntrega); pendentes antigos são os casos para o apoio resolver
   const ref = crypto.randomBytes(10).toString('hex');
