@@ -1,4 +1,4 @@
-var APP_V='v178'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4275,6 +4275,8 @@ var APP_V='v178'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.live = { m: lm, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false };
     U.screen = 'match'; render();
   }
+  // v179: se a app for para segundo plano com uma gravação adiada, grava logo
+  document.addEventListener('visibilitychange', function () { if (document.hidden && U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } });
   function finishWeek() {
     U.live = null;
     var w = S().week;
@@ -4290,7 +4292,9 @@ var APP_V='v178'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     while (S().week !== 1 && G.humanFixtures().length === 0 && !ytDue() && guard++ < 12) G.endWeek();
     U.weekRes.to = S().week;
     U.screen = (U.autoOn && !(U.played || []).length) ? 'game' : 'results'; render();
-    saveGame().then(function () {});
+    // v179: a gravação (serializar o mundo todo, ~100 ms) já não corre no mesmo bloco que o desenho do ecrã; adia-se e junta-se se houver várias semanas seguidas
+    if (U.saveT) clearTimeout(U.saveT);
+    U.saveT = setTimeout(function () { U.saveT = null; if (S() && U.screen !== 'editor') saveGame().then(function () {}); }, U.autoOn ? 8000 : 800);
   }
 
   // ---------- ecrã do jogo ao vivo ----------
