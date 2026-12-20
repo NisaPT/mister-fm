@@ -18,3 +18,10 @@ As funções `bonusTutorial` e `sortearOuroCaixa` (functions/bonus.js) **não pa
 4. **TTL de 12 meses** (privacidade): na consola do Firestore → Time-to-live → criar política para o campo `expira` nos grupos de coleções `bonus_aparelhos`, `bonus` e `bonus_revisao`. (Ou: `gcloud firestore fields ttls update expira --collection-group=bonus_aparelhos --enable-ttl`, e o mesmo para `bonus` e `bonus_revisao`.)
 5. Opcional: `BONUS_PEPPER=<texto aleatório longo>` em `functions/.env` (segredo extra no hash do aparelho). Não o mudes depois de lançar: os hashes antigos deixariam de coincidir.
 6. **Revisão humana** dos 60 Ouro retidos: Firestore → coleção `bonus_revisao` (lista de contas retidas e o motivo). Para pagar, abre `bonus/{uid}` e cria o campo `decisao` = `libertar`; para recusar, `recusar`. A função `bonusRevisao` aplica às 06:00 (Lisboa).
+
+### Para o Hugo: três coisas obrigatórias antes do lançamento (bónus v161)
+1. **TTL de 12 meses** ativo nas coleções `bonus_aparelhos`, `bonus` e `bonus_revisao` (campo `expira`). Sem isto os hashes ficam para sempre, contra o que a política promete.
+2. **`BONUS_PEPPER`** definido em `functions/.env` (texto aleatório longo, guardado num sítio seguro) **antes do primeiro deploy de produção** e nunca mudado depois. Sem pepper o hash do aparelho é só SHA-256 do identificador.
+3. **`BONUS_SEM_APPCHECK` nunca definido em produção.** Só serve para testes no emulador; com ele, a app sem App Check recebe bónus e Ouro das caixas.
+
+Limites do Ouro das caixas (servidor, a rever pelo Pedro): 2 por dia e 6 por 7 dias por conta, 300 Ouro vitalício por conta e por aparelho, 3 por dia por aparelho, e o teto global de 1000 Ouro grátis em 50 dias (`functions/ouro-gratis.js`). Só contas com a parte A feita e sem retenção. Parte B: 7 dias, 10 jornadas, 3 dias distintos com presença no Mundo Livre e 20 ações aceites.

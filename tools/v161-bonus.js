@@ -37,10 +37,10 @@ const FID = 'abcdefghij1234567890';
   // ---- parte B cedo: sem 7 dias nem 10 jornadas
   r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo'); assert.strictEqual(gold('u1'), 40);
   // 8 dias depois mas só 5 jornadas
-  offset = 8 * 86400e3; DB['mundo/w1/treinadores/u1'] = { jornadas: 5, acoes: 30, acoesRec: 1, negHum: 0 };
+  offset = 8 * 86400e3; DB['mundo/w1/treinadores/u1'] = { jornadas: 5, acoes: 30, acoesRec: 1, diasPres: ['a', 'b', 'c'] };
   r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo'); assert.strictEqual(r.jornadas, 5);
   // ---- 10 jornadas: 60 Ouro, uma vez
-  DB['mundo/w1/treinadores/u1'].jornadas = 10;
+  DB['mundo/w1/treinadores/u1'].jornadas = 10; DB['mundo/w1/treinadores/u1'].diasPres = ['a', 'b']; r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo', 'faltam dias de presença'); DB['mundo/w1/treinadores/u1'].diasPres = ['a', 'b', 'c']; DB['mundo/w1/treinadores/u1'].acoes = 22; DB['mundo/w1/treinadores/u1'].acoesRec = 5; r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo', 'poucas ações aceites'); DB['mundo/w1/treinadores/u1'].acoes = 30; DB['mundo/w1/treinadores/u1'].acoesRec = 1;
   r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'creditado'); assert.strictEqual(gold('u1'), 100);
   r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'ja'); assert.strictEqual(gold('u1'), 100);
   assert.ok(DB['wallets/u1/ledger/tutorial_b_u1']);
@@ -48,35 +48,48 @@ const FID = 'abcdefghij1234567890';
   offset = 0;
   r = await B.bonusTutorial(req('u2', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'creditado'); assert.strictEqual(gold('u2'), 40);
   r = await B.bonusTutorial(req('u3', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'negado'); assert.strictEqual(gold('u3'), 0);
-  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u2'] = { jornadas: 12, acoes: 30, acoesRec: 0, negHum: 0 };
+  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u2'] = { jornadas: 12, acoes: 30, acoesRec: 0, diasPres: ['a', 'b', 'c'] };
   r = await B.bonusTutorial(req('u2', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(gold('u2'), 40);
   assert.strictEqual(DB['bonus_revisao/u2'].motivo, 'mesmo-aparelho');
   // ---- ações recusadas em massa e negócios entre humanos retêm a parte B (sem banir)
   offset = 0;
   r = await B.bonusTutorial(req('u4', { parte: 'a', fid: 'zzzzzzzzzz9999999999' })); assert.strictEqual(r.estado, 'creditado');
-  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u4'] = { jornadas: 12, acoes: 40, acoesRec: 30, negHum: 0 };
-  r = await B.bonusTutorial(req('u4', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u4'].motivo, 'acoes-recusadas'); assert.strictEqual(gold('u4'), 40);
+  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u4'] = { jornadas: 12, acoes: 80, acoesRec: 30, diasPres: ['a', 'b', 'c'] };
+  r = await B.bonusTutorial(req('u4', { parte: 'b' })); assert.strictEqual(r.estado, 'creditado', 'ações recusadas sozinhas são só sinal fraco'); assert.strictEqual(gold('u4'), 100);
   offset = 0; r = await B.bonusTutorial(req('u5', { parte: 'a', fid: 'yyyyyyyyyy8888888888' })); offset = 9 * 86400e3;
-  DB['mundo/w1/treinadores/u5'] = { jornadas: 12, acoes: 40, acoesRec: 1, negHum: 3 };
-  r = await B.bonusTutorial(req('u5', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u5'].motivo, 'negocios-entre-humanos');
+  DB['mundo/w1/treinadores/u5'] = { jornadas: 12, acoes: 40, acoesRec: 1, diasPres: ['a', 'b', 'c'], negPar: { pX: 3 } };
+  r = await B.bonusTutorial(req('u5', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u5'].motivo, 'negocios-mesmo-parceiro');
+  // 3 negócios com parceiros diferentes, um deles do mesmo aparelho (u1 tem o hash de FID)
+  offset = 0; await B.bonusTutorial(req('u8', { parte: 'a', fid: 'wwwwwwwwww7777777777' })); offset = 9 * 86400e3;
+  DB['bonus/pB'] = { hash: DB['bonus/u8'].hash }; DB['bonus/pC'] = { retido: 'x' };
+  DB['mundo/w1/treinadores/u8'] = { jornadas: 12, acoes: 40, acoesRec: 1, diasPres: ['a', 'b', 'c'], negPar: { pB: 2, pC: 1, pD: 1 } };
+  r = await B.bonusTutorial(req('u8', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u8'].motivo, 'negocios-mesmo-aparelho-ou-retido');
+  // 2 negócios com parceiros normais: passa
+  offset = 0; await B.bonusTutorial(req('u9', { parte: 'a', fid: 'vvvvvvvvvv6666666666' })); offset = 9 * 86400e3; DB['bonus/pE'] = { hash: 'outro' };
+  DB['mundo/w1/treinadores/u9'] = { jornadas: 12, acoes: 40, acoesRec: 1, diasPres: ['a', 'b', 'c'], negPar: { pE: 2 } };
+  r = await B.bonusTutorial(req('u9', { parte: 'b' })); assert.strictEqual(r.estado, 'creditado');
   // contas sem bónus A não recebem B
   r = await B.bonusTutorial(req('u6', { parte: 'b' })); assert.strictEqual(r.estado, 'sem-a'); assert.strictEqual(gold('u6'), 0);
-  // ---- cartas de Ouro das caixas
-  offset = 0; DB['wallets/u7'] = { gold: 10 };
-  r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def456' })); assert.ok([5, 10, 15, 20].includes(r.g)); assert.strictEqual(gold('u7'), 10 + r.g);
+  // ---- cartas de Ouro das caixas (só com parte A feita, sem retenção, com limites por conta e por aparelho)
+  offset = 0;
+  await rej(B.sortearOuroCaixa(req('u7', { id: 'abc123def450' })), 'failed-precondition'); // sem parte A
+  await rej(B.sortearOuroCaixa(req('u2', { id: 'abc123def451' })), 'failed-precondition'); // conta retida (mesmo aparelho)
+  await B.bonusTutorial(req('u7', { parte: 'a', fid: 'uuuuuuuuuu5555555555' }));
+  r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def456' })); assert.ok([5, 10, 15, 20].includes(r.g)); assert.strictEqual(gold('u7'), 40 + r.g);
   const g1 = r.g, saldo = gold('u7');
   r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def456' })); assert.strictEqual(r.g, g1); assert.strictEqual(r.repetido, true); assert.strictEqual(gold('u7'), saldo, 'a mesma caixa não paga duas vezes');
   r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def457' })); assert.ok(r.g >= 5);
   await rej(B.sortearOuroCaixa(req('u7', { id: 'abc123def458' })), 'resource-exhausted'); // 3.ª no mesmo dia
   await rej(B.sortearOuroCaixa(req('u7', { id: 'x' })), 'invalid-argument');
   await rej(B.sortearOuroCaixa(req('u7', { id: 'abc123def459' }, false)), 'failed-precondition');
-  // distribuição (5:40% 10:30% 15:20% 20:10%)
-  const cnt = { 5: 0, 10: 0, 15: 0, 20: 0 }; let tot = 0;
-  for (let i = 0; i < 4000; i++) { const u = 'm' + i; await B.sortearOuroCaixa(req(u, { id: 'caixa' + String(i).padStart(8, '0') })); const g = gold(u); cnt[g]++; tot += g; }
-  console.log('distribuição', cnt, 'média', (tot / 4000).toFixed(2));
-  assert.ok(Math.abs(cnt[5] / 4000 - 0.4) < 0.04 && Math.abs(cnt[20] / 4000 - 0.1) < 0.03);
+  // torneira: ids inventados todos os dias não passam do limite semanal (6) nem do vitalício (300)
+  let pagas = 2; for (let d = 1; d <= 20; d++) { offset = d * 86400e3 + 3600e3; for (let k = 0; k < 4; k++) { try { await B.sortearOuroCaixa(req('u7', { id: 'torn' + d + 'k' + k + 'xxxx' })); pagas++; } catch (e) { assert.strictEqual(e.code, 'resource-exhausted'); } } }
+  assert.ok(pagas <= 2 + 6 * 3 + 6, 'semanal: ' + pagas); assert.ok(DB['bonus/u7'].caixasOuro <= 300 + 20, 'vitalício'); offset = 0;
+  // limite por aparelho: 3 cartas por dia somando as contas do aparelho
+  await B.bonusTutorial(req('u10', { parte: 'a', fid: 'ttttttttt44444444444' })); let ok10 = 0;
+  for (let k = 0; k < 3; k++) { try { await B.sortearOuroCaixa(req('u10', { id: 'apar0000000' + k })); ok10++; } catch (e) { } } assert.strictEqual(ok10, 2); // máx. 2 por conta/dia
   // ---- teto global de Ouro grátis: 1000 por 50 dias
-  DB['wallets/t1'] = { gold: 0 }; DB['bonus/t1'] = { gratis: [{ t: Date.now() - 10 * 86400e3, g: 995, f: 'video' }] };
+  DB['wallets/t1'] = { gold: 0 }; DB['wallets/t1/ledger/tutorial_a_t1'] = { delta: 40 }; DB['bonus/t1'] = { gratis: [{ t: Date.now() - 10 * 86400e3, g: 995, f: 'video' }] };
   r = await B.sortearOuroCaixa(req('t1', { id: 'teto0000001' })); assert.strictEqual(r.g, 5); assert.strictEqual(gold('t1'), 5);
   await rej(B.sortearOuroCaixa(req('t1', { id: 'teto0000002' })), 'resource-exhausted'); assert.strictEqual(gold('t1'), 5);
   offset = 45 * 86400e3; // as entradas de há 55 dias saem da janela

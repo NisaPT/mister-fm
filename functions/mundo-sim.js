@@ -100,7 +100,7 @@ async function aplicarAcoes(G, dono, resultados, estat) {
     if (clube == null) { await d.ref.delete(); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
     if (hIdx < 0) { await d.ref.delete(); continue; }
-    let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0 }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
+    let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     for (const cmd of (x.lote || []).slice(0, 300)) {
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
@@ -112,8 +112,10 @@ async function aplicarAcoes(G, dono, resultados, estat) {
         if (perm[f]) r = G[f].apply(G, [hIdx].concat(a));
         else if (EXTRA[f] && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
-          if (f === 'dealRespond' || f === 'respondOffer') { const o = S.offers.filter((x) => x.id === a[0])[0], outro = o && S.clubs[o.to === c.id ? o.from : o.to]; if (outro && outro.human >= 0) E.hum++; } // negócio com outro treinador real
-          r = G[f].apply(G, a);
+          const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
+          S.turn = hIdx; r = G[f].apply(G, a);
+          // v161: só conta negócio EXECUTADO com sucesso e com treinador real (guarda quem é o parceiro)
+          if (outro && outro.human >= 0 && !(r && r.ok === false) && dono[outro.id] && dono[outro.id].uid !== uid) { E.hum++; E.par[dono[outro.id].uid] = (E.par[dono[outro.id].uid] || 0) + 1; }
         }
         else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); E.rej++; continue; }
         feitas++;
@@ -183,7 +185,7 @@ async function publicar(G, antes, dono, resultados, estat) {
     vistos[o.uid] = { c, r, h };
     b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo: { semana: semanaJogada, epoca: antes.season, jogo: r.jogo, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [] }, jogoEm: FieldValue.serverTimestamp(),
       // v161: contadores do anti-farm do bónus de boas-vindas (functions/bonus.js): jornadas jogadas, ações tentadas/recusadas e negócios com outros treinadores reais
-      jornadas: FieldValue.increment(1), acoes: FieldValue.increment((estat[o.uid] || {}).tot || 0), acoesRec: FieldValue.increment((estat[o.uid] || {}).rej || 0), negHum: FieldValue.increment((estat[o.uid] || {}).hum || 0) }, { merge: true });
+      jornadas: FieldValue.increment(1), acoes: FieldValue.increment((estat[o.uid] || {}).tot || 0), acoesRec: FieldValue.increment((estat[o.uid] || {}).rej || 0), negHum: FieldValue.increment((estat[o.uid] || {}).hum || 0), negPar: Object.fromEntries(Object.entries((estat[o.uid] || {}).par || {}).map(([k, n]) => [k, FieldValue.increment(n)])) }, { merge: true });
   });
   if (S.season > antes.season) { // acabou a época: histórico de campeões e contagem de épocas
     const hs = S.hist[S.hist.length - 1];
