@@ -15,7 +15,7 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - Teste: `node tools/v149-mundo.js` (servidor simulado, Playwright).
 
 ## Fase 2 (v150): o mundo corre no servidor
-- **Passo diário** (`functions/mundo-sim.js`, `mundoPasso`, todos os dias às 20:00 de Lisboa): uma semana de jogo por dia. Carrega o mundo, junta/tira treinadores (`G.mundoAdd`/`G.mundoDrop` no motor), aplica táticas e propostas, joga a semana (`G.endWeek`), publica classificações, histórico e avisos e grava. 2 GiB de memória, limite 9 min; mede-se ~1 a 2 s com 12 treinadores. Há trava (`estado/meta.ocupado`) contra dois passos ao mesmo tempo.
+- **Passo diário** (`functions/mundo-sim.js`, `mundoPasso`, todos os dias às 20:00 de Lisboa; desde a v161 às 09:00 e às 20:00): uma semana de jogo por jornada. Carrega o mundo, junta/tira treinadores (`G.mundoAdd`/`G.mundoDrop` no motor), aplica táticas e propostas, joga a semana (`G.endWeek`), publica classificações, histórico e avisos e grava. 2 GiB de memória, limite 9 min; mede-se ~1 a 2 s com 12 treinadores. Há trava (`estado/meta.ocupado`) contra dois passos ao mesmo tempo.
 - **Motor no servidor**: `functions/motor/` é gerado do `index.html` com `node tools/mk-motor.js`. **Correr sempre que o motor mudar e antes de publicar as funções**, para o servidor e o jogo serem o mesmo.
 - **Estado**: `mundo/w1/estado/meta` + partes `p_{g}_{k}` (gzip, 900 KB cada, ~2 a 3 partes). As partes antigas só são apagadas depois de as novas estarem completas.
 - **Táticas** (`mundoTatica`): formação, mentalidade e instruções, aplicadas no passo seguinte; os onzes são automáticos.
@@ -28,7 +28,7 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 
 ## v152: durante o dia faz-se tudo, menos a jornada
 - **Abrir o jogo** (`MD.play` em `src/ui.js`): o aparelho descarrega o estado do mundo (`estado/meta` + partes, só leitura) e abre-o no jogo normal, no teu clube. Plantel, tática, mercado, contratos, academia, olheiros, estádio, empréstimos e direção funcionam como no jogo individual.
-- **O que fica bloqueado**: jogar a jornada (botão passa a "⏳ Jogo às 20:00"), avançar o dia, jogos dos torneios de jovens e de espera, mudar de clube, a Loja de Ouro e gravar o jogo (o mundo vive no servidor).
+- **O que fica bloqueado**: jogar a jornada (botão passa a "⏳ Jornada às 09:00/20:00", a próxima), avançar o dia, jogos dos torneios de jovens e de espera, mudar de clube, a Loja de Ouro e gravar o jogo (o mundo vive no servidor).
 - **Como chega ao servidor**: o jogo regista as chamadas ao motor que mudam o teu clube (lista `MD.H`; as leituras ficam de fora) mais `release`, `respondOffer` e `dealRespond`, e envia-as com a tática completa (`mundoAcoes`, a cada 4 s depois de mexeres). Às 20:00 o servidor repete-as uma a uma (`aplicarAcoes`), recusa o que não é permitido ou não é do teu clube, aplica a tática (onze e suplentes só com jogadores do clube) e depois joga a semana. O resultado de cada ação aparece no "último jogo".
 - **Entrada no mundo**: `mundoJuntar` corre de 15 em 15 minutos e junta/tira treinadores sem esperar pelas 20:00 (não joga). Só trabalha quando há diferenças.
 - **Novo dia**: o aparelho verifica de minuto a minuto; quando o servidor joga (`meta.tick` muda), abre o novo estado. As ações ainda não enviadas ficam guardadas no aparelho e voltam a ser aplicadas ao reabrir o mesmo dia.
@@ -42,6 +42,15 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 - Ler `publico/*` exige já ter clube no mundo (`firestore.rules`).
 - **Limite que fica:** negociações, ofertas e dívidas entre clubes (`S.offers`, `S.neg`, `S.debts`) continuam no estado público, como parte do mercado do mundo. Os jogadores e clubes são públicos por natureza.
 - Testes: `node tools/v150-passo.js 3` (verifica que o público não leva mensagens e que cada treinador tem o registo), `node tools/v152-dia.js` (o jogo abre com público + privado e o segredo de outro treinador não chega ao aparelho) e `tools/regras/test.js` (regras).
+
+## v161: duas jornadas por dia (09:00 e 20:00)
+- `mundoPasso` passou a `0 9,20 * * *` (Europe/Lisbon). Cada passo continua a ser 1 `endWeek` = 1 jornada = 1 semana de jogo. **Motor e dados não mudam**: sem migração; os mundos existentes continuam de onde estão.
+- **Offline**: a jornada joga-se sempre, com a tática, o onze e as ações que o treinador deixou (`garantirOnzes` troca lesionados e castigados). Quem não entra durante dias continua com o aviso aos 10 dias e a IA aos 14 (dias reais, sem mudança).
+- **Escala de tempo**: 1 dia real = 2 semanas de jogo; a época (50 semanas) dura 25 dias reais. **Treino e olheiros mantêm o ritmo de 1 semana por dia real** (decisão do Nelson, para o jogo ser mais difícil e dar razão para investir): com `S.ritmo2` (posto pelo servidor em cada passo) o motor só faz `youthGrowth`, `youthMatch` e `ytourWeek` em semanas pares (`ritmoDia()`), `scoutWeek` de 4 em 4 semanas (era 2) e `scoutMonthly` de 8 em 8 (era 4). Andam ao dobro por dia real, por depender da jornada: obras (`projWeek`), contratos, lesões e recuperação, idades, mercado, finanças (salários e receitas são por semana, equilíbrio igual). Para o Pedro rever: objetivos semanais, prémios por época e limite de 3 propostas por semana.
+- **Até 4 jogos por dia**: o calendário já põe liga e taças na mesma semana; 2 jornadas dão até 4 jogos. O resumo do servidor (`resumo`) lista todos os jogos do clube na jornada, com a competição.
+- **Resumo ao voltar**: `treinadores/{uid}.recentes` guarda as últimas 8 jornadas (tick, hora, jogos, posição). O ecrã do Mundo Livre mostra "Desde a tua última visita" (o que está depois do último `tick` visto, em `localStorage mfm_mdseen_<uid>`), e no jogo o "Para fazer" ganha as linhas de topo: próxima jornada com contagem, jogos desta jornada e os últimos resultados. Registos antigos sem `recentes` continuam a funcionar.
+- **Custo**: ~60 execuções/mês (eram ~30) de ~10 s com 2 GiB; mais uma leitura por treinador por passo. Continua na ordem de cêntimos. A trava `ocupado` e as 6 repetições do passo cobrem a coincidência com `mundoJuntar` (que corre em ponto às 09:00 e às 20:00).
+- Teste: `node tools/v161-jornadas.js [passos]` (recentes, jornadas com 2 ou mais jogos, agendamento) e `node tools/v161-ritmo.js` (treino dos juniores e olheiros a metade por jornada), além de `tools/v150-passo.js` e `tools/v152-dia.js`.
 
 ## Por fazer
 - Limites por par de treinadores e por época nos negócios entre treinadores reais.

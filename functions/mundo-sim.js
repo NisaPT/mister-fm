@@ -1,4 +1,4 @@
-// Mister – Mundo Livre, fase 2: o mundo único corre no servidor. Um passo por dia = uma semana de jogo (ver MUNDO-LIVRE.md).
+// Mister – Mundo Livre, fase 2: o mundo único corre no servidor. Um passo = uma jornada = uma semana de jogo; v161: duas jornadas por dia, às 09:00 e às 20:00 (ver MUNDO-LIVRE.md).
 // O motor é o do jogo (functions/motor/, gerado por tools/mk-motor.js). O estado do mundo fica em mundo/w1/estado (meta + partes comprimidas).
 // Os treinadores decidem a tática (mundo/w1/taticas/{clube}) e fazem propostas (mundo/w1/pedidos); o passo diário aplica tudo, joga a semana e publica
 // classificações, histórico e avisos. Os onzes são automáticos (autoLineup).
@@ -155,17 +155,27 @@ async function aplicarPropostas(G, dono, resultados) {
   }
 }
 
+// todos os jogos do clube numa semana (liga + taças): v161, com 2 jornadas por dia pode haver até 4 jogos num dia
 function resumo(G, c, semana) {
-  const S = G.S, f = S.fx.filter((x) => x.w === semana && x.done && (x.h === c.id || x.a === c.id))[0];
-  let jogo = 'Sem jogo esta semana.';
-  if (f) { const casa = f.h === c.id, gf = casa ? f.hg : f.ag, ga = casa ? f.ag : f.hg, adv = S.clubs[casa ? f.a : f.h].name; jogo = (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.'; }
+  const S = G.S, fs = S.fx.filter((x) => x.w === semana && x.done && (x.h === c.id || x.a === c.id));
+  const jogos = fs.map((f) => {
+    const casa = f.h === c.id, gf = casa ? f.hg : f.ag, ga = casa ? f.ag : f.hg, adv = S.clubs[casa ? f.a : f.h].name;
+    let comp = ''; try { comp = G.compName(f); } catch (e) {}
+    return { comp, r: gf > ga ? 'V' : gf < ga ? 'D' : 'E', txt: (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.' };
+  });
+  const jogo = jogos.length ? jogos.map((j) => j.txt).join(' ') : 'Sem jogo esta semana.';
   const t = G.standings(c.lg, c.grp), pos = t.findIndex((r) => r.id === c.id) + 1;
-  return { jogo, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
+  return { jogo, jogos, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
+// hora da jornada em Lisboa: "09:00" ou "20:00" (a função arranca às horas certas; antes das 15:00 é a da manhã)
+function horaJornada() { try { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()) % 24; return h < 15 ? '09:00' : '20:00'; } catch (e) { return '20:00'; } }
 
-async function publicar(G, antes, dono, resultados) {
+async function publicar(G, antes, dono, resultados, tick) {
   const S = G.S, db = getFirestore(), semanaJogada = antes.week, grupos = {}, b = db.batch();
   const vistos = {};
+  const hora = horaJornada(), antigos = {};
+  // últimas jornadas de cada treinador (ecrã "Desde a tua última visita"): lê-se o registo atual para juntar a nova
+  await Promise.all(Object.keys(dono).map(async (id) => { const d = await dbm().collection('treinadores').doc(dono[id].uid).get(); antigos[dono[id].uid] = (d.exists && d.data().recentes) || []; }));
   S.humans.forEach((h) => {
     const c = S.clubs[h.club], o = dono[c.id]; if (!o) return;
     const k = c.lg + '_' + c.grp;
@@ -175,8 +185,10 @@ async function publicar(G, antes, dono, resultados) {
       b.set(dbm().collection('classificacao').doc(k), { lg: c.lg, grp: c.grp, nome: L.name + (L.groups.length > 1 && L.groupNames ? ' (' + L.groupNames[c.grp] + ')' : ''), rows, semana: S.week, epoca: S.season });
     }
     const r = resumo(G, c, semanaJogada);
-    vistos[o.uid] = { c, r, h };
-    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo: { semana: semanaJogada, epoca: antes.season, jogo: r.jogo, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [] }, jogoEm: FieldValue.serverTimestamp() }, { merge: true });
+    const ultimo = { tick, hora, semana: semanaJogada, epoca: antes.season, jogo: r.jogo, jogos: r.jogos, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [], em: Date.now() };
+    const recentes = [ultimo].concat(antigos[o.uid] || []).filter((x, i, a) => a.findIndex((y) => y.tick === x.tick) === i).slice(0, 8);
+    vistos[o.uid] = { c, r, h, hora };
+    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp() }, { merge: true });
   });
   if (S.season > antes.season) { // acabou a época: histórico de campeões e contagem de épocas
     const hs = S.hist[S.hist.length - 1];
@@ -188,7 +200,7 @@ async function publicar(G, antes, dono, resultados) {
   await Promise.all(Object.keys(vistos).map(async (uid) => {
     const tk = await dbm().collection('tok').doc(uid).get(); if (!tk.exists) return;
     const v = vistos[uid];
-    try { await getMessaging().send({ token: tk.data().t, data: { title: v.c.name + ': ' + v.r.jogo, body: v.r.pos + 'º em ' + v.r.de + ' · ' + v.r.pts + ' pontos' }, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } }); }
+    try { await getMessaging().send({ token: tk.data().t, data: { title: v.c.name + ' · jornada das ' + v.hora + ': ' + v.r.jogo, body: v.r.pos + 'º em ' + v.r.de + ' · ' + v.r.pts + ' pontos' }, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } }); }
     catch (e) { if (e.code === 'messaging/registration-token-not-registered') await tk.ref.delete(); }
   }));
 }
@@ -207,6 +219,7 @@ async function passo(opc) {
   const t0 = Date.now(), G = motor(), avisos = [], resultados = {};
   try {
     const existia = await carregar(G, meta);
+    G.S.ritmo2 = 1; // v161: 2 jornadas por dia; treino e olheiros mantêm o ritmo de 1 por dia real (ver ritmoDia no motor)
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     const antes = { week: G.S.week, season: G.S.season };
     if (jogar) {
@@ -214,7 +227,7 @@ async function passo(opc) {
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
-    if (jogar) await publicar(G, antes, dono, resultados);
+    if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0));
     const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono);
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
@@ -223,7 +236,7 @@ async function passo(opc) {
 }
 exports._passo = passo;
 
-// A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pelas 20:00, para poder jogar logo durante o dia.
+// A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).
 exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const m = await estado().doc('meta').get(), snap = await dbm().collection('clubes').get(), want = [];
@@ -235,8 +248,9 @@ exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes',
   const r = await passo({ jogar: false }); console.log('Mundo Livre juntar:', JSON.stringify(r));
 });
 
-// Todos os dias às 20:00 (Lisboa): 1 semana de jogo. Precisa de memória: o mundo tem ~10 MB em texto.
-exports.mundoPasso = onSchedule({ region: REGION, schedule: 'every day 20:00', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+// v161: todos os dias às 09:00 e às 20:00 (Lisboa): 1 jornada = 1 semana de jogo (até 4 jogos por dia com as taças). Joga-se com ou sem o treinador ligado.
+// Precisa de memória: o mundo tem ~10 MB em texto.
+exports.mundoPasso = onSchedule({ region: REGION, schedule: '0 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   let r = await passo();
   for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo(); } // o "juntar" pode estar a correr: tenta outra vez
   console.log('Mundo Livre passo:', JSON.stringify(r));

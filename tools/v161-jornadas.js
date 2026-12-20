@@ -1,0 +1,34 @@
+// v161: 2 jornadas por dia: testa o passo com Firestore falso: recentes (máx. 8), jogos múltiplos na mesma jornada (liga + taças), agendamento 09:00/20:00 (node tools/v161-jornadas.js [passos])
+const Module = require('module'), path = require('path');
+const store = new Map(); // caminho -> dados
+const ts = (ms) => ({ toMillis: () => ms });
+const FV = { serverTimestamp: () => ts(Date.now()), increment: (n) => ({ __inc: n }) };
+const merge = (old, d, mg) => { const o = mg ? Object.assign({}, old || {}) : {}; for (const k in d) { const v = d[k]; o[k] = v && v.__inc != null ? ((old && old[k]) || 0) + v.__inc : v; } return o; };
+function Doc(p) { return { path: p, id: p.split('/').pop(), async get() { const d = store.get(p); return { exists: d !== undefined, id: this.id, ref: this, data: () => d }; }, async set(d, o) { store.set(p, merge(store.get(p), d, o && o.merge)); }, async update(d) { store.set(p, merge(store.get(p), d, true)); }, async delete() { store.delete(p); }, collection: (c) => Col(p + '/' + c) }; }
+function Col(p) { const q = (f) => ({ where: (k, op, v) => q((x) => f(x) && (op === '<' ? x[k] && (x[k].toMillis ? x[k].toMillis() : x[k]) < (v.getTime ? v.getTime() : v) : x[k] === v)), orderBy: () => q(f), limit: () => q(f),
+  async get() { const docs = [...store.keys()].filter((k) => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/') && f(store.get(k))).map((k) => { const d = Doc(k); return { id: d.id, ref: d, data: () => store.get(k) }; }); return { docs, size: docs.length, forEach: (fn) => docs.forEach(fn) }; } });
+  return Object.assign(q(() => true), { doc: (i) => Doc(p + '/' + i), async add(d) { const i = 'a' + Math.random().toString(36).slice(2); store.set(p + '/' + i, d); } }); }
+const fs_ = { getFirestore: () => ({ doc: Doc, collection: Col, batch: () => { const ops = []; return { set: (r, d, o) => ops.push(() => r.set(d, o)), delete: (r) => ops.push(() => r.delete()), commit: async () => { for (const f of ops) await f(); } }; }, runTransaction: async (fn) => fn({ get: (r) => r.get(), set: (r, d, o) => r.set(d, o) }) }), FieldValue: FV, Timestamp: { now: () => ts(Date.now()) } };
+const load = Module._load;
+Module._load = function (r, ...a) {
+  if (r === 'firebase-admin/firestore') return fs_; if (r === 'firebase-admin/app') return { initializeApp() {}, getApps: () => [1] };
+  if (r === 'firebase-admin/messaging') return { getMessaging: () => ({ send: async () => {} }) };
+  if (r.startsWith('firebase-functions')) return { onSchedule: (o, f) => f, onCall: (o, f) => f, HttpsError: class extends Error {} };
+  return load.call(this, r, ...a);
+};
+(async () => {
+  const sim = require('../functions/mundo-sim.js'), N = +process.argv[2] || 30, B = 'mundo/w1', fs = require('fs');
+  const src = fs.readFileSync(__dirname + '/../functions/mundo-sim.js', 'utf8');
+  if (!/schedule: '0 9,20 \* \* \*'/.test(src) || !/timeZone: 'Europe\/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 \}, async \(\) => \{\n  let r = await passo\(\)/.test(src)) { console.log('FALHA: agendamento 09:00 e 20:00 em falta'); process.exit(1); }
+  for (let i = 0; i < 12; i++) { store.set(B + '/clubes/' + (100 + i * 31), { uid: 'u' + i, nome: 'T' + i }); store.set(B + '/treinadores/u' + i, { club: 100 + i * 31, ultimo: { semana: 0, jogo: 'registo antigo' } }); } // registo antigo sem recentes
+  await sim._passo({ jogar: false });
+  let multi = 0, maxJ = 0;
+  for (let n = 0; n < N; n++) {
+    const r = await sim._passo(); if (!r.ok) { console.log('FALHA passo', JSON.stringify(r)); process.exit(1); }
+    for (let i = 0; i < 12; i++) { const u = store.get(B + '/treinadores/u' + i).ultimo; maxJ = Math.max(maxJ, (u.jogos || []).length); if ((u.jogos || []).length >= 2) { multi++; if (multi === 1) console.log('exemplo 2+ jogos na jornada:', JSON.stringify(u.jogos)); } }
+  }
+  const t = store.get(B + '/treinadores/u0'), rc = t.recentes, ticks = rc.map((x) => x.tick);
+  console.log('recentes', rc.length, 'ticks', ticks.join(','), '| máx. jogos numa jornada', maxJ, '| jornadas com 2+ jogos', multi, '| hora', rc[0].hora);
+  const ok = rc.length === Math.min(8, N) && ticks.every((x, i) => i === 0 || x === ticks[i - 1] - 1) && ticks[0] === N && rc.every((x) => x.hora === '09:00' || x.hora === '20:00') && t.ultimo.tick === N && maxJ >= 2;
+  console.log(ok ? 'OK' : 'FALHA'); process.exit(ok ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

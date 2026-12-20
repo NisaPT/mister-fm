@@ -1622,6 +1622,8 @@ var G = (function () {
     S.humans.forEach(function (h) { (h.msgs || []).forEach(function (m) { if (m.id >= first) { m.s = S.season; m.w = S.week; m.dy = m.k != null ? m.d : 0; } }); });
     S.dayNow = 0; ageSweep(); // v81: aniversários da semana nova
   }
+  // v161: Mundo Livre com 2 jornadas por dia (S.ritmo2): treino e olheiros mantêm o ritmo de 1 semana por dia real. Só avança numa das duas jornadas.
+  function ritmoDia() { return !S.ritmo2 || S.week % 2 === 0; }
   function endWeek0() {
     // depois de todos os jogos da semana
     weekFixtures(S.week).forEach(function (f) { applyResult(f, quickSim(f)); });
@@ -1640,7 +1642,7 @@ var G = (function () {
       if (p.rust > 0 && p.inj === 0) p.rust--;
       p.mor += (70 + (pc ? 8 * lvOfClub(pc) + skOfClub(pc, 'man', 'R') : 0) - p.mor) * 0.05 + (pc ? (stfAb(pc, 'ass') - 8) * 0.04 : 0);
     }
-    youthGrowth();
+    if (ritmoDia()) youthGrowth(); // v161: no Mundo Livre (2 jornadas por dia) o treino dos juniores anda 1x por dia, como antes
     if (S.week === 25) develop(0.5);
     if (S.week === 40) S.humans.forEach(function (h) {
       var exp = squad(h.club).filter(function (p) { return p.cy <= S.season; });
@@ -2088,7 +2090,7 @@ var G = (function () {
     return p;
   }
   function scoutMonthly() {
-    if (S.week % 4 !== 0 || S.week < 4) return;
+    if (S.week % (S.ritmo2 ? 8 : 4) !== 0 || S.week < 4) return;
     S.humans.forEach(function (h, hi) {
       var c = S.clubs[h.club]; h.scouts = h.scouts || []; h.sreports = h.sreports || [];
       var act = h.scouts.map(function (s, i) { return s ? { s: s, i: i } : null; }).filter(Boolean).slice(0, scoutSlots(c));
@@ -3071,8 +3073,8 @@ var G = (function () {
       var p = newPlayer({ pos: pick(POS), ca: clamp(pa * (0.35 + rnd() * 0.2) + (age - 15) * 3, 25, 110), age: age, pa: pa, origin: rnd() < 0.7 ? o : foreignOrigin(o), club: -1 });
       p.wage = youthWage(p); p.val = valueOf(p);
     }
-    if (S.week >= LEAGUE_FIRST && S.week <= LEAGUE_LAST) S.humans.forEach(youthMatch);
-    S.humans.forEach(ytourWeek);
+    if (S.week >= LEAGUE_FIRST && S.week <= LEAGUE_LAST && ritmoDia()) S.humans.forEach(youthMatch);
+    if (ritmoDia()) S.humans.forEach(ytourWeek);
   }
 
   // ---------- mercado: registo, empréstimos, olheiros ----------
@@ -3190,7 +3192,7 @@ var G = (function () {
   }
   function scoutWeek(only) {
     S.humans.forEach(function (h, hi) {
-      if (only == null ? S.week % 2 : hi !== only) return;
+      if (only == null ? S.week % (S.ritmo2 ? 4 : 2) : hi !== only) return;
       var c = S.clubs[h.club], f = h.scout || {}, n = 1 + Math.floor((c.sc || 5) / 7), lvl = teamLevel(c.rep), young = f.maxAge && f.maxAge <= 21, cand = [];
       for (var k in S.players) {
         var p = S.players[k];
