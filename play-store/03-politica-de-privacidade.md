@@ -1,6 +1,6 @@
 # 3. Política de privacidade (RASCUNHO)
 
-> Rascunho técnico baseado no que o código faz hoje. **Não é aconselhamento jurídico.** Substitui `[EMAIL DE CONTACTO]` e a data, lê com atenção, e só depois publica. Precisa de um endereço público (URL) para colar na Play Console. A versão HTML pronta a publicar está em `03-politica-de-privacidade.html` (copia-a para a raiz do repositório como `privacidade.html` **quando decidires avançar**; não está lá agora para não mexer no site).
+> Rascunho técnico baseado no que o código faz hoje. **Não é aconselhamento jurídico.** Substitui `nisartspt@gmail.com` e a data, lê com atenção, e só depois publica. Precisa de um endereço público (URL) para colar na Play Console. A versão HTML pronta a publicar está em `03-politica-de-privacidade.html` (copia-a para a raiz do repositório como `privacidade.html` **quando decidires avançar**; não está lá agora para não mexer no site).
 
 ---
 
@@ -11,7 +11,7 @@
 O Mister é um jogo de gestão de futebol gratuito, para jogar sozinho ou com até 4 treinadores. Esta política explica que dados usamos e porquê.
 
 ## Quem trata os dados
-[O teu nome], programador do Mister. Contacto: [EMAIL DE CONTACTO].
+[O teu nome], programador do Mister. Contacto: nisartspt@gmail.com.
 
 ## Que dados recolhemos
 1. **Dados da conta Google**, quando entras com Google: identificador de utilizador, endereço de email, nome e fotografia de perfil da tua conta. Servem para te identificar e mostrar o teu nome/avatar.
@@ -39,7 +39,7 @@ Enquanto a conta existir. Podes apagar tudo quando quiseres (abaixo). Os fornece
 Podes aceder, corrigir e apagar os teus dados. Para apagar a conta e todos os dados:
 - No jogo: **Opções → Conta → Apagar conta**; ou
 - No endereço https://nisapt.github.io/mister-fm/apagar-conta.html; ou
-- Escreve-nos para [EMAIL DE CONTACTO].
+- Escreve-nos para nisartspt@gmail.com.
 
 Se estás na União Europeia, tens também o direito de apresentar queixa à autoridade de proteção de dados (em Portugal, a CNPD, www.cnpd.pt).
 
