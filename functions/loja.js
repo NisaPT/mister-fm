@@ -78,11 +78,12 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
 // no máximo 4 contratações pagas de Épicos ou Lendários, e 1 contratação de emergência (Comum, plantel abaixo do mínimo) grátis.
 // O débito é atómico (transação) e fica no ledger; se a assinatura falhar o cliente pede a devolução (idempotente, máx. 1 por época).
 // O save vive no aparelho, por isso a classe e a emergência vêm do cliente: o servidor limita o que pode (preço por classe, fichas, teto, emergência, devoluções).
-const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], OCULTA: 15, FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 1, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
+const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], OCULTA: 15, OCULTA_ATIVA: false, // OCULTA_ATIVA: cobrança da raridade por descobrir desligada até a jurista rever
+   FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 1, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
 function pedidoContratar(req) {
   if (!CONTRATAR.ATIVA) throw new HttpsError('failed-precondition', 'A cobrança por contratação está desligada.');
   const uid = uidDe(req), cls = req.data && req.data.cls, emerg = !!(req.data && req.data.emerg);
-  if (req.data && req.data.oculta === true) return { uid, cls: null, emerg: false, oculta: true }; // raridade por descobrir: 15 Ouro fixos
+  if (req.data && req.data.oculta === true) { if (!CONTRATAR.OCULTA_ATIVA) throw new HttpsError('failed-precondition', 'Esta cobrança está desligada.'); return { uid, cls: null, emerg: false, oculta: true }; } // raridade por descobrir: 15 Ouro fixos
   if (typeof cls !== 'number' || !Number.isInteger(cls) || cls < 0 || cls > 3) throw new HttpsError('invalid-argument', 'Classe inválida.');
   return { uid, cls, emerg };
 }

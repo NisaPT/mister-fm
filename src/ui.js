@@ -7,7 +7,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: true, mundo: true, signFee: true, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  var FEATURES = { shop: true, mundo: true, signFee: true, signFeeHidden: false, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -2796,7 +2796,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     v = Math.ceil(v * 100 - 1e-9) / 100;
     try { return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: cur }).format(v); } catch (e) { return eurFmt(v); }
   }
-  function ctNeg(gold, pay) { G.setSignFee(signFeeOn()); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
+  function ctNeg(gold, pay) { G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
   function ctGo(gold) { ctResult(ctNeg(gold, null), gold); }
   // pede ao servidor o preço e mostra o aviso antes de gastar; se aceitar, cobra (atómico) e chama again(pay); se a assinatura falhar, devolve (refund)
   function signPayAsk(pr, again, cancel) {
@@ -5329,8 +5329,8 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'scsend': (function () { var i = +d.i, r = G.scoutSend(S().turn, i, $('#scc' + i).value, $('#scf' + i).value); if (!$('#scc' + i).value) return toast('Escolhe uma cidade.', true); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'screcall': (function () { toast(G.scoutRecall(S().turn, +d.i).txt); autosaveSoon(); render(); })(); break;
       case 'prosign': (function () {
-        G.setSignFee(signFeeOn()); var pid = +d.p, r = G.prospectSign(S().turn, pid);
-        if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { G.setSignFee(signFeeOn()); var r2 = G.prospectSign(S().turn, pid, pay); toast(r2.txt, !r2.ok); autosaveSoon(); closeOv(); render(); return r2; });
+        G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); var pid = +d.p, r = G.prospectSign(S().turn, pid);
+        if (r.state === 'pay') return signPayAsk(r.pr, function (pay) { G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); var r2 = G.prospectSign(S().turn, pid, pay); toast(r2.txt, !r2.ok); autosaveSoon(); closeOv(); render(); return r2; });
         toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render();
       })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;

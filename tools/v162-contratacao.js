@@ -49,7 +49,8 @@ const file='file://'+path.resolve(process.argv[2]||'index.html');
  ok(R.aiTransfer===true,'compra a clube da IA: cobra');
  ok(R.trial===null&&R.loan===null&&R.humanTrade===null,'experiência, empréstimo e troca entre humanos: isentos');
  // raridade por descobrir
- const H=await pg.evaluate(()=>{const S=G.S,me=S.humans[0].club; const p=Object.values(S.players).find(p=>p.club<0&&G.rarKnown&&true); S.humans[0].watch=[]; S.clubs[me].sc=1; if(S.clubs[me].staff) delete S.clubs[me].staff.scu; const q=Object.values(S.players).filter(p=>p.club<0).find(p=>{p.age=17;p.tap=0;return !G.rarKnown(p,me);}); if(!q) return {nq:1}; const C={wage:99999,yrs:3,sign:0,ab:0,gb:0,rc:0,raise:0,role:''}; const pr=G.signPricing(0,q.id,'free'); return {hid:pr.hid,gold:pr.gold,cls:pr.cls,rar:pr.rar};});
+ const H=await pg.evaluate(()=>{const S=G.S,me=S.humans[0].club; const p=Object.values(S.players).find(p=>p.club<0&&G.rarKnown&&true); S.humans[0].watch=[]; S.clubs[me].sc=1; if(S.clubs[me].staff) delete S.clubs[me].staff.scu; const q=Object.values(S.players).filter(p=>p.club<0).find(p=>{p.age=17;p.tap=0;return !G.rarKnown(p,me);}); if(!q) return {nq:1}; const C={wage:99999,yrs:3,sign:0,ab:0,gb:0,rc:0,raise:0,role:''}; G.setSignFee(true,false); const off=G.signPricing(0,q.id,'free'); G.setSignFee(true,true); const pr=G.signPricing(0,q.id,'free'); G.setSignFee(false,false); return {off:off,hid:pr.hid,gold:pr.gold,cls:pr.cls,rar:pr.rar};});
+ ok(H.off===null,'raridade por descobrir desligada por omissão: não cobra');
  ok(H.hid===true&&H.gold===15&&H.cls===null&&H.rar==='','raridade por descobrir: 15 Ouro, sem classe '+JSON.stringify(H));
  await pg.evaluate(()=>{const S=G.S; S.clubs[S.humans[0].club].sc=20; Object.values(S.players).filter(p=>p.club<0).forEach(p=>{p.age=Math.max(p.age,25);});});
  // --- ecrã: contrato com débito e devolução ---
