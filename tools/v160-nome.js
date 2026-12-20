@@ -10,7 +10,7 @@ require('fs').mkdirSync(out,{recursive:true});
   const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));
   await pg.route(/gstatic\.com|googleapis\.com/,r=>r.abort()); await pg.goto(file); await sleep(2000);
   await pg.evaluate(()=>{const g=document.querySelector('[data-act=guest]'); g&&g.click();}); await sleep(500);
-  await pg.evaluate(()=>{window.__gold=2000; window.MISTER_AUTH=Object.assign(window.MISTER_AUTH||{},{signedIn:()=>true,wallet:{get:()=>Promise.resolve({gold:window.__gold}),spend:id=>{ if(id!=='nome_clube') return Promise.reject(new Error('item?')); if(window.__gold<150) return Promise.reject(new Error('Sem ouro')); window.__gold-=150; return Promise.resolve({gold:window.__gold}); }}});});
+  await pg.evaluate(()=>{window.__gold=2000; window.MISTER_AUTH=Object.assign(window.MISTER_AUTH||{},{signedIn:()=>true,wallet:{packsOk:()=>Promise.resolve(false),acct:()=>Promise.resolve('x'),mundoNome:()=>Promise.resolve({gold:window.__gold}),get:()=>Promise.resolve({gold:window.__gold}),spend:id=>{ if(id!=='nome_clube') return Promise.reject(new Error('item?')); if(window.__gold<150) return Promise.reject(new Error('Sem ouro')); window.__gold-=150; return Promise.resolve({gold:window.__gold}); }}});});
   await pg.evaluate(()=>document.querySelector('[data-act=hmsolo]').click()); await sleep(300); await pg.evaluate(()=>document.querySelector('[data-act=newgame]').click()); await sleep(300);
   await pg.selectOption('[data-i="0"][data-f="lg"]','POR1'); await sleep(150);
   const cl=await pg.$eval('[data-i="0"][data-f="club"]',e=>[...e.options].map(o=>o.text)); await pg.selectOption('[data-i="0"][data-f="club"]',{label:cl.find(x=>/Bracara/.test(x))});
