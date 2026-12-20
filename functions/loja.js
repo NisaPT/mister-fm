@@ -53,13 +53,18 @@ exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./app
   if (token.length < 20 || token.length > 2000) throw new HttpsError('invalid-argument', 'Compra inválida.');
   let d;
   try { d = await verificar(produto, token); } catch (e) { console.error('Play API', e && e.message); throw new HttpsError('unavailable', 'Não consegui confirmar a compra agora. Tenta outra vez daqui a pouco.'); }
+  const hashUid = crypto.createHash('sha256').update('mister:' + uid).digest('hex').slice(0, 32);
+  if (d.obfuscatedExternalAccountId && d.obfuscatedExternalAccountId !== hashUid) throw new HttpsError('permission-denied', 'Esta compra foi feita noutra conta.'); // a app envia o hash do uid no pedido (a ligar no cliente)
+  if (d.purchaseType === 0 && !(await ehTestador(uid))) throw new HttpsError('permission-denied', 'Compra de teste não permitida.'); // 0 = teste de licença
+  await limitarPedidos(uid);
   if (d.purchaseState !== 0) throw new HttpsError('failed-precondition', d.purchaseState === 2 ? 'A compra está pendente: o Ouro chega quando o pagamento for confirmado.' : 'A compra não está ativa.');
   const db = getFirestore(), cRef = db.doc('compras/' + crypto.createHash('sha256').update(token).digest('hex')), wRef = db.doc('wallets/' + uid);
   const gold = await db.runTransaction(async (tx) => {
     const c = await tx.get(cRef), w = await tx.get(wRef), atual = w.exists ? (w.data().gold || 0) : 0;
     if (c.exists) { if (c.data().uid !== uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); return atual; } // já creditada
     const novo = atual + PACOTES[produto];
-    tx.set(cRef, { uid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null });
+    tx.set(cRef, { uid, uidHash: hashUid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null, pais: d.regionCode || null, preco: d.priceAmountMicros || null, moeda: d.priceCurrencyCode || null });
+    if (d.regionCode) tx.set(wRef, { pais: d.regionCode }, { merge: true }); // país da última compra: decide os packs
     tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(wRef.collection('ledger').doc('compra_' + cRef.id), { delta: PACOTES[produto], motivo: 'compra-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
     return novo;
@@ -77,6 +82,7 @@ async function noMundoLivre(uid) {
 exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
+  if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis na tua região.');
   if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Mundo Livre o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
   return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id }) };
 });
@@ -104,7 +110,7 @@ exports.reembolsoOuro = onMessagePublished({ region: REGION, topic: 'play-rtdn' 
 });
 
 // Mundo Livre: mudar o nome do clube (cosmética). Cobra 500 Ouro com id fixo e deixa o pedido no clube; o passo do mundo aplica-o (ou devolve o Ouro se não for possível).
-const NOME_CLUBE = { PRECO: 500, ESPERA_MS: 7 * 24 * 3600 * 1000 };
+const NOME_CLUBE = { PRECO: 150, ESPERA_MS: 7 * 24 * 3600 * 1000 };
 exports.mundoNomeClube = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), nome = String((req.data && req.data.nome) || '').replace(/\s+/g, ' ').trim();
   if (nome.length < 3 || nome.length > 28 || !/^[\p{L}\p{N}][\p{L}\p{N} .'&\-]*$/u.test(nome) || !/\p{L}/u.test(nome) || /https?:|www\./i.test(nome)) throw new HttpsError('invalid-argument', 'Nome inválido: 3 a 28 caracteres, só letras, números, espaços e . \' & -');
@@ -116,11 +122,14 @@ exports.mundoNomeClube = onCall({ region: REGION, enforceAppCheck: require('./ap
     if (cd.uid !== uid) throw new HttpsError('permission-denied', 'Esse clube não é teu.');
     if (cd.nomePedido) throw new HttpsError('failed-precondition', 'Já tens uma mudança de nome à espera do próximo jogo.');
     if (cd.nomeEm && cd.nomeEm.toMillis() > Date.now() - NOME_CLUBE.ESPERA_MS) throw new HttpsError('resource-exhausted', 'Só podes mudar o nome do clube de 7 em 7 dias.');
+    const uRef = db.doc('mundo/' + MUNDO + '/nomes/' + nome.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')), u = await tx.get(uRef); // índice de unicidade
+    if (u.exists && u.data().club !== t.data().club) throw new HttpsError('already-exists', 'Já existe um clube com esse nome.');
     const w = await tx.get(wRef), atual = w.exists ? (w.data().gold || 0) : 0, novo = atual - NOME_CLUBE.PRECO;
     if (novo < 0) throw new HttpsError('failed-precondition', 'Não tens Ouro Mister suficiente (precisas de ' + NOME_CLUBE.PRECO + ').');
     const id = 'nomeclube_' + uid.slice(0, 8) + '_' + Date.now();
     tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(wRef.collection('ledger').doc(id), { delta: -NOME_CLUBE.PRECO, motivo: 'mundo-nome-clube', saldo: novo, at: FieldValue.serverTimestamp() });
+    tx.set(uRef, { club: t.data().club, uid });
     tx.set(cRef, { nomePedido: nome, nomeRef: id, nomeEm: FieldValue.serverTimestamp() }, { merge: true });
     return { gold: novo, ref: id };
   });
