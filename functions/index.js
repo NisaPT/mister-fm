@@ -39,3 +39,6 @@ Object.assign(exports, require('./anuncios'));
 
 // apagar conta no servidor (ver conta.js)
 Object.assign(exports, require('./conta'));
+
+// v161: bónus de boas-vindas com anti-farm e Ouro das caixas de prémios (ver bonus.js)
+Object.assign(exports, require('./bonus'));

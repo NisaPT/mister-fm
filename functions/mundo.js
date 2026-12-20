@@ -75,7 +75,8 @@ exports.mundoPresenca = onCall({ region: REGION, enforceAppCheck: require('./app
   const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
   if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
   const agora = FieldValue.serverTimestamp();
-  await Promise.all([tRef.update({ visto: agora }), dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
+  await Promise.all([tRef.update({ visto: agora, diasPres: FieldValue.arrayUnion(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())) }), // v161: dias distintos com presença (bónus de boas-vindas, functions/bonus.js)
+     dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
   return { club: t.data().club };
 });
 
