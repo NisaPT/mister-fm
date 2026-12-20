@@ -1,12 +1,11 @@
-# 3. Política de privacidade (RASCUNHO)
+# 3. Política de privacidade
 
-> Rascunho técnico baseado no que o código faz hoje. **Não é aconselhamento jurídico.** Confirma a região do Firestore e a data, lê com atenção, e só depois publica. Precisa de um endereço público (URL) para colar na Play Console. A versão HTML pronta a publicar está em `03-politica-de-privacidade.html` (copia-a para a raiz do repositório como `privacidade.html` **quando decidires avançar**; não está lá agora para não mexer no site).
 
 ---
 
 # Política de privacidade do Mister – Gestor de Futebol
 
-Última atualização: [DATA]
+Última atualização: 20 de dezembro de 2026
 
 O Mister é um jogo de gestão de futebol gratuito, para jogar sozinho ou com até 4 treinadores. Esta política explica que dados usamos e porquê.
 

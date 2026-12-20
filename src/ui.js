@@ -1039,7 +1039,26 @@ var APP_V='v171'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
       '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
-      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>';
+      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
+  }
+  // v167: suporte e FAQ curta (textos da Carla). Nunca prometer reembolsos nem prazos; quem decide reembolsos é a Google Play.
+  var SUP_EMAIL = 'nisartspt@gmail.com';
+  function faqPanel() {
+    var Q = [
+      ['Perdi o meu jogo / mudei de telemóvel', 'Se entraste com Google, o jogo está na tua conta: entra com a mesma conta no outro aparelho. Sem conta, o jogo só existe nesse aparelho e não o conseguimos recuperar. Para o proteger, entra com Google (Opções → Conta) ou usa Opções → Exportar.'],
+      ['Comprei Ouro e não chegou', 'Abre a Loja com internet e espera um minuto: as compras por creditar são recuperadas sozinhas. Se continuar sem Ouro, escreve-nos com o número da encomenda do Google Play (GPA.xxxx-xxxx-xxxx-xxxxx).'],
+      ['Como peço um reembolso?', 'As compras são feitas pela Google Play, por isso os reembolsos pedem-se à Google (play.google.com/store/account/orderhistory). A Google decide. Se uma compra for reembolsada, o Ouro dessa compra pode ser retirado.'],
+      ['O que é o Ouro Mister?', 'É a moeda especial do jogo. Podes ganhá-la de graça (1 Ouro por dia ao ver um anúncio opcional, bónus de boas-vindas) e a Loja mostra o que cada compra dá. Não tem valor fora do jogo.'],
+      ['Probabilidades dos packs', 'Os packs de jogadores mostram as probabilidades de cada resultado antes de os abrires.'],
+      ['Como denuncio um nome?', 'Usa o botão ⚑ junto ao nome (🚩 nas salas). Os nomes inadequados são revistos e, se for caso disso, trocados.'],
+      ['Como apago a conta e os dados?', 'Opções → Conta → Apagar conta, ou na página apagar-conta.html. Apaga a conta e os dados associados; podemos guardar registos antiabuso (por exemplo, de compras e denúncias) até 12 meses.'],
+      ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 6 caracteres. Ambos precisam de internet e de conta.'],
+      ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). Menores de 18 anos só podem fazer compras com autorização dos pais. A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
+    ];
+    return '<div class="panel" id="faqp"><h3>Suporte e perguntas frequentes</h3>' +
+      Q.map(function (x) { return '<details class="faqd" style="margin:4px 0"><summary><b>' + esc(x[0]) + '</b></summary><p class="dim" style="margin:6px 0 4px">' + esc(x[1]) + '</p></details>'; }).join('') +
+      '<p style="margin:10px 0 4px">Precisas de ajuda? Escreve para <a href="mailto:' + SUP_EMAIL + '?subject=Mister%20-%20suporte">' + SUP_EMAIL + '</a> (indica a versão ' + APP_V + ').</p>' +
+      '<p class="dim" style="margin:0"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="apagar-conta.html" target="_blank" rel="noopener">Apagar conta</a></p></div>';
   }
   // ---------- v49: menu Treinador (nível, skills com barras e contrato) ----------
   function skBg(r) { var g = '#1c2433', A = r >= 50 ? '#d9b865' : '#3d8fd1', a = Math.min(r, 50), b = Math.max(r, 50);
