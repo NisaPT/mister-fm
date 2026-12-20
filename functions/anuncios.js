@@ -13,7 +13,7 @@ const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { GoogleAuth } = require('google-auth-library');
 const crypto = require('crypto');
-const G = require('./ouro-gratis'); // creditar(): único contador de Ouro grátis (1000 por 50 dias) partilhado com caixas, tutorial e vídeos
+const G = require('./ouro-gratis'); // creditar(): único contador de Ouro grátis (1000 por 50 dias) partilhado com as caixas e os vídeos (o bónus do tutorial fica de fora)
 function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 if (!getApps().length) initializeApp();
 
