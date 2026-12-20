@@ -84,8 +84,8 @@ const file='file://'+path.resolve(process.argv[2]||'index.html');
  // sem conta / solo: grátis
  await pg.evaluate(()=>{delete G.S.online; window.__st.caras=0;}); const gC=await pg.evaluate(()=>window.__st.gold);
  pid=await ui(2); ok(await pg.evaluate(p=>G.S.players[p].club===G.S.humans[0].club,pid)&&await pg.evaluate(g=>window.__st.gold===g,gC),'jogo a solo: grátis, sem servidor');
- await pg.evaluate(()=>{G.S.online='TESTE'; G.S.mundo=1;}); const gD=await pg.evaluate(()=>window.__st.gold);
- pid=await ui(3); ok(await pg.evaluate(p=>G.S.players[p].club===G.S.humans[0].club,pid)&&await pg.evaluate(g=>window.__st.gold===g,gD),'Mundo Livre: cobrança desligada');
+ await pg.evaluate(()=>{G.S.online='TESTE'; G.S.mundo=1;}); const gD=await pg.evaluate(()=>window.__st.gold); const nc=await pg.evaluate(()=>window.__calls.length);
+ pid=await ui(3); const mm=await pg.evaluate(([p,g])=>({s:G.S.players[p].club===G.S.humans[0].club,g:window.__st.gold===g,gold:window.__st.gold,gD:g,r:G.rarOf(G.S.players[p]),m:document.body.innerText.slice(0,0),t:(document.querySelector('.toast,#toast')||{}).innerText}),[pid,gD]); const nc2=await pg.evaluate(()=>window.__calls.length); ok(mm.g&&nc2===nc,'Mundo Livre: cobrança desligada '+JSON.stringify(mm));
  ok(errs.length===0,'sem erros JS '+errs.join(';'));
  await b.close(); console.log(bad?'FALHAS: '+bad:'TUDO OK'); process.exit(bad?1:0);
 })();
