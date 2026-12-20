@@ -10,4 +10,7 @@ console.log('nível', G.coachLv(h), 'semana', S.week);
 ok(antes.length === 0, 'semanas com nível < 3: sem mensagens da Academia ' + JSON.stringify(antes));
 G.coachXp(h, 100000, 'teste'); ok(G.featOpen(h, 'youth'), 'Academia desbloqueada');
 ok((h.msgs || []).some(m => m.t === 'Camadas jovens e olheiros'), 'a introdução chega ao desbloquear');
+// save antigo: quem já tem a introdução (do arranque) não a recebe outra vez ao desbloquear
+{ G.newGame([{ name: 'T', club: 40, color: 0 }]); const h2 = G.S.humans[0]; h2.msgs.unshift({ id: 999999, t: 'Camadas jovens e olheiros', b: 'antiga', read: false, w: 1, s: 2026 }); G.coachXp(h2, 100000, 'teste');
+  ok((h2.msgs || []).filter(m => m.t === 'Camadas jovens e olheiros').length === 1, 'save antigo: introdução não duplicada'); }
 process.exit(bad ? 1 : 0);

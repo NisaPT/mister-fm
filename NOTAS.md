@@ -294,3 +294,4 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v178 (Academia só quando desbloqueada)
 - Nada sobre a Academia (mensagens de escalões, olheiros, fornadas, torneios de juniores, sugestões do Painel) antes de ela estar desbloqueada (nível 3 de treinador): `msg()` em engine.js descarta esses títulos (`YOUTH_MSG`) enquanto `featOpen(h,'youth')` for falso, e o Painel do Mundo Livre só sugere separadores desbloqueados. A introdução "Camadas jovens e olheiros" deixou de ir no arranque e chega ao subir ao nível 3. Saves em curso ficam como estão (a mensagem antiga, se já existir, não é apagada). Teste: `node tools/v178-academia.js`.
+- v178 (revisão da Tânia): quem já tem a introdução "Camadas jovens e olheiros" (saves antigos) não a recebe outra vez ao desbloquear a Academia.
