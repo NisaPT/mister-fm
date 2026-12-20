@@ -4,8 +4,10 @@
 //   const r = gratis.creditar(tx, db, uid, { b, w, id: 'caixa_x', delta: 15, motivo: 'caixa-ouro', fonte: 'caixa' });  // r = { gold, g, usado, restante }
 // Se o teto estiver cheio, g = 0 e nada é escrito; se só couber parte, credita só o que cabe. Cada fonte nova (outros PRs) chama esta função e não conta Ouro por conta própria.
 // Estado: bonus/{uid}.gratis = [{ t: ms, g, f: fonte }] (só as entradas da janela; no máx. TETO/5 entradas).
-const { FieldValue } = require('firebase-admin/firestore');
-const TETO = 1000, JANELA_DIAS = 50;
+const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+const TETO = 1000, JANELA_DIAS = 50, RETENCAO_MESES = 12;
+// TTL de privacidade: todo o documento bonus/{uid} tem de ter `expira` (a política do Firestore apaga-o ao fim de 12 meses); se o creditar o criar, põe-no; se já existir, mantém-no.
+const expira = () => { const d = new Date(); d.setMonth(d.getMonth() + RETENCAO_MESES); return Timestamp.fromDate(d); };
 
 function janela(bData, agora) {
   const corte = agora - JANELA_DIAS * 86400e3, lista = ((bData && bData.gratis) || []).filter((x) => x && x.t > corte);
@@ -19,7 +21,7 @@ function creditar(tx, db, uid, o) {
   const wRef = db.doc('wallets/' + uid), novo = atual + g;
   tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
   tx.set(wRef.collection('ledger').doc(o.id), Object.assign({ delta: g, motivo: o.motivo, saldo: novo, gratis: true, at: FieldValue.serverTimestamp() }, o.extra || {}));
-  tx.set(db.doc('bonus/' + uid), { gratis: j.lista.concat({ t: agora, g, f: o.fonte || o.motivo }) }, { merge: true });
+  tx.set(db.doc('bonus/' + uid), { gratis: j.lista.concat({ t: agora, g, f: o.fonte || o.motivo }), expira: bData.expira || expira() }, { merge: true });
   return { gold: novo, g, usado: j.usado + g, restante: j.restante - g };
 }
 module.exports = { creditar, janela, TETO, JANELA_DIAS };

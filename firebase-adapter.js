@@ -123,6 +123,13 @@
     signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
     signRefund: function (ref) { return fnCall('devolverContratacao', { ref: ref }); }
   };
+  // v162: vídeos recompensados. O servidor conta por dia (Lisboa) e credita; o jogo só pede (functions/anuncios.js).
+  window.MISTER_AUTH.ads = {
+    has: function () { return !!auth.currentUser; },
+    estado: function (modo) { return fnCall('anuncioEstado', { modo: modo }); },
+    pedir: function (tipo, modo) { return fnCall('anuncioPedir', { tipo: tipo, modo: modo }); },
+    reclamar: function (nonce) { return fnCall('anuncioReclamar', { nonce: nonce }); }
+  };
   // v161: bónus de boas-vindas (tutorial) e Ouro das caixas. O Firebase installation id vai ao servidor só para ele guardar o hash (limite de 2 contas por instalação).
   window.MISTER_AUTH.bonus = {
     fid: function () { try { return firebase.installations().getId(); } catch (e) { return Promise.resolve(''); } },

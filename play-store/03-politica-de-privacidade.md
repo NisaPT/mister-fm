@@ -18,15 +18,16 @@ O Mister é um jogo de gestão de futebol gratuito, para jogar sozinho ou com at
 2. **Dados do jogo**: os jogos que gravas (clube, plantel, finanças, calendário, nome de treinador, opções), guardados na tua conta para os poderes continuar noutro aparelho.
 3. **Dados das salas online**: quando jogas online, o código da sala, o nome de treinador e as escolhas do jogo ficam guardados na sala, visíveis para os outros treinadores dessa sala.
 4. **Identificador do aparelho (só o hash):** no bónus de boas-vindas, o Firebase gera um identificador da instalação (Firebase installation ID). O servidor guarda apenas um *hash* irreversível dele, ligado ao hash da tua conta, durante 12 meses, só para limitar o bónus a 2 contas por instalação e evitar fraude. Não serve para publicidade. Se apagares a conta, apagamos os dados do bónus ligados a ela, mas o hash do aparelho (com o hash da conta) mantém-se até 12 meses, para o limite de 2 contas por instalação não poder ser contornado.
-5. **Dados técnicos** tratados pelo Firebase/Google para o serviço funcionar e se manter seguro (por exemplo, endereço IP e registos de ligação).
+5. **Anúncios recompensados (Google AdMob)**: o AdMob pode usar o **identificador de publicidade** do Android e dados técnicos (IP, modelo, idioma) para mostrar e medir anúncios. Pedimos o teu **consentimento** antes do primeiro anúncio (mensagem UMP da Google, RGPD) e podes mudá-lo em Recompensas → Privacidade dos anúncios; sem consentimento só há anúncios não personalizados, quando a lei o permitir. Para validar cada vídeo, o AdMob envia ao nosso servidor uma confirmação (identificador da conta, da transação e do anúncio) e guardamos, por conta, quantos vídeos viste em cada dia, para aplicar os limites diários e dar a recompensa (dinheiro do jogo, 1 Ouro Mister por dia, bónus a solo) uma só vez.
+6. **Dados técnicos** tratados pelo Firebase/Google para o serviço funcionar e se manter seguro (por exemplo, endereço IP e registos de ligação).
 
-Não recolhemos localização, contactos, fotografias do telemóvel, microfone, nem dados de pagamento. O jogo não tem anúncios nem compras. Não vendemos dados.
+Não recolhemos localização, contactos, fotografias do telemóvel, microfone, nem dados de pagamento. O jogo **contém anúncios** recompensados (opcionais) e compras na app (Google Play); nunca vemos dados de cartão. Não vendemos dados.
 
 ## Para que usamos os dados
-Para dar acesso ao jogo, gravar e carregar os teus jogos, permitir o jogo online e manter o serviço seguro. Não usamos os dados para publicidade nem para criar perfis.
+Para dar acesso ao jogo, gravar e carregar os teus jogos, permitir o jogo online e manter o serviço seguro. Não criamos perfis nem vendemos dados; os anúncios são servidos pela Google AdMob, que trata o identificador de publicidade como responsável pelo seu próprio tratamento.
 
 ## Com quem são partilhados
-Os dados são guardados e tratados pelos serviços **Firebase (Authentication e Cloud Firestore), da Google**, que atuam como nosso prestador de serviços. Não os partilhamos com mais ninguém, exceto se a lei o exigir. [Confirma a região da base de dados na consola Firebase e indica-a aqui.]
+Os dados são guardados e tratados pelos serviços **Firebase (Authentication e Cloud Firestore), da Google**, que atuam como nosso prestador de serviços. Para os anúncios, o **Google AdMob** e, nos pagamentos, a **Google Play**, tratam dados como responsáveis próprios. Não os partilhamos com mais ninguém, exceto se a lei o exigir. [Confirma a região da base de dados na consola Firebase e indica-a aqui.]
 
 ## Guardados no teu aparelho
 O jogo também guarda no teu aparelho (armazenamento local do browser/app) os jogos e as opções, para funcionar sem internet.
