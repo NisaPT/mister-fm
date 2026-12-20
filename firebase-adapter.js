@@ -117,7 +117,11 @@
     // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
-    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
+    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
+    // v162: Ouro por contratação (functions/loja.js): preço sem cobrar, cobrar (atómico) e devolver se a assinatura falhar
+    signPrice: function (cls, emerg, hid) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signRefund: function (ref) { return fnCall('devolverContratacao', { ref: ref }); }
   };
   // v162: vídeos recompensados. O servidor conta por dia (Lisboa) e credita; o jogo só pede (functions/anuncios.js).
   window.MISTER_AUTH.ads = {
