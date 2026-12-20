@@ -2385,6 +2385,21 @@ html.bigtext { zoom: 1.15; }
   .nx:not(.nx-home) > .nx-head .nx-kpis { margin-top: 6px; gap: 5px; } .nx:not(.nx-home) > .nx-head .nx-kpi { padding: 4px 8px; }
   .nx:not(.nx-home) > .nx-head .nx-kpi b { font-size: 14px; }
 }
+
+/* ===================== v171: texto de dados nunca abaixo de 11 px na app toda (Diogo D4) ===================== */
+.pos, .fgc, .badge, .tsw { font-size: 11px; }
+.bb .nl { font-size: 11px; letter-spacing: -.01em; white-space: nowrap; }
+.pos { letter-spacing: 0; }
+small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size: 11px !important; }
+.pos, .fgc, .badge, .tsw { font-size: 11px !important; }
+.chip3 b, .chip3 i, .t-sub .lvsep, .t-sub .lvlink { font-size: 11px !important; }
+/* v171 (D3): filtros do Plantel numa linha compacta em horizontal */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-tools { padding: 4px 8px !important; margin-bottom: 4px; }
+  .nx-tools .nx-chips { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .nx-tools .nx-chip { min-height: 30px !important; padding: 0 10px !important; font-size: 11.5px !important; white-space: nowrap; flex: none; }
+  .nx-sqd .nx-rh { margin: 2px 0; }
+}
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -7949,7 +7964,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v170'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v171'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
