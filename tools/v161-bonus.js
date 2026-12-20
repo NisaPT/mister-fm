@@ -1,0 +1,79 @@
+// v161: teste das funções do bónus de boas-vindas e das cartas de Ouro, com um Firestore simulado em memória (sem rede).
+// Uso: node tools/v161-bonus.js
+const Module = require('module'), path = require('path'), assert = require('assert');
+const DB = {}; // path -> dados
+const SV = { sv: 1 }, DEL = { del: 1 };
+class Timestamp { constructor(ms) { this.ms = ms; } toMillis() { return this.ms; } static now() { return new Timestamp(NOW()); } static fromDate(d) { return new Timestamp(d.getTime()); } }
+let offset = 0; const realNow = Date.now.bind(Date); Date.now = () => realNow() + offset; const NOW = () => Date.now();
+const FieldValue = { serverTimestamp: () => SV, delete: () => DEL, increment: (n) => ({ inc: n }) };
+function merge(old, nu) { const o = Object.assign({}, old); for (const k of Object.keys(nu)) { const v = nu[k]; if (v === DEL) delete o[k]; else if (v === SV) o[k] = new Timestamp(NOW()); else if (v && v.inc !== undefined) o[k] = (o[k] || 0) + v.inc; else if (v && typeof v === 'object' && !(v instanceof Timestamp) && !Array.isArray(v) && o[k] && typeof o[k] === 'object' && !(o[k] instanceof Timestamp)) o[k] = merge(o[k], v); else o[k] = v; } return o; }
+function plain(v) { return merge({}, v); }
+const ref = (p) => ({ path: p, id: p.split('/').pop(), get: async () => snap(p), set: async (d, o) => put(p, d, o), delete: async () => { delete DB[p]; }, collection: (n) => ({ doc: (i) => ref(p + '/' + n + '/' + i) }) });
+const snap = (p) => ({ exists: p in DB, data: () => DB[p], ref: ref(p), id: p.split('/').pop() });
+const put = (p, d, o) => { DB[p] = o && o.merge ? merge(DB[p] || {}, d) : plain(d); };
+const fs = { getFirestore: () => ({ doc: ref, collection: (n) => ({ doc: (i) => ref(n + '/' + i) }), runTransaction: async (fn) => { const w = []; const tx = { get: async (r) => snap(r.path), set: (r, d, o) => w.push([r.path, d, o]) }; const out = await fn(tx); w.forEach(([p, d, o]) => put(p, d, o)); return out; } }), FieldValue, Timestamp };
+class HttpsError extends Error { constructor(code, m) { super(m); this.code = code; } }
+const mocks = { 'firebase-functions/v2/https': { onCall: (o, f) => f, HttpsError }, 'firebase-functions/v2/scheduler': { onSchedule: (o, f) => f }, 'firebase-admin/app': { initializeApp() {}, getApps: () => [1] }, 'firebase-admin/firestore': fs };
+const orig = Module._load; Module._load = function (r, ...a) { return mocks[r] || orig.call(this, r, ...a); };
+process.env.BONUS_SEM_APPCHECK = ''; // o teste exige req.app
+const B = require(path.join(__dirname, '../functions/bonus.js'));
+const req = (uid, data, app = true, anon = false) => ({ auth: { uid, token: { firebase: { sign_in_provider: anon ? 'anonymous' : 'google.com' } } }, app: app ? { appId: 'x' } : undefined, data });
+const gold = (u) => (DB['wallets/' + u] || {}).gold || 0;
+const rej = async (p, code) => { try { await p; assert.fail('devia falhar'); } catch (e) { assert.strictEqual(e.code, code, e.message); } };
+const FID = 'abcdefghij1234567890';
+(async () => {
+  let r;
+  // ---- sem App Check / anónimo / sem aparelho
+  await rej(B.bonusTutorial(req('u1', { parte: 'a', fid: FID }, false)), 'failed-precondition');
+  await rej(B.bonusTutorial(req('u1', { parte: 'a', fid: FID }, true, true)), 'permission-denied');
+  await rej(B.bonusTutorial(req('u1', { parte: 'a', fid: '' })), 'failed-precondition');
+  assert.strictEqual(gold('u1'), 0);
+  // ---- parte A: 40 Ouro, uma só vez, ledger com id fixo
+  r = await B.bonusTutorial(req('u1', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'creditado'); assert.strictEqual(gold('u1'), 40);
+  assert.ok(DB['wallets/u1/ledger/tutorial_a_u1'], 'ledger tutorial_a');
+  r = await B.bonusTutorial(req('u1', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'ja'); assert.strictEqual(gold('u1'), 40);
+  const hashDoc = Object.keys(DB).filter((k) => k.startsWith('bonus_aparelhos/'));
+  assert.strictEqual(hashDoc.length, 1); assert.ok(!JSON.stringify(DB).includes(FID), 'o id do aparelho nunca é guardado em claro'); assert.ok(!JSON.stringify(DB[hashDoc[0]]).includes('u1'), 'só hashes de contas');
+  // ---- parte B cedo: sem 7 dias nem 10 jornadas
+  r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo'); assert.strictEqual(gold('u1'), 40);
+  // 8 dias depois mas só 5 jornadas
+  offset = 8 * 86400e3; DB['mundo/w1/treinadores/u1'] = { jornadas: 5, acoes: 30, acoesRec: 1, negHum: 0 };
+  r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'cedo'); assert.strictEqual(r.jornadas, 5);
+  // ---- 10 jornadas: 60 Ouro, uma vez
+  DB['mundo/w1/treinadores/u1'].jornadas = 10;
+  r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'creditado'); assert.strictEqual(gold('u1'), 100);
+  r = await B.bonusTutorial(req('u1', { parte: 'b' })); assert.strictEqual(r.estado, 'ja'); assert.strictEqual(gold('u1'), 100);
+  assert.ok(DB['wallets/u1/ledger/tutorial_b_u1']);
+  // ---- 2.ª conta no mesmo aparelho: A paga, B retida; 3.ª não recebe nada
+  offset = 0;
+  r = await B.bonusTutorial(req('u2', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'creditado'); assert.strictEqual(gold('u2'), 40);
+  r = await B.bonusTutorial(req('u3', { parte: 'a', fid: FID })); assert.strictEqual(r.estado, 'negado'); assert.strictEqual(gold('u3'), 0);
+  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u2'] = { jornadas: 12, acoes: 30, acoesRec: 0, negHum: 0 };
+  r = await B.bonusTutorial(req('u2', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(gold('u2'), 40);
+  assert.strictEqual(DB['bonus_revisao/u2'].motivo, 'mesmo-aparelho');
+  // ---- ações recusadas em massa e negócios entre humanos retêm a parte B (sem banir)
+  offset = 0;
+  r = await B.bonusTutorial(req('u4', { parte: 'a', fid: 'zzzzzzzzzz9999999999' })); assert.strictEqual(r.estado, 'creditado');
+  offset = 9 * 86400e3; DB['mundo/w1/treinadores/u4'] = { jornadas: 12, acoes: 40, acoesRec: 30, negHum: 0 };
+  r = await B.bonusTutorial(req('u4', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u4'].motivo, 'acoes-recusadas'); assert.strictEqual(gold('u4'), 40);
+  offset = 0; r = await B.bonusTutorial(req('u5', { parte: 'a', fid: 'yyyyyyyyyy8888888888' })); offset = 9 * 86400e3;
+  DB['mundo/w1/treinadores/u5'] = { jornadas: 12, acoes: 40, acoesRec: 1, negHum: 3 };
+  r = await B.bonusTutorial(req('u5', { parte: 'b' })); assert.strictEqual(r.estado, 'retido'); assert.strictEqual(DB['bonus_revisao/u5'].motivo, 'negocios-entre-humanos');
+  // contas sem bónus A não recebem B
+  r = await B.bonusTutorial(req('u6', { parte: 'b' })); assert.strictEqual(r.estado, 'sem-a'); assert.strictEqual(gold('u6'), 0);
+  // ---- cartas de Ouro das caixas
+  offset = 0; DB['wallets/u7'] = { gold: 10 };
+  r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def456' })); assert.ok([5, 10, 15, 20].includes(r.g)); assert.strictEqual(gold('u7'), 10 + r.g);
+  const g1 = r.g, saldo = gold('u7');
+  r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def456' })); assert.strictEqual(r.g, g1); assert.strictEqual(r.repetido, true); assert.strictEqual(gold('u7'), saldo, 'a mesma caixa não paga duas vezes');
+  r = await B.sortearOuroCaixa(req('u7', { id: 'abc123def457' })); assert.ok(r.g >= 5);
+  await rej(B.sortearOuroCaixa(req('u7', { id: 'abc123def458' })), 'resource-exhausted'); // 3.ª no mesmo dia
+  await rej(B.sortearOuroCaixa(req('u7', { id: 'x' })), 'invalid-argument');
+  await rej(B.sortearOuroCaixa(req('u7', { id: 'abc123def459' }, false)), 'failed-precondition');
+  // distribuição (5:40% 10:30% 15:20% 20:10%)
+  const cnt = { 5: 0, 10: 0, 15: 0, 20: 0 }; let tot = 0;
+  for (let i = 0; i < 4000; i++) { const u = 'm' + i; await B.sortearOuroCaixa(req(u, { id: 'caixa' + String(i).padStart(8, '0') })); const g = gold(u); cnt[g]++; tot += g; }
+  console.log('distribuição', cnt, 'média', (tot / 4000).toFixed(2));
+  assert.ok(Math.abs(cnt[5] / 4000 - 0.4) < 0.04 && Math.abs(cnt[20] / 4000 - 0.1) < 0.03);
+  console.log('v161-bonus: tudo OK');
+})().catch((e) => { console.error('FALHOU', e); process.exit(1); });

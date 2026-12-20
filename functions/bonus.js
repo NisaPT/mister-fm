@@ -1,0 +1,133 @@
+// Mister – bónus de boas-vindas (tutorial) com anti-farm, e Ouro das caixas de prémios (v161).
+// Regras (parecer da Sofia, revisto pelo Pedro):
+//  · 100 Ouro por conta: 40 ao acabar o tutorial (parte A) e 60 só depois de 7 dias reais e 10 jornadas no Mundo Livre (parte B);
+//  · o Ouro só é creditado aqui, no servidor, uma única vez por conta: ledger com id fixo (tutorial_a_{uid}, tutorial_b_{uid}), dentro de uma transação;
+//  · no máximo 2 contas recebem bónus por instalação (hash do Firebase installation id; só se guarda o hash, durante 12 meses);
+//  · a 2.ª conta do mesmo aparelho recebe a parte A mas a parte B fica retida para revisão humana; a 3.ª não recebe nada;
+//  · padrões suspeitos (muitas ações recusadas, negócios entre treinadores reais) retêm a parte B para revisão humana, SEM banimento automático;
+//  · sem App Check válido não se paga bónus (ver play-store/09-app-check.md);
+//  · cartas de Ouro das caixas (5 a 20): sorteadas aqui, uma vez por caixa (ledger caixa_{uid}_{idDaCaixa}), máx. CAIXAS_DIA por dia.
+// Dados: bonus/{uid} (estado, só servidor), bonus_aparelhos/{hash} (contas do aparelho, só hashes), bonus_revisao/{uid} (fila para revisão humana).
+// Revisão humana: na consola do Firebase, em bonus/{uid} pôr decisao = "libertar" (paga os 60 Ouro) ou "recusar"; a função bonusRevisao aplica às 06:00.
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { initializeApp, getApps } = require('firebase-admin/app');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const crypto = require('crypto');
+if (!getApps().length) initializeApp();
+
+const REGION = 'europe-west1', MUNDO = 'w1';
+const OURO_A = 40, OURO_B = 60, DIAS_B = 7, JORNADAS_B = 10, MAX_CONTAS = 2, RETENCAO_MESES = 12;
+const MIN_ACOES = 20, MAX_REC = 0.5, MAX_NEG_HUM = 3;      // padrões suspeitos (retêm a parte B)
+const CAIXAS_DIA = 2;                                     // cartas de Ouro creditadas por conta e por dia
+const CAIXA_PESOS = [[5, 40], [10, 30], [15, 20], [20, 10]]; // [Ouro, % de probabilidade]; tem de bater com o texto em src/ui.js (pzPanel)
+const PEPPER = process.env.BONUS_PEPPER || '';            // opcional: segredo extra para o hash do aparelho (functions/.env)
+
+const enf = () => ({ region: REGION, enforceAppCheck: require('./appcheck').ENF });
+function uidDe(req) {
+  const a = req.auth;
+  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para receber o bónus.');
+  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google para receber o bónus.');
+  if (!req.app && process.env.BONUS_SEM_APPCHECK !== '1') throw new HttpsError('failed-precondition', 'Não consegui confirmar que esta é a app oficial. Atualiza a app e tenta outra vez.');
+  return a.uid;
+}
+const sha = (t) => crypto.createHash('sha256').update(PEPPER + t).digest('hex');
+const expira = () => { const d = new Date(); d.setMonth(d.getMonth() + RETENCAO_MESES); return Timestamp.fromDate(d); };
+const dia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const refs = (db, uid) => ({ b: db.doc('bonus/' + uid), w: db.doc('wallets/' + uid), t: db.doc('mundo/' + MUNDO + '/treinadores/' + uid) });
+
+// avaliação da parte B a partir do que o servidor sabe (só ele escreve estes contadores, em mundo-sim.js)
+function avaliarB(b, t, agora) {
+  const dias = b.a ? Math.floor((agora - b.a.toMillis()) / 86400e3) : 0, jornadas = (t && t.jornadas) || 0;
+  const acoes = (t && t.acoes) || 0, rec = (t && t.acoesRec) || 0, neg = (t && t.negHum) || 0;
+  let suspeito = b.retido || null;
+  if (!suspeito && acoes >= MIN_ACOES && rec / acoes > MAX_REC) suspeito = 'acoes-recusadas';
+  if (!suspeito && neg >= MAX_NEG_HUM) suspeito = 'negocios-entre-humanos';
+  return { dias, jornadas, pronto: dias >= DIAS_B && jornadas >= JORNADAS_B, suspeito };
+}
+function creditar(tx, db, uid, w, id, delta, motivo, extra) {
+  const wRef = db.doc('wallets/' + uid), novo = (w.exists ? (w.data().gold || 0) : 0) + delta;
+  tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+  tx.set(wRef.collection('ledger').doc(id), Object.assign({ delta, motivo, saldo: novo, at: FieldValue.serverTimestamp() }, extra || {}));
+  return novo;
+}
+
+// parte 'a' (acabou o tutorial), 'b' (tenta receber a segunda parte) ou 'estado' (só consulta)
+exports.bonusTutorial = onCall(enf(), async (req) => {
+  const uid = uidDe(req), parte = String((req.data && req.data.parte) || 'estado'), fid = String((req.data && req.data.fid) || '');
+  if (['a', 'b', 'estado'].indexOf(parte) < 0) throw new HttpsError('invalid-argument', 'Pedido inválido.');
+  const db = getFirestore(), R = refs(db, uid), idA = 'tutorial_a_' + uid, idB = 'tutorial_b_' + uid;
+  const lA = R.w.collection('ledger').doc(idA), lB = R.w.collection('ledger').doc(idB);
+
+  if (parte === 'a') {
+    if (!/^[A-Za-z0-9_-]{10,64}$/.test(fid)) throw new HttpsError('failed-precondition', 'Não consegui identificar o aparelho. Atualiza a app e tenta outra vez.');
+    const hash = sha(fid), dRef = db.doc('bonus_aparelhos/' + hash), uh = sha('uid:' + uid);
+    return db.runTransaction(async (tx) => {
+      const [b, d, w, l] = await Promise.all([tx.get(R.b), tx.get(dRef), tx.get(R.w), tx.get(lA)]);
+      if (l.exists) return { estado: 'ja', ouro: OURO_A, gold: w.exists ? (w.data().gold || 0) : 0 };
+      const contas = d.exists ? (d.data().contas || []) : [];
+      if (contas.indexOf(uh) < 0 && contas.length >= MAX_CONTAS) return { estado: 'negado', motivo: 'aparelho' }; // 3.ª conta: nada
+      const novas = contas.indexOf(uh) < 0 ? contas.concat(uh) : contas, retido = novas.length >= 2 ? 'mesmo-aparelho' : null;
+      const gold = creditar(tx, db, uid, w, idA, OURO_A, 'bonus-tutorial-a');
+      tx.set(dRef, { contas: novas, em: d.exists ? d.data().em : FieldValue.serverTimestamp(), expira: expira() });
+      tx.set(R.b, { a: Timestamp.now(), hash, retido: retido || (b.exists ? b.data().retido || null : null), expira: expira() }, { merge: true });
+      if (retido) tx.set(db.doc('bonus_revisao/' + uid), { motivo: retido, em: FieldValue.serverTimestamp(), expira: expira() }, { merge: true });
+      return { estado: 'creditado', ouro: OURO_A, gold };
+    });
+  }
+
+  // 'estado' e 'b'
+  const [b, t, l, lb] = await Promise.all([R.b.get(), R.t.get(), lA.get(), lB.get()]);
+  if (!l.exists) return { estado: 'sem-a' };
+  if (lb.exists) return { estado: 'ja', a: true, b: true };
+  const bd = b.exists ? b.data() : {}, ev = avaliarB(bd, t.exists ? t.data() : null, Date.now());
+  const base = { a: true, b: false, dias: ev.dias, diasMax: DIAS_B, jornadas: Math.min(ev.jornadas, JORNADAS_B), jornadasMax: JORNADAS_B };
+  if (bd.recusado) return Object.assign(base, { estado: 'recusado' });
+  if (ev.suspeito) {
+    if (!bd.retido || parte === 'b') await Promise.all([R.b.set({ retido: ev.suspeito, expira: expira() }, { merge: true }), db.doc('bonus_revisao/' + uid).set({ motivo: ev.suspeito, jornadas: ev.jornadas, em: FieldValue.serverTimestamp(), expira: expira() }, { merge: true })]);
+    return Object.assign(base, { estado: 'retido' }); // sem acusar: a conta fica à espera de revisão
+  }
+  if (!ev.pronto || parte === 'estado') return Object.assign(base, { estado: ev.pronto ? 'pronto' : 'cedo' });
+  return db.runTransaction(async (tx) => {
+    const [w, l2] = await Promise.all([tx.get(R.w), tx.get(lB)]);
+    if (l2.exists) return { estado: 'ja', a: true, b: true };
+    const gold = creditar(tx, db, uid, w, idB, OURO_B, 'bonus-tutorial-b');
+    tx.set(R.b, { b: Timestamp.now() }, { merge: true });
+    return { estado: 'creditado', ouro: OURO_B, gold };
+  });
+});
+
+// Carta de Ouro das caixas: sorteio e crédito no servidor, uma só vez por caixa. Repetir o pedido devolve o mesmo valor (serve para recuperar de falhas de rede).
+exports.sortearOuroCaixa = onCall(enf(), async (req) => {
+  const uid = uidDe(req), id = String((req.data && req.data.id) || '');
+  if (!/^[a-z0-9]{8,24}$/.test(id)) throw new HttpsError('invalid-argument', 'Caixa inválida.');
+  const db = getFirestore(), R = refs(db, uid), lRef = R.w.collection('ledger').doc('caixa_' + uid + '_' + id), hoje = dia();
+  return db.runTransaction(async (tx) => {
+    const [b, w, l] = await Promise.all([tx.get(R.b), tx.get(R.w), tx.get(lRef)]);
+    if (l.exists) return { g: l.data().delta, gold: w.exists ? (w.data().gold || 0) : 0, repetido: true };
+    const cx = b.exists && b.data().caixas && b.data().caixas.dia === hoje ? b.data().caixas.n : 0;
+    if (cx >= CAIXAS_DIA) throw new HttpsError('resource-exhausted', 'Já recebeste o Ouro de ' + CAIXAS_DIA + ' caixas hoje. Podes receber 5.000 € no clube em vez disso.');
+    let r = crypto.randomInt(100), g = CAIXA_PESOS[CAIXA_PESOS.length - 1][0];
+    for (const [v, p] of CAIXA_PESOS) { if (r < p) { g = v; break; } r -= p; }
+    const gold = creditar(tx, db, uid, w, 'caixa_' + uid + '_' + id, g, 'caixa-ouro', { caixa: id });
+    tx.set(R.b, { caixas: { dia: hoje, n: cx + 1 }, expira: b.exists && b.data().expira ? b.data().expira : expira() }, { merge: true });
+    return { g, gold };
+  });
+});
+
+// Revisão humana: todos os dias às 06:00 aplica as decisões marcadas na consola (bonus/{uid}.decisao = "libertar" | "recusar").
+exports.bonusRevisao = onSchedule({ region: REGION, schedule: 'every day 06:00', timeZone: 'Europe/Lisbon' }, async () => {
+  const db = getFirestore(), q = await db.collection('bonus').where('decisao', 'in', ['libertar', 'recusar']).limit(200).get();
+  let n = 0;
+  for (const d of q.docs) {
+    const uid = d.id, R = refs(db, uid);
+    if (d.data().decisao === 'recusar') { await d.ref.set({ recusado: true, decisao: FieldValue.delete() }, { merge: true }); await db.doc('bonus_revisao/' + uid).delete().catch(() => {}); continue; }
+    await db.runTransaction(async (tx) => {
+      const [w, lb, la] = await Promise.all([tx.get(R.w), tx.get(R.w.collection('ledger').doc('tutorial_b_' + uid)), tx.get(R.w.collection('ledger').doc('tutorial_a_' + uid))]);
+      if (!lb.exists && la.exists) { creditar(tx, db, uid, w, 'tutorial_b_' + uid, OURO_B, 'bonus-tutorial-b', { revisao: true }); n++; }
+      tx.set(d.ref, { b: Timestamp.now(), retido: null, decisao: FieldValue.delete() }, { merge: true });
+    });
+    await db.doc('bonus_revisao/' + uid).delete().catch(() => {});
+  }
+  console.log('Bónus: revisões aplicadas:', q.size, '· pagas:', n);
+});

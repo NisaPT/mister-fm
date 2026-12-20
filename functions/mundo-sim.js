@@ -93,27 +93,32 @@ async function aplicarTaticas(G, dono) {
 // Acções do dia de cada treinador (mundo/w1/acoes/{uid}): repete as chamadas ao motor, uma a uma, e aplica a tática completa se for válida.
 function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 
-async function aplicarAcoes(G, dono, resultados) {
+async function aplicarAcoes(G, dono, resultados, estat) {
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
   for (const d of snap.docs) {
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
     if (clube == null) { await d.ref.delete(); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
     if (hIdx < 0) { await d.ref.delete(); continue; }
-    let feitas = 0;
+    let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0 }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     for (const cmd of (x.lote || []).slice(0, 300)) {
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
-        if (!primitivo(a)) { falhas.push('Ação inválida.'); continue; }
+        E.tot++;
+        if (!primitivo(a)) { falhas.push('Ação inválida.'); E.rej++; continue; }
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
         if (f === 'pzStreak') a.splice(0, a.length, hojeLisboa());
         S.turn = hIdx; let r;
         if (perm[f]) r = G[f].apply(G, [hIdx].concat(a));
-        else if (EXTRA[f] && typeof G[f] === 'function') { if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); continue; } r = G[f].apply(G, a); }
-        else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); continue; }
+        else if (EXTRA[f] && typeof G[f] === 'function') {
+          if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
+          if (f === 'dealRespond' || f === 'respondOffer') { const o = S.offers.filter((x) => x.id === a[0])[0], outro = o && S.clubs[o.to === c.id ? o.from : o.to]; if (outro && outro.human >= 0) E.hum++; } // negócio com outro treinador real
+          r = G[f].apply(G, a);
+        }
+        else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); E.rej++; continue; }
         feitas++;
         if (r && r.ok === false && r.txt) falhas.push(String(r.txt).replace(/<[^>]+>/g, '').slice(0, 140));
-      } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); }
+      } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); E.rej++; }
     }
     S.turn = 0;
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
@@ -163,7 +168,7 @@ function resumo(G, c, semana) {
   return { jogo, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
 
-async function publicar(G, antes, dono, resultados) {
+async function publicar(G, antes, dono, resultados, estat) {
   const S = G.S, db = getFirestore(), semanaJogada = antes.week, grupos = {}, b = db.batch();
   const vistos = {};
   S.humans.forEach((h) => {
@@ -176,7 +181,9 @@ async function publicar(G, antes, dono, resultados) {
     }
     const r = resumo(G, c, semanaJogada);
     vistos[o.uid] = { c, r, h };
-    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo: { semana: semanaJogada, epoca: antes.season, jogo: r.jogo, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [] }, jogoEm: FieldValue.serverTimestamp() }, { merge: true });
+    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo: { semana: semanaJogada, epoca: antes.season, jogo: r.jogo, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [] }, jogoEm: FieldValue.serverTimestamp(),
+      // v161: contadores do anti-farm do bónus de boas-vindas (functions/bonus.js): jornadas jogadas, ações tentadas/recusadas e negócios com outros treinadores reais
+      jornadas: FieldValue.increment(1), acoes: FieldValue.increment((estat[o.uid] || {}).tot || 0), acoesRec: FieldValue.increment((estat[o.uid] || {}).rej || 0), negHum: FieldValue.increment((estat[o.uid] || {}).hum || 0) }, { merge: true });
   });
   if (S.season > antes.season) { // acabou a época: histórico de campeões e contagem de épocas
     const hs = S.hist[S.hist.length - 1];
@@ -204,17 +211,17 @@ async function passo(opc) {
     return d || null;
   });
   if (meta === 'ocupado') return { ok: false, motivo: 'já está a correr' };
-  const t0 = Date.now(), G = motor(), avisos = [], resultados = {};
+  const t0 = Date.now(), G = motor(), avisos = [], resultados = {}, estat = {};
   try {
     const existia = await carregar(G, meta);
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     const antes = { week: G.S.week, season: G.S.season };
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarAcoes(G, dono, resultados, estat); garantirOnzes(G);
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
-    if (jogar) await publicar(G, antes, dono, resultados);
+    if (jogar) await publicar(G, antes, dono, resultados, estat);
     const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono);
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
