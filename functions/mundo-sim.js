@@ -124,7 +124,7 @@ async function aplicarAcoes(G, dono, resultados) {
 }
 // v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
 // aqui o dinheiro (10% da TV semanal, 5 000 a 25 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
-async function aplicarVideos(G, dono, resultados) {
+async function aplicarVideos(G, dono, resultados, apagar) {
   const snap = await dbm().collection('videos').get();
   for (const d of snap.docs) {
     const uid = d.id, n = Math.min(3, Math.max(0, Math.floor(Number(d.data().n) || 0))), clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
@@ -132,7 +132,7 @@ async function aplicarVideos(G, dono, resultados) {
       const c = G.S.clubs[+clube]; let tot = 0;
       if (c && c.human >= 0) { for (let i = 0; i < n; i++) tot += G.adCashClub(c); (resultados[uid] = resultados[uid] || []).push('Vídeos recompensados: ' + n + ' → ' + G.money(tot) + ' para o clube.'); }
     }
-    await d.ref.delete();
+    apagar.push(d.ref); // só se apaga depois de o mundo ficar gravado (se o passo falhar, o dinheiro não se perde)
   }
 }
 // tática completa enviada pelo cliente: formação, mentalidade, instruções, onze e suplentes (só se forem jogadores do clube)
@@ -240,14 +240,15 @@ async function passo(opc) {
     const existia = await carregar(G, meta);
     G.ritmoLigar(); // v161: 2 jornadas por dia: treino/olheiros/obras/idades/contratos ao ritmo de antes por dia real (ver RT, adayOf e ritmoDia no motor). Só migra uma vez.
     const dono = await sincronizar(G, avisos), t1 = Date.now();
-    const antes = { week: G.S.week, season: G.S.season };
+    const antes = { week: G.S.week, season: G.S.season }, videosApagar = [];
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarAcoes(G, dono, resultados); garantirOnzes(G);
       if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
     if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0));
     const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono, jogar && slot ? slot : null);
+    for (const r of videosApagar) { try { await r.delete(); } catch (e) { console.error('MUNDO_ALERTA vídeos por apagar', e && e.message); } }
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
     console.error('MUNDO_ALERTA o passo falhou: ' + String(e && e.message || e).slice(0, 300));

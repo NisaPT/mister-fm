@@ -11264,7 +11264,7 @@ if (typeof module !== 'undefined') module.exports = G;
       return ADS.init().then(function () {
         if (!ADS.can) throw new Error('Sem consentimento para anúncios. Podes mudá-lo em Recompensas → Privacidade dos anúncios.');
         var got = false, hd = null, id = ADS.cfg().rewardedId || 'ca-app-pub-3940256099942544/5224354917'; // o 2.º é o bloco de TESTE da Google
-        var o = { adId: id, isTesting: ADS.cfg().testing !== false }; if (ssv) o.ssv = ssv;
+        var o = { adId: id, isTesting: ADS.cfg().testing !== false, npa: true }; if (ssv) o.ssv = ssv; /* npa: anúncios não personalizados para todos (v162, Sofia) */
         return A.addListener('onRewardedVideoAdReward', function () { got = true; }).then(function (h) { hd = h; return A.prepareRewardVideoAd(o); })
           .then(function () { return A.showRewardVideoAd(); })
           .then(function (r) { return got || !!r; }, function () { return got; })
@@ -11276,7 +11276,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var Au = AUTH(); ADS.init();
       var NP = ADS.pl('NativePurchases');
       if (NP) NP.getProduct({ productIdentifier: ADS.prod(), productType: 'inapp' }).then(function (r) { ADS.price = (r && r.product && r.product.priceString) || ''; if (U.tab === 'rewards') render(); }, function () {});
-      if (Au && Au.wallet && Au.signedIn && Au.signedIn()) Au.wallet.get().then(function (w) { if (w && w.noAds && !ADS.noAds) { ADS.setNo(true); if (U.tab === 'rewards') render(); } }, function () {});
+      if (Au && Au.wallet && Au.signedIn && Au.signedIn()) Au.wallet.get().then(function (w) { if (w && w.noAds && !ADS.noAds) { ADS.setNo(true); if (U.tab === 'rewards') render(); } else if (w && !w.noAds && ADS.noAds) { ADS.setNo(false); if (U.tab === 'rewards') render(); } }, function () {});
     },
     confirm: function (tx) {
       var Au = AUTH(); if (!(Au && Au.wallet && Au.signedIn())) return Promise.reject(new Error('Entra com a conta Google para ligar a compra à tua conta.'));
