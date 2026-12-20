@@ -1,4 +1,4 @@
-var APP_V='v173'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v174'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2170,6 +2170,42 @@ var APP_V='v173'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
     else if (snap) scrollBack(snap);
   }
+  // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
+  function fastOk() { var s = S(); return !!s && !U.mundo && !ON.code && !U.wmode && s.humans.length === 1 && s.pass == null && !s.mday; }
+  // na época inteira só param os avisos graves (despedimento, pedidos e experiências por decidir); propostas e lesões passam (ficam nas Mensagens)
+  function fastNeeds(mode) {
+    if (mode !== 'season') return needsAction();
+    var why = null; vm(H()).some(function (m) { if (!m.read && /Foste|Último aviso|[Dd]ireção/.test(m.t)) { why = 'Mensagem por ler: ' + m.t; U.naGo = { act: 'naopen', id: String(m.id) }; return true; } });
+    if (!why) { var bl = blockers(); if (bl.length) { why = bl[0].t.replace(/<[^>]+>/g, ''); U.naGo = { act: 'naopen', t: bl[0].tab }; } }
+    return why;
+  }
+  function fastImportant() { var s = S(); return G.humanFixtures().some(function (f) { return f.ko || f.n || !s.leagues[f.comp] || s.week >= G.LEAGUE_LAST; }); }
+  function fastSim(mode) {
+    if (!fastOk()) return;
+    var s = S(), h = H(), c = myClub(), why = fastNeeds(mode);
+    if (why) { toast('Antes de simular: ' + why, true, naBtn()); return; }
+    var season0 = s.season, wk0 = s.week, pos0 = posIn(c.id), liveOld = h.live, R = { weeks: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, stop: '' }, n = 0;
+    U.autoOn = false; if (U.dt) { clearTimeout(U.dt); U.dt = null; } h.live = false;
+    try {
+      while (n++ < 60) {
+        if (R.weeks > 0) { if (mode === 'next' && fastImportant()) { R.stop = 'próximo jogo importante'; break; } }
+        U.day = 0; endTurn();
+        (U.played || []).forEach(function (f) { if (!f.done || (f.h !== c.id && f.a !== c.id)) return; var gf = f.h === c.id ? f.hg : f.ag, ga = f.h === c.id ? f.ag : f.hg; R.gf += gf; R.ga += ga; if (gf > ga) R.w++; else if (gf < ga) R.l++; else R.d++; });
+        R.weeks++; U.screen = 'game'; U.tab = 'home'; U.msgSel = null;
+        if (S().season !== season0) { R.stop = 'fim da época'; break; }
+        var w2 = fastNeeds(mode); if (w2) { R.stop = w2; break; }
+      }
+    } finally { h.live = liveOld; }
+    U.screen = 'game'; U.tab = 'home'; render();
+    var p1 = posIn(club(h.club).id), m = 'fsov';
+    document.querySelectorAll('.ov.fsov').forEach(function (o) { o.remove(); });
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov fsov" data-act="closeov"><div class="modal tutm fsm" data-stop="1"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button><h3 style="margin:0 30px 6px 0">⏩ Resumo da simulação</h3>' +
+      '<p>Simulei <b>' + R.weeks + '</b> semana' + (R.weeks === 1 ? '' : 's') + ' (semana ' + wk0 + (S().season !== season0 ? ' até ao fim da época' : ' até à ' + S().week) + ').</p>' +
+      '<div class="nx-kpis" style="margin:8px 0"><div class="nx-kpi"><small>Jogos</small><b>' + (R.w + R.d + R.l) + '</b></div><div class="nx-kpi"><small>V-E-D</small><b style="white-space:nowrap">' + R.w + '-' + R.d + '-' + R.l + '</b></div><div class="nx-kpi"><small>Golos</small><b>' + R.gf + '-' + R.ga + '</b></div></div>' +
+      '<p>Classificação: <b>' + pos0 + 'º</b> → <b>' + p1 + 'º</b>' + (S().season !== season0 ? ' <span class="dim">(já na época nova)</span>' : '') + '</p>' +
+      (R.stop ? '<p class="dim">Parei por: ' + esc(R.stop) + '.</p>' : '<p class="dim">Parei ao fim de ' + R.weeks + ' semanas por segurança.</p>') +
+      '<div class="row"><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
+  }
   // v71: menus ainda sem desenho próprio ficam com o mesmo cabeçalho e cartões nx-* (os elementos são movidos, não recriados, para manter os onchange)
   function nxGenHead(t) {
     var c = myClub(), h = H(), s = S();
@@ -2286,6 +2322,7 @@ var APP_V='v173'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // para fazer
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
+    if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -5420,6 +5457,7 @@ var APP_V='v173'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'hmmsg': U.tab = 'news'; // segue para 'msg'
       case 'msg': (function () { var id = +d.id, mm = (H().msgs || []).filter(function (x) { return x.id === id; })[0], tg = mm && msgTarget(mm); U.msgSel = id; if (mm) mm.read = true; if (tg) { if (tg[1]) { if (tg[0] === 'youth') U.ySub = tg[1]; else U.trSub = tg[1]; } gotoTab(tg[0]); } else { render(); var dp = document.querySelector('#msgread'); if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'start' }); } })(); break;
       case 'autoday': U.autoOn = !U.autoOn; if (U.autoOn) { var wy = needsAction(); if (wy) { U.autoOn = false; toast('⏸ ' + wy, false, naBtn()); } } autoUI(); autoStart(); break;
+      case 'fsim': fastSim(d.m === 'season' ? 'season' : 'next'); break;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
