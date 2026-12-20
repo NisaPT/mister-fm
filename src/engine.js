@@ -2914,10 +2914,10 @@ var G = (function () {
     return { ok: true, ids: ps.map(function (p) { return p.id; }) };
   }
   // ---------- v153/v162: recompensas por anúncio (só na app Android; ver tabRewards em ui.js e functions/anuncios.js) ----------
-  // O jogador só vê o anúncio se quiser a recompensa. v162: sem packs. Cada vídeo dá dinheiro do jogo (10% da TV semanal, entre 5 000 e 25 000 €, até 3 por dia; 2 no Mundo Livre)
+  // O jogador só vê o anúncio se quiser a recompensa. v162: sem packs. Cada vídeo dá dinheiro do jogo (15% da TV semanal, entre 500 e 20 000 €, até 3 por dia; 2 no Mundo Livre)
   // ou, só a solo, +10% de ataque/defesa no próximo jogo (até 3 por dia). O Ouro (1 por dia) é creditado só pelo servidor. Contagens e crédito oficiais: servidor (dia de Lisboa);
   // aqui fica só a contagem do aparelho (data local), usada sem conta/ligação. Quem comprou "sem anúncios" recebe o mesmo sem ver anúncios.
-  var AD_CFG = { cashPct: 0.1, cashMin: 5000, cashMax: 25000, cashDay: 3, cashDayMundo: 2, buffsDay: 3, buff: 0.1, goldDay: 1 };
+  var AD_CFG = { cashPct: 0.15, cashMin: 500, cashMax: 20000, cashDay: 3, cashDayMundo: 2, buffsDay: 3, buff: 0.1, goldDay: 1 };
   function adState(h) { var d = localYmd(); if (!h.ads || h.ads.d !== d) h.ads = { d: d, cs: 0, bf: 0 }; if (h.ads.cs == null) h.ads.cs = 0; if (h.ads.bf == null) h.ads.bf = 0; return h.ads; } // saves da v153 tinham pk: ignora-se
   function adCashDay(mundo) { return mundo ? AD_CFG.cashDayMundo : AD_CFG.cashDay; }
   function adCashAmt(c) { var v = Math.round((c && c.tv ? c.tv : 0) * AD_CFG.cashPct / 100) * 100; return Math.max(AD_CFG.cashMin, Math.min(AD_CFG.cashMax, v)); }

@@ -30,7 +30,7 @@ require('fs').mkdirSync(out, { recursive: true });
     await pg.evaluate(() => { G.S.humans.forEach(h => { h.lvAll = 1; h.tut = {}; }); });
     await pg.click('text=Começar a minha vez'); await sleep(500);
     await pg.evaluate(() => { document.querySelectorAll('.ov').forEach(e => e.remove()); });
-    await pg.evaluate(() => { const c = G.S.clubs[G.S.humans[0].club]; c.tv = 120000; window.__b0 = c.bal; });
+    await pg.evaluate(() => { const c = G.S.clubs[G.S.humans[0].club]; c.tv = 80000; window.__b0 = c.bal; });
     for (let i = 0; i < 3 && !await pg.$('[data-act=adcash]'); i++) { await pg.evaluate(() => { const t = document.querySelector('[data-act=tab][data-t=rewards]'); if (t) t.click(); else { const o = document.querySelector('[data-act=tab][data-t=opts]'); o && o.click(); } }); await sleep(600); }
     ok(!!await pg.$('[data-act=adcash]'), nm + ': botão de dinheiro existe');
     ok(!await pg.$('[data-act=adpack]'), nm + ': sem botão de pack');

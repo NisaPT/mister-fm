@@ -8,11 +8,11 @@ vm.runInContext(fs.readFileSync(R('src/data.js'), 'utf8') + ';' + fs.readFileSyn
 const G = ctx.G; let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
 G.newWorld(); G.assignHumans([{ name: 'a', club: 0, color: 0 }]); const S = G.S, c = S.clubs[S.humans[0].club];
 ok(G.adPack === undefined && G.AD_CFG.packsDay === undefined, 'adPack removido');
-c.tv = 10e6; ok(G.adCashAmt(c) === 25000, 'TV 10M → 1 M€ → teto 25 000 (' + G.adCashAmt(c) + ')');
-c.tv = 20000; ok(G.adCashAmt(c) === 5000, 'TV 20k → mínimo 5 000');
-c.tv = 180000; ok(G.adCashAmt(c) === 18000, 'TV 180k → 18 000 (' + G.adCashAmt(c) + ')');
-const b0 = c.bal; let r = G.adCash(0); ok(r.ok && c.bal === b0 + 18000, 'dinheiro creditado');
-G.adCash(0); G.adCash(0); r = G.adCash(0); ok(!r.ok && c.bal === b0 + 54000, '4.º vídeo do dia recusado (3 por dia)');
+c.tv = 10e6; ok(G.adCashAmt(c) === 20000, 'TV 10M → teto 20 000 (' + G.adCashAmt(c) + ')');
+c.tv = 2000; ok(G.adCashAmt(c) === 500, 'TV 2k → mínimo 500 (' + G.adCashAmt(c) + ')');
+c.tv = 80000; ok(G.adCashAmt(c) === 12000, 'TV 80k → 12 000 (' + G.adCashAmt(c) + ')');
+const b0 = c.bal; let r = G.adCash(0); ok(r.ok && c.bal === b0 + 12000, 'dinheiro creditado');
+G.adCash(0); G.adCash(0); r = G.adCash(0); ok(!r.ok && c.bal === b0 + 36000, '4.º vídeo do dia recusado (3 por dia)');
 S.humans[0].ads.d = '2000-01-01'; ok(G.adLeft(0).cs === 3, 'novo dia: 3 outra vez');
 S.mundo = 1; S.humans[0].ads = undefined; G.adCash(0); G.adCash(0); ok(!G.adCash(0).ok, 'Mundo Livre: 2 por dia'); ok(!G.adBuff(0, 'att').ok && G.adLeft(0).bf === 0, 'Mundo Livre: sem bónus'); S.mundo = 0;
 S.humans[0].ads = undefined; ok(G.adBuff(0, 'att').ok && c.buff && c.buff.k === 'att' && c.buff.v === 0.1, 'solo: bónus +10% ataque');

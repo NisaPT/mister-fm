@@ -3374,7 +3374,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 
 
   // ---------- v153/v162: anúncios recompensados e compra «sem anúncios» (só na app Android; ver app/README.md e functions/anuncios.js) ----------
-  // Os anúncios são opcionais: só se veem para ganhar dinheiro do jogo (10% da TV semanal, 5 000 a 25 000 €), 1 Ouro por dia ou, só a solo, +10% de ataque/defesa no próximo jogo.
+  // Os anúncios são opcionais: só se veem para ganhar dinheiro do jogo (15% da TV semanal, 500 a 20 000 €), 1 Ouro por dia ou, só a solo, +10% de ataque/defesa no próximo jogo.
   // O servidor conta e credita (dia de Lisboa) e só aceita o vídeo depois da verificação do AdMob (SSV). Quem comprou «sem anúncios» recebe o mesmo sem ver anúncios.
   var ADS = {
     pl: function (n) { try { return window.Capacitor.registerPlugin(n); } catch (e) { return null; } },
