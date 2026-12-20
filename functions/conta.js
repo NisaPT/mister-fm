@@ -53,6 +53,8 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
   // 3. jogos gravados e carteira (com o histórico de movimentos; se houver compras reais, guardar o registo fiscal à parte antes de ligar a loja)
   await db.recursiveDelete(db.doc('data/users/' + uid + '/saves'));
   await db.recursiveDelete(db.doc('wallets/' + uid));
+  // 3b. estado do bónus de boas-vindas (o aparelho só guarda o hash da conta, para o limite de 2 contas por instalação continuar a valer)
+  await db.doc('bonus/' + uid).delete().catch(() => {}); await db.doc('bonus_revisao/' + uid).delete().catch(() => {});
   // 4. a conta de acesso
   await getAuth().deleteUser(uid);
   return { ok: true };
