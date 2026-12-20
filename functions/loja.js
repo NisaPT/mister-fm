@@ -54,23 +54,44 @@ exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./app
   let d;
   try { d = await verificar(produto, token); } catch (e) { console.error('Play API', e && e.message); throw new HttpsError('unavailable', 'Não consegui confirmar a compra agora. Tenta outra vez daqui a pouco.'); }
   const hashUid = crypto.createHash('sha256').update('mister:' + uid).digest('hex').slice(0, 32);
-  if (d.obfuscatedExternalAccountId && d.obfuscatedExternalAccountId !== hashUid) throw new HttpsError('permission-denied', 'Esta compra foi feita noutra conta.'); // a app envia o hash do uid no pedido (a ligar no cliente)
+  if (d.obfuscatedExternalAccountId !== hashUid) throw new HttpsError('permission-denied', 'Esta compra foi feita noutra conta.'); // a app envia o hash do uid no pedido (appAccountToken do plugin = obfuscatedAccountId no Android); sem ele a compra é recusada
   if (d.purchaseType === 0 && !(await ehTestador(uid))) throw new HttpsError('permission-denied', 'Compra de teste não permitida.'); // 0 = teste de licença
   await limitarPedidos(uid);
   if (d.purchaseState !== 0) throw new HttpsError('failed-precondition', d.purchaseState === 2 ? 'A compra está pendente: o Ouro chega quando o pagamento for confirmado.' : 'A compra não está ativa.');
   const db = getFirestore(), cRef = db.doc('compras/' + crypto.createHash('sha256').update(token).digest('hex')), wRef = db.doc('wallets/' + uid);
+  let gastoEur = 0;
   const gold = await db.runTransaction(async (tx) => {
     const c = await tx.get(cRef), w = await tx.get(wRef), atual = w.exists ? (w.data().gold || 0) : 0;
     if (c.exists) { if (c.data().uid !== uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); return atual; } // já creditada
     const novo = atual + PACOTES[produto];
     tx.set(cRef, { uid, uidHash: hashUid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null, pais: d.regionCode || null, preco: d.priceAmountMicros || null, moeda: d.priceCurrencyCode || null });
     if (d.regionCode) tx.set(wRef, { pais: d.regionCode }, { merge: true }); // país da última compra: decide os packs
-    tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+    const mes = new Date().toISOString().slice(0, 7), eur = d.priceCurrencyCode === 'EUR' ? (Number(d.priceAmountMicros) || 0) / 1e6 : 0, gm = (w.exists && w.data().gastoMes && w.data().gastoMes.m === mes ? w.data().gastoMes.eur : 0) + eur;
+    gastoEur = gm;
+    tx.set(wRef, { gold: novo, gastoMes: { m: mes, eur: gm }, updated: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(wRef.collection('ledger').doc('compra_' + cRef.id), { delta: PACOTES[produto], motivo: 'compra-play', saldo: novo, produto, at: FieldValue.serverTimestamp() });
     return novo;
   });
-  return { gold };
+  if (d.acknowledgementState === 0) { try { await ackPlay(produto, token); } catch (e) { console.error('ack', e && e.message); } } // reconhecer só depois de creditar
+  return { gold, gastoMes: Math.round(gastoEur * 100) / 100 };
 });
+
+// reconhecer (acknowledge) a compra no Google Play, só depois de creditar
+async function ackPlay(produto, token) {
+  const cli = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }).getClient();
+  await cli.request({ method: 'POST', url: 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PACOTE_APP + '/purchases/products/' + produto + '/tokens/' + encodeURIComponent(token) + ':acknowledge', data: {} });
+}
+// testadores de licença: config/testadores { uids: [] }
+async function ehTestador(uid) { const t = await getFirestore().doc('config/testadores').get(); return t.exists && (t.data().uids || []).indexOf(uid) >= 0; }
+// máx. 20 pedidos de confirmação por hora por conta
+async function limitarPedidos(uid) {
+  const ref = getFirestore().doc('wallets/' + uid + '/limites/confirmar'), h = String(Math.floor(Date.now() / 3600000));
+  await getFirestore().runTransaction(async (tx) => { const d = await tx.get(ref), x = d.exists && d.data().h === h ? d.data().n : 0; if (x >= 20) throw new HttpsError('resource-exhausted', 'Demasiados pedidos. Tenta daqui a uma hora.'); tx.set(ref, { h, n: x + 1 }); });
+}
+// packs aleatórios (pk_*): só em países PERMITIDOS e conhecidos (país da compra no Google Play). Bélgica, Países Baixos e Brasil ficam fora até haver parecer jurídico.
+const PAISES_PACKS = ['PT', 'ES', 'FR', 'DE', 'IT', 'IE', 'LU', 'AT', 'GB', 'US', 'CA'];
+async function packsPermitidos(uid) { const w = await getFirestore().doc('wallets/' + uid).get(); return w.exists && PAISES_PACKS.indexOf(w.data().pais) >= 0; }
+exports.packsDisponiveis = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => ({ ok: await packsPermitidos(uidDe(req)) }));
 
 // a conta tem clube no Mundo Livre? (lista branca: lá só se gasta em contratações e cosmética)
 async function noMundoLivre(uid) {
@@ -103,12 +124,13 @@ function pedidoContratar(req) {
   return { uid, cls, emerg };
 }
 // decide o que custa esta contratação com o contador da época (sem escrever nada)
-function decidirContratacao(cls, emerg, per, oculta) {
+function decidirContratacao(cls, emerg, per, oculta, carasMax) {
+  carasMax = carasMax || CONTRATAR.CARAS_MAX;
   if (oculta) return { cobrar: CONTRATAR.OCULTA, tipo: 'oculta', preco: CONTRATAR.OCULTA }; // sem ficha, sem teto, sem emergência
   const preco = CONTRATAR.PRECO[cls];
   if (emerg && cls === 0 && (per.emerg || 0) < CONTRATAR.EMERG_MAX) return { cobrar: 0, tipo: 'emergencia', preco };
   if (cls <= 1 && (per.gratis || 0) < CONTRATAR.FICHAS) return { cobrar: 0, tipo: 'ficha', preco };
-  if (cls >= 2 && (per.caras || 0) >= CONTRATAR.CARAS_MAX) return { erro: 'Já fizeste ' + CONTRATAR.CARAS_MAX + ' contratações de Épicos ou Lendários nesta época. Volta na próxima.' };
+  if (cls >= 2 && (per.caras || 0) >= carasMax) return { erro: 'Já fizeste ' + carasMax + ' contratações de Épicos ou Lendários nesta época. Volta na próxima.' };
   return { cobrar: preco, tipo: 'ouro', preco };
 }
 function epocaAtual() { return String(Math.floor(Date.now() / CONTRATAR.EPOCA_MS)); }
@@ -231,3 +253,34 @@ exports.anulacoesDiarias = require('firebase-functions/v2/scheduler').onSchedule
     await estornar(db, db.doc('compras/' + crypto.createHash('sha256').update(String(v.purchaseToken)).digest('hex')));
   }
 });
+
+// Mundo Livre (v162): a cobrança de cada contratação é feita pelo servidor ao aplicar as ações do dia, com a classe REAL do jogador (nunca a que o aparelho diz).
+// Ledger com id fixo por (conta, jornada, nº da ação): se o passo repetir, não cobra duas vezes. Época = época do mundo; teto de 3 contratações pagas de Épico/Lendário.
+exports.cobrarNoMundo = async function (uid, pr, lid, epoca) {
+  if (!CONTRATAR.ATIVA) return { ok: true, ref: null, cobrado: 0 };
+  const db = getFirestore(), wRef = db.doc('wallets/' + uid), pRef = wRef.collection('epocas').doc('m' + epoca), lRef = wRef.collection('ledger').doc(lid), cls = pr.hid ? null : pr.cls, emerg = !!pr.emerg;
+  if (pr.hid) return { ok: false, erro: 'Cobrança por descobrir desligada.' };
+  try {
+    return await db.runTransaction(async (tx) => {
+      const l = await tx.get(lRef); if (l.exists) return { ok: true, ref: lid, cobrado: -l.data().delta, repetido: true };
+      const w = await tx.get(wRef), p = await tx.get(pRef), per = p.exists ? p.data() : {}, atual = w.exists ? (w.data().gold || 0) : 0, d = decidirContratacao(cls, emerg, per, false, 3);
+      if (d.erro) return { ok: false, erro: d.erro };
+      if (atual < d.cobrar) return { ok: false, erro: 'Sem Ouro suficiente (precisavas de ' + d.cobrar + ').' };
+      const novo = atual - d.cobrar, inc = { gratis: per.gratis || 0, caras: per.caras || 0, emerg: per.emerg || 0, devol: per.devol || 0 };
+      if (d.tipo === 'ficha') inc.gratis++; else if (d.tipo === 'emergencia') inc.emerg++; else if (d.tipo === 'ouro' && cls >= 2) inc.caras++;
+      tx.set(pRef, Object.assign(inc, { updated: FieldValue.serverTimestamp() }), { merge: true });
+      if (d.cobrar) tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(lRef, { delta: -d.cobrar, motivo: 'contratacao-mundo', tipo: d.tipo, cls, epoca: 'm' + epoca, saldo: novo, at: FieldValue.serverTimestamp() });
+      return { ok: true, ref: lid, cobrado: d.cobrar, tipo: d.tipo };
+    });
+  } catch (e) { console.error('cobrarNoMundo', e && e.message); return { ok: false, erro: 'Não consegui cobrar agora.' }; }
+};
+exports.devolverNoMundo = async function (uid, lid, valor) {
+  const db = getFirestore(), wRef = db.doc('wallets/' + uid), dRef = wRef.collection('ledger').doc('dev_' + lid);
+  await db.runTransaction(async (tx) => {
+    if ((await tx.get(dRef)).exists) return;
+    const w = await tx.get(wRef), novo = (w.exists ? (w.data().gold || 0) : 0) + valor;
+    tx.set(wRef, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(dRef, { delta: valor, motivo: 'contratacao-mundo-devolvida', saldo: novo, at: FieldValue.serverTimestamp() });
+  });
+};

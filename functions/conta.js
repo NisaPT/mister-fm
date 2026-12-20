@@ -49,7 +49,8 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
   }
   // 2b. ligações de compras «sem anúncios» a esta conta (a compra continua na Google Play e pode ser restaurada noutra conta)
   const compras = await db.collection('compras').where('uid', '==', uid).get();
-  await Promise.all(compras.docs.map((d) => d.ref.delete()));
+  // compras de Ouro: guarda-se só o registo mínimo anonimizado (orderId, produto, data, país, preço, hash do uid) pelo prazo legal; o uid sai
+  await Promise.all(compras.docs.map((d) => /^ouro_/.test(String(d.data().produto || '')) ? d.ref.set({ uid: FieldValue.delete(), anonimizada: true, anonimizadaEm: FieldValue.serverTimestamp() }, { merge: true }) : d.ref.delete()));
   // 2c. contagem diária e pedidos de vídeos recompensados (v162)
   await db.doc('anuncios/' + uid).delete().catch(() => {});
   const pend = await db.collection('anuncios_pend').where('uid', '==', uid).get();
