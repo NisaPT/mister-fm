@@ -67,7 +67,6 @@ exports.confirmarOuro = onCall({ region: REGION, enforceAppCheck: require('./app
     if (c.exists) { if (c.data().uid !== uid) throw new HttpsError('already-exists', 'Esta compra já está ligada a outra conta.'); return atual; } // já creditada
     const novo = atual + PACOTES[produto];
     tx.set(cRef, { uid, uidHash: hashUid, produto, em: FieldValue.serverTimestamp(), orderId: d.orderId || null, pais: d.regionCode || null, preco: d.priceAmountMicros || null, moeda: d.priceCurrencyCode || null });
-    if (d.regionCode) tx.set(wRef, { pais: d.regionCode }, { merge: true }); // país da última compra: decide os packs
     const mes = new Date().toISOString().slice(0, 7), eur = d.priceCurrencyCode === 'EUR' ? (Number(d.priceAmountMicros) || 0) / 1e6 : 0, gm = (w.exists && w.data().gastoMes && w.data().gastoMes.m === mes ? w.data().gastoMes.eur : 0) + eur;
     gastoEur = gm;
     tx.set(wRef, { gold: novo, gastoMes: { m: mes, eur: gm }, updated: FieldValue.serverTimestamp() }, { merge: true });
@@ -93,7 +92,10 @@ async function limitarPedidos(uid) {
 // packs aleatórios (pk_*): só em países PERMITIDOS e conhecidos (país da compra no Google Play). Bélgica, Países Baixos e Brasil ficam fora até haver parecer jurídico.
 const PACKS_ATIVOS = false; // packs aleatórios fora da v1 (decisão do Nelson, 20/12). Para reativar: true aqui, FEATURES.packs na app e parecer jurídico.
 const PAISES_PACKS = ['PT', 'ES', 'FR', 'DE', 'IT', 'IE', 'LU', 'AT', 'GB', 'US', 'CA'];
-async function packsPermitidos(uid) { if (!PACKS_ATIVOS) return false; const w = await getFirestore().doc('wallets/' + uid).get(); return w.exists && PAISES_PACKS.indexOf(w.data().pais) >= 0; }
+async function packsPermitidos(uid) { // país vem do registo da compra (compras/{hash}.pais, registo fiscal); a carteira já não o guarda
+  if (!PACKS_ATIVOS) return false;
+  try { const q = await getFirestore().collection('compras').where('uid', '==', uid).limit(10).get(); return q.docs.some((x) => PAISES_PACKS.indexOf(x.data().pais) >= 0) && !q.docs.some((x) => PAISES_PACKS.indexOf(x.data().pais) < 0); } catch (e) { return false; }
+}
 exports.packsDisponiveis = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => ({ ok: await packsPermitidos(uidDe(req)) }));
 
 // a conta tem clube no Mundo Livre? (lista branca: lá só se gasta em contratações e cosmética)
