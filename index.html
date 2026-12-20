@@ -7967,7 +7967,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v174'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v175'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10141,10 +10141,10 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
   function fastOk() { var s = S(); return !!s && !U.mundo && !ON.code && !U.wmode && s.humans.length === 1 && s.pass == null && !s.mday; }
-  // na época inteira só param os avisos graves (despedimento, pedidos e experiências por decidir); propostas e lesões passam (ficam nas Mensagens)
+  // na época inteira só param o despedimento, o último aviso da direção e pedidos ou experiências por decidir; propostas, lesões e restantes mensagens da direção passam (ficam nas Mensagens)
   function fastNeeds(mode) {
     if (mode !== 'season') return needsAction();
-    var why = null; vm(H()).some(function (m) { if (!m.read && /Foste|Último aviso|[Dd]ireção/.test(m.t)) { why = 'Mensagem por ler: ' + m.t; U.naGo = { act: 'naopen', id: String(m.id) }; return true; } });
+    var why = null; vm(H()).some(function (m) { if (!m.read && /^(Foste despedido|Último aviso da direção)/.test(m.t)) { why = 'Mensagem por ler: ' + m.t; U.naGo = { act: 'naopen', id: String(m.id) }; return true; } });
     if (!why) { var bl = blockers(); if (bl.length) { why = bl[0].t.replace(/<[^>]+>/g, ''); U.naGo = { act: 'naopen', t: bl[0].tab }; } }
     return why;
   }
@@ -10161,17 +10161,18 @@ if (typeof module !== 'undefined') module.exports = G;
         U.day = 0; endTurn();
         (U.played || []).forEach(function (f) { if (!f.done || (f.h !== c.id && f.a !== c.id)) return; var gf = f.h === c.id ? f.hg : f.ag, ga = f.h === c.id ? f.ag : f.hg; R.gf += gf; R.ga += ga; if (gf > ga) R.w++; else if (gf < ga) R.l++; else R.d++; });
         R.weeks++; U.screen = 'game'; U.tab = 'home'; U.msgSel = null;
+        if (h.club !== c.id) { R.stop = 'foste despedido e mudaste de clube'; R.moved = 1; break; }
         if (S().season !== season0) { R.stop = 'fim da época'; break; }
         var w2 = fastNeeds(mode); if (w2) { R.stop = w2; break; }
       }
     } finally { h.live = liveOld; }
     U.screen = 'game'; U.tab = 'home'; render();
-    var p1 = posIn(club(h.club).id), m = 'fsov';
+    var p1 = posIn(club(h.club).id);
     document.querySelectorAll('.ov.fsov').forEach(function (o) { o.remove(); });
     document.body.insertAdjacentHTML('beforeend', '<div class="ov fsov" data-act="closeov"><div class="modal tutm fsm" data-stop="1"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button><h3 style="margin:0 30px 6px 0">⏩ Resumo da simulação</h3>' +
       '<p>Simulei <b>' + R.weeks + '</b> semana' + (R.weeks === 1 ? '' : 's') + ' (semana ' + wk0 + (S().season !== season0 ? ' até ao fim da época' : ' até à ' + S().week) + ').</p>' +
       '<div class="nx-kpis" style="margin:8px 0"><div class="nx-kpi"><small>Jogos</small><b>' + (R.w + R.d + R.l) + '</b></div><div class="nx-kpi"><small>V-E-D</small><b style="white-space:nowrap">' + R.w + '-' + R.d + '-' + R.l + '</b></div><div class="nx-kpi"><small>Golos</small><b>' + R.gf + '-' + R.ga + '</b></div></div>' +
-      '<p>Classificação: <b>' + pos0 + 'º</b> → <b>' + p1 + 'º</b>' + (S().season !== season0 ? ' <span class="dim">(já na época nova)</span>' : '') + '</p>' +
+      (R.moved ? '<p>Passaste do <b>' + esc(c.name) + '</b> para o <b>' + esc(club(h.club).name) + '</b>.</p>' : '<p>Classificação: <b>' + pos0 + 'º</b> → <b>' + p1 + 'º</b>' + (S().season !== season0 ? ' <span class="dim">(já na época nova)</span>' : '') + '</p>') +
       (R.stop ? '<p class="dim">Parei por: ' + esc(R.stop) + '.</p>' : '<p class="dim">Parei ao fim de ' + R.weeks + ' semanas por segurança.</p>') +
       '<div class="row"><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
   }
