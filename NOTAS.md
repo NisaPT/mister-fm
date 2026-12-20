@@ -211,7 +211,15 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Loja: novo item «Mudar nome do clube» (500 Ouro Mister, id `nome_clube`, em SHOP_ITEMS de ui.js e ITENS de functions/loja.js). Abre um campo com o nome atual; engine `shopRenameCheck`/`shopRename`: 3 a 28 caracteres, só letras/números/espaços e `. ' & -`, filtro `badName`, sem nomes de outros clubes; valida antes de cobrar (SHOPAPI.spend) e só depois aplica. Bloqueado no modo espera (WBLOCK) e no Mundo Livre (Loja desligada).
 - O nome de origem fica em `club.on`: emblema e cores continuam os do nome antigo (crestDef/clubColors/crest usam `c.on`), o estádio mantém o nome e as equipas jovens mudam o prefixo. `migrateNames` ignora clubes com `on`. Saves antigos ficam como estão (campo novo opcional). Teste: tools/v160-nome.js (tools/v148-loja.js atualizado: 9 itens, novo ecrã inicial).
 
-## v162
+## v161
+- Mundo Livre: **2 jornadas por dia, às 09:00 e às 20:00** (Lisboa), mesmo com o treinador offline (joga com a tática e o onze guardados). Cada jornada = 1 semana de jogo, logo 1 dia real = 2 semanas e a época dura 25 dias reais (treino e olheiros mantêm o ritmo de 1 por dia real: `ritmoDia()` no motor, `S.ritmo2`); com as taças, até 4 jogos por dia. Detalhes e custos em MUNDO-LIVRE.md (secção v161).
+- Servidor (functions/mundo-sim.js): agendamento `0 9,20 * * *`; `resumo` lista todos os jogos da jornada; `treinadores/{uid}.recentes` guarda as últimas 8 jornadas; o aviso push diz a hora da jornada. Motor e functions/motor sem alterações (sem migração).
+- Jogo (src/ui.js): botão «⏳ Jornada às HH:00» (a próxima), «Para fazer» com a próxima jornada, jogos da jornada e últimos resultados; ecrã do Mundo Livre com «Desde a tua última visita».
+- Teste: `node tools/v161-jornadas.js` e `node tools/v161-ritmo.js`. Motor mudou: `functions/motor` regenerado. **Publicar**: `firebase deploy --only functions:mundoPasso` (muda o agendamento; sem isto o servidor continua às 20:00 só).
+- Revisão (Sofia/Pedro): jornada idempotente por slot, `ad*` negado, `mundoAcoes` com intervalo mínimo de 2 s, alerta `MUNDO_ALERTA` se a trava ficar presa ou a jornada falhar, caixas semanais 3 por época e propostas 2 por jornada no Mundo Livre.
+- Decisão do Nelson: obras, idades e evolução dos seniores também ao ritmo antigo por dia real (`RT()` e `adayOf()` no motor; `S.rb` posto pelo servidor). Época = 25 dias reais; contratos também (`RT()` na duração, `ritmoLigar()` migra os existentes uma vez).
+
+## v163 (vídeos recompensados)
 - Vídeos recompensados revistos (Pedro): **sem packs** (adPack removido). Cada vídeo dá dinheiro do jogo = 15% da TV semanal do clube (`c.tv`), mín. 500 € e máx. 20 000 € (`G.adCashAmt`), até 3 por dia (2 no Mundo Livre). Mediana da TV hoje ≈ 8 000 €/sem. (≈ 1 200 € por vídeo); o teto só se atinge com TV ≥ 133 000 €/sem. O valor vem de `c.tv` do clube do jogador e calcula-se no momento em que o vídeo é creditado.
 - 1 Ouro Mister por dia (1.º vídeo do dia), só com conta Google, fora das salas, creditado só pelo servidor e dentro do **teto global de Ouro grátis** (1000 por janela de 50 dias; `functions/ouro-gratis.js`, `wallets/{uid}.gratis = {ini, n}`; qualquer outra fonte de Ouro grátis tem de usar `gratisAplicar`).
 - Bónus +10% ataque/defesa (`adBuff`) só a solo (3 por dia): recusado no Mundo Livre; as salas só têm dinheiro.
