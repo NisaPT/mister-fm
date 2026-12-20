@@ -119,9 +119,17 @@ var G = (function () {
     return true;
   }
   function adayOf(day) { return S && S.ritmo2 && S.rb != null ? S.rb + Math.floor((day - S.rb) / 2) : day; }
+  // v179: sem criar objetos Date (era chamado por todos os jogadores a cada semana e dava soluços): data civil a partir do número do dia (algoritmo de Howard Hinnant)
+  function civil(z) {
+    z += 719468; var era = Math.floor(z / 146097), doe = z - era * 146097, yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365),
+      doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), m = mp < 10 ? mp + 3 : mp - 9;
+    return { y: yoe + era * 400 + (m <= 2 ? 1 : 0), m: m, d: doy - Math.floor((153 * mp + 2) / 5) + 1 };
+  }
+  var _ageDay = null, _ageB = null;
   function ageAt(dob, day) {
-    var a = new Date(dob * DAY_MS), b = new Date(day * DAY_MS), y = b.getUTCFullYear() - a.getUTCFullYear();
-    if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
+    day = Math.floor(day); if (day !== _ageDay) { _ageDay = day; _ageB = civil(day); }
+    var a = civil(Math.floor(dob)), y = _ageB.y - a.y;
+    if (_ageB.m < a.m || (_ageB.m === a.m && _ageB.d < a.d)) y--;
     return y;
   }
   // nasce entre 'age' anos e 'age'+1 anos antes do dia (aniversários espalhados pelo ano todo)
