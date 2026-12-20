@@ -1,0 +1,20 @@
+name: Testar regras do Firestore e funções de conta/moderação (emulador)
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Dependências das funções
+        run: cd functions && npm install --no-audit --no-fund
+      - name: Dependências dos testes
+        run: cd tests/rules && npm ci --no-audit --no-fund
+      - name: Regras (firestore.rules) + apagarConta + denunciarNome no emulador
+        run: cd tests/rules && npm test

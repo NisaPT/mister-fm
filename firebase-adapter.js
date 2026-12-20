@@ -9,7 +9,18 @@
   try {
     app = firebase.initializeApp(cfg);
     // v153: App Check (só se houver chave): prova ao Firebase que os pedidos vêm da app verdadeira
-    if (cfg.appCheckKey && firebase.appCheck) { try { if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; firebase.appCheck().activate(cfg.appCheckKey, true); } catch (e) {} }
+    // v167: na app Android (Capacitor) o reCAPTCHA v3 não serve (WebView): usa Play Integrity pelo plugin nativo @capacitor-firebase/app-check e entrega o token ao SDK web
+    // como fornecedor personalizado. No site (web) continua o reCAPTCHA v3, se houver chave. cfg.appCheckPlayIntegrity: false desliga o ramo Android.
+    var CAP0 = window.Capacitor, nativo = !!(CAP0 && CAP0.isNativePlatform && CAP0.isNativePlatform());
+    if (nativo && cfg.appCheckPlayIntegrity !== false && firebase.appCheck && firebase.appCheck.CustomProvider) {
+      try {
+        var AC = CAP0.registerPlugin('FirebaseAppCheck');
+        var acPronto = AC.initialize({ debugToken: !!cfg.appCheckDebug, isTokenAutoRefreshEnabled: true }).catch(function () {});
+        firebase.appCheck().activate(new firebase.appCheck.CustomProvider({ getToken: function () {
+          return acPronto.then(function () { return AC.getToken({ forceRefresh: false }); }).then(function (r) { return { token: r.token, expireTimeMillis: r.expireTimeMillis || (Date.now() + 30 * 60 * 1000) }; });
+        } }), true);
+      } catch (e) {}
+    } else if (cfg.appCheckKey && firebase.appCheck) { try { if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; firebase.appCheck().activate(cfg.appCheckKey, true); } catch (e) {} }
     auth = firebase.auth(); db = firebase.firestore();
     try { db.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true }); } catch (e) {}
     // resultado de um login por redirecionamento (quando o browser bloqueia popups)
@@ -118,6 +129,7 @@
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
     spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
+    entregue: function (ref) { return fnCall('confirmarEntrega', { ref: ref }); },
     // id ofuscado da conta (hash do uid) que vai na compra do Google Play; o servidor confere-o
     acct: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return crypto.subtle.digest('SHA-256', new TextEncoder().encode('mister:' + u.uid)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 32); }); },
     mundoNome: function (nome) { return fnCall('mundoNomeClube', { nome: nome }); },

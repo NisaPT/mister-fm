@@ -12,7 +12,7 @@ exports.denunciarNome = onCall({ region: REGION, enforceAppCheck: require('./app
   const a = req.auth;
   if (!a || (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous')) throw new HttpsError('unauthenticated', 'Entra na tua conta para denunciar.');
   const uid = a.uid, code = String((req.data || {}).code || '').toUpperCase(), slot = Number((req.data || {}).slot);
-  if (!/^[A-Z0-9]{5}$/.test(code) || !Number.isInteger(slot) || slot < 0 || slot > 3) throw new HttpsError('invalid-argument', 'Pedido inválido.');
+  if (!/^[A-Z0-9]{5,8}$/.test(code) || !Number.isInteger(slot) || slot < 0 || slot > 3) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   const db = getFirestore();
   const sala = await db.doc('rooms/' + code).get();
   if (!sala.exists) throw new HttpsError('not-found', 'Sala não encontrada.');
@@ -29,9 +29,10 @@ exports.denunciarNome = onCall({ region: REGION, enforceAppCheck: require('./app
   if (hoje.size >= MAX_DIA) throw new HttpsError('resource-exhausted', 'Já enviaste muitas denúncias hoje. Tenta amanhã.');
   const nome = String(s.name || '').slice(0, 40);
   await ref.set({ code, slot, alvo: s.uid, nome, de: uid, em: FieldValue.serverTimestamp(), emMs: Date.now(), filtro: badName(nome), estado: 'nova' });
-  // Se o filtro também apanha o nome, ou 2 pessoas diferentes denunciam, o nome fica trocado na sala.
-  const todas = await db.collection('denuncias_salas').where('alvo', '==', s.uid).where('code', '==', code).where('slot', '==', slot).get();
-  if (badName(nome) || todas.size >= 2) {
+  // v167 (Sofia M2): o nome só é trocado automaticamente quando o FILTRO do servidor o apanha (não depende de quem denuncia).
+  // Denúncias de pessoas, mesmo de 2 contas, não chegam: um atacante com 2 contas na mesma sala apagava o nome de qualquer treinador.
+  // Com 2 ou mais denunciantes diferentes (que não são o próprio) o caso fica marcado «para-revisao» para decisão humana.
+  if (badName(nome)) {
     await db.runTransaction(async (t) => {
       const r = await t.get(db.doc('rooms/' + code)), x = r.data(), sl = (x.slots || []).slice();
       if (sl[slot] && sl[slot].uid === s.uid && sl[slot].name === s.name) { sl[slot] = Object.assign({}, sl[slot], { name: 'Treinador ' + (slot + 1) }); t.update(r.ref, { slots: sl }); }
@@ -39,5 +40,8 @@ exports.denunciarNome = onCall({ region: REGION, enforceAppCheck: require('./app
     await ref.update({ estado: 'nome-trocado' });
     return { ok: true, trocado: true };
   }
+  const todas = await db.collection('denuncias_salas').where('alvo', '==', s.uid).where('code', '==', code).where('slot', '==', slot).get();
+  const quem = new Set(todas.docs.map((d) => d.data().de).filter((u) => u && u !== s.uid));
+  if (quem.size >= 2) await Promise.all(todas.docs.filter((d) => d.data().estado === 'nova').map((d) => d.ref.update({ estado: 'para-revisao' })));
   return { ok: true };
 });

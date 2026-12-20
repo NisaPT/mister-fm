@@ -17,7 +17,7 @@ const PACOTES = { ouro_100: 100, ouro_550: 550, ouro_1200: 1200, ouro_2600: 2600
 // itens à venda (id → custo em ouro), preços provisórios
 // v148: ids e custos (Ouro) têm de bater com SHOP_ITEMS em src/ui.js. O efeito no jogo (jogador Mestre, pontos, packs) é aplicado no cliente,
 // porque o jogo vive no save do utilizador; aqui só se cobra de forma atómica.
-const ITENS = { mestre: 3000, nome_clube: 500, evo_100: 60, evo_300: 150, evo_1000: 450, pk_0: 40, pk_1: 150, pk_2: 500, pk_3: 1800 };
+const ITENS = { mestre: 3000, nome_clube: 150, evo_100: 60, evo_300: 150, evo_1000: 450, pk_0: 40, pk_1: 150, pk_2: 500, pk_3: 1800 };
 
 function uidDe(req) {
   const a = req.auth;
@@ -27,13 +27,13 @@ function uidDe(req) {
 }
 
 // altera o saldo de forma atómica; delta negativo só se houver saldo
-async function mexer(uid, delta, motivo, extra) {
+async function mexer(uid, delta, motivo, extra, lid) {
   const db = getFirestore(), ref = db.doc('wallets/' + uid);
   return db.runTransaction(async (tx) => {
     const d = await tx.get(ref), atual = d.exists ? (d.data().gold || 0) : 0, novo = atual + delta;
     if (novo < 0) throw new HttpsError('failed-precondition', 'Não tens Ouro Mister suficiente.');
     tx.set(ref, { gold: novo, updated: FieldValue.serverTimestamp() }, { merge: true });
-    tx.set(ref.collection('ledger').doc(), Object.assign({ delta, motivo, saldo: novo, at: FieldValue.serverTimestamp() }, extra || {}));
+    tx.set(lid ? ref.collection('ledger').doc(lid) : ref.collection('ledger').doc(), Object.assign({ delta, motivo, saldo: novo, at: FieldValue.serverTimestamp() }, extra || {}));
     return novo;
   });
 }
@@ -107,7 +107,14 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
   if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis na tua região.');
   if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Mundo Livre o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
-  return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id }) };
+  // registo pendente/entregue: o Ouro sai e a linha fica 'pendente' até a app confirmar a entrega (confirmarEntrega); pendentes antigos são os casos para o apoio resolver
+  const ref = crypto.randomBytes(10).toString('hex');
+  return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id, entrega: 'pendente' }, ref), ref };
+});
+exports.confirmarEntrega = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  const uid = uidDe(req), ref = String((req.data && req.data.ref) || ''); if (!/^[A-Za-z0-9]{10,40}$/.test(ref)) throw new HttpsError('invalid-argument', 'Referência inválida.');
+  const lRef = getFirestore().doc('wallets/' + uid + '/ledger/' + ref);
+  return getFirestore().runTransaction(async (tx) => { const l = await tx.get(lRef); if (!l.exists || l.data().motivo !== 'compra-item') throw new HttpsError('not-found', 'Compra não encontrada.'); if (l.data().entrega !== 'entregue') tx.update(lRef, { entrega: 'entregue', entregueEm: FieldValue.serverTimestamp() }); return { ok: true }; });
 });
 
 

@@ -1,12 +1,31 @@
 # 9. App Check (anti-abuso)
 
-O código já está pronto e **desligado**. Para ligar (só a Nelson tem acesso à consola):
+O código já está pronto e **desligado** (só passa a valer quando a consola for configurada). Há dois caminhos, conforme onde o jogo corre:
 
-1. **Chave reCAPTCHA v3:** https://www.google.com/recaptcha/admin → criar chave **v3**, domínios `nisapt.github.io` e `localhost` (a app Capacitor corre em `https://localhost`). Copiar a *chave do site* e a *chave secreta*.
+| Onde | Fornecedor | Chave no código |
+|---|---|---|
+| **App Android** (Capacitor, Play Store) | **Play Integrity** (v167) | nenhuma; `appCheckPlayIntegrity: true` em `firebase-config.js` (já é o valor por omissão) |
+| **Site / PWA** | reCAPTCHA v3 | `appCheckKey` em `firebase-config.js` |
+
+O reCAPTCHA v3 **não serve** para a app Android (corre numa WebView e é fácil de simular). Na app, o jogo pede o token ao plugin nativo `@capacitor-firebase/app-check` (Play Integrity) e entrega-o ao SDK web como fornecedor personalizado (`firebase-adapter.js`). Tanto o Firestore como as funções aceitam os dois tipos de token.
+
+## A. App Android: Play Integrity (para o Hugo; só a Nelson tem acesso às consolas)
+1. **Play Console → a app → Teste e lançamento → Integridade da app (App integrity) → API Play Integrity:** ligar a **API Play Integrity** e associar o **projeto Google Cloud do Firebase** (`mister---futebol`). Sem esta associação a Play Integrity não devolve veredictos.
+2. **Firebase → Definições do projeto → a app Android** (`io.github.nisapt.mister`): confirmar que o **SHA-256** do certificado de «Play App Signing» está registado (Play Console → Integridade da app → Assinatura da app → «Certificado da chave de assinatura da app»). Sem o SHA-256 certo o token não é aceite.
+3. **Firebase → App Check → Apps → app Android → Play Integrity → Registar.** Prazo de validade do token: o valor por omissão (1 hora) serve.
+4. **Reconstruir a app** (`npm install` em `app/` traz o plugin novo; depois `npm run android:sync` e o AAB). A versão que sai já pede o token.
+5. **Observar uns dias** em Firebase → App Check → Pedidos (verificados vs. não verificados). Só deve haver «não verificados» de versões antigas da app.
+6. Para desenvolver num aparelho/emulador (que não passa na Play Integrity): `appCheckDebug: true` em `firebase-config.js` **só na build de teste**; o token de depuração aparece no `adb logcat | grep DebugAppCheckProvider` e regista-se em App Check → Gerir tokens de depuração. **Nunca** publicar com `appCheckDebug: true`.
+
+## B. Site: reCAPTCHA v3
+1. **Chave reCAPTCHA v3:** https://www.google.com/recaptcha/admin → criar chave **v3**, domínio `nisapt.github.io` (e `localhost` só para desenvolver). Copiar a *chave do site* e a *chave secreta*.
 2. **Firebase → App Check → Apps → Web →** registar com o fornecedor reCAPTCHA v3 e colar a chave secreta.
-3. Pôr a chave do site em `firebase-config.js`: `appCheckKey: "..."` e publicar o site/app.
-4. **Observar uns dias** em Firebase → App Check → Pedidos (verificados vs. não verificados). Para desenvolver, `appCheckDebug: true` imprime um token de depuração na consola do browser que se regista em App Check → Gerir tokens de depuração.
-5. **Impor:** em App Check → Cloud Firestore → *Impor*; e nas funções criar `functions/.env` com `ENFORCAR_APPCHECK=1` e correr `firebase deploy --only functions`. (As funções de `conta.js`, depois de o PR de apagar conta fundir, ganham a mesma linha: `enforceAppCheck: require('./appcheck').ENF`.)
+3. Pôr a chave do site em `firebase-config.js`: `appCheckKey: "..."` e publicar o site.
+
+## C. Impor (só depois de quase todos terem atualizado a app)
+1. Firebase → App Check → **Cloud Firestore → Impor**.
+2. Nas funções: `functions/.env` com `ENFORCAR_APPCHECK=1` e `firebase deploy --only functions`. (`apagarConta` fica de fora de propósito: quem perdeu o acesso ao aparelho tem de conseguir apagar a conta.)
+3. Ordem segura: publicar a nova app → esperar que os pedidos «não verificados» desçam → impor.
 
 Nota: imposto cedo demais deixa de funcionar para quem ainda tem a versão antiga da app; impor só quando quase todos tiverem atualizado.
 
