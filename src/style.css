@@ -2326,3 +2326,29 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
   .t-chips .chip3:nth-child(n+2), #daychip { display: none; } .tsw { display: inline; }
 }
+
+/* ===================== v167: Tática e Plantel no telemóvel (auditoria Diogo D1, D2, D3, D4, D8, D9) ===================== */
+/* símbolo junto à cor de adequação (✓ natural, ≈ joga bem, ! adaptado, ✕ fora de posição): a cor deixa de ser a única pista */
+.pcard .pq > .fsb { position: absolute; right: -6px; top: -5px; width: 13px; height: 13px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 800 9px/1 system-ui, sans-serif; font-style: normal; color: #08130c; background: #3fae6a; border: 1px solid #0b0f17; letter-spacing: 0; z-index: 2; }
+.pcard .pq > .fsb.fy { background: #a8cf3f; } .pcard .pq > .fsb.fo { background: #e0a030; } .pcard .pq > .fsb.fr { background: #e23a2a; color: #fff; }
+.pcard.sm .pq > .fsb { width: 12px; height: 12px; font-size: 8.5px; right: -5px; top: -4px; }
+.fd { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; font: 800 10px/1 system-ui, sans-serif; font-style: normal; color: #08130c; margin-right: 5px; vertical-align: -3px; }
+.fd.fg::after { content: '✓'; } .fd.fy::after { content: '≈'; } .fd.fo::after { content: '!'; } .fd.fr::after { content: '✕'; color: #fff; }
+.legend { font-size: 12px; gap: 6px 14px; }
+.nx-xi > .legend { margin: 2px 0 8px; justify-content: center; }
+/* campo mais alto no telemóvel vertical: o guarda-redes já não pisa os defesas */
+@media (max-width: 560px) and (orientation: portrait) { .nx-xi .pitch { aspect-ratio: 68 / 102; } .pcard .pn { font-size: 10.5px; letter-spacing: -.01em; padding: 0; } .pcard.sm .pn { font-size: 10.5px; } .nx-xi > .legend { gap: 4px 10px; font-size: 11.5px; } .fd { margin-right: 3px; } }
+/* horizontal: o campo cabe na altura útil e os nomes ganham largura */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-xi .pitch { width: min(100%, max(310px, calc((100dvh - 118px) * 1.03))); }
+  .slot2 { width: 52px; } .pcard .pn { font-size: 10.5px; } .pcard .pq > .fsb { width: 11px; height: 11px; font-size: 8px; right: -4px; top: -4px; }
+  .nx-xi > .legend { margin: 0 0 4px; font-size: 11px; gap: 2px 10px; }
+  .nx-xi .nx-ch { margin-bottom: 4px; }
+}
+/* o conteúdo nunca fica escondido atrás da barra de navegação */
+@media (max-width: 760px) and (orientation: portrait) { #page { padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
+/* v167 (D4): no Plantel nenhum texto de dados abaixo de 11 px */
+.nx-sqd small, .nx-sqd .nx-q small, .nx-sqd .nx-tag, .nx-sqd .pos, .nx-sqd .fgc { font-size: max(11px, 1em); }
+.nx-sqd .nx-sl small { font-size: 11px; letter-spacing: .02em; }
+.nx-sqd .nx-q small { font-size: 11px; }
+.nx-sqd .nx-kpi { padding: 8px 6px; min-width: 0; } .nx-sqd .nx-kpi small { letter-spacing: 0; text-transform: none; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

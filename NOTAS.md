@@ -245,3 +245,9 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Textos: play-store/02, 03, 04, 08, `privacidade.html`, `termos.html` e `app/README.md` (configuração do AdMob/Firebase). Testes: `node tools/v162-videos.js` (motor e teto de Ouro) e `node tools/v162-ui.js` (ecrã Recompensas com AdMob simulado).
 - Sofia (PR 165): `ADMOB_AD_UNIT` obrigatório (SSV falha fechado); `ANUNCIOS_TESTE_UIDS` em vez de ANUNCIOS_TESTE; chaves gstatic 1 atualização/min e `maxInstances: 5`; `aplicarVideos` só apaga `videos/{uid}` depois de `gravar` o mundo; anúncios sempre `npa: true`; a compra «sem anúncios» é revalidada na Play 1×/dia (`wallets.semAnunciosToken`, reembolso → volta a precisar de SSV).
 - Sofia (2.ª ronda): `creditar` põe `expira` (12 meses) ao criar `bonus/{uid}` e mantém o existente (TTL de privacidade); o comentário do contador já não diz que inclui o tutorial.
+
+## v167 (Tática e Plantel no telemóvel, auditoria Diogo)
+- D1/D8: os apelidos holandeses/italianos ("de Jong", "van den Berg", "De Luca") eram partidos em palavras soltas ao gerar nomes (data.js), daí o "de" no relvado; agora ficam juntos (`_` no texto, trocado por espaço). Jogadores de saves antigos com apelido "de"/"van" mantêm-no. No relvado, `shortLn` (ui.js) tira partículas e usa o último apelido se não couber; nome completo no `title`.
+- D2: legenda das cores passou para antes do campo; campo mais alto em vertical (68/102); `#page` com padding em baixo.
+- D9: símbolo ✓ ≈ ! ✕ junto à cor de adequação (cartas, legenda e lista de candidatos).
+- D4 (só Plantel): texto de dados mínimo 11 px. D3 (só Tática): em horizontal o campo cabe na altura útil. Teste: `node tools/v167-tatica.js`.
