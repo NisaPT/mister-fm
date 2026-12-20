@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "skills": {
+    "app-analytics": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/app-analytics/SKILL.md",
+      "computedHash": "d448c0b063be9aaf8a50e34e396708a705cf5a03553ecd7d6a09d621b6e11cc4"
+    },
+    "balance-economy": {
+      "source": "bunhine0452/ai-game-designer",
+      "sourceType": "github",
+      "skillPath": "plugins/game-designer/skills/balance-economy/SKILL.md",
+      "computedHash": "ff646d809fe7cbe9aadec0e0a21eadd89945530895279ca091263ca5aaed5837"
+    },
+    "brainstorm-ideas-existing": {
+      "source": "phuryn/pm-skills",
+      "sourceType": "github",
+      "skillPath": "pm-product-discovery/skills/brainstorm-ideas-existing/SKILL.md",
+      "computedHash": "32644235ef2da3916692b0b817aca226309bcc8c4b5007c892d41226fa7a0fd9"
+    },
+    "capacitor-ci-cd": {
+      "source": "cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-ci-cd/SKILL.md",
+      "computedHash": "62ed04b30e873fa35381c8653829a465902ad7e0cbd47a06f81d487aacf8d29f"
+    },
+    "ci-cd-security": {
+      "source": "superagent-ai/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ci-cd-security/SKILL.md",
+      "computedHash": "494da8d318717d03dd71f482e66ba022372aacf501ebd04faa534b2693584098"
+    },
+    "competitive-platform-analysis": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/competitive-platform-analysis/SKILL.md",
+      "computedHash": "91098a52c35d8a3f7d3b84ab6864df7dd180451ad114f23ace451c6958fc5a21"
+    },
+    "gplay-submission-checks": {
+      "source": "tamtom/gplay-cli-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gplay-submission-checks/SKILL.md",
+      "computedHash": "8c3bc1c6b1f18dba12b1a1bb7fec2356506dd9555b698aee79c37f97897984f5"
+    },
+    "cs-sop": {
+      "source": "asgard-ai-platform/skills",
+      "sourceType": "github",
+      "skillPath": "cs-sop/SKILL.md",
+      "computedHash": "672aff783bd6680836d9c6613f9a35e66cefcbdf6993428aec8b3ca9fffd3852"
+    },
+    "engagement-inbox-manager": {
+      "source": "aaron-he-zhu/aaron-marketing-skills",
+      "sourceType": "github",
+      "skillPath": "social/host/engagement-inbox-manager/SKILL.md",
+      "computedHash": "bda99a09649396eb9027dcc117a98bf1f43160602d8b1e33fc99c71224cde888"
+    },
+    "game-monetization": {
+      "source": "omer-metin/skills-for-antigravity",
+      "sourceType": "github",
+      "skillPath": "skills/game-monetization/SKILL.md",
+      "computedHash": "7c62ab952adbb62647fc450d5892402cc23a3373ed1eec567d043eb86d93b0ff"
+    },
+    "knowledge-base-article-writing": {
+      "source": "seb1n/awesome-ai-agent-skills",
+      "sourceType": "github",
+      "skillPath": "customer-success/knowledge-base-article-writing/SKILL.md",
+      "computedHash": "69a14f03ec0392449ef793679f00c1e4f616ffe3bafab8383d7e74c169a9c2d1"
+    },
+    "launch-feedback-synthesizer": {
+      "source": "aaron-he-zhu/aaron-marketing-skills",
+      "sourceType": "github",
+      "skillPath": "launch/prove/launch-feedback-synthesizer/SKILL.md",
+      "computedHash": "b35315bfd002508abb46bfd9c9601e7a3fc8c76cd9916e72628f4fcdb03c6879"
+    },
+    "market-research": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/market-research/SKILL.md",
+      "computedHash": "50360f80e48db48cb325163d2f9f2d40b1ecb747dc7d8f1f80f1cd98996457e9"
+    },
+    "monetization-strategy": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/monetization-strategy/SKILL.md",
+      "computedHash": "7b175044a2f7c1e5e747a0c3c8a24f5e2f74c1e52ef8b3fbd463a3badf150fb5"
+    },
+    "prioritization-advisor": {
+      "source": "deanpeters/product-manager-skills",
+      "sourceType": "github",
+      "skillPath": "skills/prioritization-advisor/SKILL.md",
+      "computedHash": "5205c9c93481c1f4f5316d35616b77c595fcfe3847ae92cf2369becaf4ca4378"
+    },
+    "product-lens": {
+      "source": "affaan-m/ecc",
+      "sourceType": "github",
+      "skillPath": "skills/product-lens/SKILL.md",
+      "computedHash": "01a931a14a9a96042c7e6f54b139f22df544b2bc4fe4a1bd36ed87c382b57d95"
+    },
+    "retention-optimization": {
+      "source": "appeeky/aso-skills",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/retention-optimization/SKILL.md",
+      "computedHash": "396b63944c41a206b6c1971a74266ce75ef086a679d72f8054d0f531bf4afc25"
+    }
+  }
+}

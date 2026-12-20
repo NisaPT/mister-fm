@@ -1,5 +1,7 @@
 # Mister – notas do projeto
 Gestor de futebol (1–4 treinadores, hotseat/online). Ficheiro único HTML + PWA.
+v162 (teto): functions/ouro-gratis.js é o contador global de Ouro grátis (máx. 1000 por 50 dias por conta, todas as fontes menos o bónus do tutorial); outras fontes (campeão, vídeos) devem chamar creditar() lá. Cartas de Ouro já o usam.
+v162: bónus de boas-vindas com anti-farm e Ouro nas caixas (functions/bonus.js, testado com tools/v161-bonus.js). 100 Ouro por conta: 40 ao acabar o tutorial (cliente: bonusTz, ≥3 zonas até ao fim, saltar não conta) e 60 após 7 dias reais + 10 jornadas no Mundo Livre. Crédito só no servidor, uma vez por conta (ledger tutorial_a_{uid}/tutorial_b_{uid}, transação); máx. 2 contas por instalação (hash do Firebase installation id, 12 meses; a 2.ª conta fica com a parte B retida, a 3.ª não recebe); ações recusadas em massa (>50% de ≥20) ou 3 negócios com treinadores reais retêm a parte B para revisão humana, sem banir. mundo-sim.js conta jornadas/ações/negócios em mundo/w1/treinadores/{uid}. Sem App Check válido não se paga (ver play-store/09-app-check.md). Caixas de prémios: no jogo online com conta, a carta de 5.000 € passa a «5 a 20 Ouro» (5: 40%, 10: 30%, 15: 20%, 20: 10%; média 10,5), sorteada e creditada pelo servidor (sortearOuroCaixa, ledger caixa_{uid}_{idCaixa}, máx. 2 por dia); sem conta fica 5.000 €. Privacidade e checklist da Play atualizadas (identificador do aparelho, só hash). Cliente: a espera da carta de Ouro passa a «Tentar outra vez» / «Receber 5.000 €» ao fim de 15 s; o pedido dos 40 Ouro repete-se (máx. 1 por minuto) quando passa a haver conta.
 v148: jogo mais difícil. Prémios por jogo (PRIZE_DIV) 5000/3000/1800/1000/600/400 (antes 12000/6000/3000/1500/750/500); preço do bilhete × gateK(rep) (0,78 com rep 20, 0,52 com rep 100; hospitalidade e merchandising descem junto); bónus de objetivo, prémios de fim de época e prémios europeus cerca de -45%. Lendários raríssimos: potencial gerado limitado a 158 (só 'prodígios' chegam a 161+: academia 0,04%+0,008%×nível por jovem, olheiros 0,2%+0,02%×nível, jovens livres 0,3%), clubes da IA renovam sempre lendários e valueOf dá mínimo de 12M (≤24 anos), 8M (≤29) ou 4M. Mundo novo: ~320 → ~20 lendários. src/ está desatualizado desde a v128: editar index.html diretamente.
 v144: mensagens longas do jogo traduzidas (obras, taças, finanças, academia, direção, torneios Sub-18, empréstimos, propostas e negócios, olheiros). i18n: modo HTML agora aceita <a>/<span> e partes separadas por <br>; listas de condições de negócios; iniciais (J. Silva) já não cortam frases.
 v143: restantes textos dos menus (barras, treinador, academia, finanças, direção, torneio, nomes de idiomas, tooltips de calendário, talentos) traduzidos em LEX/RULES. Mensagens do jogo mais longas (HTML com listas e ligações) continuam parcialmente em português.
@@ -177,3 +179,95 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v153
 - Ecrã inicial: a sala online guardada (a que o botão «Voltar à sala» abre) aparece também em «Ver outros jogos», como linha «Sala online CÓDIGO», junto dos jogos individuais. Também aparece quando ainda não há jogos individuais. O contador de «Ver outros jogos» inclui-a.
+
+## v154
+- Nomes alternativos: os 730 clubes, os estádios com nome de marca/patrocinador, as ligas e as taças/supertaças deixam de usar nomes reais (ex.: Benfica → Lisboa Águias, Premier League → Liga Principal Inglesa, Taça de Portugal → Taça Lusa). Tabelas antigo → novo em `DATA.renames`, `DATA.stadRenames` e `DATA.compRenames` (data.js).
+- Jogos gravados antes: `migrateNames()` em `load()` (flag `S.nm`) troca clubes, estádios, equipas jovens, ligas, taças, histórico e mensagens para os nomes novos, uma só vez. Nomes mudados no editor do mundo não são tocados (só se troca o que ainda tem o nome antigo exato).
+- Emblemas e cores: continuam a ser escolhidos pelo nome antigo (`oldName()` em ui.js), por isso as cores dos clubes mantêm-se. No editor do mundo o jogador pode pôr qualquer nome (incluindo os reais).
+- Texto «Sobre» e i18n atualizados. Falta decidir: as cores/formas dos emblemas continuam a lembrar os clubes reais (só nomes foram trocados).
+
+## v159
+
+- Barra de cima: o dinheiro (💰) já não fica tapado pelo nome do clube. O dinheiro é sempre o primeiro cartão e nunca encolhe; o nome do clube é que cede espaço (2 linhas no telemóvel vertical, reticências no resto), com um mínimo de 84px. Na vertical (até 900px) e no horizontal estreito (até 720px) o cartão da semana passa para a linha pequena por baixo do nome («Liga · 1º · Sem 3»); o calendário continua nas abas. Em 320–380px os botões e o emblema ficam um pouco mais pequenos.
+- Teste: `node tools/v159-topo.js` mede 10 tamanhos de ecrã com nome comprido e saldos grandes (positivos e negativos).
+
+## v158
+
+- Ecrã inicial por modos: o Novo jogo passa a viver em **Jogar sozinho** (novo jogo + jogos gravados individuais) e a sala online em **Jogar com amigos** (criar sala, entrar com código, voltar à sala e as salas/jogos gravados online). O Mundo Livre mantém-se e o cartão **Continuar** continua a abrir o último jogo, seja de que modo for. Saiu o bloco «Jogar online com amigos» e o «Ver outros jogos» do ecrã inicial.
+- Como se separam os jogos gravados: as gravações feitas numa sala online levam o prefixo «🌐 » no rótulo (`saveLabel()`); sem prefixo = individual. Gravações antigas de salas ficam em Jogar sozinho até serem gravadas de novo; nada se apaga nem se perde, e abrem sempre (o `afterLoad` já reconhece o jogo de sala).
+- Novos ecrãs `solo` e `friends` (`modeScreen`); o botão voltar do telemóvel e o «Voltar» do Novo jogo regressam ao modo de onde vieram.
+
+## v157
+
+- Mundo Livre: o erro «Messaging: unable to register the default service worker» vinha do SDK das funções (chamadas ao servidor), que pede um token FCM quando as notificações estão permitidas e o SDK de messaging está carregado. Agora o `firebase-messaging-compat.js` só carrega se houver `vapidKey` (hoje vazia), por isso nada pede `/firebase-messaging-sw.js`.
+
+## v156
+
+- Avisos (FCM): o token usa o `sw.js` da app, para o SDK não pedir `/firebase-messaging-sw.js` na raiz do domínio (404 no GitHub Pages ao entrar no Mundo Livre). Versão subida para forçar a atualização da cache.
+
+## v155
+- Competições europeias e internacionais com nomes próprios: Taça dos Campeões Europeus → Grande Taça Europeia, Taça Europa → Taça de Prata Europeia, Taça Desafio → Taça de Bronze Europeia, Supertaça Europeia → Supertaça Continental, Taça Intercontinental → Taça Dois Continentes, Mundial de Clubes → Taça Planetária de Clubes, Liga das Nações → Taça das Nações; prémio Bola de Ouro → Bola Dourada. Tabela em `DATA.euRenames`.
+- Jogos gravados: `migrateEuro()` em `load()` (S.nm passa a 2) troca os nomes antigos (troféus, histórico, notícias, mensagens, também em «Campeonato… 2030» etc.). Mantidos por serem termos genéricos: Campeonato do Mundo, Campeonato da Europa.
+
+## v160
+- Loja: novo item «Mudar nome do clube» (500 Ouro Mister, id `nome_clube`, em SHOP_ITEMS de ui.js e ITENS de functions/loja.js). Abre um campo com o nome atual; engine `shopRenameCheck`/`shopRename`: 3 a 28 caracteres, só letras/números/espaços e `. ' & -`, filtro `badName`, sem nomes de outros clubes; valida antes de cobrar (SHOPAPI.spend) e só depois aplica. Bloqueado no modo espera (WBLOCK) e no Mundo Livre (Loja desligada).
+- O nome de origem fica em `club.on`: emblema e cores continuam os do nome antigo (crestDef/clubColors/crest usam `c.on`), o estádio mantém o nome e as equipas jovens mudam o prefixo. `migrateNames` ignora clubes com `on`. Saves antigos ficam como estão (campo novo opcional). Teste: tools/v160-nome.js (tools/v148-loja.js atualizado: 9 itens, novo ecrã inicial).
+
+## v161
+- Mundo Livre: **2 jornadas por dia, às 09:00 e às 20:00** (Lisboa), mesmo com o treinador offline (joga com a tática e o onze guardados). Cada jornada = 1 semana de jogo, logo 1 dia real = 2 semanas e a época dura 25 dias reais (treino e olheiros mantêm o ritmo de 1 por dia real: `ritmoDia()` no motor, `S.ritmo2`); com as taças, até 4 jogos por dia. Detalhes e custos em MUNDO-LIVRE.md (secção v161).
+- Servidor (functions/mundo-sim.js): agendamento `0 9,20 * * *`; `resumo` lista todos os jogos da jornada; `treinadores/{uid}.recentes` guarda as últimas 8 jornadas; o aviso push diz a hora da jornada. Motor e functions/motor sem alterações (sem migração).
+- Jogo (src/ui.js): botão «⏳ Jornada às HH:00» (a próxima), «Para fazer» com a próxima jornada, jogos da jornada e últimos resultados; ecrã do Mundo Livre com «Desde a tua última visita».
+- Teste: `node tools/v161-jornadas.js` e `node tools/v161-ritmo.js`. Motor mudou: `functions/motor` regenerado. **Publicar**: `firebase deploy --only functions:mundoPasso` (muda o agendamento; sem isto o servidor continua às 20:00 só).
+- Revisão (Sofia/Pedro): jornada idempotente por slot, `ad*` negado, `mundoAcoes` com intervalo mínimo de 2 s, alerta `MUNDO_ALERTA` se a trava ficar presa ou a jornada falhar, caixas semanais 3 por época e propostas 2 por jornada no Mundo Livre.
+- Decisão do Nelson: obras, idades e evolução dos seniores também ao ritmo antigo por dia real (`RT()` e `adayOf()` no motor; `S.rb` posto pelo servidor). Época = 25 dias reais; contratos também (`RT()` na duração, `ritmoLigar()` migra os existentes uma vez).
+
+## v162 (Ouro por contratação, publicada como v163)
+- **Ouro por contratação** (tabela B do Pedro). Preço por classe do jogador no momento de assinar: Comum 5, Raro 40, Épico 80, Lendário 200 Ouro (`SIGN_GOLD` em engine.js, `CONTRATAR.PRECO` em functions/loja.js). Por época (25 dias reais): 8 fichas grátis para Comuns e Raros (Épicos e Lendários nunca usam ficha), máx. 4 contratações pagas de Épicos/Lendários, 1 contratação de emergência grátis (Comum, plantel abaixo de 16).
+- **Quando cobra**: só em sala online (`S().online`), com conta Google (não anónima), fora do Mundo Livre. A solo ou sem conta é grátis. Mundo Livre: desligado (a Loja de Ouro lá está desligada); `FEATURES.signFee` desliga tudo. Cobrado na contratação de livres (`contractNegotiate` modo `free`), compras a clubes da IA (modo `transfer`) e jovens de olheiros (`prospectSign`). Isento: renovações, subida da academia, experiência, empréstimos (não há compra no empréstimo hoje), trocas entre humanos, caixas/prémios, IA.
+- **Fluxo**: o motor devolve `state:'pay'` (com `pr`) em vez de assinar; o ecrã pede o preço ao servidor (`precoContratacao`), mostra o aviso (Ouro, € aproximado, fichas), cobra (`cobrarContratacao`, transação atómica + ledger `motivo:'contratacao'`) e repete a chamada com `pay`. Se a assinatura falhar, `devolverContratacao` (uma vez, 15 min, máx. 1 por época). Contadores em `wallets/{uid}/epocas/{n}` (só o servidor escreve; as regras já negam).
+- **Limite honesto**: o save vive no aparelho, por isso a classe e a emergência vêm do cliente; o servidor limita preço, fichas, teto, emergência e devoluções. Um cliente alterado pode declarar «Comum». Fechar isto pede estado no servidor (como o Mundo Livre).
+- `signFree` recusa quando a cobrança está ativa (o caminho antigo já não tem botão). Testes: `node tools/v162-contratacao.js` (motor + ecrã, servidor simulado) e `node tools/v162-servidor.js` (functions/loja.js com Firestore falso).
+- **Raridade por descobrir** (parecer do Pedro): se o treinador ainda não conhece a raridade do jogador (`rarKnown` falso), cobra **15 Ouro fixos** (`SIGN_HIDDEN`, `CONTRATAR.OCULTA`), sem usar ficha, sem contar para o teto de 4 e sem emergência; o aviso diz «raridade por descobrir» sem revelar a classe e não há segunda cobrança ao descobrir. Raridade conhecida: tabela B. O € mostrado é `Ouro × 0,0099` arredondado para cima em cêntimos.
+- **Parecer da Sofia**: devolução máx. **1 por época** (`DEVOL_MAX`); o equivalente em dinheiro diz «cerca de», usa o preço local da Play do pacote mais pequeno (moeda do utilizador) quando existe (`goldMoney`), senão € a 0,0099, arredondado para cima; a confirmação aparece sempre (também nas fichas grátis) e mostra custo e saldo, sem frases de pressão. **Cobrar a sério só é seguro no Mundo Livre com o estado no servidor**; em salas e a solo é justiça entre amigos. Rever o € quando os preços finais dos pacotes forem fixados.
+- **Flags (v163)**: a cobrança da raridade por descobrir (15 Ouro) está **desligada** até a jurista rever: `FEATURES.signFeeHidden=false` (ui.js) e `CONTRATAR.OCULTA_ATIVA=false` (functions/loja.js). Sem ela, jogadores com raridade por descobrir assinam sem cobrança. Para ligar: pôr as duas a true e publicar as funções.
+
+## v164
+- Mundo Livre, ecrã inicial (só ecrã, sem recompensas nem servidor): cartão «Para fazer» com contagem decrescente até à próxima jornada (09:00 ou 20:00), ex. «Jogo em 5 h 20 min» (atualiza a cada 20 s, `MD.cdTxt`); lista de 3 a 5 tarefas concretas (urgentes primeiro): contratos a acabar com nomes, propostas pendentes, obra concluída e lista nova dos olheiros (mensagens por ler), com sugestões só quando há menos de 3.
+- «Desde a tua última visita» deixa de desaparecer depois de «Abrir o jogo»: fica guardado em `localStorage` (`mfm_mdsum_<uid>`, máx. 8 jornadas) como cartão no ecrã inicial até «Dispensar resumo» ou até mudar o dia (hora de Lisboa). Contratos a acabar passam à frente das mensagens por ler. Sem alterações a saves nem ao motor.
+
+## v166 (vídeos recompensados)
+- Vídeos recompensados revistos (Pedro): **sem packs** (adPack removido). Cada vídeo dá dinheiro do jogo = 15% da TV semanal do clube (`c.tv`), mín. 500 € e máx. 20 000 € (`G.adCashAmt`), até 3 por dia (2 no Mundo Livre). Mediana da TV hoje ≈ 8 000 €/sem. (≈ 1 200 € por vídeo); o teto só se atinge com TV ≥ 133 000 €/sem. O valor vem de `c.tv` do clube do jogador e calcula-se no momento em que o vídeo é creditado.
+- 1 Ouro Mister por dia (1.º vídeo do dia), só com conta Google, fora das salas, creditado só pelo servidor e dentro do **teto global de Ouro grátis** (1000 por 50 dias; contador único `creditar` de `functions/ouro-gratis.js`, partilhado com caixas e outras fontes, estado em `bonus/{uid}.gratis`; o vídeo usa `fonte: "video"`).
+- Bónus +10% ataque/defesa (`adBuff`) só a solo (3 por dia): recusado no Mundo Livre; as salas só têm dinheiro.
+- Servidor (`functions/anuncios.js`): `anuncioPedir` → vídeo com SSV (userId + nonce) → `admobSSV` (GET assinado, chaves da Google, `transaction_id` uma só vez em `anuncios_ssv`) → `anuncioReclamar` conta (dia de Lisboa, `anuncios/{uid}`) e credita; `anuncioEstado` dá o que falta; `anunciosLimpar` apaga registos com 3+ dias. Quem tem «sem anúncios» (`wallets.semAnuncios`) dispensa o SSV. Sem sessão (só offline) o jogo conta no aparelho e não dá Ouro.
+- Mundo Livre: o servidor deixa `mundo/w1/videos/{uid}.n` e `aplicarVideos` (mundo-sim.js) credita o dinheiro no passo diário (`G.adCashClub`). `NEGADAS` ganhou `ad[A-Z]` (o cliente não pode repetir adCash/adBuff na fila de ações).
+- Consentimento UMP antes do 1.º anúncio (refeito depois de «Privacidade dos anúncios»); sem `canRequestAds` não há anúncios. `ANUNCIOS_TESTE_UIDS` só para testes. Apagar conta apaga `anuncios`, `anuncios_pend`, `anuncios_ssv` e `videos`.
+- Textos: play-store/02, 03, 04, 08, `privacidade.html`, `termos.html` e `app/README.md` (configuração do AdMob/Firebase). Testes: `node tools/v162-videos.js` (motor e teto de Ouro) e `node tools/v162-ui.js` (ecrã Recompensas com AdMob simulado).
+- Sofia (PR 165): `ADMOB_AD_UNIT` obrigatório (SSV falha fechado); `ANUNCIOS_TESTE_UIDS` em vez de ANUNCIOS_TESTE; chaves gstatic 1 atualização/min e `maxInstances: 5`; `aplicarVideos` só apaga `videos/{uid}` depois de `gravar` o mundo; anúncios sempre `npa: true`; a compra «sem anúncios» é revalidada na Play 1×/dia (`wallets.semAnunciosToken`, reembolso → volta a precisar de SSV).
+- Sofia (2.ª ronda): `creditar` põe `expira` (12 meses) ao criar `bonus/{uid}` e mantém o existente (TTL de privacidade); o comentário do contador já não diz que inclui o tutorial.
+
+## v167 (segurança dos nomes)
+- Rui (auditorias RUI #1 e SOFIA M1): `toast()` escreve a mensagem com `textContent` (nunca HTML); os 6 avisos que escapavam à mão deixaram de o fazer (para não duplicar); `ask('Saltar a vez de …')` escapa o nome do treinador.
+- `badName` (cliente `src/engine.js` e servidor `functions/palavras.js`, mantidos iguais) recusa `<` e `>`; `functions/motor/engine.js` regenerado com `tools/mk-motor.js`. O servidor já aplicava `badName` em `nomeLimpo` (Mundo Livre) e nas denúncias.
+- `renamePlayer` passa a usar `badName(nome + ' ' + apelido)`.
+- Teste: `node tools/v167-nomes.js` (falha na v166, passa na v167).
+- Falta (fora deste PR): regras do Firestore não validam `slots[].name` das salas (as regras não percorrem listas; fica a defesa no cliente) e `denunciarNome` com 2 denúncias (SOFIA M2).
+## v167→v169 (Tática e Plantel no telemóvel, auditoria Diogo)
+- D1/D8: os apelidos holandeses/italianos ("de Jong", "van den Berg", "De Luca") eram partidos em palavras soltas ao gerar nomes (data.js), daí o "de" no relvado; agora ficam juntos (`_` no texto, trocado por espaço). Jogadores de saves antigos com apelido "de"/"van" mantêm-no. No relvado, `shortLn` (ui.js) tira partículas e usa o último apelido se não couber; nome completo no `title`.
+- D2: legenda das cores passou para antes do campo; campo mais alto em vertical (68/102); `#page` com padding em baixo.
+- D9: símbolo ✓ ≈ ! ✕ junto à cor de adequação (cartas, legenda e lista de candidatos).
+- D4 (só Plantel): texto de dados mínimo 11 px. D3 (só Tática): em horizontal o campo cabe na altura útil. Teste: `node tools/v167-tatica.js`.
+
+## v168 (resto da auditoria do Diogo)
+- D5: avisos duram 2,2–3,8 s consoante o tamanho. D6: em horizontal o cartão do tutorial sem alvo vai para a direita e, à esquerda, deixa o menu lateral livre. D7: "É a vez de…" em duas colunas em horizontal; sem "·" solto.
+- D10: cabeçalho compacto nos separadores (menos o Painel). D11: `--dim` #9aa6bd. D12: contorno dourado em `:focus-visible`. D13: Opções → "Texto maior" (`mfm_bigtext`, `html.bigtext{zoom:1.15}`).
+- D14 (idioma por defeito) não alterado: é decisão de produto (o i18n segue o idioma do aparelho). D15: os separadores bloqueados já abrem o cartão "locked" do tutorial.
+
+## v170 (Sofia: regras do Firestore, App Check Android, apagar conta, denúncias)
+- **A3 regras:** `rooms/{code}/c/{id}` só grava se a sala JÁ existe e a conta é membro (ids `{g}_{k}`, só o campo `d`); o jogo cria agora a sala primeiro e só depois as partes (`ON.putSnap(antes)` em `src/ui.js`; se falhar, apaga a sala). Código da sala `[A-Z0-9]{5,8}`. `data/users/{uid}` deixou de ser `{rest=**}`: só `saves/m/{id}` e `saves/c/{id}` (ids curtos, só `d` nas partes) e `delete` de `saves`.
+- **A2 App Check:** na app Android usa **Play Integrity** pelo plugin `@capacitor-firebase/app-check` (fornecedor personalizado do SDK web em `firebase-adapter.js`; `appCheckPlayIntegrity` em `firebase-config.js`); o reCAPTCHA v3 fica só para o site. Passos da consola (Hugo): `play-store/09-app-check.md`. **Não testado numa app real** (sem Android aqui): confirmar em App Check → Pedidos depois da 1.ª build.
+- **M5 apagar conta:** agora apaga também `denuncias_salas` (feitas e recebidas), `mundo/w1/privado/{uid}`, tudo em `data/users/{uid}`, anonimiza o nome nas salas («Treinador n», também as encontradas por `uids`) e no `historico` do Mundo Livre.
+- **M2 denúncias:** o nome só é trocado automaticamente se o filtro do servidor (`badName`) o apanhar; 2 ou mais denunciantes marcam `estado: 'para-revisao'` (decisão humana). Antes, 2 contas trocavam o nome de qualquer treinador.
+- **M6 testes:** `tests/rules` (emulador Firestore+Auth): 15 testes das regras e das funções `apagarConta`/`denunciarNome`; CI em `.github/workflows/regras.yml`. Local: `cd functions && npm i && cd ../tests/rules && npm ci && npm test` (precisa de Java).
+- **M3:** código das salas novas com 6 caracteres (as de 5 continuam a funcionar; regras e `denunciarNome` aceitam 5 a 8); quem se junta a uma sala só pode alterar `uids` e `slots` (não `g`, `n`, `turn`…). **A4:** `privacidade.html`, `termos.html` e a cópia em `play-store/03` com o nome (Nelson) e o email de contacto; falta só confirmar a região do Firestore. A política declara o App Check/Play Integrity. **B3:** `pzOuro` em `NEGADAS` (Mundo Livre). **B4/B5/M4/B6:** lista para o Hugo em `play-store/10-lista-seguranca-hugo.md`.
+- Ainda por fazer: A1 (PR 166), M1 (PR 170), M4 no servidor (veredicto Play Integrity), B1, B2 (registo fiscal das compras), `npm audit` de `app/`.

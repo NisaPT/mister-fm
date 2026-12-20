@@ -9,7 +9,18 @@
   try {
     app = firebase.initializeApp(cfg);
     // v153: App Check (só se houver chave): prova ao Firebase que os pedidos vêm da app verdadeira
-    if (cfg.appCheckKey && firebase.appCheck) { try { if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; firebase.appCheck().activate(cfg.appCheckKey, true); } catch (e) {} }
+    // v167: na app Android (Capacitor) o reCAPTCHA v3 não serve (WebView): usa Play Integrity pelo plugin nativo @capacitor-firebase/app-check e entrega o token ao SDK web
+    // como fornecedor personalizado. No site (web) continua o reCAPTCHA v3, se houver chave. cfg.appCheckPlayIntegrity: false desliga o ramo Android.
+    var CAP0 = window.Capacitor, nativo = !!(CAP0 && CAP0.isNativePlatform && CAP0.isNativePlatform());
+    if (nativo && cfg.appCheckPlayIntegrity !== false && firebase.appCheck && firebase.appCheck.CustomProvider) {
+      try {
+        var AC = CAP0.registerPlugin('FirebaseAppCheck');
+        var acPronto = AC.initialize({ debugToken: !!cfg.appCheckDebug, isTokenAutoRefreshEnabled: true }).catch(function () {});
+        firebase.appCheck().activate(new firebase.appCheck.CustomProvider({ getToken: function () {
+          return acPronto.then(function () { return AC.getToken({ forceRefresh: false }); }).then(function (r) { return { token: r.token, expireTimeMillis: r.expireTimeMillis || (Date.now() + 30 * 60 * 1000) }; });
+        } }), true);
+      } catch (e) {}
+    } else if (cfg.appCheckKey && firebase.appCheck) { try { if (cfg.appCheckDebug) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; firebase.appCheck().activate(cfg.appCheckKey, true); } catch (e) {} }
     auth = firebase.auth(); db = firebase.firestore();
     try { db.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true }); } catch (e) {}
     // resultado de um login por redirecionamento (quando o browser bloqueia popups)
@@ -117,7 +128,24 @@
     // v153: confirma no servidor a compra «sem anúncios» (purchaseToken do Play Billing)
     confirmNoAds: function (token) { return fnCall('confirmarSemAnuncios', { token: token }); },
     confirmGold: function (produto, token) { return fnCall('confirmarOuro', { produto: produto, token: token }); },
-    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); }
+    spend: function (itemId) { return fnCall('gastarOuro', { item: itemId }); },
+    // v162: Ouro por contratação (functions/loja.js): preço sem cobrar, cobrar (atómico) e devolver se a assinatura falhar
+    signPrice: function (cls, emerg, hid) { return fnCall('precoContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signPay: function (cls, emerg, hid) { return fnCall('cobrarContratacao', { cls: cls, emerg: !!emerg, oculta: !!hid }); },
+    signRefund: function (ref) { return fnCall('devolverContratacao', { ref: ref }); }
+  };
+  // v162: vídeos recompensados. O servidor conta por dia (Lisboa) e credita; o jogo só pede (functions/anuncios.js).
+  window.MISTER_AUTH.ads = {
+    has: function () { return !!auth.currentUser; },
+    estado: function (modo) { return fnCall('anuncioEstado', { modo: modo }); },
+    pedir: function (tipo, modo) { return fnCall('anuncioPedir', { tipo: tipo, modo: modo }); },
+    reclamar: function (nonce) { return fnCall('anuncioReclamar', { nonce: nonce }); }
+  };
+  // v161: bónus de boas-vindas (tutorial) e Ouro das caixas. O Firebase installation id vai ao servidor só para ele guardar o hash (limite de 2 contas por instalação).
+  window.MISTER_AUTH.bonus = {
+    fid: function () { try { return firebase.installations().getId(); } catch (e) { return Promise.resolve(''); } },
+    tutorial: function (parte) { return window.MISTER_AUTH.bonus.fid().then(function (f) { return fnCall('bonusTutorial', { parte: parte, fid: parte === 'a' ? f : '' }); }); },
+    caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {

@@ -13,8 +13,11 @@ window.MISTER_FIREBASE = {
   // Anúncios recompensados (só na app Android). IDs de TESTE da Google até haver os reais (ver app/README.md): põe o ID do bloco em rewardedId e testing: false.
   admob: { rewardedId: "", testing: true },
   // Compra única «sem anúncios» (ID do produto na Play Console)
-  // App Check (anti-abuso): chave de site do reCAPTCHA v3 (ver play-store/09-app-check.md). Vazia = desligado. appCheckDebug: true só para desenvolver.
+  // App Check (anti-abuso, ver play-store/09-app-check.md). Site (web): chave de site do reCAPTCHA v3; vazia = desligado.
+  // App Android (Capacitor): Play Integrity pelo plugin nativo (não precisa de chave; a ativação é na consola Firebase). appCheckPlayIntegrity: false desliga-o.
+  // appCheckDebug: true só para desenvolver (nunca em produção).
   appCheckKey: "",
+  appCheckPlayIntegrity: true,
   appCheckDebug: false,
   noAdsProduct: "sem_anuncios"
 };

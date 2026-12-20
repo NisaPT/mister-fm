@@ -75,7 +75,8 @@ exports.mundoPresenca = onCall({ region: REGION, enforceAppCheck: require('./app
   const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
   if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
   const agora = FieldValue.serverTimestamp();
-  await Promise.all([tRef.update({ visto: agora }), dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
+  await Promise.all([tRef.update({ visto: agora, diasPres: FieldValue.arrayUnion(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())) }), // v161: dias distintos com presença (bónus de boas-vindas, functions/bonus.js)
+     dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
   return { club: t.data().club };
 });
 
@@ -136,7 +137,13 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
   if (lote.length > 300 || JSON.stringify(d).length > 400000) throw new HttpsError('invalid-argument', 'Ações a mais para um dia.');
   const limpo = lote.filter((c) => c && typeof c.f === 'string' && c.f.length < 40 && Array.isArray(c.a)).map((c) => ({ f: c.f, a: c.a }));
-  await dbm().collection('acoes').doc(uid).set({ lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp() });
+  // no máximo uma escrita de 2 em 2 segundos por conta (o cliente envia a cada 4 s)
+  const ref = dbm().collection('acoes').doc(uid);
+  await getFirestore().runTransaction(async (tx) => {
+    const a = await tx.get(ref), t = a.exists && a.data().em && a.data().em.toMillis ? a.data().em.toMillis() : 0;
+    if (Date.now() - t < 2000) throw new HttpsError('resource-exhausted', 'Calma: guarda de novo daqui a 2 segundos.');
+    tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp() });
+  });
   return { ok: true, n: limpo.length };
 });
 

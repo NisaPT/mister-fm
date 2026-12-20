@@ -1,0 +1,7 @@
+{
+  "name": "mister-regras-teste",
+  "private": true,
+  "description": "Testes automáticos das regras do Firestore (emulador). Correr: npm test",
+  "scripts": { "test": "firebase emulators:exec --only firestore,auth --project demo-mister \"node --test --test-concurrency=1 regras.test.js funcoes.test.js\"" },
+  "devDependencies": { "@firebase/rules-unit-testing": "^3.0.4", "firebase": "10.12.2", "firebase-admin": "^12.6.0", "firebase-tools": "^13.35.1" }
+}
