@@ -7,10 +7,16 @@ service cloud.firestore {
     // tamanho de uma parte de gravação (o jogo parte em blocos de 200 000 caracteres)
     function partOk() { return !('d' in request.resource.data) || (request.resource.data.d is string && request.resource.data.d.size() <= 250000); }
 
-    // gravações pessoais: só o próprio, com limites de tamanho
-    match /data/users/{uid}/{rest=**} {
+    // gravações pessoais (v167): só o próprio e só nos caminhos que o jogo usa: saves/m/{id} (meta) e saves/c/{id} (partes), com ids curtos.
+    // Antes era data/users/{uid}/{rest=**}: qualquer caminho, com ids à escolha.
+    match /data/users/{uid}/saves { allow delete: if ownerOk(uid); }
+    match /data/users/{uid}/saves/m/{id} {
       allow read, delete: if ownerOk(uid);
-      allow create, update: if ownerOk(uid) && request.resource.data.keys().size() <= 20 && partOk();
+      allow create, update: if ownerOk(uid) && id.size() <= 80 && request.resource.data.keys().size() <= 20 && !('d' in request.resource.data);
+    }
+    match /data/users/{uid}/saves/c/{id} {
+      allow read, delete: if ownerOk(uid);
+      allow create, update: if ownerOk(uid) && id.size() <= 120 && request.resource.data.keys().hasOnly(['d']) && partOk();
     }
     // Ouro Mister (moeda premium da conta): o dono só lê; escrever é só das Cloud Functions (functions/loja.js)
     match /wallets/{uid} { allow read: if ownerOk(uid); allow write: if false; }
@@ -39,7 +45,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       // criar: o anfitrião é o próprio e é o único membro (no máximo 4 lugares)
-      allow create: if signedIn() && request.resource.data.host == request.auth.uid
+      allow create: if signedIn() && code.matches('^[A-Z0-9]{5,8}$') && request.resource.data.host == request.auth.uid
         && request.resource.data.uids == [request.auth.uid] && request.resource.data.slots.size() <= 4 && request.resource.data.keys().size() <= 20;
       // alterar: um membro; ou quem se junta (acrescenta só o próprio uid, sem tirar ninguém). O anfitrião não muda.
       allow update: if signedIn() && request.resource.data.keys().size() <= 20 && request.resource.data.slots.size() <= 4
@@ -49,11 +55,13 @@ service cloud.firestore {
                 && request.resource.data.uids.size() <= resource.data.uids.size() + 1 && request.resource.data.uids.size() <= 4));
       allow delete: if signedIn() && resource.data.host == request.auth.uid;
     }
-    // partes do estado do jogo: ler com o código; escrever só membros (ou, ao criar a sala, antes de a sala existir)
+    // partes do estado do jogo: ler com o código; escrever só membros de uma sala que JÁ existe (v167: o anfitrião cria primeiro a sala, depois as partes;
+    // antes qualquer conta podia gravar partes em códigos de salas inexistentes, sem limite). Ids sempre no formato «{g}_{k}».
     match /rooms/{code}/c/{id} {
       allow get: if signedIn();
       allow list: if false;
-      allow create, update: if signedIn() && partOk() && (!exists(/databases/$(database)/documents/rooms/$(code)) || isMember(room(code)));
+      allow create, update: if signedIn() && id.matches('^[0-9]{10,14}_[0-9]{1,3}$') && request.resource.data.keys().hasOnly(['d']) && partOk()
+        && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
       allow delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
     }
     // estado do torneio de juvenis de cada treinador e tokens dos avisos push: só membros

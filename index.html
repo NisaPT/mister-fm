@@ -7895,7 +7895,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v166'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8316,10 +8316,13 @@ if (typeof module !== 'undefined') module.exports = G;
     mk: function () { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = '', i; for (i = 0; i < 5; i++) o += A.charAt(Math.floor(Math.random() * A.length)); return o; },
     store: function () { try { if (ON.code) localStorage.setItem('mfm_online', JSON.stringify({ code: ON.code, slot: ON.slot })); else localStorage.removeItem('mfm_online'); } catch (e) {} },
     saved: function () { try { return JSON.parse(localStorage.getItem('mfm_online') || 'null'); } catch (e) { return null; } },
-    putSnap: function () {
+    // v167: "antes" (opcional) corre depois de partir o estado e antes de gravar as partes; ao criar a sala é aqui que a sala é criada,
+    // porque as regras já não deixam gravar partes numa sala que não existe (anti-abuso de armazenamento).
+    putSnap: function (antes) {
       return CLD.gz(G.serialize()).then(function (t) {
         var parts = [], i, N = 200000, g = Date.now(), b = CLD.db.doc('rooms/' + ON.code).collection('c'), chain = Promise.resolve();
         for (i = 0; i < t.length; i += N) parts.push(t.slice(i, i + N));
+        if (antes) chain = chain.then(function () { return antes({ g: g, n: parts.length }); });
         parts.forEach(function (x, k) { chain = chain.then(function () { return b.doc(g + '_' + k).set({ d: x }); }); });
         return chain.then(function () { return { g: g, n: parts.length }; });
       });
@@ -8337,10 +8340,12 @@ if (typeof module !== 'undefined') module.exports = G;
     },
     create: function (slot) {
       var st = S(); ON.code = ON.mk(); ON.slot = slot; ON.g = 0;
-      return ON.putSnap().then(function (r) {
+      var code = ON.code, criada = false;
+      return ON.putSnap(function (r) {
         var slots = st.humans.map(function (h, i) { return { name: h.name, club: h.club, cn: club(h.club).name, uid: i === slot ? CLD.uid : null }; });
-        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
-      }).catch(function () { ON.code = null; ON.slot = -1; return false; });
+        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { criada = true; });
+      }).then(function (r) { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; })
+        .catch(function () { ON.code = null; ON.slot = -1; if (criada) { try { ON.ref(code).delete().catch(function () {}); } catch (e) {} } return false; });
     },
     push: function () {
       if (!ON.code || !CLD.ok) return Promise.resolve();
