@@ -107,6 +107,10 @@ var G = (function () {
   function gameDay(s, w, d) { return Math.round(Date.UTC(s, 7, 8 + (w - 1) * 6 + (d || 0)) / DAY_MS); }
   function today() { return S._dref != null ? S._dref : gameDay(S.season, S.week, S.humans && S.humans.length === 1 ? (S.dayNow || 0) : 0); }
   function seasonDay0() { return gameDay(S.season, 1, 0); }
+  // v161: Mundo Livre com 2 jornadas por dia (S.ritmo2): o calendário das idades corre a metade da velocidade (S.rb = dia em que começou), obras duram o dobro
+  // em semanas de jogo e a evolução anual dos seniores vale metade por época: tudo o que não é jogo anda ao ritmo de antes por dia real.
+  function RT() { return S && S.ritmo2 ? 2 : 1; }
+  function adayOf(day) { return S && S.ritmo2 && S.rb != null ? S.rb + Math.floor((day - S.rb) / 2) : day; }
   function ageAt(dob, day) {
     var a = new Date(dob * DAY_MS), b = new Date(day * DAY_MS), y = b.getUTCFullYear() - a.getUTCFullYear();
     if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
@@ -114,16 +118,17 @@ var G = (function () {
   }
   // nasce entre 'age' anos e 'age'+1 anos antes do dia (aniversários espalhados pelo ano todo)
   function dobFor(age, day) {
-    var b = new Date((day == null ? today() : day) * DAY_MS), d = Math.round(Date.UTC(b.getUTCFullYear() - age, b.getUTCMonth(), b.getUTCDate() - ri(0, 363)) / DAY_MS);
-    var a = ageAt(d, day == null ? today() : day); if (a !== age) d += (a - age) * 365;
+    day = adayOf(day == null ? today() : day);
+    var b = new Date(day * DAY_MS), d = Math.round(Date.UTC(b.getUTCFullYear() - age, b.getUTCMonth(), b.getUTCDate() - ri(0, 363)) / DAY_MS);
+    var a = ageAt(d, day); if (a !== age) d += (a - age) * 365;
     return d;
   }
   function dobStr(x) { if (!x || x.dob == null) return ''; var d = new Date(x.dob * DAY_MS); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   // idade no início da época (para a evolução/declínio anual manter o equilíbrio de antes)
-  function sAge(p) { return p.dob != null ? ageAt(p.dob, seasonDay0()) : p.age; }
+  function sAge(p) { return p.dob != null ? ageAt(p.dob, adayOf(seasonDay0())) : p.age; }
   // próximo aniversário: { day, age, txt }
   function nextBday(x) {
-    if (!x || x.dob == null) return null; var t = today(), d = new Date(x.dob * DAY_MS), y = new Date(t * DAY_MS).getUTCFullYear(), nd;
+    if (!x || x.dob == null) return null; var t = adayOf(today()), d = new Date(x.dob * DAY_MS), y = new Date(t * DAY_MS).getUTCFullYear(), nd;
     for (var i = 0; i < 2; i++) { nd = Math.round(Date.UTC(y + i, d.getUTCMonth(), d.getUTCDate()) / DAY_MS); if (nd > t) break; }
     var dd = new Date(nd * DAY_MS); return { day: nd, age: ageAt(x.dob, nd), txt: dd.getUTCDate() + ' ' + MONTHS[dd.getUTCMonth()] + ' ' + dd.getUTCFullYear(), left: nd - t };
   }
@@ -133,7 +138,7 @@ var G = (function () {
     (S.humans || []).forEach(function (h) { if (h.board && h.board.pres) fn(h.board.pres); if (h.stfPool) for (var r in h.stfPool) { var L = h.stfPool[r] && h.stfPool[r].l; if (L) L.forEach(fn); } });
   }
   function ageSweep(day) {
-    day = day == null ? today() : day;
+    day = adayOf(day == null ? today() : day);
     var bd = [];
     for (var k in S.players) {
       var p = S.players[k]; if (!p) continue;
@@ -988,8 +993,8 @@ var G = (function () {
   function facMult(c) { return clamp(1 + facIndex(c) * 0.04, 0.85, 1.7); }
   function upkeep(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += Math.max(0, c[k] - facBase(c, k)); }); return Math.round(t * c.tv * 0.0035); }
   function facCost(c, k) { return Math.max(20000, Math.round(c.tv * 18 * FAC[k].k * Math.pow(1.17, c[k] - 5) / 1000) * 1000); }
-  function facWeeks(c, k) { return 8 + Math.round(c[k] * 0.8); }
-  function expandCost(c, pct) { var seats = Math.round(c.cap * pct / 100); return { seats: seats, cost: Math.round(seats * (1100 * DATA_.countries[c.c].coef + 0.06 * c.cap) / 1000) * 1000, wk: 10 + Math.round(pct / 2) }; }
+  function facWeeks(c, k) { return (8 + Math.round(c[k] * 0.8)) * RT(); }
+  function expandCost(c, pct) { var seats = Math.round(c.cap * pct / 100); return { seats: seats, cost: Math.round(seats * (1100 * DATA_.countries[c.c].coef + 0.06 * c.cap) / 1000) * 1000, wk: (10 + Math.round(pct / 2)) * RT() }; }
   function busy(c, k) { return c.proj.some(function (p) { return p.k === k; }); }
   function facUpgrade(hIdx, k) {
     var c = S.clubs[S.humans[hIdx].club]; ensureFac(c);
@@ -1006,7 +1011,7 @@ var G = (function () {
   function stadRoom(c) { return Math.max(0, stadMax(c) - c.cap); }
   function expandPlan(c, pct) { var E = expandCost(c, pct), room = stadRoom(c); if (E.seats <= room) return E; if (room < 100) return null; var p = room / c.cap * 100; E = expandCost(c, p); E.seats = room; E.pct = p; E.last = 1; return E; }
   function licCost(c) { ensureFac(c); return Math.max(50000, Math.round(c.tv * 40 * Math.pow(1.5, c.lic || 0) / 1000) * 1000); }
-  function licWeeks(c) { return 12 + 4 * (c.lic || 0); }
+  function licWeeks(c) { return (12 + 4 * (c.lic || 0)) * RT(); }
   function stadExpand(hIdx, pct) {
     var c = S.clubs[S.humans[hIdx].club]; ensureFac(c);
     if (busy(c, 'cap')) return { err: 'Já há uma obra no estádio.' };
@@ -1073,7 +1078,7 @@ var G = (function () {
     if (!C) return { ok: false, txt: 'Relógio inválido.' };
     if (!(inv[ck] >= 1)) return { ok: false, txt: 'Não tens ' + RW_IT[ck].n + '.' };
     var p = projOf(c, k); if (!p) return { ok: false, txt: 'Não há obras em curso nesse edifício.' };
-    inv[ck]--; p.wl = Math.round((p.wl - C.wk) * 1e6) / 1e6; p.clk = (p.clk || 0) + 1;
+    inv[ck]--; p.wl = Math.round((p.wl - C.wk * RT()) * 1e6) / 1e6; p.clk = (p.clk || 0) + 1;
     if (p.wl * WEEK_DAYS - dayNow() <= 1e-6) { c.proj = c.proj.filter(function (x) { return x !== p; }); projDone(h, c, p); return { ok: true, done: 1, txt: '⏱️ ' + projName(p) + ': obra concluída!' }; }
     return { ok: true, txt: '⏱️ ' + projName(p) + ': menos ' + C.t + ' de obras. Faltam ' + projLeftDays(p) + ' dia' + (projLeftDays(p) === 1 ? '' : 's') + '.' };
   }
@@ -1680,6 +1685,7 @@ var G = (function () {
 
   // ---------- desenvolvimento ----------
   function develop(mult) {
+    mult = mult / RT(); // v161: Mundo Livre: as idades correm a metade, por isso a evolução por época também
     var mx = {}, k, p;
     for (k in S.players) { p = S.players[k]; if (p.club >= 0 && !p.yth && (p.ap || 0) > (mx[p.club] || 0)) mx[p.club] = p.ap; }
     for (k in S.players) {
