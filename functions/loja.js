@@ -76,9 +76,9 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
 // v162: Ouro por contratação (só jogo online com conta; a solo e sem conta é grátis, e no Mundo Livre está desligado no cliente).
 // Preço por classe do jogador (Comum, Raro, Épico, Lendário). Por época (25 dias reais = 50 semanas de jogo): 8 fichas grátis para Comuns e Raros,
 // no máximo 4 contratações pagas de Épicos ou Lendários, e 1 contratação de emergência (Comum, plantel abaixo do mínimo) grátis.
-// O débito é atómico (transação) e fica no ledger; se a assinatura falhar o cliente pede a devolução (idempotente, máx. 3 por época).
+// O débito é atómico (transação) e fica no ledger; se a assinatura falhar o cliente pede a devolução (idempotente, máx. 1 por época).
 // O save vive no aparelho, por isso a classe e a emergência vêm do cliente: o servidor limita o que pode (preço por classe, fichas, teto, emergência, devoluções).
-const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], OCULTA: 15, FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 3, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
+const CONTRATAR = { ATIVA: true, PRECO: [5, 40, 80, 200], OCULTA: 15, FICHAS: 8, CARAS_MAX: 4, EMERG_MAX: 1, DEVOL_MAX: 1, EPOCA_MS: 25 * 24 * 3600 * 1000, DEVOL_MS: 15 * 60 * 1000 };
 function pedidoContratar(req) {
   if (!CONTRATAR.ATIVA) throw new HttpsError('failed-precondition', 'A cobrança por contratação está desligada.');
   const uid = uidDe(req), cls = req.data && req.data.cls, emerg = !!(req.data && req.data.emerg);
@@ -117,7 +117,7 @@ exports.cobrarContratacao = onCall({ region: REGION, enforceAppCheck: require('.
     return { ref: lRef.id, gold: novo, cobrado: d.cobrar, tipo: d.tipo };
   });
 });
-// A assinatura falhou: devolve o Ouro e a ficha. Só uma vez por contratação, só nos primeiros 15 minutos e no máximo 3 por época.
+// A assinatura falhou: devolve o Ouro e a ficha. Só uma vez por contratação, só nos primeiros 15 minutos e no máximo 1 por época.
 exports.devolverContratacao = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), ref = String((req.data && req.data.ref) || '');
   if (!/^[A-Za-z0-9]{10,40}$/.test(ref)) throw new HttpsError('invalid-argument', 'Referência inválida.');

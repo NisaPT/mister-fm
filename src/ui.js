@@ -2759,6 +2759,13 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v162: Ouro por contratação. Só em sala online, com conta e fora do Mundo Livre (lá a Loja de Ouro está desligada); a solo ou sem conta é grátis.
   function signFeeOn() { return !!(FEATURES.signFee && S() && S().online && !S().mundo && shopRemote() && SHOPAPI.signOk()); }
   var GOLD_EUR = 0.0099; // € por Ouro no pacote mais pequeno (0,99 € por 100): é o equivalente mais alto que o jogador pode ter pago
+  // equivalente em dinheiro, só informativo: preço local da Play do pacote mais pequeno (moeda do utilizador) quando existe, senão €; arredondado para cima em cêntimos
+  function goldMoney(g) {
+    var k = PACKS[0], v, cur = 'EUR';
+    if (k.pn && k.cur) { v = k.pn / k.g * g; cur = k.cur; } else v = g * GOLD_EUR;
+    v = Math.ceil(v * 100 - 1e-9) / 100;
+    try { return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: cur }).format(v); } catch (e) { return eurFmt(v); }
+  }
   function ctNeg(gold, pay) { G.setSignFee(signFeeOn()); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
   function ctGo(gold) { ctResult(ctNeg(gold, null), gold); }
   // pede ao servidor o preço e mostra o aviso antes de gastar; se aceitar, cobra (atómico) e chama again(pay); se a assinatura falhar, devolve (refund)
@@ -2768,7 +2775,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var g = q.cobrar, txt = '<b>' + esc(pr.name) + '</b> ' + (pr.hid ? 'tem <b>raridade por descobrir</b>: preço fixo, igual para qualquer classe, e depois de descobrir não pagas mais. ' : 'é ' + esc(pr.rar) + '. ');
       if (q.tipo === 'emergencia') txt += 'É a tua <b>contratação de emergência</b> (plantel abaixo de ' + G.MIN_SQUAD + '): <b>grátis</b>.';
       else if (q.tipo === 'ficha') txt += 'Gasta 1 das tuas fichas grátis desta época: <b>grátis</b> (restam ' + (q.fichas - 1) + ' de 8).';
-      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (até ≈ ' + eurFmt(Math.ceil(g * GOLD_EUR * 100 - 1e-9) / 100) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (!pr.hid && pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
+      else txt += 'Assinar custa <b>' + GCOIN + ' ' + goldFmt(g) + ' Ouro</b> (cerca de ' + goldMoney(g) + ', ao preço do pacote mais pequeno). Tens ' + goldFmt(q.gold) + '.' + (!pr.hid && pr.cls >= 2 ? ' Contratações pagas de Épicos e Lendários nesta época: ' + (4 - q.caras + 1) + ' de 4.' : '') + (q.gold < g ? ' <b>Não tens Ouro suficiente.</b>' : '');
       if (q.tipo === 'ouro' && q.gold < g) { toast('Não tens Ouro Mister suficiente (' + goldFmt(g) + ').', true); return cancel && cancel(); }
       ask(txt, q.tipo === 'ouro' ? 'Gastar ' + goldFmt(g) + ' Ouro e assinar' : 'Assinar', function () {
         SHOPAPI.signPay(pr).then(function (r) {
@@ -3316,7 +3323,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // preços do Google Play (na moeda do jogador)
     prices: function () {
       var NP = SHOPAPI.np(); if (!NP || !FEATURES.ads) return Promise.resolve();
-      return Promise.all(PACKS.map(function (p) { return NP.getProduct({ productIdentifier: p.id, productType: 'inapp' }).then(function (r) { var x = r && (r.product || r); if (x && x.priceString) p.price = x.priceString; }, function () {}); }));
+      return Promise.all(PACKS.map(function (p) { return NP.getProduct({ productIdentifier: p.id, productType: 'inapp' }).then(function (r) { var x = r && (r.product || r); if (x && x.priceString) p.price = x.priceString; if (x && +x.price > 0 && x.currencyCode) { p.pn = +x.price; p.cur = x.currencyCode; } }, function () {}); }));
     }
   };
   function shopLoad() { SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; SHOP.loaded = true; SHOP.err = ''; if (U.tab === 'shop') render(); }, function (e) { SHOP.loaded = true; SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; if (U.tab === 'shop') render(); }); }
