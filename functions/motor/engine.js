@@ -606,6 +606,7 @@ var G = (function () {
   var BAD_SHORT = ['puta', 'puto', 'merda', 'foda', 'fodas', 'fode', 'cona', 'cu', 'piroca', 'porra', 'nazi', 'fuck', 'shit', 'cunt', 'slut', 'whore', 'bitch', 'puta', 'mierda', 'joder', 'coño', 'cono', 'polla', 'putain', 'pute', 'merde', 'encule', 'salope', 'scheisse', 'scheiss', 'fotze', 'hure', 'wichser', 'nutte', 'arsch', 'kanake'], BAD_LONG = ['caralho', 'paneleiro', 'cabrao', 'filhodaputa', 'filhadaputa', 'vaitefoder', 'hitler', 'nigger', 'nigga', 'faggot', 'motherfucker', 'bastard', 'retard', 'pendejo', 'cabron', 'maricon', 'hijodeputa', 'gilipollas', 'connard', 'enculer', 'nique', 'bordel', 'arschloch', 'hurensohn', 'schwuchtel', 'heilhitler', 'holocaust', 'terrorist', 'pedofilo', 'pedophile', 'violador', 'estuprador'];
   var BAD_SET = {}; BAD_SHORT.forEach(function (w) { BAD_SET[w] = 1; });
   function badName(t) {
+    if (/[<>]/.test(String(t == null ? '' : t))) return true; // v167: nada de HTML nos nomes
     var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
     var s = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
     var tk = s.split(/[^a-z]+/).filter(Boolean);
@@ -2519,6 +2520,7 @@ var G = (function () {
     if (!fn || !ln) return { ok: false, txt: 'Escreve o nome e o apelido.' };
     if (fn.length > 20 || ln.length > 24) return { ok: false, txt: 'Nome até 20 letras e apelido até 24.' };
     if (!NAME_RE.test(fn) || !NAME_RE.test(ln)) return { ok: false, txt: 'Usa só letras, espaços, hífen e apóstrofo.' };
+    if (badName(fn + ' ' + ln)) return { ok: false, txt: 'Esse nome não é permitido. Escolhe outro.' }; // v167: mesmo filtro dos treinadores
     if (fn === p.fn && ln === p.ln) return { ok: false, txt: 'O nome é o mesmo.' };
     var old = fullName(p); p.fn = fn; p.ln = ln;
     return { ok: true, txt: old + ' passou a chamar-se ' + fullName(p) + '.' };
