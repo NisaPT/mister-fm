@@ -19,7 +19,7 @@ require('fs').mkdirSync(out,{recursive:true});
   await pg.evaluate(()=>{document.querySelectorAll('.ov').forEach(e=>e.remove()); });
   await pg.click('.shopb'); await sleep(700);
   for(let i=0;i<4;i++){ await pg.click('.shop-pack >> nth=3'); await sleep(450); }
-  ok((await pg.$$('.shop-it')).length===9, nm+': 9 itens na Loja');
+  ok((await pg.$$('.shop-it')).length===5, nm+': 5 itens na Loja (sem packs)');
   // Mestre sem jogador elegível
   await pg.click('.shop-it >> nth=0'); await sleep(300);
   ok(await pg.evaluate(()=>/Não tens nenhum jogador Lendário/.test(document.querySelector('.ov').textContent)), nm+': Mestre sem elegíveis explica porquê');
@@ -41,7 +41,7 @@ require('fs').mkdirSync(out,{recursive:true});
   const e1=await pg.evaluate(()=>({pts:G.invOf(G.S.humans[0]).pts,bal:+localStorage.getItem('mfm_gold_test')}));
   ok(e1.pts===p0+300&&e1.bal===7250, nm+': pack de evolução M +300 pontos, -150 Ouro '+JSON.stringify(e1));
   // packs de jogadores
-  for(const r of [0,1,2,3]){
+  for(const r of ((await pg.$$('.shop-it')).length>5?[0,1,2,3]:[])){ // packs de jogadores estão desligados na v1 (FEATURES.packs)
    const n0=await pg.evaluate(()=>Object.keys(G.S.players).length);
    await pg.click('.shop-it >> nth='+(4+r)); await sleep(300); await pg.click('[data-act=confirmyes]'); await sleep(700);
    const info=await pg.evaluate(r=>{const feats=[...document.querySelectorAll('.ov .rwfeat')].length; const rs=[...document.querySelectorAll('.ov .rwfeat .rarb')].map(x=>x.textContent); return {feats,rs};},r);
