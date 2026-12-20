@@ -2393,3 +2393,6 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
   .nx-tools .nx-chip { min-height: 30px !important; padding: 0 10px !important; font-size: 11.5px !important; white-space: nowrap; flex: none; }
   .nx-sqd .nx-rh { margin: 2px 0; }
 }
+/* v174: resumo da simulação rápida */
+.modal.fsm { height: auto !important; max-height: 90dvh; align-self: center; }
+.fsm .nx-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fsm .nx-kpi { padding: 6px 8px; min-width: 0; }
