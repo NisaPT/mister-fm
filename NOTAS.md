@@ -277,3 +277,7 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - **M6 testes:** `tests/rules` (emulador Firestore+Auth): 15 testes das regras e das funções `apagarConta`/`denunciarNome`; CI em `.github/workflows/regras.yml`. Local: `cd functions && npm i && cd ../tests/rules && npm ci && npm test` (precisa de Java).
 - **M3:** código das salas novas com 6 caracteres (as de 5 continuam a funcionar; regras e `denunciarNome` aceitam 5 a 8); quem se junta a uma sala só pode alterar `uids` e `slots` (não `g`, `n`, `turn`…). **A4:** `privacidade.html`, `termos.html` e a cópia em `play-store/03` com o nome (Nelson) e o email de contacto; falta só confirmar a região do Firestore. A política declara o App Check/Play Integrity. **B3:** `pzOuro` em `NEGADAS` (Mundo Livre). **B4/B5/M4/B6:** lista para o Hugo em `play-store/10-lista-seguranca-hugo.md`.
 - Ainda por fazer: A1 (PR 166), M1 (PR 170), M4 no servidor (veredicto Play Integrity), B1, B2 (registo fiscal das compras), `npm audit` de `app/`.
+
+## v172 (texto mínimo 11 px e filtros do Plantel)
+- D4: texto de dados ≥ 11 px na app toda (`.pos`, `.fgc`, `.badge`, `.tsw`, rótulos `small` ao lado de números, chips do topo, rótulos da barra inferior); medir com `node tools/v171-texto.js [index.html] [largura] [altura]`. Ficam abaixo de 11 px de propósito: símbolos ✓≈!✕ dentro dos círculos e os rótulos do menu lateral em horizontal (rail estreito).
+- D3: filtros do Plantel em horizontal numa linha compacta.
