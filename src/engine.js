@@ -2143,11 +2143,12 @@ var G = (function () {
     return null;
   }
   function prospectFee(p) { return Math.round(youthWage(p) * 6 / 50) * 50; }
-  function prospectSign(hIdx, pid) {
+  function prospectSign(hIdx, pid, pay) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid];
     if (!p || p.club >= 0) return { ok: false, txt: 'Este jovem já não está disponível.' };
     var why = youthRoom(c, p); if (why) return { ok: false, txt: why };
     var fee = prospectFee(p); if (c.bal < fee) return { ok: false, txt: 'Não tens dinheiro para as luvas (' + money(fee) + ').' };
+    var pr = signPricing(hIdx, pid, 'prospect'); if (pr && !pay) return { ok: false, state: 'pay', pr: pr, txt: 'Falta confirmar o preço em Ouro.' };
     c.bal -= fee; completeTransfer(pid, c.id, 0, youthWage(p), ri(2, 4), true); p.pros = null; fmAdd(c.id, 'rec', 1);
     return { ok: true, txt: fullName(p) + ' assinou pelos ' + ESC[escOf(p)].n + ' do ' + c.name + '! Luvas: ' + money(fee) + '.' };
   }
@@ -3467,8 +3468,23 @@ var G = (function () {
       if (sq.length > 26) { var x = sq.slice().sort(function (a, b) { return a.ca - b.ca; })[0]; moveIdx(x, -1); }
     });
   }
+  // v162: cobrança de Ouro por contratação (só em jogo online com conta; o cliente liga com setSignFee e o servidor cobra em wallets/{uid}, ver functions/loja.js)
+  // Preço por classe no momento de assinar. Isento: renovações, subida da academia, jogadores à experiência, empréstimos, trocas entre humanos, caixas/prémios, IA.
+  var SIGN_GOLD = [5, 40, 80, 200], SIGN_FREE_MAX = 8, SIGN_PAID_MAX = 4, MIN_SQUAD = 16, SIGN_HIDDEN = 15, SIGNFEE = false, SIGNHID = false;
+  function setSignFee(on, hid) { SIGNFEE = !!on; SIGNHID = !!hid; } // hid: cobrar também a raridade por descobrir (15 Ouro); desligado até a jurista rever
+  // devolve null quando é grátis para sempre (isento) e {cls, gold, emerg, name} quando tem de passar pelo servidor (que decide ficha grátis, teto e emergência)
+  function signPricing(hIdx, pid, mode) {
+    var h = S.humans[hIdx], p = S.players[pid]; if (!SIGNFEE || !h || !p) return null;
+    if (mode !== 'free' && mode !== 'transfer' && mode !== 'prospect') return null;
+    if (p.trial || p.own >= 0) return null;
+    if (p.club >= 0 && S.clubs[p.club] && S.clubs[p.club].human >= 0) return null; // troca entre humanos
+    if (!rarKnown(p, h.club)) { if (!SIGNHID) return null; return { hid: true, cls: null, gold: SIGN_HIDDEN, emerg: false, name: fullName(p), rar: '' }; } // raridade por descobrir: preço fixo, sem ficha, sem revelar a classe
+    var cls = Math.min(3, rarOf(p));
+    return { cls: cls, gold: SIGN_GOLD[cls], emerg: cls === 0 && squad(h.club).length < MIN_SQUAD, name: fullName(p), rar: RAR[cls].n };
+  }
   function signFree(hIdx, pid, wage, years, yth) {
     var h = S.humans[hIdx], c = S.clubs[h.club], p = S.players[pid];
+    if (SIGNFEE && signPricing(hIdx, pid, 'free')) return { ok: false, txt: 'Com a cobrança de Ouro ativa, as contratações passam pelo ecrã de contrato.' };
     if (p.club >= 0) return { ok: false, txt: 'Este jogador não está livre.' };
     if (!yth && squad(c.id).length >= 30) return { ok: false, txt: 'O plantel está cheio (máx. 30).' };
     if (yth) { var yw = youthRoom(c, p); if (yw) return { ok: false, txt: yw }; }
@@ -3798,7 +3814,7 @@ var G = (function () {
     p.wage = C.wage; p.cy = S.season + RT() * C.yrs; p.ab = C.ab; p.gb = C.gb; p.rc = C.rc; p.raise = C.raise; p.role = C.role; p.val = valueOf(p);
     p.trial = null; club.bal -= C.sign + agentFee(C, mode, p); led(club, 'buys', -(C.sign + agentFee(C, mode, p))); p.mor = Math.min(100, Math.max(p.mor, 75) + (mode === 'renew' ? 8 : 0)); p.rcx = 0;
   }
-  function contractNegotiate(hIdx, pid, C0, mode, oid, gold) {
+  function contractNegotiate(hIdx, pid, C0, mode, oid, gold, pay) {
     var h = S.humans[hIdx], club = S.clubs[h.club], p = S.players[pid], C = normC(C0), key = negKey(hIdx, pid) + mode;
     if (!p) return { ok: false, txt: 'Jogador inválido.' };
     var o = null;
@@ -3816,6 +3832,8 @@ var G = (function () {
     var ev = contractEval(p, club, C, mode === 'renew' || mode === 'pro' ? mode : 'sign');
     if (useG) { C.wage = goldWage(p, club); ev.U = 1; }
     if (ev.U >= 1) {
+      var pr = mode === 'free' || mode === 'transfer' ? signPricing(hIdx, pid, mode) : null; // v162: Ouro por contratação
+      if (pr && !pay) return { ok: false, state: 'pay', pr: pr, txt: 'Falta confirmar o preço em Ouro.' };
       if (useG) { invOf(h).gold--; if (o) o.gold = 0; }
       var res;
       if (mode === 'transfer') { res = executeDeal(o, C); if (!res.ok) return { ok: false, state: 'error', txt: res.txt }; }
@@ -4241,7 +4259,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
