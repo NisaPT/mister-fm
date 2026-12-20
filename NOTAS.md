@@ -221,4 +221,4 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v162
 - Mundo Livre, ecrã inicial (só ecrã, sem recompensas nem servidor): cartão «Para fazer» com contagem decrescente até à próxima jornada (09:00 ou 20:00), ex. «Jogo em 5 h 20 min» (atualiza a cada 20 s, `MD.cdTxt`); lista de 3 a 5 tarefas concretas (urgentes primeiro): contratos a acabar com nomes, propostas pendentes, obra concluída e lista nova dos olheiros (mensagens por ler), com sugestões só quando há menos de 3.
-- «Desde a tua última visita» deixa de desaparecer depois de «Abrir o jogo»: fica guardado em `localStorage` (`mfm_mdsum_<uid>`, máx. 8 jornadas) como cartão no ecrã inicial até «Dispensar resumo» ou até mudar o dia (hora de Lisboa). Sem alterações a saves nem ao motor.
+- «Desde a tua última visita» deixa de desaparecer depois de «Abrir o jogo»: fica guardado em `localStorage` (`mfm_mdsum_<uid>`, máx. 8 jornadas) como cartão no ecrã inicial até «Dispensar resumo» ou até mudar o dia (hora de Lisboa). Contratos a acabar passam à frente das mensagens por ler. Sem alterações a saves nem ao motor.

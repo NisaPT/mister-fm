@@ -2172,6 +2172,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     blockers().forEach(function (b) { hot++; add(b.ic, '<b class="loss">Resolver:</b> ' + b.t, b.tab, 'bad'); });
     if (offs) add('🤝', '<b>' + offs + '</b> ' + (offs === 1 ? 'negociação ou proposta' : 'negociações ou propostas') + ' de empréstimo à espera de ti', 'transfers', 'hot');
+    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho' + (U.mundo ? '<small>' + exp.slice(0, 3).map(function (p) { return esc(G.pname(p)); }).join(' · ') + (exp.length > 3 ? ' · …' : '') + '</small>' : ''), 'squad');
     if (U.mundo) { // v162: tarefas concretas: obra concluída e lista nova dos olheiros (mensagens por ler)
       var um = vm(h).filter(function (x) { return !x.read; });
       um.filter(function (x) { return /Obras conclu/i.test(x.t || ''); }).slice(0, 1).forEach(function (x) { add('🏗️', '<b>Obra concluída</b>: ' + esc((x.t || '').replace(/^Obras conclu[ií]das:\s*/i, '')) + '<small>Já podes começar outra.</small>', 'club'); });
@@ -2179,7 +2180,6 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
-    if (exp.length) add('📝', '<b>' + exp.length + '</b> contrato' + (exp.length === 1 ? '' : 's') + ' acaba(m) em Junho' + (U.mundo ? '<small>' + exp.slice(0, 3).map(function (p) { return esc(G.pname(p)); }).join(' · ') + (exp.length > 3 ? ' · …' : '') + '</small>' : ''), 'squad');
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔁', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🎯', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
