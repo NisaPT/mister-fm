@@ -217,5 +217,4 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Jogo (src/ui.js): botão «⏳ Jornada às HH:00» (a próxima), «Para fazer» com a próxima jornada, jogos da jornada e últimos resultados; ecrã do Mundo Livre com «Desde a tua última visita».
 - Teste: `node tools/v161-jornadas.js` e `node tools/v161-ritmo.js`. Motor mudou: `functions/motor` regenerado. **Publicar**: `firebase deploy --only functions:mundoPasso` (muda o agendamento; sem isto o servidor continua às 20:00 só).
 - Revisão (Sofia/Pedro): jornada idempotente por slot, `ad*` negado, `mundoAcoes` com intervalo mínimo de 2 s, alerta `MUNDO_ALERTA` se a trava ficar presa ou a jornada falhar, caixas semanais 3 por época e propostas 2 por jornada no Mundo Livre.
-- Decisão do Nelson: obras, idades e evolução dos seniores também ao ritmo antigo por dia real (`RT()` e `adayOf()` no motor; `S.rb` posto pelo servidor). Época = 25 dias reais; contratos (por época) acabam 2x mais depressa em dias reais.
-
+- Decisão do Nelson: obras, idades e evolução dos seniores também ao ritmo antigo por dia real (`RT()` e `adayOf()` no motor; `S.rb` posto pelo servidor). Época = 25 dias reais; contratos também (`RT()` na duração, `ritmoLigar()` migra os existentes uma vez).

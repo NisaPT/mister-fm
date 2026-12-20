@@ -225,8 +225,7 @@ async function passo(opc) {
   const t0 = Date.now(), G = motor(), avisos = [], resultados = {};
   try {
     const existia = await carregar(G, meta);
-    if (G.S.rb == null) G.S.rb = G.today(); // dia de jogo em que o calendário das idades passou a correr a metade (ver adayOf no motor)
-    G.S.ritmo2 = 1; // v161: 2 jornadas por dia; treino e olheiros mantêm o ritmo de 1 por dia real (ver ritmoDia no motor)
+    G.ritmoLigar(); // v161: 2 jornadas por dia: treino/olheiros/obras/idades/contratos ao ritmo de antes por dia real (ver RT, adayOf e ritmoDia no motor). Só migra uma vez.
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     const antes = { week: G.S.week, season: G.S.season };
     if (jogar) {

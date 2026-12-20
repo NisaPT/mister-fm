@@ -27,4 +27,12 @@ console.log('idades após 100 jornadas: sem ritmo2', JSON.stringify(i1), '| ritm
 ok = ok && i2.anos > 0 && i2.anos < 0.75 * i1.anos;
 // obras: duração dobra
 { delete require.cache[require.resolve('../functions/motor/engine.js')]; const E = require('../functions/motor/engine.js'); E.newWorld(); E.mundoAdd('T', 300, 1); const c = E.S.clubs[300], w1 = E.expandCost(c, 10).wk; E.S.ritmo2 = 1; const w2 = E.expandCost(c, 10).wk; console.log('obra de estádio 10%: semanas', w1, '->', w2); ok = ok && w2 === 2 * w1; }
+// contratos: ritmoLigar duplica o que falta; contratos novos duram o dobro das épocas
+{ const load = () => { delete require.cache[require.resolve('../functions/motor/engine.js')]; const E = require('../functions/motor/engine.js'); E.newWorld(); E.mundoAdd('T', 300, 1); return E; };
+  const rem = (E) => { const S = E.S, l = Object.values(S.players).filter((p) => p.club >= 0 && !p.yth); return l.reduce((x, p) => x + (p.cy - S.season), 0) / l.length; };
+  const E1 = load(), r1 = rem(E1), E2 = load(), a2 = rem(E2); E2.ritmoLigar(); const r2 = rem(E2), again = E2.ritmoLigar();
+  console.log('contratos: épocas que faltam em média', r1.toFixed(2), '->', r2.toFixed(2), '| segunda ligação ignorada', again === false);
+  for (let i = 0; i < 100; i++) { E1.endWeek(); E2.endWeek(); }
+  const f1 = rem(E1), f2 = rem(E2); console.log('após 100 jornadas: sem ritmo2', f1.toFixed(2), '| ritmo2', f2.toFixed(2));
+  ok = ok && Math.abs(r2 - 2 * a2) < 1e-9 && again === false && f2 > 1.5 * f1; }
 console.log(ok ? 'OK' : 'FALHA'); process.exit(ok ? 0 : 1);
