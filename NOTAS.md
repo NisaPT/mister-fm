@@ -251,3 +251,8 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - D2: legenda das cores passou para antes do campo; campo mais alto em vertical (68/102); `#page` com padding em baixo.
 - D9: símbolo ✓ ≈ ! ✕ junto à cor de adequação (cartas, legenda e lista de candidatos).
 - D4 (só Plantel): texto de dados mínimo 11 px. D3 (só Tática): em horizontal o campo cabe na altura útil. Teste: `node tools/v167-tatica.js`.
+
+## v168 (resto da auditoria do Diogo)
+- D5: avisos duram 2,2–3,8 s consoante o tamanho. D6: em horizontal o cartão do tutorial sem alvo vai para a direita e, à esquerda, deixa o menu lateral livre. D7: "É a vez de…" em duas colunas em horizontal; sem "·" solto.
+- D10: cabeçalho compacto nos separadores (menos o Painel). D11: `--dim` #9aa6bd. D12: contorno dourado em `:focus-visible`. D13: Opções → "Texto maior" (`mfm_bigtext`, `html.bigtext{zoom:1.15}`).
+- D14 (idioma por defeito) não alterado: é decisão de produto (o i18n segue o idioma do aparelho). D15: os separadores bloqueados já abrem o cartão "locked" do tutorial.

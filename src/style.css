@@ -5,7 +5,7 @@
    TYPE: Verdana 12px a negrito, títulos 28px amarelos com sombra */
 :root {
   --navy: #0e121a; --navy2: #07090e; --steel: #3d6bbd; --steel2: #264a96; --edge: #3a4560; --edge2: #2a3345;
-  --text: #e8ecf4; --dim: #8f9bb2; --acc: #d9b865; --org: #e0903a;
+  --text: #e8ecf4; --dim: #9aa6bd; --acc: #d9b865; --org: #e0903a;
   --win: #6dff8a; --loss: #ff6b5a; --draw: #f0c84a; --blue: #8fb4e8; --pitch: #2f7d34; --pitch2: #2a7230;
   --glass: rgba(20, 26, 38, .72);
 }
@@ -2352,3 +2352,29 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .nx-sqd .nx-sl small { font-size: 11px; letter-spacing: .02em; }
 .nx-sqd .nx-q small { font-size: 11px; }
 .nx-sqd .nx-kpi { padding: 8px 6px; min-width: 0; } .nx-sqd .nx-kpi small { letter-spacing: 0; text-transform: none; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===================== v168: tutorial e ecrã "É a vez de…" em horizontal, avisos (Diogo D5, D6, D7) ===================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tz-card.tzl { left: 84px; width: min(400px, calc(100vw - 100px)); }
+  .tz-card.tzr { width: min(400px, 52vw); }
+  .tz-card { max-height: calc(100dvh - 16px); }
+  .hov2 { min-height: 100dvh; padding: 8px; }
+  .hov2 > div { max-width: min(680px, 100%); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; text-align: left; padding: 12px 20px; max-height: calc(100dvh - 16px); overflow: auto; }
+  .hov2 > div > .hocrest { grid-column: 1; grid-row: 1 / span 6; }
+  .hov2 > div > :not(.hocrest) { grid-column: 2; margin-top: 2px; margin-bottom: 2px; }
+  .hov2 .big { font-size: 24px; } .hov2 > div > br { display: none; }
+  .hov2 button.pri { font-size: 16px !important; padding: 8px 20px !important; justify-self: start; }
+}
+/* v168: D11 contraste (--dim #9aa6bd), D12 foco visível por teclado, D13 texto maior, botão Menu do ecrã de vez */
+.hov2 button[data-act=menu] { justify-self: start; }
+:focus-visible { outline: 2px solid #d9b865; outline-offset: 2px; }
+.nx-pc:focus-visible, .nx-mv:focus-visible, .nx-li:focus-visible, .nx-msg:focus-visible { outline: 2px solid #d9b865 !important; outline-offset: 2px; }
+html.bigtext { zoom: 1.15; }
+/* v168 D10: cabeçalho de separador compacto no telemóvel vertical (o Painel mantém o grande) */
+@media (max-width: 560px) and (orientation: portrait) {
+  .nx:not(.nx-home) > .nx-head { padding: 8px 10px; border-radius: 14px; }
+  .nx:not(.nx-home) > .nx-head .nx-ht { gap: 8px; } .nx:not(.nx-home) > .nx-head .nx-ht > i { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .nx:not(.nx-home) > .nx-head .nx-ht h2 { font-size: 17px; } .nx:not(.nx-home) > .nx-head .nx-ht p { display: none; }
+  .nx:not(.nx-home) > .nx-head .nx-kpis { margin-top: 6px; gap: 5px; } .nx:not(.nx-home) > .nx-head .nx-kpi { padding: 4px 8px; }
+  .nx:not(.nx-home) > .nx-head .nx-kpi b { font-size: 14px; }
+}
