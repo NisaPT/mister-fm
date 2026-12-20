@@ -1052,7 +1052,7 @@ var APP_V='v171'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       ['Probabilidades dos packs', 'Os packs de jogadores mostram as probabilidades de cada resultado antes de os abrires.'],
       ['Como denuncio um nome?', 'Usa o botão ⚑ junto ao nome (🚩 nas salas). Os nomes inadequados são revistos e, se for caso disso, trocados.'],
       ['Como apago a conta e os dados?', 'Opções → Conta → Apagar conta, ou na página apagar-conta.html. Apaga a conta e os dados associados; podemos guardar registos antiabuso (por exemplo, de compras e denúncias) até 12 meses.'],
-      ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 5 letras. Ambos precisam de internet e de conta.'],
+      ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 6 caracteres. Ambos precisam de internet e de conta.'],
       ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). Menores de 18 anos só podem fazer compras com autorização dos pais. A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
     ];
     return '<div class="panel" id="faqp"><h3>Suporte e perguntas frequentes</h3>' +
