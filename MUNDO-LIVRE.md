@@ -61,3 +61,12 @@ Três modos de jogo: **Individual** (Novo jogo), **Salas** (online à vez com am
 ## Por fazer
 - Limites por par de treinadores e por época nos negócios entre treinadores reais.
 - Ids estáveis entre o aparelho e o servidor.
+
+## v163: poda de jogadores livres (só Mundo Livre, `S.ritmo2`)
+- **Problema:** os livres cresciam (160 → ~7 000 em 200 jornadas, 98% juniores libertados pela IA), com o estado a subir ~85 KB por dia real. Risco: memória das funções, descarga e escrita, não o limite de 1 MiB.
+- **`prunePool()`** (fim de `seasonPlayers`, depois da limpeza antiga): só toca em `club < 0`. Apaga adultos com mais de 32 anos, adultos acima dos 3 melhores por posição, faixa de 10 de qualidade e classe de raridade, e juniores (≤18) acima dos melhores de cada classe (165 Comuns, 75 Raros, 60 Épicos, por `pa` + 0,3×`ca`), para a mistura 55/25/20 ficar como sem poda (parecer do Pedro). Parâmetros em `PODA`.
+- **Nunca apaga:** contratados, emprestados (`own`), olheiros e experiência (`pros`, `trial`), com prémios (`aw`), raridade ≥ 3 (lendários, `pa` ≥ 161), referenciados em ofertas, cláusulas, negociações, mercado recente, hall of fame ou vigilância dos treinadores, e **o que um treinador dispensou há menos de 3 épocas** (`p.dispEp`, posto em `moveIdx` quando um clube humano liberta o jogador: dispensa, contrato acabado, junior libertado aos 19). Esses também não se reformam por idade (exceto 39+) nem entram na limpeza antiga. A marca sai ao ser contratado.
+- **Olheiros:** `prospectDismiss` passa a deixar o jovem nos livres, protegido (antes apagava).
+- **Jogo individual:** sem alterações (tudo depende de `S.ritmo2`).
+- **Teste/medição:** `node tools/v163-poda.js [jornadas]` (antes/depois no mesmo mundo + proteções + fim de época). 150 jornadas: livres 3 602 → 538, jogadores −9%, gzip 1,74 → 1,65 MB. Proposta completa: `PROPOSTA-PODA-LIVRES.md` (pasta do projeto).
+- **Para o Hugo:** vigiar nº de partes do estado (alerta ≥ 4), duração/memória do passo (> 4 min ou > 1,5 GiB; o fim de época é o mais pesado, e o primeiro depois do deploy apaga milhares de livres de uma vez) e o nº de livres (< 1 000).
