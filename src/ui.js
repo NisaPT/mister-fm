@@ -1,4 +1,4 @@
-var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v170'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -416,13 +416,16 @@ var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var ON = {
     code: null, slot: -1, g: 0, meta: null, busy: false, dirty: false, timer: null, sig: '',
     ref: function (c) { return CLD.db.doc('rooms/' + (c || ON.code)); },
-    mk: function () { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = '', i; for (i = 0; i < 5; i++) o += A.charAt(Math.floor(Math.random() * A.length)); return o; },
+    mk: function () { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = '', i; for (i = 0; i < 6; i++) o += A.charAt(Math.floor(Math.random() * A.length)); return o; },
     store: function () { try { if (ON.code) localStorage.setItem('mfm_online', JSON.stringify({ code: ON.code, slot: ON.slot })); else localStorage.removeItem('mfm_online'); } catch (e) {} },
     saved: function () { try { return JSON.parse(localStorage.getItem('mfm_online') || 'null'); } catch (e) { return null; } },
-    putSnap: function () {
+    // v167: "antes" (opcional) corre depois de partir o estado e antes de gravar as partes; ao criar a sala é aqui que a sala é criada,
+    // porque as regras já não deixam gravar partes numa sala que não existe (anti-abuso de armazenamento).
+    putSnap: function (antes) {
       return CLD.gz(G.serialize()).then(function (t) {
         var parts = [], i, N = 200000, g = Date.now(), b = CLD.db.doc('rooms/' + ON.code).collection('c'), chain = Promise.resolve();
         for (i = 0; i < t.length; i += N) parts.push(t.slice(i, i + N));
+        if (antes) chain = chain.then(function () { return antes({ g: g, n: parts.length }); });
         parts.forEach(function (x, k) { chain = chain.then(function () { return b.doc(g + '_' + k).set({ d: x }); }); });
         return chain.then(function () { return { g: g, n: parts.length }; });
       });
@@ -440,10 +443,12 @@ var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     },
     create: function (slot) {
       var st = S(); ON.code = ON.mk(); ON.slot = slot; ON.g = 0;
-      return ON.putSnap().then(function (r) {
+      var code = ON.code, criada = false;
+      return ON.putSnap(function (r) {
         var slots = st.humans.map(function (h, i) { return { name: h.name, club: h.club, cn: club(h.club).name, uid: i === slot ? CLD.uid : null }; });
-        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; });
-      }).catch(function () { ON.code = null; ON.slot = -1; return false; });
+        return ON.ref().set({ code: ON.code, host: CLD.uid, uids: [CLD.uid], g: r.g, n: r.n, turn: st.turn, season: st.season, week: st.week, slots: slots, upd: Date.now(), by: CLD.uid }).then(function () { criada = true; });
+      }).then(function (r) { ON.g = r.g; st.online = ON.code; ON.store(); ON.start(); return true; })
+        .catch(function () { ON.code = null; ON.slot = -1; if (criada) { try { ON.ref(code).delete().catch(function () {}); } catch (e) {} } return false; });
     },
     push: function () {
       if (!ON.code || !CLD.ok) return Promise.resolve();
@@ -1741,7 +1746,7 @@ var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     h += '</div>';
     if (!solo) {
       if (CLD.ok) h += '<div class="hm-on hm-in" style="--d:3">' + (sv ? '<button class="hm-resume" data-act="onresume"><span>Voltar à sala</span><b>' + esc(sv.code) + '</b><i aria-hidden="true">›</i></button>' : '') +
-        '<label class="hm-code"><span class="hm-cdl">Tenho um código</span><span class="hm-cr"><input id="oncode" placeholder="ABCDE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="pri" data-act="onjoin">Entrar na sala</button></span></label></div>';
+        '<label class="hm-code"><span class="hm-cdl">Tenho um código</span><span class="hm-cr"><input id="oncode" placeholder="ABCDEF" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala"><button class="pri" data-act="onjoin">Entrar na sala</button></span></label></div>';
       else h += '<div class="hm-on hm-in" style="--d:3"><p class="dim" style="margin:0">Não foi possível ligar ao servidor online (Firebase). Confirma a internet e volta a abrir o jogo. Enquanto isso, podes jogar com vários treinadores no mesmo aparelho em <b>Jogar sozinho</b>.</p></div>';
     }
     h += '<div id="msaves" class="hm-in" style="--d:4"><div class="hm-cont hm-skel"><span class="hm-k">A procurar jogos gravados…</span><b>&nbsp;</b><small>&nbsp;</small></div></div></section></div></div>';
