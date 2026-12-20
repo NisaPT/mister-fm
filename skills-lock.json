@@ -7,6 +7,12 @@
       "skillPath": "plugin/skills/app-analytics/SKILL.md",
       "computedHash": "d448c0b063be9aaf8a50e34e396708a705cf5a03553ecd7d6a09d621b6e11cc4"
     },
+    "balance-economy": {
+      "source": "bunhine0452/ai-game-designer",
+      "sourceType": "github",
+      "skillPath": "plugins/game-designer/skills/balance-economy/SKILL.md",
+      "computedHash": "ff646d809fe7cbe9aadec0e0a21eadd89945530895279ca091263ca5aaed5837"
+    },
     "brainstorm-ideas-existing": {
       "source": "phuryn/pm-skills",
       "sourceType": "github",
@@ -36,6 +42,36 @@
       "sourceType": "github",
       "skillPath": "skills/gplay-submission-checks/SKILL.md",
       "computedHash": "8c3bc1c6b1f18dba12b1a1bb7fec2356506dd9555b698aee79c37f97897984f5"
+    },
+    "cs-sop": {
+      "source": "asgard-ai-platform/skills",
+      "sourceType": "github",
+      "skillPath": "cs-sop/SKILL.md",
+      "computedHash": "672aff783bd6680836d9c6613f9a35e66cefcbdf6993428aec8b3ca9fffd3852"
+    },
+    "engagement-inbox-manager": {
+      "source": "aaron-he-zhu/aaron-marketing-skills",
+      "sourceType": "github",
+      "skillPath": "social/host/engagement-inbox-manager/SKILL.md",
+      "computedHash": "bda99a09649396eb9027dcc117a98bf1f43160602d8b1e33fc99c71224cde888"
+    },
+    "game-monetization": {
+      "source": "omer-metin/skills-for-antigravity",
+      "sourceType": "github",
+      "skillPath": "skills/game-monetization/SKILL.md",
+      "computedHash": "7c62ab952adbb62647fc450d5892402cc23a3373ed1eec567d043eb86d93b0ff"
+    },
+    "knowledge-base-article-writing": {
+      "source": "seb1n/awesome-ai-agent-skills",
+      "sourceType": "github",
+      "skillPath": "customer-success/knowledge-base-article-writing/SKILL.md",
+      "computedHash": "69a14f03ec0392449ef793679f00c1e4f616ffe3bafab8383d7e74c169a9c2d1"
+    },
+    "launch-feedback-synthesizer": {
+      "source": "aaron-he-zhu/aaron-marketing-skills",
+      "sourceType": "github",
+      "skillPath": "launch/prove/launch-feedback-synthesizer/SKILL.md",
+      "computedHash": "b35315bfd002508abb46bfd9c9601e7a3fc8c76cd9916e72628f4fcdb03c6879"
     },
     "market-research": {
       "source": "affaan-m/ecc",
