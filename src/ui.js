@@ -1480,7 +1480,7 @@ var APP_V='v161'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       });
     },
     // ---- v152: jogar o mundo durante o dia (tudo menos a jornada, que é às 09:00 e às 20:00) ----
-    NEG: /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
+    NEG: /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js

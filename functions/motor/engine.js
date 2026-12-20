@@ -2683,6 +2683,7 @@ var G = (function () {
     prar: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' }
   };
   var PZ_KEYS = ['m10', 'm5', 'm25', 'clk', 'pts', 'm50', 'cwk'], PZ_CAP = { wk: 6, se: 2, st: 7 };
+  function pzWk() { return S.ritmo2 ? 3 : PZ_CAP.wk; } // v161: no Mundo Livre (2 jornadas por dia) o teto de caixas dos objetivos semanais baixa para metade (Pedro)
   var PZ_GOALS = {
     win: { g: 'r', w: 3, m: 1, t: 'Ganhar pelo menos 1 jogo', f: function (s) { return s.w >= 1; } },
     unb: { g: 'r', w: 2, m: 0, t: 'Não perder nenhum jogo', f: function (s) { return s.l === 0; } },
@@ -2754,7 +2755,7 @@ var G = (function () {
     var Z = pzEnsure(h), k = S.season * 100 + S.week;
     if (Z.g && Z.g.k === k) return Z.g;
     var X = pzFxLeft(h), ls = [];
-    if (X.n && Z.cnt.wk < PZ_CAP.wk) {
+    if (X.n && Z.cnt.wk < pzWk()) {
       var grp = shuffle(['r', 'c', 'g', 'd']).slice(0, 3);
       grp.forEach(function (gp) {
         var ids = Object.keys(PZ_GOALS).filter(function (id) { var d = PZ_GOALS[id]; return d.g === gp && (!d.away || X.away); });
@@ -2782,7 +2783,7 @@ var G = (function () {
       st.red += ev.filter(function (e) { return e.t === 'r' && e.side === s; }).length; st.yel += ev.filter(function (e) { return e.t === 'y' && e.side === s; }).length;
       if (s === 1 && !f.n && gf > ga) pzMilestone(h, 'away1', '🏟️ Primeira vitória fora de casa', 'Ganhaste pela primeira vez num campo adversário!');
       var Z = pzEnsure(h);
-      if (!g.paid && g.l.length && pzFxLeft(h).left === 0 && g.l.every(function (id) { return pzGoalState(g, id, 0) === 'ok'; }) && Z.cnt.wk < PZ_CAP.wk) {
+      if (!g.paid && g.l.length && pzFxLeft(h).left === 0 && g.l.every(function (id) { return pzGoalState(g, id, 0) === 'ok'; }) && Z.cnt.wk < pzWk()) {
         g.paid = 1; Z.cnt.wk++;
         pzGive(h, 'wk', 'Objetivos da semana cumpridos', 'Cumpriste as 3 metas da semana (' + Z.cnt.wk + ' de ' + PZ_CAP.wk + ' possíveis nesta época).');
       }
@@ -2790,7 +2791,7 @@ var G = (function () {
   }
   function pzInfo(h) {
     var Z = pzEnsure(h), g = pzGoals(h), X = pzFxLeft(h);
-    return { goals: g.l.map(function (id) { return { id: id, t: PZ_GOALS[id].t, s: pzGoalState(g, id, X.left) }; }), paid: g.paid, nofx: !X.n, capWk: Z.cnt.wk, capWkMax: PZ_CAP.wk, capSe: Z.cnt.se, capSeMax: PZ_CAP.se, streak: Z.st.n, streakMax: PZ_CAP.st, pend: Z.q.length, ms: Z.ms };
+    return { goals: g.l.map(function (id) { return { id: id, t: PZ_GOALS[id].t, s: pzGoalState(g, id, X.left) }; }), paid: g.paid, nofx: !X.n, capWk: Z.cnt.wk, capWkMax: pzWk(), capSe: Z.cnt.se, capSeMax: PZ_CAP.se, streak: Z.st.n, streakMax: PZ_CAP.st, pend: Z.q.length, ms: Z.ms };
   }
   function pzPlayer(h, k) {
     var c = S.clubs[h.club], p;

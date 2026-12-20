@@ -216,4 +216,4 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Servidor (functions/mundo-sim.js): agendamento `0 9,20 * * *`; `resumo` lista todos os jogos da jornada; `treinadores/{uid}.recentes` guarda as últimas 8 jornadas; o aviso push diz a hora da jornada. Motor e functions/motor sem alterações (sem migração).
 - Jogo (src/ui.js): botão «⏳ Jornada às HH:00» (a próxima), «Para fazer» com a próxima jornada, jogos da jornada e últimos resultados; ecrã do Mundo Livre com «Desde a tua última visita».
 - Teste: `node tools/v161-jornadas.js` e `node tools/v161-ritmo.js`. Motor mudou: `functions/motor` regenerado. **Publicar**: `firebase deploy --only functions:mundoPasso` (muda o agendamento; sem isto o servidor continua às 20:00 só).
-
+- Revisão (Sofia/Pedro): jornada idempotente por slot, `ad*` negado, `mundoAcoes` com intervalo mínimo de 2 s, alerta `MUNDO_ALERTA` se a trava ficar presa ou a jornada falhar, caixas semanais 3 por época e propostas 2 por jornada no Mundo Livre.

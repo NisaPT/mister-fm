@@ -10,12 +10,12 @@ const { getMessaging } = require('firebase-admin/messaging');
 if (!getApps().length) initializeApp();
 
 const MUNDO = 'w1', REGION = 'europe-west1', PARTE = 900000; // bytes por documento (limite do Firestore: 1 MiB)
-const MAX_PROPOSTAS_SEMANA = 3, BANDA = [0.8, 3];
+const MAX_PROPOSTAS_SEMANA = 2, BANDA = [0.8, 3];
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
 // Regra: funções do motor cujo 1.º parâmetro é o índice do treinador (hIdx) e que não sejam jogos nem da Loja; mais algumas que levam um id e são verificadas à mão.
-const NEGADAS = /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
+const NEGADAS = /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
 function permitidas(G) {
   const o = {};
   Object.keys(G).forEach((n) => { if (typeof G[n] === 'function' && !NEGADAS.test(n) && /^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G[n]))) o[n] = 'h'; });
@@ -43,7 +43,7 @@ async function carregar(G, meta) {
   G.load(zlib.gunzipSync(buf).toString('utf8'));
   return true;
 }
-async function gravar(G, antigo, tick, dono) {
+async function gravar(G, antigo, tick, dono, slot) {
   // estado completo: só o servidor lê (firestore.rules). Os clientes recebem a cópia pública e o seu registo privado.
   const buf = zlib.gzipSync(Buffer.from(G.serialize(), 'utf8')), g = Date.now(), n = Math.ceil(buf.length / PARTE);
   for (let k = 0; k < n; k++) await estado().doc('p_' + g + '_' + k).set({ d: buf.subarray(k * PARTE, (k + 1) * PARTE) });
@@ -60,7 +60,7 @@ async function gravar(G, antigo, tick, dono) {
   await Promise.all(antigos.docs.filter((d) => !vivos.has(d.id)).map((d) => d.ref.delete().catch(() => {})));
   const humanos = G.S.humans.map((h) => h.club).sort((a, b) => a - b);
   await publico().doc('meta').set({ g, n: np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp() });
-  await estado().doc('meta').set({ g, n, np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp(), ocupado: null }, { merge: true });
+  await estado().doc('meta').set({ g, n, np, semana: G.S.week, epoca: G.S.season, tick, humanos, quando: FieldValue.serverTimestamp(), ocupado: null, erro: null, ...(slot ? { slot } : {}) }, { merge: true });
   if (antigo) {
     await Promise.all(Array.from({ length: antigo.n }, (_, k) => estado().doc('p_' + antigo.g + '_' + k).delete().catch(() => {}))); // só depois de a nova estar completa
     await Promise.all(Array.from({ length: antigo.np || 4 }, (_, k) => publico().doc('p_' + antigo.g + '_' + k).delete().catch(() => {})));
@@ -207,14 +207,20 @@ async function publicar(G, antes, dono, resultados, tick) {
 
 // um passo do mundo. Devolve um relatório (usado no registo e nos testes).
 async function passo(opc) {
-  const jogar = !opc || opc.jogar !== false;
+  const jogar = !opc || opc.jogar !== false, slot = opc && opc.slot;
   const mref = estado().doc('meta'), db = getFirestore();
   const meta = await db.runTransaction(async (tx) => {
     const m = await tx.get(mref), d = m.exists ? m.data() : null;
     if (d && d.ocupado && d.ocupado.toMillis() > Date.now() - 9 * 60e3) return 'ocupado';
+    if (jogar && slot && d && d.slot === slot) return 'jogado'; // a jornada deste horário já foi jogada (o agendador pode disparar duas vezes)
+    if (d && d.ocupado) { // trava presa: um passo anterior morreu sem a libertar
+      console.error('MUNDO_ALERTA trava ocupado presa desde ' + new Date(d.ocupado.toMillis()).toISOString() + ' (assumida por um novo passo)');
+      tx.set(mref, { erro: 'trava presa desde ' + new Date(d.ocupado.toMillis()).toISOString(), erroEm: Timestamp.now() }, { merge: true });
+    }
     tx.set(mref, { ocupado: Timestamp.now() }, { merge: true });
     return d || null;
   });
+  if (meta === 'jogado') return { ok: true, ignorado: true, motivo: 'jornada ' + slot + ' já jogada' };
   if (meta === 'ocupado') return { ok: false, motivo: 'já está a correr' };
   const t0 = Date.now(), G = motor(), avisos = [], resultados = {};
   try {
@@ -228,10 +234,11 @@ async function passo(opc) {
     }
     const t2 = Date.now();
     if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0));
-    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono);
+    const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono, jogar && slot ? slot : null);
     return { ok: true, novo: !existia, semana: G.S.week, epoca: G.S.season, treinadores: G.S.humans.length, ...w, ms: { total: Date.now() - t0, carregar: t1 - t0, simular: t2 - t1 }, avisos };
   } catch (e) {
-    await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300) }, { merge: true }); throw e;
+    console.error('MUNDO_ALERTA o passo falhou: ' + String(e && e.message || e).slice(0, 300));
+    await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
 exports._passo = passo;
@@ -251,7 +258,9 @@ exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes',
 // v161: todos os dias às 09:00 e às 20:00 (Lisboa): 1 jornada = 1 semana de jogo (até 4 jogos por dia com as taças). Joga-se com ou sem o treinador ligado.
 // Precisa de memória: o mundo tem ~10 MB em texto.
 exports.mundoPasso = onSchedule({ region: REGION, schedule: '0 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
-  let r = await passo();
-  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo(); } // o "juntar" pode estar a correr: tenta outra vez
+  const slot = hojeLisboa() + 'T' + horaJornada().slice(0, 2); // ex. 2026-12-20T09: cada horário joga no máximo uma vez
+  let r = await passo({ slot });
+  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // o "juntar" pode estar a correr: tenta outra vez
+  if (!r || r.ok === false) console.error('MUNDO_ALERTA jornada ' + slot + ' não foi jogada: ' + JSON.stringify(r));
   console.log('Mundo Livre passo:', JSON.stringify(r));
 });
