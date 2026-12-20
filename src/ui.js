@@ -1,4 +1,4 @@
-var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -27,7 +27,7 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (b) { var bt = document.createElement('button'); bt.className = 'sm pri'; bt.textContent = b.t; Object.keys(b).forEach(function (k) { if (k !== 't') bt.dataset[k] = b[k]; }); bt.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); }); d.appendChild(bt); }
       box.appendChild(d); while (box.children.length > 4) box.firstChild.remove();
     }
-    var ms = b ? 7000 : 3800, bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
+    var ms = b ? 7000 : Math.min(3800, 2200 + String(t).replace(/<[^>]*>/g, '').length * 20), bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
     if (bar) { d.style.setProperty('--td', ms + 'ms'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   }
   function cname(id) { return id >= 0 ? esc(club(id).name) : '<span class="dim">Livre</span>'; }
@@ -942,7 +942,7 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var cy = y + h2 / 2, cx = x + w / 2;
       if (W > H_ * 1.15) pos = cx < W / 2 ? 'r' : 'l'; else pos = cy < H_ / 2 ? 'b' : 't';
       o.classList.add('hasspot');
-    } else { sp.style.display = 'none'; o.classList.remove('hasspot'); }
+    } else { sp.style.display = 'none'; o.classList.remove('hasspot'); if (W > H_ * 1.15) pos = 'r'; } // v168: em horizontal o cartão sem alvo vai para a direita, não tapa o menu lateral
     card.classList.remove('tzc', 'tzb', 'tzt', 'tzl', 'tzr'); card.classList.add('tz' + pos);
   }
   function tzRender() {
@@ -2036,7 +2036,7 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var h = H(), c = myClub();
     var unread = vm(h).filter(function (m) { return !m.read; }).length;
     var nf = G.nextOppText(c.id);
-    app.innerHTML = '<div class="handover hov2"><div style="--hc:' + COLORS[h.color % 8] + '"><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + ' · ' + (S().humans.length > 1 ? 'Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
+    app.innerHTML = '<div class="handover hov2"><div style="--hc:' + COLORS[h.color % 8] + '"><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + (S().humans.length > 1 ? ' · Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
       '<div class="big" style="color:' + COLORS[h.color % 8] + '">É a vez de ' + esc(h.name) + '!</div>' +
       '<div class="hocrest">' + crest(c, 64) + '</div><div style="font-size:20px;margin:8px 0">' + esc(c.name) + ' <span class="dim">· ' + esc(S().leagues[c.lg].name) + '</span></div>' +
       (nf ? '<p>Próximo jogo: <b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b> <span class="dim">(' + esc(G.compName(nf)) + ', ' + G.weekDate(S().season, nf.w) + ')</span></p>' : '') +
@@ -2992,11 +2992,22 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     c.tac.subs = subs.filter(function (x, k) { return x != null && x >= 0 && subs.indexOf(x) === k && xi.indexOf(x) < 0; }).slice(0, 9);
   }
+  // v167: nome curto para o relvado: nunca fica só "de/da/do"; sem partículas à frente, e se não couber fica o último apelido (Diogo D1/D8)
+  var NPART = /^(de|da|do|dos|das|di|du|van|von|der|den|le|la|el|al|bin|ben|dal|del|della|y|e)$/i;
+  function shortLn(ln, max, one) {
+    var t = String(ln || '').split(/\s+/).filter(Boolean), sig = t.filter(function (w) { return !NPART.test(w); });
+    if (!sig.length) return String(ln || '');
+    var full = sig.join(' ');
+    if (full.length <= max) return full;
+    var last = sig[sig.length - 1]; if (last.length <= (one || max)) return last;
+    var first = sig[0]; return (first.length <= max && first.length >= last.length ? first : last.slice(0, max - 1) + '.');
+  }
+  var FSYM = { fg: '✓', fy: '≈', fo: '!', fr: '✕' }; // v167: a cor da posição leva também um símbolo (daltónicos, Diogo D9)
   function tCard(p, slotName, cls, sel, act, idx, small) {
     if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq"><b>+</b></div><div class="pn">Vazio</div></div>';
     var f = fitCls(p, slotName || p.pos), qv = slotName ? Math.round(G.eff(p, slotName) / 2) : q(p), warn = p.ylw >= 3 ? '<span class="cd">🟨' + p.ylw + '</span>' : '', gl = p.g ? '<span>⚽' + p.g + '</span>' : '', as = p.as ? '<span>🅰' + p.as + '</span>' : '';
     return '<div class="pcard ' + f + ' rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '">' + (slotName ? '<div class="ps">' + G.POS_PT[slotName] + '</div>' : '') +
-      '<div class="pq"><b>' + qv + '</b></div><div class="pn">' + esc(p.ln.length > 11 ? p.ln.slice(0, 10) + '.' : p.ln) + ' ' + formArrow(p) + '</div>' +
+      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 7, 9) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
       '<div class="pb" title="Forma física ' + Math.round(p.fit) + '%"><i style="width:' + Math.round(p.fit) + '%;background:' + (p.fit > 80 ? '#3fae6a' : p.fit > 60 ? '#d9b865' : '#e23a2a') + '"></i></div>' +
       (small ? '' : '<div class="pi">' + (formOf(p) ? '<span>' + formOf(p).toFixed(1) + '</span>' : '') + gl + as + warn + '</div>') + '</div>';
   }
@@ -3023,6 +3034,7 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           '<div class="cq"><b>' + Math.round(r.sc / 2) + '</b>' + (slot && !r.bad && p.id !== cur ? '<span class="' + (r.d > 0.05 ? 'win' : r.d < -0.05 ? 'loss' : 'dim') + '">' + (r.d > 0.05 ? '+' : '') + r.d.toFixed(1) + '</span>' : '') + '</div></div>';
       }).join('') + '</div></div></div>');
   }
+  function tLegend() { return '<div class="legend" role="note"><span><i class="fd fg"></i>Natural</span><span><i class="fd fy"></i>Joga bem</span><span><i class="fd fo"></i>Adaptado</span><span><i class="fd fr"></i>Fora de posição</span></div>'; }
   // v70: Tática com o estilo nx-* (o relvado, as cartas e o banco continuam iguais; sistema, mentalidade e instruções em cartões)
   function tabTactics(m) {
     var c = myClub(), slots = G.FORMATIONS[c.tac.form]; G.validateLineup(c);
@@ -3032,9 +3044,9 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var html = '<div class="nx nx-tac">' + nxHead('📋', 'Tática', esc(c.tac.form) + ' · ' + G.MENT[c.tac.ment].n + (c.tac.auto ? ' · equipa automática' : ''), c.tac.auto ? nxPill('<i></i>Automática', 'on') : '',
       nxKpi('🛡️', 'Defesa', Math.round(st.d / 2)) + nxKpi('🎯', 'Meio-campo', Math.round(st.m / 2)) + nxKpi('⚽', 'Ataque', Math.round(st.a / 2)));
     html += '<div class="nx-tacg"><section class="nx-card nx-xi" style="--d:1"><header class="nx-ch"><h3><i aria-hidden="true">👕</i>Equipa titular</h3><button class="pri sm" data-act="autoxi">✨ Escolher melhor onze</button></header>' +
-      '<p class="nx-sub">Toca num jogador para ver os dados dele e escolher outro para essa posição. A cor mostra se joga na posição certa.</p><div class="pitch">';
+      '<p class="nx-sub">Toca num jogador para ver os dados dele e escolher outro para essa posição. A cor e o símbolo mostram se joga na posição certa.</p>' + tLegend() + '<div class="pitch">';
     slots.forEach(function (sn, i) { var xy = slotPos(slots, i); html += '<div class="slot2" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' + tCard(S().players[c.tac.xi[i]], sn, '', sel && sel.t === 'x' && sel.i === i, 'x', i) + '</div>'; });
-    html += '</div><div class="legend"><span><i class="fd fg"></i>Natural</span><span><i class="fd fy"></i>Joga bem</span><span><i class="fd fo"></i>Adaptado</span><span><i class="fd fr"></i>Fora de posição</span></div>' +
+    html += '</div>' +
       '<header class="nx-ch nx-bh"><h3><i aria-hidden="true">🪑</i>Banco <span class="nx-n">' + nb + '/9</span></h3></header><div class="bench">';
     for (var k = 0; k < 9; k++) html += tCard(S().players[c.tac.subs[k]], null, '', sel && sel.t === 's' && sel.i === k, 's', k, true);
     html += '</div></section>';
@@ -3976,10 +3988,15 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!CLD.ok) return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Não foi possível ligar ao servidor online (Firebase). Confirma a internet e volta a abrir o jogo.</p></div>';
     return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Cria uma sala e dá o código aos outros treinadores. Cada um joga no seu dispositivo, à vez.</p><div class="row"><label class="dim">O meu treinador</label><select id="onslot">' + st.humans.map(function (x, i) { return '<option value="' + i + '">' + esc(x.name) + ' · ' + esc(club(x.club).name) + '</option>'; }).join('') + '</select><button class="pri" data-act="oncreate">Criar sala</button></div></div>';
   }
+  // v168 (D13): "Texto maior" nas Opções: escala a interface 15% (guardado neste aparelho)
+  function bigTextOn() { try { return localStorage.getItem('mfm_bigtext') === '1'; } catch (e) { return false; } }
+  function applyBigText() { document.documentElement.classList.toggle('bigtext', bigTextOn()); }
+  applyBigText();
+  function bigTextPanel() { return '<div class="panel"><h3>Texto maior</h3><p class="dim">Aumenta o tamanho de tudo no ecrã em cerca de 15%. Fica guardado neste aparelho.</p><div class="row"><button data-act="bigtext" aria-pressed="' + bigTextOn() + '">' + (bigTextOn() ? '✓ Texto maior ligado (desligar)' : 'Ligar texto maior') + '</button></div></div>'; }
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
@@ -5304,6 +5321,7 @@ var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário

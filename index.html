@@ -12,7 +12,7 @@
    TYPE: Verdana 12px a negrito, títulos 28px amarelos com sombra */
 :root {
   --navy: #0e121a; --navy2: #07090e; --steel: #3d6bbd; --steel2: #264a96; --edge: #3a4560; --edge2: #2a3345;
-  --text: #e8ecf4; --dim: #8f9bb2; --acc: #d9b865; --org: #e0903a;
+  --text: #e8ecf4; --dim: #9aa6bd; --acc: #d9b865; --org: #e0903a;
   --win: #6dff8a; --loss: #ff6b5a; --draw: #f0c84a; --blue: #8fb4e8; --pitch: #2f7d34; --pitch2: #2a7230;
   --glass: rgba(20, 26, 38, .72);
 }
@@ -2333,6 +2333,58 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
   .t-chips .chip3:nth-child(n+2), #daychip { display: none; } .tsw { display: inline; }
 }
+
+/* ===================== v167: Tática e Plantel no telemóvel (auditoria Diogo D1, D2, D3, D4, D8, D9) ===================== */
+/* símbolo junto à cor de adequação (✓ natural, ≈ joga bem, ! adaptado, ✕ fora de posição): a cor deixa de ser a única pista */
+.pcard .pq > .fsb { position: absolute; right: -6px; top: -5px; width: 13px; height: 13px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 800 9px/1 system-ui, sans-serif; font-style: normal; color: #08130c; background: #3fae6a; border: 1px solid #0b0f17; letter-spacing: 0; z-index: 2; }
+.pcard .pq > .fsb.fy { background: #a8cf3f; } .pcard .pq > .fsb.fo { background: #e0a030; } .pcard .pq > .fsb.fr { background: #e23a2a; color: #fff; }
+.pcard.sm .pq > .fsb { width: 12px; height: 12px; font-size: 8.5px; right: -5px; top: -4px; }
+.fd { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; font: 800 10px/1 system-ui, sans-serif; font-style: normal; color: #08130c; margin-right: 5px; vertical-align: -3px; }
+.fd.fg::after { content: '✓'; } .fd.fy::after { content: '≈'; } .fd.fo::after { content: '!'; } .fd.fr::after { content: '✕'; color: #fff; }
+.legend { font-size: 12px; gap: 6px 14px; }
+.nx-xi > .legend { margin: 2px 0 8px; justify-content: center; }
+/* campo mais alto no telemóvel vertical: o guarda-redes já não pisa os defesas */
+@media (max-width: 560px) and (orientation: portrait) { .nx-xi .pitch { aspect-ratio: 68 / 102; } .pcard .pn { font-size: 10.5px; letter-spacing: -.01em; padding: 0; } .pcard.sm .pn { font-size: 10.5px; } .nx-xi > .legend { gap: 4px 10px; font-size: 11.5px; } .fd { margin-right: 3px; } }
+/* horizontal: o campo cabe na altura útil e os nomes ganham largura */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-xi .pitch { width: min(100%, max(310px, calc((100dvh - 118px) * 1.03))); }
+  .slot2 { width: 52px; } .pcard .pn { font-size: 10.5px; } .pcard .pq > .fsb { width: 11px; height: 11px; font-size: 8px; right: -4px; top: -4px; }
+  .nx-xi > .legend { margin: 0 0 4px; font-size: 11px; gap: 2px 10px; }
+  .nx-xi .nx-ch { margin-bottom: 4px; }
+}
+/* o conteúdo nunca fica escondido atrás da barra de navegação */
+@media (max-width: 760px) and (orientation: portrait) { #page { padding-bottom: calc(14px + env(safe-area-inset-bottom)); } }
+/* v167 (D4): no Plantel nenhum texto de dados abaixo de 11 px */
+.nx-sqd small, .nx-sqd .nx-q small, .nx-sqd .nx-tag, .nx-sqd .pos, .nx-sqd .fgc { font-size: max(11px, 1em); }
+.nx-sqd .nx-sl small { font-size: 11px; letter-spacing: .02em; }
+.nx-sqd .nx-q small { font-size: 11px; }
+.nx-sqd .nx-kpi { padding: 8px 6px; min-width: 0; } .nx-sqd .nx-kpi small { letter-spacing: 0; text-transform: none; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===================== v168: tutorial e ecrã "É a vez de…" em horizontal, avisos (Diogo D5, D6, D7) ===================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tz-card.tzl { left: 84px; width: min(400px, calc(100vw - 100px)); }
+  .tz-card.tzr { width: min(400px, 52vw); }
+  .tz-card { max-height: calc(100dvh - 16px); }
+  .hov2 { min-height: 100dvh; padding: 8px; }
+  .hov2 > div { max-width: min(680px, 100%); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; text-align: left; padding: 12px 20px; max-height: calc(100dvh - 16px); overflow: auto; }
+  .hov2 > div > .hocrest { grid-column: 1; grid-row: 1 / span 6; }
+  .hov2 > div > :not(.hocrest) { grid-column: 2; margin-top: 2px; margin-bottom: 2px; }
+  .hov2 .big { font-size: 24px; } .hov2 > div > br { display: none; }
+  .hov2 button.pri { font-size: 16px !important; padding: 8px 20px !important; justify-self: start; }
+}
+/* v168: D11 contraste (--dim #9aa6bd), D12 foco visível por teclado, D13 texto maior, botão Menu do ecrã de vez */
+.hov2 button[data-act=menu] { justify-self: start; }
+:focus-visible { outline: 2px solid #d9b865; outline-offset: 2px; }
+.nx-pc:focus-visible, .nx-mv:focus-visible, .nx-li:focus-visible, .nx-msg:focus-visible { outline: 2px solid #d9b865 !important; outline-offset: 2px; }
+html.bigtext { zoom: 1.15; }
+/* v168 D10: cabeçalho de separador compacto no telemóvel vertical (o Painel mantém o grande) */
+@media (max-width: 560px) and (orientation: portrait) {
+  .nx:not(.nx-home) > .nx-head { padding: 8px 10px; border-radius: 14px; }
+  .nx:not(.nx-home) > .nx-head .nx-ht { gap: 8px; } .nx:not(.nx-home) > .nx-head .nx-ht > i { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .nx:not(.nx-home) > .nx-head .nx-ht h2 { font-size: 17px; } .nx:not(.nx-home) > .nx-head .nx-ht p { display: none; }
+  .nx:not(.nx-home) > .nx-head .nx-kpis { margin-top: 6px; gap: 5px; } .nx:not(.nx-home) > .nx-head .nx-kpi { padding: 4px 8px; }
+  .nx:not(.nx-home) > .nx-head .nx-kpi b { font-size: 14px; }
+}
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -3554,7 +3606,7 @@ var DATA = {
     ESP: { f: 'Alejandro Pablo Sergio Javier Daniel Adrián Álvaro David Diego Hugo Iker Mario Carlos Raúl Rubén Marcos Jorge Íñigo Unai Asier Aitor Borja Gonzalo Nacho Alberto Fran Iván Óscar Víctor Martín Lucas Joel Pau Marc Jordi Xavi Oriol Dani Ander Mikel'.split(' '),
            l: 'García Fernández González Rodríguez López Martínez Sánchez Pérez Gómez Martín Jiménez Ruiz Hernández Díaz Moreno Muñoz Álvarez Romero Alonso Gutiérrez Navarro Torres Domínguez Vázquez Ramos Gil Ramírez Serrano Blanco Molina Morales Suárez Ortega Delgado Castro Ortiz Rubio Marín Sanz Iglesias Medina Garrido Cortés Castillo Santos Lozano Guerrero Cano Prieto Méndez Cruz Calvo Gallego Vidal León Herrera Márquez Peña Flores Cabrera Campos Vega Fuentes Carrasco Diez Aguirre Echeverría Etxeberria Arrieta'.split(' ') },
     ITA: { f: 'Alessandro Lorenzo Matteo Andrea Gabriele Leonardo Riccardo Tommaso Davide Federico Francesco Marco Luca Simone Stefano Nicolò Filippo Giacomo Pietro Michele Daniele Antonio Giuseppe Salvatore Mattia Edoardo Samuele Emanuele Cristian Fabio Giorgio Alberto Paolo Raffaele Domenico'.split(' '),
-           l: 'Rossi Russo Ferrari Esposito Bianchi Romano Colombo Ricci Marino Greco Bruno Gallo Conti De Luca Mancini Costa Giordano Rizzo Lombardi Moretti Barbieri Fontana Santoro Mariani Rinaldi Caruso Ferrara Galli Martini Leone Longo Gentile Martinelli Vitale Lombardo Serra Coppola De Santis D\'Angelo Marchetti Parisi Villa Conte Ferraro Ferri Fabbri Bianco Marini Grasso Valentini Messina Sala De Rosa Gatti Pellegrini Palumbo Sanna Farina Rizzi Monti Cattaneo Morelli Amato'.split(' ') },
+           l: 'Rossi Russo Ferrari Esposito Bianchi Romano Colombo Ricci Marino Greco Bruno Gallo Conti De_Luca Mancini Costa Giordano Rizzo Lombardi Moretti Barbieri Fontana Santoro Mariani Rinaldi Caruso Ferrara Galli Martini Leone Longo Gentile Martinelli Vitale Lombardo Serra Coppola De_Santis D\'Angelo Marchetti Parisi Villa Conte Ferraro Ferri Fabbri Bianco Marini Grasso Valentini Messina Sala De_Rosa Gatti Pellegrini Palumbo Sanna Farina Rizzi Monti Cattaneo Morelli Amato'.split(' ').map(function (x) { return x.replace(/_/g, ' '); }) },
     GER: { f: 'Lukas Leon Finn Jonas Noah Elias Paul Ben Luis Felix Maximilian Moritz Niklas Tim Jan Julian Florian Tobias Fabian Marvin Kevin Dennis Marcel Philipp Sebastian Dominik Patrick Yannick Robin Timo Kai Sven Lennart Malte Nils Hannes Henrik Mats Till Jannik'.split(' '),
            l: 'Müller Schmidt Schneider Fischer Weber Meyer Wagner Becker Schulz Hoffmann Schäfer Koch Bauer Richter Klein Wolf Schröder Neumann Schwarz Zimmermann Braun Krüger Hofmann Hartmann Lange Schmitt Werner Schmitz Krause Meier Lehmann Schmid Schulze Maier Köhler Herrmann König Walter Mayer Huber Kaiser Fuchs Peters Lang Scholz Möller Weiß Jung Hahn Vogel Friedrich Keller Günther Frank Berger Winkler Roth Beck Lorenz Baumann Franke Albrecht Ludwig Brandt'.split(' ') },
     FRA: { f: 'Lucas Hugo Théo Nathan Louis Enzo Mathis Maxime Thomas Antoine Clément Alexandre Romain Quentin Julien Nicolas Kylian Matteo Baptiste Valentin Benjamin Adrien Florian Kevin Yanis Rayan Ilyes Moussa Mamadou Ibrahima Sofiane Karim Bilal Amine Noah Jules Gaël Corentin Loïc'.split(' '),
@@ -3566,7 +3618,7 @@ var DATA = {
     NOR: { f: 'Erik Lars Magnus Oskar Emil Mikkel Anders Jonas Kasper Viktor Sander Rasmus Mathias Elias Isak'.split(' '),
            l: 'Hansen Johansen Olsen Larsen Andersen Nielsen Pedersen Jensen Karlsson Lindqvist Berg Halvorsen Dahl Nyström Eriksen Holm Strand'.split(' '), nats: ['NOR', 'DEN', 'SWE'] },
     NED: { f: 'Daan Sem Thijs Jesse Bram Lars Ruben Stijn Joris Niels Wout Teun Jasper Sven Mees'.split(' '),
-           l: 'de Jong Jansen de Vries van den Berg van Dijk Bakker Visser Smit Meijer de Boer Mulder de Groot Bos Vos Peters Hendriks Dekker Brouwer Wouters Claes Peeters Maes'.split(' '), nats: ['NED', 'BEL'] },
+           l: 'de_Jong Jansen de_Vries van_den_Berg van_Dijk Bakker Visser Smit Meijer de_Boer Mulder de_Groot Bos Vos Peters Hendriks Dekker Brouwer Wouters Claes Peeters Maes'.split(' ').map(function (x) { return x.replace(/_/g, ' '); }), nats: ['NED', 'BEL'] },
     LAT: { f: 'Santiago Mateo Matías Nicolás Sebastián Benjamín Joaquín Facundo Thiago Agustín Emiliano Valentín Franco Juan Lautaro Rodrigo Nahuel'.split(' '),
            l: 'González Rodríguez Gómez Fernández López Díaz Martínez Pérez Romero Sosa Álvarez Torres Ruiz Ramírez Flores Benítez Acosta Medina Herrera Suárez Aguirre Giménez Gutiérrez Pereyra Molina Castro Ortiz Silva'.split(' '), nats: ['ARG', 'URU', 'COL', 'CHI'] }
   }
@@ -7897,7 +7949,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v167'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v169'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7926,7 +7978,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (b) { var bt = document.createElement('button'); bt.className = 'sm pri'; bt.textContent = b.t; Object.keys(b).forEach(function (k) { if (k !== 't') bt.dataset[k] = b[k]; }); bt.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); }); d.appendChild(bt); }
       box.appendChild(d); while (box.children.length > 4) box.firstChild.remove();
     }
-    var ms = b ? 7000 : 3800, bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
+    var ms = b ? 7000 : Math.min(3800, 2200 + String(t).replace(/<[^>]*>/g, '').length * 20), bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
     if (bar) { d.style.setProperty('--td', ms + 'ms'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   }
   function cname(id) { return id >= 0 ? esc(club(id).name) : '<span class="dim">Livre</span>'; }
@@ -8841,7 +8893,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var cy = y + h2 / 2, cx = x + w / 2;
       if (W > H_ * 1.15) pos = cx < W / 2 ? 'r' : 'l'; else pos = cy < H_ / 2 ? 'b' : 't';
       o.classList.add('hasspot');
-    } else { sp.style.display = 'none'; o.classList.remove('hasspot'); }
+    } else { sp.style.display = 'none'; o.classList.remove('hasspot'); if (W > H_ * 1.15) pos = 'r'; } // v168: em horizontal o cartão sem alvo vai para a direita, não tapa o menu lateral
     card.classList.remove('tzc', 'tzb', 'tzt', 'tzl', 'tzr'); card.classList.add('tz' + pos);
   }
   function tzRender() {
@@ -9935,7 +9987,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var h = H(), c = myClub();
     var unread = vm(h).filter(function (m) { return !m.read; }).length;
     var nf = G.nextOppText(c.id);
-    app.innerHTML = '<div class="handover hov2"><div style="--hc:' + COLORS[h.color % 8] + '"><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + ' · ' + (S().humans.length > 1 ? 'Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
+    app.innerHTML = '<div class="handover hov2"><div style="--hc:' + COLORS[h.color % 8] + '"><div class="dim">' + G.weekDate(S().season, S().week) + ' · Semana ' + S().week + (S().humans.length > 1 ? ' · Vez ' + (S().turn + 1) + ' de ' + S().humans.length : '') + '</div>' +
       '<div class="big" style="color:' + COLORS[h.color % 8] + '">É a vez de ' + esc(h.name) + '!</div>' +
       '<div class="hocrest">' + crest(c, 64) + '</div><div style="font-size:20px;margin:8px 0">' + esc(c.name) + ' <span class="dim">· ' + esc(S().leagues[c.lg].name) + '</span></div>' +
       (nf ? '<p>Próximo jogo: <b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b> <span class="dim">(' + esc(G.compName(nf)) + ', ' + G.weekDate(S().season, nf.w) + ')</span></p>' : '') +
@@ -10891,11 +10943,22 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     c.tac.subs = subs.filter(function (x, k) { return x != null && x >= 0 && subs.indexOf(x) === k && xi.indexOf(x) < 0; }).slice(0, 9);
   }
+  // v167: nome curto para o relvado: nunca fica só "de/da/do"; sem partículas à frente, e se não couber fica o último apelido (Diogo D1/D8)
+  var NPART = /^(de|da|do|dos|das|di|du|van|von|der|den|le|la|el|al|bin|ben|dal|del|della|y|e)$/i;
+  function shortLn(ln, max, one) {
+    var t = String(ln || '').split(/\s+/).filter(Boolean), sig = t.filter(function (w) { return !NPART.test(w); });
+    if (!sig.length) return String(ln || '');
+    var full = sig.join(' ');
+    if (full.length <= max) return full;
+    var last = sig[sig.length - 1]; if (last.length <= (one || max)) return last;
+    var first = sig[0]; return (first.length <= max && first.length >= last.length ? first : last.slice(0, max - 1) + '.');
+  }
+  var FSYM = { fg: '✓', fy: '≈', fo: '!', fr: '✕' }; // v167: a cor da posição leva também um símbolo (daltónicos, Diogo D9)
   function tCard(p, slotName, cls, sel, act, idx, small) {
     if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq"><b>+</b></div><div class="pn">Vazio</div></div>';
     var f = fitCls(p, slotName || p.pos), qv = slotName ? Math.round(G.eff(p, slotName) / 2) : q(p), warn = p.ylw >= 3 ? '<span class="cd">🟨' + p.ylw + '</span>' : '', gl = p.g ? '<span>⚽' + p.g + '</span>' : '', as = p.as ? '<span>🅰' + p.as + '</span>' : '';
     return '<div class="pcard ' + f + ' rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '">' + (slotName ? '<div class="ps">' + G.POS_PT[slotName] + '</div>' : '') +
-      '<div class="pq"><b>' + qv + '</b></div><div class="pn">' + esc(p.ln.length > 11 ? p.ln.slice(0, 10) + '.' : p.ln) + ' ' + formArrow(p) + '</div>' +
+      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 7, 9) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
       '<div class="pb" title="Forma física ' + Math.round(p.fit) + '%"><i style="width:' + Math.round(p.fit) + '%;background:' + (p.fit > 80 ? '#3fae6a' : p.fit > 60 ? '#d9b865' : '#e23a2a') + '"></i></div>' +
       (small ? '' : '<div class="pi">' + (formOf(p) ? '<span>' + formOf(p).toFixed(1) + '</span>' : '') + gl + as + warn + '</div>') + '</div>';
   }
@@ -10922,6 +10985,7 @@ if (typeof module !== 'undefined') module.exports = G;
           '<div class="cq"><b>' + Math.round(r.sc / 2) + '</b>' + (slot && !r.bad && p.id !== cur ? '<span class="' + (r.d > 0.05 ? 'win' : r.d < -0.05 ? 'loss' : 'dim') + '">' + (r.d > 0.05 ? '+' : '') + r.d.toFixed(1) + '</span>' : '') + '</div></div>';
       }).join('') + '</div></div></div>');
   }
+  function tLegend() { return '<div class="legend" role="note"><span><i class="fd fg"></i>Natural</span><span><i class="fd fy"></i>Joga bem</span><span><i class="fd fo"></i>Adaptado</span><span><i class="fd fr"></i>Fora de posição</span></div>'; }
   // v70: Tática com o estilo nx-* (o relvado, as cartas e o banco continuam iguais; sistema, mentalidade e instruções em cartões)
   function tabTactics(m) {
     var c = myClub(), slots = G.FORMATIONS[c.tac.form]; G.validateLineup(c);
@@ -10931,9 +10995,9 @@ if (typeof module !== 'undefined') module.exports = G;
     var html = '<div class="nx nx-tac">' + nxHead('📋', 'Tática', esc(c.tac.form) + ' · ' + G.MENT[c.tac.ment].n + (c.tac.auto ? ' · equipa automática' : ''), c.tac.auto ? nxPill('<i></i>Automática', 'on') : '',
       nxKpi('🛡️', 'Defesa', Math.round(st.d / 2)) + nxKpi('🎯', 'Meio-campo', Math.round(st.m / 2)) + nxKpi('⚽', 'Ataque', Math.round(st.a / 2)));
     html += '<div class="nx-tacg"><section class="nx-card nx-xi" style="--d:1"><header class="nx-ch"><h3><i aria-hidden="true">👕</i>Equipa titular</h3><button class="pri sm" data-act="autoxi">✨ Escolher melhor onze</button></header>' +
-      '<p class="nx-sub">Toca num jogador para ver os dados dele e escolher outro para essa posição. A cor mostra se joga na posição certa.</p><div class="pitch">';
+      '<p class="nx-sub">Toca num jogador para ver os dados dele e escolher outro para essa posição. A cor e o símbolo mostram se joga na posição certa.</p>' + tLegend() + '<div class="pitch">';
     slots.forEach(function (sn, i) { var xy = slotPos(slots, i); html += '<div class="slot2" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' + tCard(S().players[c.tac.xi[i]], sn, '', sel && sel.t === 'x' && sel.i === i, 'x', i) + '</div>'; });
-    html += '</div><div class="legend"><span><i class="fd fg"></i>Natural</span><span><i class="fd fy"></i>Joga bem</span><span><i class="fd fo"></i>Adaptado</span><span><i class="fd fr"></i>Fora de posição</span></div>' +
+    html += '</div>' +
       '<header class="nx-ch nx-bh"><h3><i aria-hidden="true">🪑</i>Banco <span class="nx-n">' + nb + '/9</span></h3></header><div class="bench">';
     for (var k = 0; k < 9; k++) html += tCard(S().players[c.tac.subs[k]], null, '', sel && sel.t === 's' && sel.i === k, 's', k, true);
     html += '</div></section>';
@@ -11875,10 +11939,15 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!CLD.ok) return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Não foi possível ligar ao servidor online (Firebase). Confirma a internet e volta a abrir o jogo.</p></div>';
     return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Cria uma sala e dá o código aos outros treinadores. Cada um joga no seu dispositivo, à vez.</p><div class="row"><label class="dim">O meu treinador</label><select id="onslot">' + st.humans.map(function (x, i) { return '<option value="' + i + '">' + esc(x.name) + ' · ' + esc(club(x.club).name) + '</option>'; }).join('') + '</select><button class="pri" data-act="oncreate">Criar sala</button></div></div>';
   }
+  // v168 (D13): "Texto maior" nas Opções: escala a interface 15% (guardado neste aparelho)
+  function bigTextOn() { try { return localStorage.getItem('mfm_bigtext') === '1'; } catch (e) { return false; } }
+  function applyBigText() { document.documentElement.classList.toggle('bigtext', bigTextOn()); }
+  applyBigText();
+  function bigTextPanel() { return '<div class="panel"><h3>Texto maior</h3><p class="dim">Aumenta o tamanho de tudo no ecrã em cerca de 15%. Fica guardado neste aparelho.</p><div class="row"><button data-act="bigtext" aria-pressed="' + bigTextOn() + '">' + (bigTextOn() ? '✓ Texto maior ligado (desligar)' : 'Ligar texto maior') + '</button></div></div>'; }
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
@@ -13203,6 +13272,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário

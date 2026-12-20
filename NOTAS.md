@@ -252,3 +252,13 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - `renamePlayer` passa a usar `badName(nome + ' ' + apelido)`.
 - Teste: `node tools/v167-nomes.js` (falha na v166, passa na v167).
 - Falta (fora deste PR): regras do Firestore não validam `slots[].name` das salas (as regras não percorrem listas; fica a defesa no cliente) e `denunciarNome` com 2 denúncias (SOFIA M2).
+## v167→v169 (Tática e Plantel no telemóvel, auditoria Diogo)
+- D1/D8: os apelidos holandeses/italianos ("de Jong", "van den Berg", "De Luca") eram partidos em palavras soltas ao gerar nomes (data.js), daí o "de" no relvado; agora ficam juntos (`_` no texto, trocado por espaço). Jogadores de saves antigos com apelido "de"/"van" mantêm-no. No relvado, `shortLn` (ui.js) tira partículas e usa o último apelido se não couber; nome completo no `title`.
+- D2: legenda das cores passou para antes do campo; campo mais alto em vertical (68/102); `#page` com padding em baixo.
+- D9: símbolo ✓ ≈ ! ✕ junto à cor de adequação (cartas, legenda e lista de candidatos).
+- D4 (só Plantel): texto de dados mínimo 11 px. D3 (só Tática): em horizontal o campo cabe na altura útil. Teste: `node tools/v167-tatica.js`.
+
+## v168 (resto da auditoria do Diogo)
+- D5: avisos duram 2,2–3,8 s consoante o tamanho. D6: em horizontal o cartão do tutorial sem alvo vai para a direita e, à esquerda, deixa o menu lateral livre. D7: "É a vez de…" em duas colunas em horizontal; sem "·" solto.
+- D10: cabeçalho compacto nos separadores (menos o Painel). D11: `--dim` #9aa6bd. D12: contorno dourado em `:focus-visible`. D13: Opções → "Texto maior" (`mfm_bigtext`, `html.bigtext{zoom:1.15}`).
+- D14 (idioma por defeito) não alterado: é decisão de produto (o i18n segue o idioma do aparelho). D15: os separadores bloqueados já abrem o cartão "locked" do tutorial.
