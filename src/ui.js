@@ -1,4 +1,4 @@
-var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v161'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1479,8 +1479,8 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         fcmToken(cfg).then(function (t) { return t && MD.api().token(t); }).then(function () { toast('Avisos ligados.'); render(); }).catch(function () { toast('Não consegui ligar os avisos.', true); });
       });
     },
-    // ---- v152: jogar o mundo durante o dia (tudo menos o jogo semanal, que é às 20:00) ----
-    NEG: /^(shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
+    // ---- v152: jogar o mundo durante o dia (tudo menos a jornada, que é às 09:00 e às 20:00) ----
+    NEG: /^(ad[A-Z]|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/,
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
@@ -1508,17 +1508,40 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       MD.ft = null; var m = U.mundo; if (!m || !S()) return Promise.resolve();
       return MD.api().acoes(m.q, MD.tacOf()).catch(function () { MD.flushSoon(); });
     },
-    // hora do jogo: 20:00 de Lisboa
-    nextTxt: function () {
+    // v161: duas jornadas por dia, às 09:00 e às 20:00 de Lisboa
+    JORN: [9, 20],
+    proxima: function () {
       try {
-        var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()), h = +p[0].value % 24, mi = +p[2].value, mins = ((20 * 60 - (h * 60 + mi)) + 1440) % 1440;
-        return 'às 20:00' + (mins ? ' (dentro de ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min)' : '');
-      } catch (e) { return 'às 20:00'; }
+        var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()), now = (+p[0].value % 24) * 60 + (+p[2].value), best = null;
+        MD.JORN.forEach(function (j) { var m = ((j * 60 - now) + 1440) % 1440; if (best === null || m < best.mins) best = { h: j, mins: m }; });
+        return best;
+      } catch (e) { return { h: 20, mins: 0 }; }
     },
+    hh: function (h) { return (h < 10 ? '0' : '') + h + ':00'; },
+    nextTxt: function () {
+      var n = MD.proxima(), mins = n.mins;
+      return 'às ' + MD.hh(n.h) + (mins ? ' (dentro de ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' : '') + (mins % 60) + ' min)' : '');
+    },
+    // jogos desta jornada (liga + taças) que o clube ainda vai fazer
+    jogosJornada: function () {
+      var s = S(), m = U.mundo; if (!s || !m) return [];
+      return s.fx.filter(function (f) { return f.w === s.week && !f.done && !f.yt && (f.h === m.club || f.a === m.club); });
+    },
+    // v161: "Desde a tua última visita": jornadas jogadas desde a última vez que abriste o jogo
+    seenKey: function () { return 'mfm_mdseen_' + (CLD.uid || ''); },
+    seen: function () { try { return +localStorage.getItem(MD.seenKey()) || 0; } catch (e) { return 0; } },
+    novas: function () { var r = (MD.me && MD.me.recentes) || [], v = MD.seen(); return r.filter(function (x) { return x.tick > v; }).slice().sort(function (a, b) { return a.tick - b.tick; }); },
+    markSeen: function () { var r = (MD.me && MD.me.recentes) || [], t = r.reduce(function (m, x) { return Math.max(m, x.tick || 0); }, MD.seen()); try { localStorage.setItem(MD.seenKey(), String(t)); } catch (e) {} },
+    when: function (x) { try { return new Date(x.em).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (x.hora || ''); } catch (e) { return x.hora || ''; } },
+    jornadaHtml: function (x) {
+      var js = x.jogos && x.jogos.length ? x.jogos.map(function (j) { return '<span class="res ' + j.r + '">' + j.r + '</span> ' + esc(j.txt) + (j.comp ? ' <small class="dim">' + esc(j.comp) + '</small>' : ''); }).join('<br>') : esc(x.jogo || 'Sem jogo.');
+      return '<p style="margin:4px 0"><b>' + esc(MD.when(x)) + '</b><br>' + js + '<br><small class="dim">' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>' + (x.propostas || []).map(function (t) { return '<br><small class="dim">' + esc(t) + '</small>'; }).join('') + '</p>';
+    },
+    novasHtml: function (l) { return l.length ? '<div class="panel"><h3>Desde a tua última visita</h3>' + l.map(MD.jornadaHtml).join('') + '</div>' : ''; },
     play: function () {
       if (MD.busy) return; MD.busy = true; toast('A abrir o mundo…');
       var api = MD.api(), meta, club = MD.mine();
-      api.meta().then(function (m) { if (!m) throw new Error('O mundo ainda não foi criado. Tenta daqui a pouco.'); meta = m; return api.estado(m); })
+      api.eu().then(function (me) { if (me) MD.me = me; }, function () {}).then(function () { return api.meta(); }).then(function (m) { if (!m) throw new Error('O mundo ainda não foi criado. Tenta daqui a pouco.'); meta = m; return api.estado(m); })
         .then(function (parts) {
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
@@ -1531,7 +1554,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           S().mundo = 1; S().turn = idx;
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
-          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true };
+          U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} });
           U.mundo.replay = false;
@@ -1541,7 +1564,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     },
     check: function () {
       var m = U.mundo; if (!m || MD.busy) return;
-      MD.api().meta().then(function (x) { if (x && (x.tick || 0) !== m.tick && U.mundo === m) { toast('O mundo jogou! A carregar o novo dia…'); MD.exit(); MD.play(); } }).catch(function () {});
+      MD.api().meta().then(function (x) { if (x && (x.tick || 0) !== m.tick && U.mundo === m) { toast('O mundo jogou uma jornada! A carregar…'); MD.exit(); MD.play(); } }).catch(function () {});
     },
     exit: function () { if (MD.poll) clearInterval(MD.poll); MD.poll = null; if (MD.ft) { clearTimeout(MD.ft); MD.flush(); } U.mundo = null; },
     mine: function () { return MD.me && MD.me.club != null && MD.me.club >= 0 ? MD.me.club : -1; },
@@ -1559,8 +1582,10 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var MD_FORMS = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
   function mdTeam(t) {
     var u = t.ultimo, tt = MD.tac || { form: '4-4-2', ment: 'bal' };
-    var h = '<p class="dim">O mundo joga sozinho: <b>uma jornada por dia</b>, às 20:00. Durante o dia podes fazer tudo no jogo (plantel, tática, mercado, contratos, academia) menos jogar a jornada. Carrega em <b>Abrir o jogo</b>; o que fizeres é aplicado às 20:00.</p>';
-    if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
+    var h = '<p class="dim">O mundo joga sozinho: <b>duas jornadas por dia</b>, às 09:00 e às 20:00, mesmo que não estejas ligado: joga com a equipa e a tática que deixares definidas. Quando há taças, um dia pode ter até 4 jogos. Entre jornadas podes fazer tudo no jogo (plantel, tática, mercado, contratos, academia) menos jogar. Carrega em <b>Abrir o jogo</b>; o que fizeres é aplicado na jornada seguinte. Próxima jornada ' + MD.nextTxt() + '.</p>';
+    var nv = MD.novas();
+    if (nv.length) h += MD.novasHtml(nv);
+    else if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
     h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
     if (window.Notification && Notification.permission !== 'granted') h += '<div class="row"><button class="sm" data-act="mdnotif">🔔 Avisar-me dos jogos e do clube</button></div>';
@@ -1580,7 +1605,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var me = MD.mine(), cat = MD.cat || [], q = MD.q.toLowerCase(), h;
     var free = cat.filter(function (c) { return !(MD.taken[c.id] && MD.taken[c.id].uid); }).length;
     h = '<div class="panel mdw"><div class="row"><button class="sm" data-act="mdback">‹ Voltar</button><h2 style="margin:0 0 0 8px">🌍 Mundo Livre</h2></div>' +
-      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Durante o dia fazes tudo, menos jogar a jornada.</p>';
+      '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Entre jornadas (09:00 e 20:00) fazes tudo, menos jogar.</p>';
     if (MD.err) h += '<p class="bad">' + esc(MD.err) + '</p>';
     if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
     if (me >= 0 && cat[me]) {
@@ -2028,7 +2053,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="Os jogos do mundo são às 20:00">⏳ Jogo às 20:00</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -2122,6 +2147,11 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
     var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
     function add(ic, t, tab, cls) { todo.push(nxLi(ic, t, { act: ' data-act="tab" data-t="' + tab + '"', cls: cls })); }
+    if (U.mundo) { // v161: o que fazer hoje no Mundo Livre
+      var jg = MD.jogosJornada();
+      add('⏳', 'Próxima jornada ' + MD.nextTxt() + (jg.length ? '<small>' + jg.length + (jg.length === 1 ? ' jogo' : ' jogos') + ' nesta jornada: ' + jg.map(function (f) { return esc(G.compName(f)); }).join(' · ') + '. Tática e onze ficam como estão.</small>' : '<small>Sem jogo teu nesta jornada. Tática e onze ficam como estão.</small>'), 'tactics');
+      if (U.mundo.novas && U.mundo.novas.length) U.mundo.novas.slice(-2).forEach(function (x) { add('📰', '<b>' + esc(MD.when(x)) + '</b>: ' + esc(x.jogo) + '<small>' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>', 'fixtures'); });
+    }
     blockers().forEach(function (b) { hot++; add(b.ic, '<b class="loss">Resolver:</b> ' + b.t, b.tab, 'bad'); });
     if (offs) add('🤝', '<b>' + offs + '</b> ' + (offs === 1 ? 'negociação ou proposta' : 'negociações ou propostas') + ' de empréstimo à espera de ti', 'transfers', 'hot');
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
@@ -5038,7 +5068,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!t) return;
     if ((t.dataset.act === 'closeov' || t.dataset.act === 'tclear') && e.target.closest('[data-stop]') && !e.target.closest('.x, button')) return;
     var a = t.dataset.act, d = t.dataset;
-    if (U.mundo && /^(endturn|autoday|ytplay|wtplay|chclub|addhuman)$/.test(a)) { toast('Os jogos do mundo são todos os dias ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
+    if (U.mundo && /^(endturn|autoday|ytplay|wtplay|chclub|addhuman)$/.test(a)) { toast('As jornadas do mundo são às 09:00 e às 20:00. Próxima ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
     if (U.wmode) { var wb = wBlocked(a, d); if (wb) { toast(wb === 'hire' ? 'Enquanto esperas podes fazer tudo menos contratar jogadores. Contratações só na tua vez.' : 'Isto só na tua vez: enquanto esperas o calendário não avança.', true); return; } }
     switch (a) {
       case 'wenter': WP.enter(); break;
@@ -5060,7 +5090,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'mdtac': MD.saveTac(); break;
       case 'mdnotif': MD.notif(); break;
       case 'mdplay': MD.play(); break;
-      case 'mdinfo': toast('⏳ O próximo jogo do mundo é ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.'); break;
+      case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
       case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
@@ -5215,7 +5245,7 @@ var APP_V='v160'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'list': (function () { var p = S().players[+d.p]; if (!p.listed && G.sellLock(p)) return toast(G.sellLockTxt(p), true); p.listed = !p.listed; closeOv(); render(); toast(p.listed ? G.pname(p) + ' está na lista de transferências.' : G.pname(p) + ' saiu da lista.'); })(); break;
       case 'renewform': (function () { var p = S().players[+d.p]; var want = G.renewDemand(p); document.getElementById('pact').innerHTML = '<div class="panel"><h3>Renovar contrato</h3><p>' + esc(G.fullName(p)) + ' pede <b>' + money(want) + '</b> por semana (agora ganha ' + money(p.wage) + ').</p><div class="row"><span>Salário/sem.</span><input id="wagein" type="number" step="50" value="' + want + '" style="width:130px"><span>Anos</span><select id="yrsin">' + [1, 2, 3, 4, 5].map(function (y) { return '<option' + (y === 3 ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><button class="pri" data-act="renew" data-p="' + p.id + '">Renovar</button></div></div>'; })(); break;
       case 'renew': (function () { var r = G.renew(+d.p, +$('#wagein').value, +$('#yrsin').value); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } })(); break;
-      case 'releaseask': (function () { var p = S().players[+d.p]; var comp = Math.round(p.wage * 52 * Math.max(0, p.cy - S().season) * 0.5); ask('Dispensar ' + esc(G.fullName(p)) + '? Vais pagar ' + money(comp) + ' de indemnização.', 'Dispensar', function () { toast(G.release(p.id)); render(); }); })(); break;
+      case 'releaseask': (function () { var p = S().players[+d.p]; var comp = Math.round(p.wage * 52 * Math.max(0, p.cy - S().season) / (S().ritmo2 ? 2 : 1) * 0.5); ask('Dispensar ' + esc(G.fullName(p)) + '? Vais pagar ' + money(comp) + ' de indemnização.', 'Dispensar', function () { toast(G.release(p.id)); render(); }); })(); break;
       case 'offer': (function () {
         var fee = Math.max(0, Math.round(+$('#feein').value || 0)), r = G.makeOffer(S().turn, +d.p, fee);
         if (r.accepted) { contractForm(S().players[+d.p], fee); toast(r.txt); return; }
