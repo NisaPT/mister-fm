@@ -1005,6 +1005,11 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     h.tzd = h.tzd || {}; h.tzd[z] = 1; autosaveSoon();
     if (Object.keys(h.tzd).length >= 3) bonusPedir('a');
   }
+  // tutorial acabado sem conta ou sem rede: volta a pedir os 40 Ouro quando houver conta (no máx. 1 vez por minuto)
+  function bonusRetomar() {
+    var h = S() && S().humans && H(); if (!h || h.bonusA || !FEATURES.shop || !h.tzd || Object.keys(h.tzd).length < 3 || !shopRemote() || BONUS.busy || Date.now() - (BONUS.ret || 0) < 60000) return;
+    BONUS.ret = Date.now(); bonusPedir('a');
+  }
   function bonusPedir(parte) {
     var A = AUTH(); if (!A || !A.bonus || !shopRemote() || BONUS.busy) return;
     BONUS.busy = true;
@@ -1336,10 +1341,13 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     B.err = ''; var id = B.id;
     var fim = function (txt) { var c = G.pzCur(H()); if (c && c.id === id) { c.err = txt || ''; var t = document.querySelector('.rwtip'), f = document.querySelector('.rwft'); if (t) t.innerHTML = pzTip(c, null); if (f) f.innerHTML = '<span class="grow"></span>' + pzFoot(H(), c, null); } };
     if (!A || !A.bonus || !shopRemote()) return fim('Sem ligação à conta.');
+    var tm = setTimeout(function () { fim('O servidor está a demorar a responder.'); }, 15000); // passados 15 s oferece «Tentar outra vez» e «Receber 5.000 €»; se a resposta chegar depois, aplica-se na mesma
     A.bonus.caixa(id).then(function (r) {
+      clearTimeout(tm);
       var res = G.pzOuro(S().turn, r && r.g); if (!res.ok) return fim(res.txt);
       rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast(GCOIN + ' +' + res.g + ' Ouro Mister na tua conta.'); fim('');
     }, function (e) {
+      clearTimeout(tm);
       var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
       // limite atingido ou conta ainda sem direito ao Ouro: a carta dá logo os 5.000 € no clube e o ecrã explica porquê
       if (/resource-exhausted|failed-precondition/.test(cd) && G.pzCur(H()) && G.pzCur(H()).id === id) {
@@ -3330,6 +3338,7 @@ var APP_V='v162'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // botão sempre visível na barra de cima: moeda verde com brilho; pulsa mais até abrires a Loja pela primeira vez
   function shopBtn() {
     if (!FEATURES.shop) return '';
+    bonusRetomar();
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function () {}).then(function () { SHOP.busy = false; SHOP.loaded = true; var b = document.querySelector('.shopb .sb-n'); if (b && SHOP.bal != null) b.textContent = goldFmt(SHOP.bal); }); }
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
