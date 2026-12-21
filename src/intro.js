@@ -1,4 +1,4 @@
-/* Mister – introdução animada (v182). ~6,8 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
+/* Mister – introdução animada (v182). ~4,2 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
    e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Só em horizontal. Corre sempre ao abrir.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -30,6 +30,7 @@
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
   function ease(x) { x = cl(x, 0, 1); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   function hs(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
+  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 4.2, REAL = 4.2;
   var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   // jogadores: [x, y, equipa] normalizados no relvado
   var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
@@ -81,7 +82,7 @@
     for (i = 0; i < 4; i++) { var f = (t * .22 + i / 4) % 1; g.strokeStyle = 'rgba(90,230,170,' + (a * .22 * (1 - f)).toFixed(3) + ')'; g.beginPath(); g.arc(cx, cy, p.h * (.12 + f * .62), 0, 7); g.stroke(); }
     g.strokeStyle = 'rgba(90,230,170,' + (a * .1).toFixed(3) + ')'; for (i = 1; i < 4; i++) { g.beginPath(); g.arc(cx, cy, p.h * .2 * i, 0, 7); g.stroke(); }
     var ang = t * 1.4, sw = g.createConicGradient ? g.createConicGradient(ang - 1.1, cx, cy) : null; // varrimento do radar
-    if (sw) { sw.addColorStop(0, 'rgba(90,255,170,0)'); sw.addColorStop(.17, 'rgba(90,255,170,' + (a * .08).toFixed(3) + ')'); sw.addColorStop(.1751, 'rgba(90,255,170,0)'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, p.h * .8, 0, 7); g.fill(); }
+    if (sw && !lite) { sw.addColorStop(0, 'rgba(90,255,170,0)'); sw.addColorStop(.17, 'rgba(90,255,170,' + (a * .08).toFixed(3) + ')'); sw.addColorStop(.1751, 'rgba(90,255,170,0)'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, p.h * .8, 0, 7); g.fill(); }
     // arcos laterais do HUD
     var ar = ease((t - 1.2) / 1.2); g.strokeStyle = 'rgba(90,230,200,' + (.55 * ar).toFixed(3) + ')'; g.lineWidth = 2;
     g.beginPath(); g.arc(W * .5 - W * .475 + H * .5, cy, H * .5, Math.PI - .7 * ar, Math.PI + .7 * ar); g.stroke();
@@ -101,7 +102,7 @@
     var gr = [], k; for (i = 0; i < PL.length; i++) if (!PL[i][2]) gr.push(i);
     function bp(tt) { var u = Math.max(0, tt - .9) / .75, n = Math.floor(u), f = ease(u - n), A = pos[gr[n % gr.length]], B = pos[gr[(n + 1) % gr.length]]; return [p.x + (A[0] + (B[0] - A[0]) * f) * p.w, p.y + (A[1] + (B[1] - A[1]) * f) * p.h]; }
     for (k = 6; k >= 1; k--) { var q = bp(t - k * .03); g.fillStyle = 'rgba(255,255,255,' + (.05 * (7 - k)).toFixed(3) + ')'; g.beginPath(); g.arc(q[0], q[1], p.h * .011, 0, 7); g.fill(); }
-    var b = bp(t); g.fillStyle = '#fff'; g.shadowColor = '#bfffd8'; g.shadowBlur = 10; g.beginPath(); g.arc(b[0], b[1], p.h * .014, 0, 7); g.fill();
+    var b = bp(t); g.fillStyle = '#fff'; g.shadowColor = '#bfffd8'; g.shadowBlur = SB(10); g.beginPath(); g.arc(b[0], b[1], p.h * .014, 0, 7); g.fill();
     g.restore();
   }
   function particles(t, boost) {
@@ -119,12 +120,12 @@
     g.save(); g.globalAlpha = k; g.lineJoin = 'round'; g.lineCap = 'round';
     for (s = -1; s <= 1; s += 2) {
       var xe = s < 0 ? x1 : x2, xi = xe - s * ln;
-      g.shadowColor = 'rgba(255,190,60,.9)'; g.shadowBlur = 10; g.strokeStyle = '#ffc24a'; g.lineWidth = Math.max(2, fs * .03);
+      g.shadowColor = 'rgba(255,190,60,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#ffc24a'; g.lineWidth = Math.max(2, fs * .03);
       g.beginPath(); g.moveTo(xi, y1); g.lineTo(xe + s * ch, y1); g.lineTo(xe, y1 + ch); g.lineTo(xe, y2 - ch); g.lineTo(xe + s * ch, y2); g.lineTo(xi, y2); g.stroke();
-      g.shadowBlur = 6; g.shadowColor = 'rgba(80,240,200,.9)'; g.strokeStyle = 'rgba(100,240,210,.8)'; g.lineWidth = Math.max(1.5, fs * .016);
+      g.shadowBlur = SB(6); g.shadowColor = 'rgba(80,240,200,.9)'; g.strokeStyle = 'rgba(100,240,210,.8)'; g.lineWidth = Math.max(1.5, fs * .016);
       for (i = 0; i < 2; i++) { var yy = i ? y2 : y1, dy = i ? 1 : -1; g.beginPath(); g.moveTo(xe + s * (-ln - fs * .1), yy + dy * fs * .08); g.lineTo(cx + s * -fs * 1.25 * -1 * -1, yy + dy * fs * .08); g.stroke(); }
     }
-    g.shadowBlur = 0; g.strokeStyle = 'rgba(140,255,220,.85)'; g.lineWidth = 1.5; var m = fs * .07;
+    g.shadowBlur = SB(0); g.strokeStyle = 'rgba(140,255,220,.85)'; g.lineWidth = 1.5; var m = fs * .07;
     [[cx, y1 - fs * .08], [cx, y2 + fs * .08], [x1 + ln * .6, (y1 + y2) / 2], [x2 - ln * .6, (y1 + y2) / 2]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] - m, c[1]); g.lineTo(c[0] + m, c[1]); g.moveTo(c[0], c[1] - m); g.lineTo(c[0], c[1] + m); g.stroke(); });
     g.restore();
   }
@@ -134,19 +135,19 @@
     tot -= GAP * fs; var x0 = cx - tot / 2 - SK * fs / 2, base = H * .54 + fs * .5, lw = fs * .17, x = x0, lx = [];
     frame(t, fs, base, tot + SK * fs);
     var up = ease((t - 2.5) / .5);
-    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = fs * .12; g.font = '700 ' + Math.max(12, fs * .17) + 'px ' + FONT; g.textAlign = 'center';
+    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(15, H * .05, fs * .19) + 'px ' + FONT; g.textAlign = 'center';
     g.fillText(T[1].toUpperCase().split('').join(String.fromCharCode(8202, 8202, 8202)), cx, base - fs - fs * .62 + (1 - up) * 10); g.restore();
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
     var pass, hx = [];
-    for (pass = 0; pass < 4; pass++) for (i = 0; i < n; i++) {
+    for (pass = lite ? 1 : 0; pass < 4; pass++) for (i = 0; i < n; i++) {
       var st = GT0 + i * GSTEP, pr2 = ease((t - st) / GDUR); if (pr2 <= 0) continue;
       var fl = t - st - GDUR; fl = fl < 0 ? 1 : (fl < .3 ? (hs(i, Math.floor(t * 30)) > .35 ? 1 : .4) : 1); // acende com tremeluzir
       var pts = pathPts(i, lx[i], base, fs);
       g.save(); g.globalAlpha = fl;
-      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .5; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = fs * .3; }
+      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .5; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .3); }
       else if (pass === 1) { g.strokeStyle = '#02100c'; g.lineWidth = lw * 1.3; }
-      else if (pass === 2) { g.strokeStyle = COL[i][0]; g.lineWidth = lw * .85; g.shadowColor = COL[i][0]; g.shadowBlur = fs * .08; }
+      else if (pass === 2) { g.strokeStyle = COL[i][0]; g.lineWidth = lw * .85; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .08); }
       else { g.strokeStyle = COL[i][1]; g.lineWidth = lw * .3; }
       var h = strokeUpTo(g, pts, pr2); if (pass === 2) hx[i] = [h, pr2];
       g.restore();
@@ -155,7 +156,7 @@
       var s0 = GT0 + i * GSTEP, e = t - s0;
       if (e > 0 && e < GDUR + .1 && hx[i] && hx[i][0] && hx[i][1] < 1) { var hp = hx[i][0], rg = g.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], lw * 1.6); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(160,255,200,0)'); g.fillStyle = rg; g.beginPath(); g.arc(hp[0], hp[1], lw * 1.6, 0, 7); g.fill(); }
       var pp = pathPts(i, lx[i], base, fs);
-      for (var j = 0; j < 14; j++) {
+      for (var j = 0; j < (lite ? 5 : 14); j++) {
         var ts = s0 + j * (GDUR / 14), age = t - ts; if (age <= 0 || age > .8) continue;
         var pos = strokeUpTo(g, pp, ease((ts - s0) / GDUR), 1); if (!pos) continue;
         var ang = hs(i, j) * 6.283, sp = fs * (.2 + hs(j, i) * .6), al = 1 - age / .8;
@@ -191,7 +192,12 @@
   root.addEventListener('click', end);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
-  if (reduced) { draw(4.6); setTimeout(end, 1800); return; }
-  function tick(now) { if (done) return; if (!t0) t0 = now; var t = (now - t0) / 1000; if (t >= D) { end(); return; } draw(t); raf = requestAnimationFrame(tick); }
+  if (reduced) { draw(5.6); setTimeout(end, 1800); return; }
+  var lastN = 0, slow = 0;
+  function tick(now) {
+    if (done) return; if (!t0) t0 = now;
+    if (lastN) { var dt = now - lastN; slow = dt > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 6) lite = true; } lastN = now; // aparelho lento: sem brilhos nem partículas a mais
+    var r = (now - t0) / 1000; if (r >= REAL) { end(); return; } draw(r * SPEED); raf = requestAnimationFrame(tick);
+  }
   draw(0); raf = requestAnimationFrame(tick);
 })();
