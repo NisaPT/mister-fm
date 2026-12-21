@@ -19,7 +19,8 @@ if (!mj) throw new Error('MainActivity não encontrada (corre "cap add android" 
 let m = fs.readFileSync(mj, 'utf8');
 if (!/MISTER_IMERSIVO/.test(m)) {
   if (mj.endsWith('.java')) {
-    m = m.replace(/(public class MainActivity extends BridgeActivity\s*\{)\s*\}/, `$1
+    // v186: o modelo do Capacitor 9 já traz onCreate (com EdgeToEdge.enable): acrescenta o modo imersivo por baixo, sem depender do formato exato
+    const metodos = `
     // MISTER_IMERSIVO
     private void imersivo() {
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -27,11 +28,27 @@ if (!/MISTER_IMERSIVO/.test(m)) {
         c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
     }
-    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) imersivo(); }
-}`);
-    if (!/MISTER_IMERSIVO/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
+`;
+    if (/EdgeToEdge\.enable\([^)]*\);/.test(m)) m = m.replace(/(EdgeToEdge\.enable\([^)]*\);)/, '$1 imersivo();');
+    else if (/super\.onCreate\(\s*\w+\s*\);/.test(m)) m = m.replace(/(super\.onCreate\(\s*\w+\s*\);)/, '$1 imersivo();');
+
+    const fim = m.lastIndexOf('}');
+    m = m.slice(0, fim) + metodos + (/super\.onCreate/.test(m) ? '' : '    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }\n') + '}\n';
+    if (!/MISTER_IMERSIVO/.test(m) || !/imersivo\(\);/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
   } else throw new Error('MainActivity.kt: ainda não suportado');
   fs.writeFileSync(mj, m);
 }
 console.log('MainActivity: modo imersivo (barras escondidas)');
+
+// v186: entrada Google nativa. (1) O plugin só inclui as bibliotecas do Google se rgcfaIncludeGoogle=true (por omissão fica compileOnly e falta em runtime).
+const vg = path.join(__dirname, '..', 'android', 'variables.gradle'); let g = fs.readFileSync(vg, 'utf8');
+if (!/rgcfaIncludeGoogle/.test(g)) { g = g.replace(/ext\s*\{/, "ext {\n    rgcfaIncludeGoogle = true"); fs.writeFileSync(vg, g); }
+console.log('variables.gradle: rgcfaIncludeGoogle = true');
+// (2) Sem google-services.json o FirebaseApp nativo não inicia, o plugin FirebaseAuthentication falha ao carregar e o JS recebe «plugin is not implemented on android».
+const gs = path.join(__dirname, '..', 'android', 'app', 'google-services.json');
+if (process.env.GOOGLE_SERVICES_JSON && !fs.existsSync(gs)) { fs.writeFileSync(gs, process.env.GOOGLE_SERVICES_JSON); console.log('google-services.json escrito a partir de GOOGLE_SERVICES_JSON'); }
+if (!fs.existsSync(gs)) {
+  const msg = 'FALTA app/android/app/google-services.json: sem ele a entrada Google nativa NÃO funciona (erro «FirebaseAuthentication plugin is not implemented on android»). Descarrega-o na consola Firebase (app Android io.github.nisapt.mister).';
+  if (process.env.MISTER_SEM_GOOGLE_SERVICES === '1') console.warn('AVISO: ' + msg); else throw new Error(msg);
+}
