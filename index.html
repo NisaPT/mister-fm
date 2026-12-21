@@ -4140,6 +4140,7 @@ var G = (function () {
 
   function newWorld() {
     S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S.fac1 = 1; // v183: mundos novos: todas as instalações começam no nível 1 em todos os clubes (os saves e o mundo em curso mantêm a base antiga)
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -4151,7 +4152,7 @@ var G = (function () {
           var rep = parts[2] ? +parts[2] : Math.round((L.tier >= 6 ? 9 : L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
           var club = { id: S.clubs.length, name: parts[0], c: L.c, lg: L.id, grp: gi, tier: L.tier, rep: rep, cap: cap, human: -1, parent: -1, isB: false,
             tac: { form: '4-4-2', ment: 'bal', ins: { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }, xi: [], subs: [], auto: true }, tv: 0, bal: 0, hist: [] };
-          club.ac = clamp(Math.round(rep / 6) + 1, 1, 20); club.sc = clamp(Math.round(rep / 7) + 1, 1, 20);
+          club.ac = 1; club.sc = 1; // v183: todos os clubes começam com Academia e Olheiros no nível 1
           club.bal = Math.round(Math.exp(rep * 0.09) * 25000 / 1000) * 1000;
           S.clubs.push(club); byName[club.name] = club; ids.push(club.id);
         });
@@ -4664,7 +4665,7 @@ var G = (function () {
     mk: { n: 'Marketing e comercial', k: 1.0, d: 'Mais merchandising e patrocínios por jogo.' }
   };
   var FAC_KEYS = ['sl', 'tr', 'ac', 'md', 'sc', 'mk'];
-  function facBase(c, k) { return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
+  function facBase(c, k) { if (S && S.fac1) return 1; return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
   function ensureFac(c) {
     FAC_KEYS.forEach(function (k) { if (c[k] == null) c[k] = facBase(c, k); });
     if (c.hype == null) c.hype = 1; if (c.tix == null) c.tix = 1; if (c.cap0 == null) c.cap0 = c.cap; if (!c.proj) c.proj = [];
@@ -8035,7 +8036,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
