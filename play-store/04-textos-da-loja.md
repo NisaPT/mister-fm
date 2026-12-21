@@ -7,7 +7,7 @@ Categoria sugerida: **Jogos → Desporto** (alternativa: Simulação). Etiquetas
 ---
 ## Português (Portugal), idioma predefinido
 
-**Título (≤30):** `Mister – Gestor de Futebol` (26)
+**Título (≤30):** `Mister - Treinador Futebol` (26)
 
 **Descrição curta (≤80):**
 `Gere o teu clube, contrata, treina e joga sozinho ou com até 4 amigos.` (70)
@@ -37,8 +37,8 @@ O Mister é um jogo independente, sem ligação oficial a clubes, ligas ou feder
 ---
 ## English (United Kingdom / United States)
 
-**Title (≤30):** `Mister – Football Manager` (25)
-*(O nome "Football Manager" é marca da Sports Interactive/SEGA: **não** o uses no título em inglês. Alternativa segura: `Mister – Soccer Club Boss` / `Mister: Football Coach Sim`. Decide e verifica a disponibilidade.)*
+**Title (≤30):** `Mister - Treinador Futebol` (26)
+*(Nome único em todas as línguas, decidido pelo Nelson. O antigo «Mister – Football Manager» foi abandonado: «Football Manager» é marca da Sports Interactive/SEGA. A Marta pode propor um título em inglês só para a loja, mas sem «Football Manager».)*
 
 **Short description (≤80):**
 `Run your club, sign players and play solo or with up to 4 friends.` (66)
