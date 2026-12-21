@@ -12,7 +12,7 @@ HEAD = '''<link rel="manifest" href="manifest.webmanifest"><meta name="theme-col
 SW = '<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;location.reload();}});});</script>'
 html = f'''<!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mister – Gestor de Futebol</title>
+<title>Mister - Treinador Futebol</title>
 {HEAD}
 <style>{css}</style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>

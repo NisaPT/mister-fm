@@ -194,7 +194,7 @@ def wordmark():
 def ribbon():
     o = '<path d="M84 362 L316 362 L306 377 L316 392 L84 392 L94 377 Z" fill="url(#rib)" stroke="#03130a" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/>'
     o += '<path d="M84 362 L316 362 L306 377 L316 392 L84 392 L94 377 Z" fill="none" stroke="#3fc163" stroke-width="2"/>'
-    d = text_path(SEMI, 'FUTEBOL MANAGER', 19.5, 200, 384, track=0.06, width=192)
+    d = text_path(SEMI, 'TREINADOR FUTEBOL', 18.5, 200, 384, track=0.06, width=192)
     o += '<path d="%s" fill="#c9f7a8"/>' % d
     return o
 
