@@ -19,7 +19,6 @@ if (!mj) throw new Error('MainActivity não encontrada (corre "cap add android" 
 let m = fs.readFileSync(mj, 'utf8');
 if (!/MISTER_IMERSIVO/.test(m)) {
   if (mj.endsWith('.java')) {
-    // v186: o modelo do Capacitor 9 já traz onCreate (com EdgeToEdge.enable): acrescenta o modo imersivo por baixo, sem depender do formato exato
     const metodos = `
     // MISTER_IMERSIVO
     private void imersivo() {
@@ -30,12 +29,11 @@ if (!/MISTER_IMERSIVO/.test(m)) {
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) imersivo(); }
 `;
-    if (/EdgeToEdge\.enable\([^)]*\);/.test(m)) m = m.replace(/(EdgeToEdge\.enable\([^)]*\);)/, '$1 imersivo();');
-    else if (/super\.onCreate\(\s*\w+\s*\);/.test(m)) m = m.replace(/(super\.onCreate\(\s*\w+\s*\);)/, '$1 imersivo();');
-
-    const fim = m.lastIndexOf('}');
-    m = m.slice(0, fim) + metodos + (/super\.onCreate/.test(m) ? '' : '    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }\n') + '}\n';
-    if (!/MISTER_IMERSIVO/.test(m) || !/imersivo\(\);/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
+    // o modelo do Capacitor 9 já traz um onCreate (EdgeToEdge): acrescenta-lhe a chamada; se não houver onCreate, cria um
+    if (/super\.onCreate\(\w+\);/.test(m)) m = m.replace(/(super\.onCreate\(\w+\);)/, '$1\n        imersivo();');
+    else m = m.replace(/\}\s*$/, '    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }\n}');
+    m = m.replace(/\}\s*$/, metodos + '}');
+    if (!/MISTER_IMERSIVO/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
   } else throw new Error('MainActivity.kt: ainda não suportado');
   fs.writeFileSync(mj, m);
 }

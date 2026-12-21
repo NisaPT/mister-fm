@@ -326,6 +326,10 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Saves e mundo em curso **não mudam** (sem `S.fac1` usam a base antiga). O Mundo Livre já a correr no servidor também não muda: só muda ao criar um mundo novo / reiniciar (decisão do Nelson e do Hugo).
 - Economia (2 épocas simuladas): saldo mediano dos clubes IA igual (≈1,17 M), clubes de topo ≈1 M abaixo (18 M vs 19 M), nenhum negativo. Os clubes de topo perdem só a hospitalidade/merchandising extra que vinha do nível alto das instalações.
 
+## v186 (intro mais longa e nome mais pequeno, pedido do Nelson)
+- A introdução passa de ~4,2 s para **6 s** reais (a linha do tempo interna de 6,8 s corre a 1,13x em vez de 1,62x) e o nome NISARTS fica mais pequeno (largura ≈ 44 % do ecrã em vez de 62 %, altura máx. 21 % em vez de 30 %), bem enquadrado na horizontal. Mantém-se: corre sempre ao abrir, botão/toque/Esc para saltar, movimento reduzido (imagem fixa 1,8 s) e modo leve.
+- Teste: `node tools/v185-intro.js` (a intro termina sozinha) e `node tools/v186-intro.js`.
+
 ## v185 (intro, horizontal e ecrã inteiro no telemóvel, pedido do Nelson)
 - Causa 1: a introdução «Nisarts» saltava sozinha quando o jogo abria em vertical (`innerHeight > innerWidth`). Agora corre sempre.
 - Causa 2/3: o browser só deixa pedir ecrã inteiro e bloquear a orientação **dentro de um toque**; o v184 só tentava no 1.º toque e sem pedir ecrã inteiro (o bloqueio sem ecrã inteiro falha no Chrome Android). Agora em telemóvel de toque, fora de ecrã inteiro/app instalada/app Android, a introdução mostra primeiro **«Tocar para jogar»**: o toque chama `misterFull()` (requestFullscreen + `orientation.lock('landscape')`) e só depois começa a animação. O 1.º toque noutro ecrã também chama `misterFull()`.
