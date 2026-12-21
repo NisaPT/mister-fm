@@ -9126,7 +9126,7 @@ if (typeof module !== 'undefined') module.exports = G;
       : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber Ouro grátis.'
       : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + '. ' + (r.estado === 'sem-ouro' ? 'O limite de 40 Ouro por semana está cheio: hoje não pagou Ouro, mas o dia conta para a sequência.' : r.estado === 'aparelho' ? 'Este aparelho já recebeu o login diário de 2 contas hoje, por isso hoje não conta aqui.' : r.hoje ? 'O Ouro de hoje já está na tua conta.' : 'Entra todos os dias: o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: <b>' + px.ouro + ' Ouro</b> no dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
     var lista = OURO_CQ.map(function (c) { var f = ok.indexOf(c[0]) >= 0, p = !f && ev.indexOf(c[0]) >= 0; return '<div class="todo2"><span>' + (f ? '✅' : p ? '⏳' : c[1]) + '</span><span class="grow"><b>' + c[2] + '</b></span><span class="dim">' + (f ? 'recebido' : p ? 'a receber…' : '+' + c[3] + ' Ouro') + '</span></div>'; }).join('');
-    return '<div class="panel"><h3>Ouro grátis</h3><p class="dim" style="margin:0 0 8px">' + topo + '</p>' +
+    return '<div class="panel"><h3>Ouro grátis</h3><div class="dim" style="margin:0 0 8px">' + topo + '</div>' +
       '<div class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</div>' + lista + '</div>';
   }
   function bonusCard() {
