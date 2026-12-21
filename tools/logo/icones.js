@@ -29,10 +29,10 @@ async function render(b, out, W, h, bg, radius) {
   await render(b, path.join(R, 'icon-192.png'), 192, 182, null);
   await render(b, path.join(R, 'icon-maskable-512.png'), 512, 326, BG); // zona segura: círculo central de 80%
   await render(b, path.join(R, 'apple-touch-icon.png'), 180, 150, BG);
-  // Android adaptativo: tela de 108 dp; zona segura = círculo de 66 dp -> símbolo com 52 dp de altura
+  // Android adaptativo: tela de 108 dp; zona segura = círculo de 66 dp -> símbolo com 57 dp (+10%, pedido do Diogo) de altura
   const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
   for (const [d, k] of Object.entries(dens)) {
-    await render(b, path.join(RES, 'mipmap-' + d, 'ic_launcher_foreground.png'), Math.round(108 * k), Math.round(52 * k), null);
+    await render(b, path.join(RES, 'mipmap-' + d, 'ic_launcher_foreground.png'), Math.round(108 * k), Math.round(57 * k), null);
     // antigos (Android 7.x): quadrado arredondado e redondo, 48 dp
     const s = Math.round(48 * k);
     await render(b, path.join(RES, 'mipmap-' + d, 'ic_launcher.png'), s, Math.round(s * 0.82), BG, Math.round(s * 0.18));
