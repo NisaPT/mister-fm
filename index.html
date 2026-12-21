@@ -12364,7 +12364,14 @@ if (typeof module !== 'undefined') module.exports = G;
       } catch (e) {}
       lock();
     };
-    lock(); document.addEventListener('pointerdown', function f() { document.removeEventListener('pointerdown', f); window.misterFull(); }, { once: true });
+    // o Chrome Android às vezes só aceita no fim do toque (click/touchend): ouve os três e repete até haver ecrã inteiro (ou até 6 tentativas); vale também com movimento reduzido ou ?nointro
+    lock(); (function () {
+      var n = 0, ev = ['pointerdown', 'pointerup', 'touchend', 'click'], f = function () {
+        var d = document; if (d.fullscreenElement || d.webkitFullscreenElement || !small() || ++n > 6) { ev.forEach(function (e) { d.removeEventListener(e, f, true); }); if (d.fullscreenElement || d.webkitFullscreenElement) return; }
+        window.misterFull();
+      };
+      ev.forEach(function (e) { document.addEventListener(e, f, true); });
+    })();
   })();
   var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
