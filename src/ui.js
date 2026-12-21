@@ -1,4 +1,4 @@
-var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v181'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1567,7 +1567,7 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -2901,6 +2901,7 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var lk = p.listed ? 0 : G.sellLock(p);
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
+        (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
         '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
@@ -5605,8 +5606,9 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v181: enviado da equipa principal volta com o contrato antigo
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
+      case 'ysend': (function () { var pp = S().players[+d.p], ck = G.youthSendCheck(S().turn, +d.p); if (!ck.ok) { toast(ck.txt, true); return render(); } ask('Enviar ' + esc(G.fullName(pp)) + ' para os ' + esc(G.ESC[ck.e].n) + '?', 'Enviar', function () { var r = G.youthSend(S().turn, +d.p); toast(r.txt, !r.ok); closeOv(); render(); }); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;
       case 'yloan': loanPick(+d.p); break;
       case 'yloango': (function () { var r = G.loanOut(S().turn, +d.p, +d.c); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
