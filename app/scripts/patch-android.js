@@ -19,7 +19,7 @@ if (!mj) throw new Error('MainActivity não encontrada (corre "cap add android" 
 let m = fs.readFileSync(mj, 'utf8');
 if (!/MISTER_IMERSIVO/.test(m)) {
   if (mj.endsWith('.java')) {
-    m = m.replace(/(public class MainActivity extends BridgeActivity\s*\{)\s*\}/, `$1
+    const metodos = `
     // MISTER_IMERSIVO
     private void imersivo() {
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -27,9 +27,12 @@ if (!/MISTER_IMERSIVO/.test(m)) {
         c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
     }
-    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) imersivo(); }
-}`);
+`;
+    // o modelo do Capacitor 9 já traz um onCreate (EdgeToEdge): acrescenta-lhe a chamada; se não houver onCreate, cria um
+    if (/super\.onCreate\(\w+\);/.test(m)) m = m.replace(/(super\.onCreate\(\w+\);)/, '$1\n        imersivo();');
+    else m = m.replace(/\}\s*$/, '    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }\n}');
+    m = m.replace(/\}\s*$/, metodos + '}');
     if (!/MISTER_IMERSIVO/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
   } else throw new Error('MainActivity.kt: ainda não suportado');
   fs.writeFileSync(mj, m);
