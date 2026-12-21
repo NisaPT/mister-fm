@@ -9577,17 +9577,22 @@ if (typeof module !== 'undefined') module.exports = G;
       });
     },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
+    MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
-    rec: function (f, a) { var m = U.mundo; if (m.q.length >= 300) { m.q.shift(); } m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
+    rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) { toast('Chegaste ao limite de ações desta jornada. Espera pela próxima.', true); return; } m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
-    flushSoon: function () { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, 1500); }, // só para repetir depois de falhar
+    flushSoon: function (ms) { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, ms || 1500); }, // só para repetir depois de falhar
     // v180: envio imediato; se já há um envio a correr, junta-se e envia de novo logo a seguir com tudo
     flush: function () {
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; if (MD.dirty && U.mundo) MD.flush(); }, function () { MD.fly = null; MD.flushSoon(); });
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+        MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
+        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Mundo Livre.', true); return; } // erro permanente: não insiste
+        MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
+      });
       return MD.fly;
     },
     // v161: duas jornadas por dia, às 09:00 e às 20:00 de Lisboa

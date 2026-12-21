@@ -123,6 +123,9 @@ async function aplicarNomes(G, resultados, pos) {
   }
 }
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
+  try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
+}
+async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
   for (const d of snap.docs) {
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
