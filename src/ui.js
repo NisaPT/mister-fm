@@ -1025,7 +1025,7 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     A.bonus.tutorial(parte).then(function (r) {
       BONUS.st = r; if (r.gold != null) SHOP.bal = r.gold;
       if (parte === 'a' && r.estado !== 'cedo') { var h = H(); if (h) { h.bonusA = 1; autosaveSoon(); } }
-      if (r.estado === 'creditado') toast(GCOIN + ' Bónus de boas-vindas: +' + r.ouro + ' Ouro Mister na tua conta!');
+      if (r.estado === 'creditado') toast('🪙 Bónus de boas-vindas: +' + r.ouro + ' Ouro Mister na tua conta!');
       else if (parte === 'a' && r.estado === 'negado') toast('Esta instalação já deu o bónus de boas-vindas a 2 contas.', true);
     }, function () {}).then(function () { BONUS.busy = false; if (U.tab === 'shop') render(); });
   }
@@ -1044,8 +1044,9 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (preciso && now - OURO.ts > 10 * 60000) { OURO.ts = now; OURO.busy = true;
       A.bonus.login().then(function (r) {
         OURO.st = r; if (r.gold != null) SHOP.bal = r.gold;
+        if (r.estado === 'aparelho') OURO.ts = now + 50 * 60000; // volta a tentar daqui a ~1 h
         if (r.estado === 'creditado' || r.estado === 'ja' || r.estado === 'sem-ouro') { OURO.hoje = true; OURO.dia = new Date().toISOString().slice(0, 10); }
-        if (r.estado === 'creditado') toast(GCOIN + ' Login diário: +' + r.g + ' Ouro Mister (dia ' + r.seq + ' de 30)' + (r.seq === 30 ? ' 🎉' : r.seq % 7 === 0 ? ' 🎉' : '') + '.');
+        if (r.estado === 'creditado') toast('🪙 Login diário: +' + r.g + ' Ouro Mister (dia ' + r.seq + ' de 30)' + (r.seq === 30 ? ' 🎉' : r.seq % 7 === 0 ? ' 🎉' : '') + '.');
       }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
       return;
     }
@@ -1054,7 +1055,7 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         if (r.gold != null) SHOP.bal = r.gold;
         if (r.estado === 'sem-a' || r.estado === 'aparelho') return;
         if (r.completo) { h.ouroOk = (h.ouroOk || []).concat(id); h.ouroEv = (h.ouroEv || []).filter(function (x) { return x !== id; }); autosaveSoon(); }
-        if (r.g > 0) toast(GCOIN + ' Conquista: +' + r.g + ' Ouro Mister' + (r.completo ? '' : ' (o resto chega nos próximos dias: limite de 40 Ouro por semana)') + '.');
+        if (r.g > 0) toast('🪙 Conquista: +' + r.g + ' Ouro Mister' + (r.completo ? '' : ' (o resto chega nos próximos dias: limite de 40 Ouro por semana)') + '.');
         else if (r.estado === 'adiado') OURO.tsC = now + 30 * 60000; // limite semanal cheio: volta a tentar mais tarde
       }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
     }
@@ -1064,10 +1065,10 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var seq = r && r.seq ? r.seq : 0, px = r && r.proximo ? r.proximo : null;
     var topo = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receber Ouro Mister grátis todos os dias e com as conquistas.'
       : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber Ouro grátis.'
-      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + '. ' + (r.hoje ? 'O Ouro de hoje já está na tua conta.' : 'Entra todos os dias: o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: <b>' + px.ouro + ' Ouro</b> no dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
+      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + '. ' + (r.estado === 'sem-ouro' ? 'O limite de 40 Ouro por semana está cheio: hoje não pagou Ouro, mas o dia conta para a sequência.' : r.estado === 'aparelho' ? 'Este aparelho já recebeu o login diário de 2 contas hoje, por isso hoje não conta aqui.' : r.hoje ? 'O Ouro de hoje já está na tua conta.' : 'Entra todos os dias: o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: <b>' + px.ouro + ' Ouro</b> no dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
     var lista = OURO_CQ.map(function (c) { var f = ok.indexOf(c[0]) >= 0, p = !f && ev.indexOf(c[0]) >= 0; return '<div class="todo2"><span>' + (f ? '✅' : p ? '⏳' : c[1]) + '</span><span class="grow"><b>' + c[2] + '</b></span><span class="dim">' + (f ? 'recebido' : p ? 'a receber…' : '+' + c[3] + ' Ouro') + '</span></div>'; }).join('');
     return '<div class="panel"><h3>Ouro grátis</h3><p class="dim" style="margin:0 0 8px">' + topo + '</p>' +
-      '<p class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</p>' + lista + '</div>';
+      '<div class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</div>' + lista + '</div>';
   }
   function bonusCard() {
     var r = BONUS.st; if (!shopRemote() || !r || r.estado === 'sem-a') return '';
@@ -1411,7 +1412,7 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     A.bonus.caixa(id).then(function (r) {
       clearTimeout(tm);
       var res = G.pzOuro(S().turn, r && r.g); if (!res.ok) return fim(res.txt);
-      rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast(GCOIN + ' +' + res.g + ' Ouro Mister na tua conta.'); fim('');
+      rwSave(); if (r.gold != null) SHOP.bal = r.gold; toast('🪙 +' + res.g + ' Ouro Mister na tua conta.'); fim('');
     }, function (e) {
       clearTimeout(tm);
       var cd = String((e && e.code) || ''), msg = (e && e.message) || 'Não consegui falar com o servidor.';
@@ -3611,7 +3612,7 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!shopSeen()) { try { localStorage.setItem('mfm_shop_seen', '1'); } catch (e) {} var sb = document.querySelector('.shopb'); if (sb) sb.classList.remove('new'); }
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
-    if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast(GCOIN + ' Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
+    if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast('🪙 Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
     var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
@@ -3689,7 +3690,7 @@ var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
-    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); if (w.gastoMes > 50) toast('Já gastaste ' + eurFmt(w.gastoMes) + ' este mês em Ouro. Faz uma pausa se for demais.', true); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast('🪙 +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); if (w.gastoMes > 50) toast('Já gastaste ' + eurFmt(w.gastoMes) + ' este mês em Ouro. Faz uma pausa se for demais.', true); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
 
