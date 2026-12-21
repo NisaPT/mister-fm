@@ -2378,3 +2378,32 @@ html.bigtext { zoom: 1.15; }
   .nx:not(.nx-home) > .nx-head .nx-kpis { margin-top: 6px; gap: 5px; } .nx:not(.nx-home) > .nx-head .nx-kpi { padding: 4px 8px; }
   .nx:not(.nx-home) > .nx-head .nx-kpi b { font-size: 14px; }
 }
+
+/* ===================== v171: texto de dados nunca abaixo de 11 px na app toda (Diogo D4) ===================== */
+.pos, .fgc, .badge, .tsw { font-size: 11px; }
+.bb .nl { font-size: 11px; letter-spacing: -.01em; white-space: nowrap; }
+.pos { letter-spacing: 0; }
+small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size: 11px !important; }
+.pos, .fgc, .badge, .tsw { font-size: 11px !important; }
+.chip3 b, .chip3 i, .t-sub .lvsep, .t-sub .lvlink { font-size: 11px !important; }
+/* v171 (D3): filtros do Plantel numa linha compacta em horizontal */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-tools { padding: 4px 8px !important; margin-bottom: 4px; }
+  .nx-tools .nx-chips { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .nx-tools .nx-chip { min-height: 30px !important; padding: 0 10px !important; font-size: 11.5px !important; white-space: nowrap; flex: none; }
+  .nx-sqd .nx-rh { margin: 2px 0; }
+}
+/* v174: resumo da simulação rápida */
+.modal.fsm { height: auto !important; max-height: 90dvh; align-self: center; }
+.fsm .nx-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fsm .nx-kpi { padding: 6px 8px; min-width: 0; }
+.nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
+/* v176: "O que fazer hoje" (Mundo Livre) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
+.nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
+.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }
+@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next todo" "hoje hoje hoje" "tab sq fin" "sc msg prz"; } }
+/* v177: rótulos dos KPI do cabeçalho nunca partem a palavra (Diogo, Painel 390 px) */
+.nx-kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; }
+
+/* v181: botão Enviar para a camada jovem com área tocável >= 40 px */
+button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}

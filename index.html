@@ -2385,6 +2385,35 @@ html.bigtext { zoom: 1.15; }
   .nx:not(.nx-home) > .nx-head .nx-kpis { margin-top: 6px; gap: 5px; } .nx:not(.nx-home) > .nx-head .nx-kpi { padding: 4px 8px; }
   .nx:not(.nx-home) > .nx-head .nx-kpi b { font-size: 14px; }
 }
+
+/* ===================== v171: texto de dados nunca abaixo de 11 px na app toda (Diogo D4) ===================== */
+.pos, .fgc, .badge, .tsw { font-size: 11px; }
+.bb .nl { font-size: 11px; letter-spacing: -.01em; white-space: nowrap; }
+.pos { letter-spacing: 0; }
+small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size: 11px !important; }
+.pos, .fgc, .badge, .tsw { font-size: 11px !important; }
+.chip3 b, .chip3 i, .t-sub .lvsep, .t-sub .lvlink { font-size: 11px !important; }
+/* v171 (D3): filtros do Plantel numa linha compacta em horizontal */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-tools { padding: 4px 8px !important; margin-bottom: 4px; }
+  .nx-tools .nx-chips { gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .nx-tools .nx-chip { min-height: 30px !important; padding: 0 10px !important; font-size: 11.5px !important; white-space: nowrap; flex: none; }
+  .nx-sqd .nx-rh { margin: 2px 0; }
+}
+/* v174: resumo da simulação rápida */
+.modal.fsm { height: auto !important; max-height: 90dvh; align-self: center; }
+.fsm .nx-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fsm .nx-kpi { padding: 6px 8px; min-width: 0; }
+.nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
+/* v176: "O que fazer hoje" (Mundo Livre) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
+.nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
+.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }
+@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next todo" "hoje hoje hoje" "tab sq fin" "sc msg prz"; } }
+/* v177: rótulos dos KPI do cabeçalho nunca partem a palavra (Diogo, Painel 390 px) */
+.nx-kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; }
+
+/* v181: botão Enviar para a camada jovem com área tocável >= 40 px */
+button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 </style></head>
 <body><div id="app"></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -3634,7 +3663,10 @@ var G = (function () {
   var S = null; // estado do jogo
 
   // ---------- utilitários ----------
-  function rnd() { return Math.random(); }
+  // v180: no Mundo Livre cada ação do dia tem uma semente (conta + jornada + posição): o mesmo pedido dá sempre o mesmo resultado, no aparelho e no servidor (não se repete a jogada até sair bem)
+  var RS = null;
+  function seedRnd(k) { if (k == null) { RS = null; return; } var h = 1779033703 ^ String(k).length; for (var i = 0; i < String(k).length; i++) { h = Math.imul(h ^ String(k).charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } RS = h >>> 0; }
+  function rnd() { if (RS === null) return Math.random(); RS = (RS + 0x6D2B79F5) >>> 0; var t = RS; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   function ri(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -3746,9 +3778,17 @@ var G = (function () {
     return true;
   }
   function adayOf(day) { return S && S.ritmo2 && S.rb != null ? S.rb + Math.floor((day - S.rb) / 2) : day; }
+  // v179: sem criar objetos Date (era chamado por todos os jogadores a cada semana e dava soluços): data civil a partir do número do dia (algoritmo de Howard Hinnant)
+  function civil(z) {
+    z += 719468; var era = Math.floor(z / 146097), doe = z - era * 146097, yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365),
+      doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), m = mp < 10 ? mp + 3 : mp - 9;
+    return { y: yoe + era * 400 + (m <= 2 ? 1 : 0), m: m, d: doy - Math.floor((153 * mp + 2) / 5) + 1 };
+  }
+  var _ageDay = null, _ageB = null;
   function ageAt(dob, day) {
-    var a = new Date(dob * DAY_MS), b = new Date(day * DAY_MS), y = b.getUTCFullYear() - a.getUTCFullYear();
-    if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
+    day = Math.floor(day); if (day !== _ageDay) { _ageDay = day; _ageB = civil(day); }
+    var a = civil(Math.floor(dob)), y = _ageB.y - a.y;
+    if (_ageB.m < a.m || (_ageB.m === a.m && _ageB.d < a.d)) y--;
     return y;
   }
   // nasce entre 'age' anos e 'age'+1 anos antes do dia (aniversários espalhados pelo ano todo)
@@ -4092,6 +4132,7 @@ var G = (function () {
   function moveIdx(p, to, yth) {
     if (p.club >= 0 && p.club !== to && S.clubs[p.club] && S.clubs[p.club].human >= 0) { var oc = S.clubs[p.club]; oc.tac.xi = oc.tac.xi.map(function (x) { return x === p.id ? -1 : x; }); oc.tac.subs = oc.tac.subs.filter(function (x) { return x !== p.id; }); }
     if (to < 0 && p.club >= 0 && S.ritmo2 && S.clubs[p.club] && S.clubs[p.club].human >= 0) p.dispEp = S.season; else if (to >= 0) delete p.dispEp; // v163: o que o treinador dispensa fica protegido da poda (Mundo Livre)
+    if (p.club !== to) { delete p.w0; delete p.cy0; delete p.jn; } // v181: o contrato guardado e a marca de troca só valem no mesmo clube
     idxDel(p); p.club = to; if (to >= 0) p.pros = null;
     if (to < 0) p.yth = 0; else if (yth !== undefined) p.yth = yth ? 1 : 0;
     if (to >= 0) idxAdd(p);
@@ -4099,6 +4140,7 @@ var G = (function () {
 
   function newWorld() {
     S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S.fac1 = 1; // v183: mundos novos: todas as instalações começam no nível 1 em todos os clubes (os saves e o mundo em curso mantêm a base antiga)
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -4110,7 +4152,7 @@ var G = (function () {
           var rep = parts[2] ? +parts[2] : Math.round((L.tier >= 6 ? 9 : L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
           var club = { id: S.clubs.length, name: parts[0], c: L.c, lg: L.id, grp: gi, tier: L.tier, rep: rep, cap: cap, human: -1, parent: -1, isB: false,
             tac: { form: '4-4-2', ment: 'bal', ins: { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }, xi: [], subs: [], auto: true }, tv: 0, bal: 0, hist: [] };
-          club.ac = clamp(Math.round(rep / 6) + 1, 1, 20); club.sc = clamp(Math.round(rep / 7) + 1, 1, 20);
+          club.ac = 1; club.sc = 1; // v183: todos os clubes começam com Academia e Olheiros no nível 1
           club.bal = Math.round(Math.exp(rep * 0.09) * 25000 / 1000) * 1000;
           S.clubs.push(club); byName[club.name] = club; ids.push(club.id);
         });
@@ -4180,7 +4222,6 @@ var G = (function () {
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; ensureBoard(h);
       msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
-      msg(h, 'Camadas jovens e olheiros', 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.');
     });
     return S;
   }
@@ -4202,7 +4243,12 @@ var G = (function () {
   function wageBill(cid) { return squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0) + staffBill(cid); }
 
   // ---------- mensagens ----------
+  // v177: nada sobre a Academia (nem avisos de jovens, escalões ou olheiros) antes de ela estar desbloqueada (nível 3 de treinador)
+  var YOUTH_MSG = /academia|Juniores|Juvenis|Iniciados|Infantis|escalõ|olheiro|Torneio de espera|Jovem em destaque|Pronto para a equipa principal|Júnior escolhido|fornada/i;
+  function youthMsgBlocked(h, title) { return !!h && YOUTH_MSG.test(title) && !/^Obras concluídas/.test(title) && !featOpen(h, 'youth'); }
+  var YOUTH_INTRO = 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.';
   function msg(h, title, body, extra) {
+    if (youthMsgBlocked(h, title)) return null;
     var m = { id: S.nextOid++, w: S.week, s: S.season, dy: S.humans.length === 1 ? (S.dayNow || 0) : 0, t: title, b: body, read: false };
     if (extra) for (var k in extra) m[k] = extra[k];
     h.msgs = h.msgs || []; h.msgs.unshift(m);
@@ -4619,7 +4665,7 @@ var G = (function () {
     mk: { n: 'Marketing e comercial', k: 1.0, d: 'Mais merchandising e patrocínios por jogo.' }
   };
   var FAC_KEYS = ['sl', 'tr', 'ac', 'md', 'sc', 'mk'];
-  function facBase(c, k) { return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
+  function facBase(c, k) { if (S && S.fac1) return 1; return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
   function ensureFac(c) {
     FAC_KEYS.forEach(function (k) { if (c[k] == null) c[k] = facBase(c, k); });
     if (c.hype == null) c.hype = 1; if (c.tix == null) c.tix = 1; if (c.cap0 == null) c.cap0 = c.cap; if (!c.proj) c.proj = [];
@@ -5619,23 +5665,61 @@ var G = (function () {
     if (!p || !p.yth) return { ok: false, txt: 'Este jogador não está na academia.' };
     if (escOf(p) < JUN || p.age < 16) return { ok: false, txt: 'Só os Juniores (16 a 18 anos) podem subir à equipa principal. ' + fullName(p) + ' está nos ' + ESC[escOf(p)].n + '.' };
     if (squad(c.id).length >= 30) return { ok: false, txt: 'O plantel principal está cheio (máx. 30).' };
+    if (swapWait(p)) return { ok: false, txt: fullName(p) + ' foi enviado para a academia há pouco: espera ' + swapWait(p) + ' semana' + (swapWait(p) > 1 ? 's' : '') + ' para o fazer subir.' };
     return { ok: true };
   }
   function promoteDo(p) {
     var c = S.clubs[p.club], early = p.age < 18; if (early) p.prec = 1;
-    moveIdx(p, c.id, 0); p.mor = 85; p.val = valueOf(p);
-    if (c.human < 0) autoLineup(c); else { coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
+    moveIdx(p, c.id, 0); p.mor = 85; p.val = valueOf(p); p.jn = nowT();
+    if (c.human < 0) autoLineup(c); else if (!p.grad) { p.grad = 1; coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
     return early;
   }
   function promoteYouth(pid) {
     var ck = promoteCheck(pid); if (!ck.ok) return ck;
-    var p = S.players[pid]; p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + RT() * 3;
+    var p = S.players[pid];
+    if (sentContract(p)) { p.wage = p.w0; p.cy = p.cy0; } else { p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + RT() * 3; } // v181: quem foi enviado volta com o contrato que tinha (sem renovar)
+    delete p.w0; delete p.cy0;
     var early = promoteDo(p);
     return { ok: true, txt: fullName(p) + ' subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') };
   }
+  // v181: enviar um jogador da equipa principal com idade de camada jovem para a Academia (o contrário de promoteYouth)
+  var SQ_MIN = 16, SWAP_WK = 4; // SWAP_WK: semanas mínimas entre enviar e subir (e subir e enviar) — p.jn marca a última troca
+  function swapWait(p) { return p.jn == null ? 0 : Math.max(0, SWAP_WK - (nowT() - p.jn)); }
+  function sentContract(p) { return p.w0 != null && p.cy0 > S.season; } // contrato de equipa principal guardado ao enviar (ainda válido)
+  function youthSendCheck(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid], c = h && S.clubs[h.club];
+    if (!p || !c || p.club !== c.id) return { ok: false, txt: 'Jogador inválido.' };
+    if (p.yth) return { ok: false, txt: fullName(p) + ' já está na academia.' };
+    if (!featOpen(h, 'youth')) return { ok: false, txt: 'A Academia ainda não está desbloqueada.' };
+    if (p.age > ESC[JUN].a1) return { ok: false, txt: fullName(p) + ' tem ' + p.age + ' anos: só até aos ' + ESC[JUN].a1 + ' anos pode ir para a academia.' };
+    if (p.own >= 0) return { ok: false, txt: 'Os emprestados não podem ir para a academia.' };
+    if (p.trial) return { ok: false, txt: 'Um jogador à experiência não pode ir para a academia.' };
+    if (p.sched) return { ok: false, txt: 'Tem uma transferência agendada.' };
+    if (p.cy - S.season <= RT()) return { ok: false, txt: 'O contrato de ' + fullName(p) + ' acaba nesta época (ou já acabou): renova-o ou decide o futuro dele antes.' };
+    if (swapWait(p)) return { ok: false, txt: fullName(p) + ' mudou de equipa há pouco: espera ' + swapWait(p) + ' semana' + (swapWait(p) > 1 ? 's' : '') + '.' };
+    var e = escForAge(p.age);
+    if (!escOpen(c, e)) return { ok: false, txt: 'O escalão de ' + ESC[e].n + ' (' + ESC[e].a0 + '-' + ESC[e].a1 + ' anos) só abre com a academia no nível ' + ESC[e].ac + '.' };
+    if (escList(c.id, e).length >= ESC[e].mx) return { ok: false, txt: 'Os ' + ESC[e].n + ' estão cheios (máx. ' + ESC[e].mx + ').' };
+    if (p.sentS === S.season) return { ok: false, txt: fullName(p) + ' já foi enviado para a academia nesta época.' };
+    if (c.sentS === S.season && (c.sentN || 0) >= 2) return { ok: false, txt: 'Já enviaste 2 jogadores para a academia nesta época (máximo por época).' };
+    if (squad(c.id).length <= SQ_MIN) return { ok: false, txt: 'A equipa principal ficava com menos de ' + SQ_MIN + ' jogadores.' };
+    if ((S.offers || []).some(function (o) { return o.pid === pid && o.st === 'pend'; })) return { ok: false, txt: 'Tem uma proposta em curso: responde-lhe primeiro.' };
+    return { ok: true, e: e };
+  }
+  function youthSend(hIdx, pid) {
+    var ck = youthSendCheck(hIdx, pid); if (!ck.ok) return ck;
+    var p = S.players[pid], c = S.clubs[p.club];
+    c.tac.xi = c.tac.xi.map(function (x) { return x === pid ? -1 : x; }); c.tac.subs = c.tac.subs.filter(function (x) { return x !== pid; });
+    if (c.sentS !== S.season) { c.sentS = S.season; c.sentN = 0; } c.sentN++; p.sentS = S.season; p.grad = 1; // v181: só a 1.ª subida de cada jogador dá XP/objetivo/marco; nunca depois de um envio
+    idxDel(p); p.w0 = p.wage; p.cy0 = p.cy; p.jn = nowT(); p.yth = 1; p.esc = ck.e; p.listed = false; delete p.prec; p.wage = youthWage(p); idxAdd(p); p.val = valueOf(p);
+    if (c.tac.auto) autoLineup(c);
+    return { ok: true, txt: fullName(p) + ' foi para os ' + ESC[ck.e].n + '. Pode voltar à equipa principal quando for Júnior (16 anos ou mais).' };
+  }
+  // indemnização de dispensa: na academia 8 semanas de salário; quem foi enviado da equipa principal paga pelo contrato que tinha
+  function releaseComp(p) { return sentContract(p) ? Math.round(p.w0 * 52 * Math.max(0, p.cy0 - S.season) / RT() * 0.5) : Math.round(p.wage * 8); }
   function releaseYouth(pid) {
-    var p = S.players[pid], c = S.clubs[p.club]; var comp = Math.round(p.wage * 8);
-    c.bal -= comp; moveIdx(p, -1); p.listed = false;
+    var p = S.players[pid], c = S.clubs[p.club]; var comp = releaseComp(p);
+    c.bal -= comp; moveIdx(p, -1); p.listed = false; delete p.w0; delete p.cy0;
     return 'Dispensaste ' + fullName(p) + ' da academia (indemnização ' + money(comp) + ').';
   }
   function upgradeCost(c, key) { return Math.round(Math.exp(c.rep * 0.045) * 4000 * ((c[key] || 1) + 1) / 1000) * 1000; }
@@ -5964,17 +6048,18 @@ var G = (function () {
     });
   }
   // ---------- torneios de juniores e pontos de evolução ----------
+  var YT_MAXA = 19; // idade máxima de um júnior (aos 19 sobe ou sai)
   var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'bai', n: 'Taça do Bairro', w: 20, b: 1 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
   var YT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'];
   function ygame(c, oc, ko, nPl, pref) { var R = ySim(c, oc, ko, 1, nPl, null, pref); return { gf: R.gf, ga: R.ga, sc: R.sc, as: R.as, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys, bs: R.bs || [] }; }
   function ytourEnd(h, T, t, oc, champ) {
     var c = S.clubs[h.club], best = null, bv = -1;
-    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && t.st[id] > bv) { bv = t.st[id]; best = p; } });
+    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && p.yth && p.age <= YT_MAXA && t.st[id] > bv) { bv = t.st[id]; best = p; } }); // v182: o Melhor Jovem do torneio é sempre um júnior (até 19 anos)
     var wc = champ ? c : (rnd() < 0.5 ? oc : pick(t.pool && t.pool.length ? t.pool.map(function (i) { return S.clubs[i]; }) : [oc]));
     var mvp = null, mine = false;
     if (best && (champ || t.log.length === 3)) { mvp = best; mine = true; }
-    else { var oy = juniors(wc.id).slice().sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
-    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '' } : null;
+    else { var oy = juniors(wc.id).filter(function (p) { return p.age <= YT_MAXA; }).sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
+    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '', a: mvp.age } : null; // a = idade na altura do torneio
     S.ythist = S.ythist || [];
     var rec = S.ythist.filter(function (x) { return x.s === S.season && x.k === T.k; })[0];
     if (!rec) { rec = { s: S.season, k: T.k, n: T.n, cid: wc.id, cn: wc.name, hc: champ ? 1 : 0, mvp: mv, r: {} }; S.ythist.push(rec); if (S.ythist.length > 80) S.ythist.shift(); }
@@ -6225,6 +6310,7 @@ var G = (function () {
       var f = FEAT.filter(function (x) { return x.lv === L; })[0];
       h.lvq = h.lvq || []; h.lvq.push(L);
       rwAdd(h, L);
+      if (f && f.k === 'youth' && !(h.msgs || []).some(function (m) { return m.t === 'Camadas jovens e olheiros'; })) msg(h, 'Camadas jovens e olheiros', YOUTH_INTRO); // só se ainda não a tiveres recebido (saves antigos)
       msg(h, '⭐ Subiste ao nível ' + L + ' de treinador!', f && !h.lvAll ? 'Desbloqueaste: <b>' + f.ic + ' ' + f.n + '</b>. Vê o mini tutorial em <b>Ajuda</b>.' : 'Os jogadores confiam mais em ti: ' + lvEffTxt(h) + '.');
     }
     return v;
@@ -6376,12 +6462,13 @@ var G = (function () {
   function pzEnsure(h) {
     var Z = h.pz = h.pz || { q: [], cnt: { s: 0, wk: 0, se: 0 }, ms: {}, st: { d: '', n: 0, r: '' }, g: null };
     if (Z.cnt.s !== S.season) Z.cnt = { s: S.season, wk: 0, se: 0 };
-    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k; }); }); // v123: caixas antigas por abrir já não têm jogadores
+    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k === 'au' && !LOJA_ON ? 'm5' : k; }); }); // v123; v182: sem loja de Ouro a carta de Ouro volta a ser 5.000 € (também nas caixas antigas por abrir): caixas antigas por abrir já não têm jogadores
     return Z;
   }
+  var LOJA_ON = true; // v182: false na versão sem loja de Ouro (a interface liga-o com setLoja); por defeito fica como estava, para o servidor e para as salas já publicadas
   function pzCur(h) { return h && h.pz && h.pz.q && h.pz.q.length ? h.pz.q[0] : null; }
   function pzGive(h, src, t, d) {
-    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
+    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo && LOJA_ON ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
     Z.q.push(B);
     msg(h, '🎁 Caixa de prémios: ' + t, (d ? d + ' ' : '') + 'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.');
     return B;
@@ -7165,9 +7252,9 @@ var G = (function () {
   }
   function release(pid) {
     var p = S.players[pid], c = S.clubs[p.club];
-    var comp = p.trial ? 0 : p.yth ? p.wage * 8 : Math.round(p.wage * 52 * Math.max(0, p.cy - S.season) / RT() * 0.5); p.trial = null;
+    var comp = p.trial ? 0 : p.yth ? releaseComp(p) : Math.round(p.wage * 52 * Math.max(0, p.cy - S.season) / RT() * 0.5); p.trial = null;
     c.bal -= comp; c.tac.xi = c.tac.xi.map(function (x) { return x === pid ? -1 : x; }); c.tac.subs = c.tac.subs.filter(function (x) { return x !== pid; });
-    moveIdx(p, -1);
+    delete p.w0; delete p.cy0; moveIdx(p, -1);
     return 'Dispensaste ' + fullName(p) + '. Indemnização paga: ' + money(comp) + '.';
   }
   function renew(pid, wage, years) {
@@ -7486,6 +7573,7 @@ var G = (function () {
   function contractNegotiate(hIdx, pid, C0, mode, oid, gold, pay) {
     var h = S.humans[hIdx], club = S.clubs[h.club], p = S.players[pid], C = normC(C0), key = negKey(hIdx, pid) + mode;
     if (!p) return { ok: false, txt: 'Jogador inválido.' };
+    if (mode === 'pro' && p.yth && sentContract(p)) { var rs = promoteYouth(pid); return rs.ok ? { ok: true, state: 'signed', txt: rs.txt } : { ok: false, state: 'error', txt: rs.txt }; } // v181: enviado da equipa principal: volta com o contrato antigo
     var o = null;
     if (mode === 'transfer') { o = S.offers.filter(function (x) { return x.id === oid && x.st === 'agreed'; })[0]; if (!o) return { ok: false, state: 'dead', txt: 'O acordo entre clubes já não está ativo.' }; }
     else if (mode === 'pro') { gold = false; var ck = promoteCheck(pid); if (!ck.ok) return { ok: false, state: 'dead', txt: ck.txt }; if (p.club !== club.id) return { ok: false, state: 'dead', txt: 'Este jogador já não é teu.' }; }
@@ -7939,9 +8027,9 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
@@ -7949,7 +8037,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v170'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7958,7 +8046,10 @@ if (typeof module !== 'undefined') module.exports = G;
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { shop: true, mundo: true, signFee: true, signFeeHidden: false, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
+  // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
+  var LOJA = !(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === false) && !/[?&]loja=0(&|$)/.test(String(location.search || ''));
+  var FEATURES = { packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -8990,7 +9081,26 @@ if (typeof module !== 'undefined') module.exports = G;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
       '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
-      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>';
+      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
+  }
+  // v167: suporte e FAQ curta (textos da Carla). Nunca prometer reembolsos nem prazos; quem decide reembolsos é a Google Play.
+  var SUP_EMAIL = 'nisartspt@gmail.com';
+  function faqPanel() {
+    var Q = [
+      ['Perdi o meu jogo / mudei de telemóvel', 'Se entraste com Google, o jogo está na tua conta: entra com a mesma conta no outro aparelho. Sem conta, o jogo só existe nesse aparelho e não o conseguimos recuperar. Para o proteger, entra com Google (Opções → Conta) ou usa Opções → Exportar.'],
+      ['Comprei Ouro e não chegou', 'Abre a Loja com internet e espera um minuto: as compras por creditar são recuperadas sozinhas. Se continuar sem Ouro, escreve-nos com o número da encomenda do Google Play (GPA.xxxx-xxxx-xxxx-xxxxx).'],
+      ['Como peço um reembolso?', 'As compras são feitas pela Google Play, por isso os reembolsos pedem-se à Google (play.google.com/store/account/orderhistory). A Google decide. Se uma compra for reembolsada, o Ouro dessa compra pode ser retirado.'],
+      ['O que é o Ouro Mister?', 'É a moeda especial do jogo. Podes ganhá-la de graça (1 Ouro por dia ao ver um anúncio opcional, bónus de boas-vindas) e a Loja mostra o que cada compra dá. Não tem valor fora do jogo.'],
+      ['Como denuncio um nome?', 'Usa o botão ⚑ junto ao nome (🚩 nas salas). Os nomes inadequados são revistos e, se for caso disso, trocados.'],
+      ['Como apago a conta e os dados?', 'Opções → Conta → Apagar conta, ou na página apagar-conta.html. Apaga a conta e os dados associados; podemos guardar registos antiabuso (por exemplo, de compras e denúncias) até 12 meses.'],
+      ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 6 caracteres. Ambos precisam de internet e de conta.'],
+      ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). ' + (LOJA ? 'Menores de 18 anos só podem fazer compras com autorização dos pais. ' : '') + 'A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
+    ];
+    if (!LOJA) Q = Q.filter(function (x) { return !/Ouro|reembolso/i.test(x[0]); }); // v183: sem loja não há compras nem Ouro
+    return '<div class="panel" id="faqp"><h3>Suporte e perguntas frequentes</h3>' +
+      Q.map(function (x) { return '<details class="faqd" style="margin:4px 0"><summary><b>' + esc(x[0]) + '</b></summary><p class="dim" style="margin:6px 0 4px">' + esc(x[1]) + '</p></details>'; }).join('') +
+      '<p style="margin:10px 0 4px">Precisas de ajuda? Escreve para <a href="mailto:' + SUP_EMAIL + '?subject=Mister%20-%20suporte">' + SUP_EMAIL + '</a> (indica a versão ' + APP_V + ').</p>' +
+      '<p class="dim" style="margin:0"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="apagar-conta.html" target="_blank" rel="noopener">Apagar conta</a></p></div>';
   }
   // ---------- v49: menu Treinador (nível, skills com barras e contrato) ----------
   function skBg(r) { var g = '#1c2433', A = r >= 50 ? '#d9b865' : '#3d8fd1', a = Math.min(r, 50), b = Math.max(r, 50);
@@ -9349,7 +9459,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 € ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia), 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €' + (LOJA ? ' ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia),' : ',') + ' 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
       '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
@@ -9500,7 +9610,7 @@ if (typeof module !== 'undefined') module.exports = G;
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -9509,20 +9619,37 @@ if (typeof module !== 'undefined') module.exports = G;
         var hid = !!MD.H[n]; // lista fixa: algumas funções já vêm embrulhadas pelo diário da espera e a assinatura não se lê
         if (!hid && !MD.EXTRA[n]) return;
         G[n] = function () {
-          var a = Array.prototype.slice.call(arguments), r = o.apply(G, a), m = U.mundo;
+          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Chegaste ao limite de ações desta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Limite de ações desta jornada atingido. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
+          if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
           if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
         };
       });
     },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    rec: function (f, a) { var m = U.mundo; if (m.q.length >= 300) { m.q.shift(); } m.q.push({ f: f, a: a }); MD.save(); MD.flushSoon(); },
+    MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
+    seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
+    rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
-    flushSoon: function () { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, 4000); },
+    flushSoon: function (ms) { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, ms || 1500); }, // só para repetir depois de falhar
+    // v180: envio imediato; se já há um envio a correr, junta-se e envia de novo logo a seguir com tudo
     flush: function () {
-      MD.ft = null; var m = U.mundo; if (!m || !S()) return Promise.resolve();
-      return MD.api().acoes(m.q, MD.tacOf()).catch(function () { MD.flushSoon(); });
+      if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
+      if (MD.fly) { MD.dirty = true; return MD.fly; }
+      MD.dirty = false;
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+        MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
+        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
+          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
+          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
+          setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
+        }
+        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Mundo Livre.', true); return; } // erro permanente: não insiste
+        MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
+      });
+      return MD.fly;
     },
     // v161: duas jornadas por dia, às 09:00 e às 20:00 de Lisboa
     JORN: [9, 20],
@@ -9554,6 +9681,22 @@ if (typeof module !== 'undefined') module.exports = G;
       try { localStorage.setItem(MD.sumKey(), JSON.stringify({ d: MD.dayKey(), l: l })); } catch (e) {}
     },
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
+    // v176: "O que fazer hoje" (ideia 2 do Bruno): rotina diária no Mundo Livre. Só UI; guarda neste aparelho que separadores já abriste hoje (hora de Lisboa)
+    hojeKey: function () { return 'mfm_mdhoje_' + (CLD.uid || ''); },
+    hojeGet: function () { try { var v = JSON.parse(localStorage.getItem(MD.hojeKey()) || 'null'); return v && v.d === MD.dayKey() && v.t ? v.t : {}; } catch (e) { return {}; } },
+    visit: function (tab) { if (!U.mundo || { tactics: 1, news: 1, transfers: 1, squad: 1 }[tab] !== 1) return; var t = MD.hojeGet(); if (t[tab]) return; t[tab] = 1; try { localStorage.setItem(MD.hojeKey(), JSON.stringify({ d: MD.dayKey(), t: t })); } catch (e) {} },
+    hojeCard: function (h, c) {
+      var v = MD.hojeGet(), unread = vm(h).filter(function (m) { return !m.read; }).length, hurt = G.squad(c.id).filter(function (p) { return !p.yth && (p.inj > 0 || p.sus > 0); }).length, L = [];
+      var row = function (tab, ic, txt, done) { if (lockedFeat(tab)) return; L.push({ done: done, h: nxLi(done ? '✅' : ic, txt, { act: ' data-act="tab" data-t="' + tab + '"', cls: done ? 'done' : '' }) }); };
+      row('tactics', '📋', 'Rever a tática e o onze antes da jornada', !!v.tactics);
+      row('news', '📩', unread ? '<b>' + unread + '</b> mensagem' + (unread === 1 ? '' : 'ns') + ' por ler' : 'Mensagens em dia', !unread && !!v.news);
+      row('squad', '🩹', hurt ? '<b>' + hurt + '</b> lesionado' + (hurt === 1 ? '' : 's') + ' ou castigado' + (hurt === 1 ? '' : 's') + ': ver o plantel' : 'Ver o estado do plantel', !!v.squad);
+      row('transfers', '🔁', 'Espreitar o mercado', !!v.transfers);
+      if (!L.length) return '';
+      var n = L.filter(function (x) { return x.done; }).length, nx = MD.proxima();
+      return nxCard('<div class="nx-lis">' + L.map(function (x) { return x.h; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Tudo feito por hoje. ' : '') + 'Próxima jornada ' + MD.nextTxt() + '.</p>',
+        { t: 'O que fazer hoje', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
+    },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer
     jogosJornada: function () {
       var s = S(), m = U.mundo; if (!s || !m) return [];
@@ -9589,7 +9732,8 @@ if (typeof module !== 'undefined') module.exports = G;
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} });
+          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
@@ -10081,6 +10225,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!U.nav) { U.nav = []; U.ni = -1; }
     if (U.nav[U.ni] !== U.tab) { U.nav = U.nav.slice(0, U.ni + 1); U.nav.push(U.tab); if (U.nav.length > 60) U.nav.shift(); U.ni = U.nav.length - 1; }
     if (lockedFeat(U.tab)) U.tab = 'home';
+    if (U.mundo) MD.visit(U.tab);
     var all = []; NAV.forEach(function (g) { g[1].forEach(function (t) { all.push(t); }); });
     var cur = all.filter(function (t) { return t[0] === U.tab; })[0] || all[0];
     var cc = clubColors(c), pos = posIn(c.id), win = G.WINDOW(s.week), calOn = U.tab === 'fixtures';
@@ -10101,6 +10246,43 @@ if (typeof module !== 'undefined') module.exports = G;
     thRestore(m); uiSave();
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
     else if (snap) scrollBack(snap);
+  }
+  // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
+  function fastOk() { var s = S(); return !!s && !U.mundo && !ON.code && !U.wmode && s.humans.length === 1 && s.pass == null && !s.mday; }
+  // na época inteira só param o despedimento, o último aviso da direção e pedidos ou experiências por decidir; propostas, lesões e restantes mensagens da direção passam (ficam nas Mensagens)
+  function fastNeeds(mode) {
+    if (mode !== 'season') return needsAction();
+    var why = null; vm(H()).some(function (m) { if (!m.read && /^(Foste despedido|Último aviso da direção)/.test(m.t)) { why = 'Mensagem por ler: ' + m.t; U.naGo = { act: 'naopen', id: String(m.id) }; return true; } });
+    if (!why) { var bl = blockers(); if (bl.length) { why = bl[0].t.replace(/<[^>]+>/g, ''); U.naGo = { act: 'naopen', t: bl[0].tab }; } }
+    return why;
+  }
+  function fastImportant() { var s = S(); return G.humanFixtures().some(function (f) { return f.ko || f.n || !s.leagues[f.comp] || s.week >= G.LEAGUE_LAST; }); }
+  function fastSim(mode) {
+    if (!fastOk()) return;
+    var s = S(), h = H(), c = myClub(), why = fastNeeds(mode);
+    if (why) { toast('Antes de simular: ' + why, true, naBtn()); return; }
+    var season0 = s.season, wk0 = s.week, pos0 = posIn(c.id), liveOld = h.live, R = { weeks: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, stop: '' }, n = 0;
+    U.autoOn = false; if (U.dt) { clearTimeout(U.dt); U.dt = null; } h.live = false;
+    try {
+      while (n++ < 60) {
+        if (R.weeks > 0) { if (mode === 'next' && fastImportant()) { R.stop = 'próximo jogo importante'; break; } }
+        U.day = 0; endTurn();
+        (U.played || []).forEach(function (f) { if (!f.done || (f.h !== c.id && f.a !== c.id)) return; var gf = f.h === c.id ? f.hg : f.ag, ga = f.h === c.id ? f.ag : f.hg; R.gf += gf; R.ga += ga; if (gf > ga) R.w++; else if (gf < ga) R.l++; else R.d++; });
+        R.weeks++; U.screen = 'game'; U.tab = 'home'; U.msgSel = null;
+        if (h.club !== c.id) { R.stop = 'foste despedido e mudaste de clube'; R.moved = 1; break; }
+        if (S().season !== season0) { R.stop = 'fim da época'; break; }
+        var w2 = fastNeeds(mode); if (w2) { R.stop = w2; break; }
+      }
+    } finally { h.live = liveOld; }
+    U.screen = 'game'; U.tab = 'home'; render();
+    var p1 = posIn(club(h.club).id);
+    document.querySelectorAll('.ov.fsov').forEach(function (o) { o.remove(); });
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov fsov" data-act="closeov"><div class="modal tutm fsm" data-stop="1"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button><h3 style="margin:0 30px 6px 0">⏩ Resumo da simulação</h3>' +
+      '<p>Simulei <b>' + R.weeks + '</b> semana' + (R.weeks === 1 ? '' : 's') + ' (semana ' + wk0 + (S().season !== season0 ? ' até ao fim da época' : ' até à ' + S().week) + ').</p>' +
+      '<div class="nx-kpis" style="margin:8px 0"><div class="nx-kpi"><small>Jogos</small><b>' + (R.w + R.d + R.l) + '</b></div><div class="nx-kpi"><small>V-E-D</small><b style="white-space:nowrap">' + R.w + '-' + R.d + '-' + R.l + '</b></div><div class="nx-kpi"><small>Golos</small><b>' + R.gf + '-' + R.ga + '</b></div></div>' +
+      (R.moved ? '<p>Passaste do <b>' + esc(c.name) + '</b> para o <b>' + esc(club(h.club).name) + '</b>.</p>' : '<p>Classificação: <b>' + pos0 + 'º</b> → <b>' + p1 + 'º</b>' + (S().season !== season0 ? ' <span class="dim">(já na época nova)</span>' : '') + '</p>') +
+      (R.stop ? '<p class="dim">Parei por: ' + esc(R.stop) + '.</p>' : '<p class="dim">Parei ao fim de ' + R.weeks + ' semanas por segurança.</p>') +
+      '<div class="row"><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
   }
   // v71: menus ainda sem desenho próprio ficam com o mesmo cabeçalho e cartões nx-* (os elementos são movidos, não recriados, para manter os onchange)
   function nxGenHead(t) {
@@ -10177,7 +10359,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function nxLi(ic, html, o) { o = o || {}; return '<div class="nx-li tapc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.act || '') + ' role="button" tabindex="0"><i aria-hidden="true">' + ic + '</i><span class="grow">' + html + '</span>' + (o.r != null ? '<b>' + o.r + '</b>' : '<em aria-hidden="true">›</em>') + '</div>'; }
   function nxMini(L) { return '<div class="nx-mini">' + L.map(function (x) { return '<div><small>' + x[0] + '</small><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('') + '</div>'; }
   function tabHome(m) {
-    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0;
+    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0, hasHj = false;
     G.ensureFac(c);
     var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
     var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
@@ -10202,7 +10384,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
-      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3) add(x[0], x[1], x[2]); });
+      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3 && G.featOpen(h, x[2])) add(x[0], x[1], x[2]); });
       todo = todo.slice(0, 5);
     }
     var w = [], d = 1;
@@ -10216,8 +10398,10 @@ if (typeof module !== 'undefined') module.exports = G;
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
+    if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
+    if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -10243,8 +10427,8 @@ if (typeof module !== 'undefined') module.exports = G;
     w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div><p class="nx-sub">Valores da tua divisão: iguais para todos os clubes dela.</p>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week;
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🎯 ' + esc((c._obj || G.objective(c)).txt), 'info'),
-        nxKpi('📊', 'Classificação', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
-      '<div class="nx-dash">' + w.join('') + '</div></div>';
+        nxKpi('📊', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
+      '<div class="nx-dash' + (hasHj ? ' hj' : '') + '">' + w.join('') + '</div></div>';
   }
 
   // ---------- mensagens ----------
@@ -10491,7 +10675,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var won = function (r) { return r.cid === me || (r.co || []).indexOf(me) >= 0; }, mine = (S().ythist || []).filter(won).length;
     return '<p class="dim">Troféus de juniores do clube: <b class="acc">' + mine + '</b></p><div class="tbl-wrap"><table class="nosort"><tr><th>Época</th><th>Torneio</th><th>Campeão</th><th>Melhor Jovem</th><th>Nós</th></tr>' + L.map(function (r) {
       var my = r.r ? r.r[me] : (r.me === me ? r.res : null);
-      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + '</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + esc(r.mvp.cn) + '</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
+      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + '</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + (r.mvp.a ? r.mvp.a + ' anos · ' : '') + esc(r.mvp.cn) + '</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function loanPick(pid) {
@@ -10760,6 +10944,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var lk = p.listed ? 0 : G.sellLock(p);
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
+        (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
         '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
@@ -11358,7 +11543,7 @@ if (typeof module !== 'undefined') module.exports = G;
     { id: 'pk_1', k: 'pk', r: 1, ic: '📦', n: 'Pack Raro', g: 150, d: '3 jogadores. O 1.º é sempre Raro. Cada um dos outros 2 é Raro com 35% de probabilidade e Comum com 65%.' },
     { id: 'pk_2', k: 'pk', r: 2, ic: '📦', n: 'Pack Épico', g: 500, d: '3 jogadores. O 1.º é sempre Épico. Cada um dos outros 2 é Épico com 35% de probabilidade e Raro com 65%.' },
     { id: 'pk_3', k: 'pk', r: 3, ic: '📦', n: 'Pack Lendário', g: 1800, d: '3 jogadores. O 1.º é sempre Lendário. Cada um dos outros 2 é Lendário com 35% de probabilidade e Épico com 65%.' },
-    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 500, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
+    { id: 'nome_clube', k: 'nome', ic: '✏️', n: 'Mudar nome do clube', g: 150, d: 'Escolhe um novo nome para o teu clube (3 a 28 caracteres). O emblema, as cores e o estádio ficam como estão.' }
   ];
   var SHOP = { bal: null, busy: false, err: '', loaded: false };
   var GCOIN = '<span class="gcoin" aria-hidden="true">M</span>';
@@ -11371,9 +11556,12 @@ if (typeof module !== 'undefined') module.exports = G;
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
   // v161: a carta de Ouro das caixas só vale no jogo online, com a conta Google ligada, e para o treinador deste aparelho
-  function ouroHookInit() { if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
+  function ouroHookInit() { if (window.G && G.setLoja) G.setLoja(LOJA); if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(LOJA && S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
+  var ML_NOME = 150; // Ouro: nome do clube no Mundo Livre (tem de bater com NOME_CLUBE.PRECO em functions/loja.js)
+  function itG(it) { return S() && S().mundo && it.k === 'nome' ? ML_NOME : it.g; }
+  function eurOf(g) { return eurFmt(Math.ceil(g * GOLD_EUR * 100 - 1e-9) / 100); }
   function eurFmt(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
   var SHOPAPI = {
     get: function () {
@@ -11389,13 +11577,14 @@ if (typeof module !== 'undefined') module.exports = G;
     signPrice: function (pr) { return AUTH().wallet.signPrice(pr.cls, pr.emerg, pr.hid); },
     signPay: function (pr) { return AUTH().wallet.signPay(pr.cls, pr.emerg, pr.hid); },
     signRefund: function (ref) { return AUTH().wallet.signRefund(ref); },
+    delivered: function (w) { if (w && w.ref && shopRemote()) AUTH().wallet.entregue(w.ref).catch(function () {}); }, // marca a compra como entregue no registo
     np: function () { return ADS.pl('NativePurchases'); },
     // compra real com o Google Play: 1) paga no Google Play, 2) o servidor confirma o purchaseToken e credita, 3) só então a compra é consumida (e pode comprar-se outra vez)
     buy: function (p) {
       var NP = SHOPAPI.np();
       if (!shopRemote()) return Promise.reject(new Error('Entra com a conta Google para comprar Ouro Mister.'));
       if (!NP || !FEATURES.ads) return Promise.reject(new Error('As compras só estão disponíveis na app Android.'));
-      return NP.purchaseProduct({ productIdentifier: p.id, productType: 'inapp', autoAcknowledgePurchases: false }).then(function (tx) { return SHOPAPI.confirm(p.id, tx); });
+      return AUTH().wallet.acct().then(function (acct) { return NP.purchaseProduct({ productIdentifier: p.id, productType: 'inapp', appAccountToken: acct, autoAcknowledgePurchases: false }); }).then(function (tx) { return SHOPAPI.confirm(p.id, tx); });
     },
     confirm: function (id, tx) {
       var NP = SHOPAPI.np(), tok = tx && tx.purchaseToken; if (!tok) return Promise.reject(new Error('A compra não devolveu o código. Se pagaste, toca em «Recuperar compras».'));
@@ -11423,15 +11612,16 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
     if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast(GCOIN + ' Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
     }).join('') + '</div>';
     var note = !remote ? '<p class="nx-sub">Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.</p>'
       : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
-      : '<p class="nx-sub">Pagas com o Google Play. O Ouro chega à tua conta assim que a compra for confirmada. Tens de ter a conta Google iniciada no jogo.</p>';
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar. Nos packs vês as probabilidades antes de comprar.</p><div class="shop-items">' + SHOP_ITEMS.map(function (it) {
-      return '<button class="shop-it' + (it.g > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
+      : '<p class="nx-sub">Pagas com o Google Play, com o preço local indicado em cada pacote. O Ouro é entregue de imediato e os reembolsos são tratados pelo Google Play. Ao comprar, aceitas a entrega imediata. O Ouro não se transfere entre contas. Para menores de 18 anos, compra só com autorização de um adulto. Gastaste mais de 50 € num mês? Faz uma pausa.</p>';
+    if (FEATURES.packs && remote && SHOP.packsOk == null && !SHOP.pkBusy) { SHOP.pkBusy = true; AUTH().wallet.packsOk().then(function (ok) { SHOP.packsOk = ok; }, function () { SHOP.packsOk = false; }).then(function () { SHOP.pkBusy = false; if (U.tab === 'shop') render(); }); }
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).map(function (it) {
+      return '<button class="shop-it' + (itG(it) > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     if (remote && !BONUS.tried) bonusVer();
     note = bonusCard() + note;
@@ -11440,8 +11630,8 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function shopItem(id) {
     var it = SHOP_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it || SHOP.busy) return;
-    var hi = S().turn, cost = '<b>' + goldFmt(it.g) + '</b> Ouro Mister';
-    if (SHOP.bal != null && SHOP.bal < it.g) return toast('Precisas de ' + goldFmt(it.g) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
+    var hi = S().turn, cost = '<b>' + goldFmt(itG(it)) + '</b> Ouro Mister (≈ ' + eurOf(itG(it)) + ')';
+    if (SHOP.bal != null && SHOP.bal < itG(it)) return toast('Precisas de ' + goldFmt(itG(it)) + ' Ouro Mister (tens ' + goldFmt(SHOP.bal) + '). Compra mais Ouro à esquerda.', true);
     if (it.k === 'mestre') {
       var L = G.shopMestreList(hi);
       closeOv();
@@ -11452,7 +11642,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     if (it.k === 'nome') {
       closeOv();
-      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + it.ic + ' ' + it.n + '</h2><p>' + esc(it.d) + '</p><p class="dim">Custa ' + cost + '.' + (S().mundo ? ' <b>O nome muda na próxima jornada (09:00 ou 20:00), fica visível a todos e não há reembolso.</b>' : '') + '</p><label class="dim" for="shopnm">Novo nome</label><input id="shopnm" type="text" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button><button class="pri" data-act="shopnome">Mudar nome</button></div></div></div>');
       return;
     }
     ask('Comprar <b>' + it.n + '</b> por ' + cost + '?', 'Comprar', function () {
@@ -11461,7 +11651,7 @@ if (typeof module !== 'undefined') module.exports = G;
         SHOP.bal = w.gold; SHOP.busy = false;
         var r = it.k === 'evo' ? G.shopEvo(hi, it.pts) : G.shopPack(hi, it.r);
         if (!r.ok) { toast(r.txt, true); render(); return; }
-        rwSave();
+        rwSave(); SHOPAPI.delivered(w);
         if (it.k === 'evo') toast(it.ic + ' ' + r.txt + ' Dá-os a um jogador em Treinador → Inventário.');
         else shopPackShow(it, r.ids);
         render();
@@ -11477,10 +11667,13 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!c.ok) return toast(c.txt, true);
     if (SHOP.busy) return;
     SHOP.busy = true; SHOP.err = '';
+    if (S().mundo) { // Mundo Livre: o servidor cobra e muda o nome na próxima jornada (09:00 ou 20:00); o nome fica visível a todos
+      return AUTH().wallet.mundoNome(c.name).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast('Nome pedido: muda na próxima jornada. Custou ' + goldFmt(ML_NOME) + ' Ouro (sem reembolso).'); closeOv(); render(); }, function (e) { SHOP.busy = false; toast((e && e.message) || 'Não consegui pedir a mudança de nome.', true); });
+    }
     SHOPAPI.spend(it).then(function (w) {
       SHOP.bal = w.gold; SHOP.busy = false;
       var r = G.shopRename(hi, c.name); toast(r.txt, !r.ok);
-      if (r.ok) { closeOv(); rwSave(); render(); }
+      if (r.ok) { closeOv(); rwSave(); SHOPAPI.delivered(w); render(); }
     }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopMestreGo(pid) {
@@ -11490,13 +11683,13 @@ if (typeof module !== 'undefined') module.exports = G;
     SHOPAPI.spend(it).then(function (w) {
       SHOP.bal = w.gold; SHOP.busy = false;
       var r = G.shopMestre(hi, pid); toast(r.txt, !r.ok);
-      if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
+      if (r.ok) { closeOv(); rwSave(); SHOPAPI.delivered(w); render(); openPlayer(pid); }
     }, function (e) { SHOP.busy = false; toast((e && e.message) || 'A compra não correu bem. Tenta outra vez.', true); });
   }
   function shopBuy(id) {
     var p = PACKS.filter(function (x) { return x.id === id; })[0]; if (!p || SHOP.busy) return;
     SHOP.busy = true; SHOP.err = ''; render();
-    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
+    SHOPAPI.buy(p).then(function (w) { SHOP.bal = w.gold; SHOP.busy = false; toast(GCOIN + ' +' + goldFmt(p.g) + ' Ouro Mister. Saldo: ' + goldFmt(w.gold)); if (w.gastoMes > 50) toast('Já gastaste ' + eurFmt(w.gastoMes) + ' este mês em Ouro. Faz uma pausa se for demais.', true); render(); }, function (e) { SHOP.busy = false; SHOP.err = (e && e.message) || 'A compra não correu bem. Tenta outra vez.'; toast(SHOP.err, true); render(); });
   }
 
 
@@ -12144,6 +12337,10 @@ if (typeof module !== 'undefined') module.exports = G;
     U.live = { m: lm, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false };
     U.screen = 'match'; render();
   }
+  // v179: se a app for para segundo plano com uma gravação adiada, grava logo
+  var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
+  window.addEventListener('pagehide', flushSave);
   function finishWeek() {
     U.live = null;
     var w = S().week;
@@ -12159,7 +12356,9 @@ if (typeof module !== 'undefined') module.exports = G;
     while (S().week !== 1 && G.humanFixtures().length === 0 && !ytDue() && guard++ < 12) G.endWeek();
     U.weekRes.to = S().week;
     U.screen = (U.autoOn && !(U.played || []).length) ? 'game' : 'results'; render();
-    saveGame().then(function () {});
+    // v179: a gravação (serializar o mundo todo, ~100 ms) já não corre no mesmo bloco que o desenho do ecrã; adia-se e junta-se se houver várias semanas seguidas
+    if (U.saveT) clearTimeout(U.saveT);
+    U.saveT = setTimeout(function () { U.saveT = null; if (S() && U.screen !== 'editor') saveGame().then(function () {}); }, U.autoOn ? 1500 : 0); // v180: gravação logo a seguir ao desenho (0 ms); só a simulação automática de várias semanas junta gravações (1,5 s)
   }
 
   // ---------- ecrã do jogo ao vivo ----------
@@ -13344,6 +13543,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'hmmsg': U.tab = 'news'; // segue para 'msg'
       case 'msg': (function () { var id = +d.id, mm = (H().msgs || []).filter(function (x) { return x.id === id; })[0], tg = mm && msgTarget(mm); U.msgSel = id; if (mm) mm.read = true; if (tg) { if (tg[1]) { if (tg[0] === 'youth') U.ySub = tg[1]; else U.trSub = tg[1]; } gotoTab(tg[0]); } else { render(); var dp = document.querySelector('#msgread'); if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'start' }); } })(); break;
       case 'autoday': U.autoOn = !U.autoOn; if (U.autoOn) { var wy = needsAction(); if (wy) { U.autoOn = false; toast('⏸ ' + wy, false, naBtn()); } } autoUI(); autoStart(); break;
+      case 'fsim': fastSim(d.m === 'season' ? 'season' : 'next'); break;
       case 'endturn': (function () { if (S().pass != null) return passTurn(); var bl = blockers(); if (bl.length) { U.autoOn = false; U.tab = bl[0].tab; toast('Resolve primeiro: ' + bl[0].t.replace(/<[^>]+>/g, ''), true); render(); return; } U.autoOn = false; U.day = 0; if (U.dt) { clearTimeout(U.dt); U.dt = null; } endTurn(); })(); break;
       case 'sqsort': if (d.k) { U.sqDir = t.tagName === 'TH' && U.sqSort === d.k ? (U.sqDir ? 0 : 1) : 0; U.sqSort = d.k; render(); } break;
       case 'sqview': U.sqView = d.k; render(); break;
@@ -13449,8 +13649,9 @@ if (typeof module !== 'undefined') module.exports = G;
       })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } openContract(+d.p, 'pro'); };
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v182: enviado da equipa principal volta com o contrato antigo
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
+      case 'ysend': (function () { var pp = S().players[+d.p], ck = G.youthSendCheck(S().turn, +d.p); if (!ck.ok) { toast(ck.txt, true); return render(); } ask('Enviar ' + esc(G.fullName(pp)) + ' para os ' + esc(G.ESC[ck.e].n) + '?', 'Enviar', function () { var r = G.youthSend(S().turn, +d.p); toast(r.txt, !r.ok); closeOv(); render(); }); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;
       case 'yloan': loanPick(+d.p); break;
       case 'yloango': (function () { var r = G.loanOut(S().turn, +d.p, +d.c); toast(r.txt, !r.ok); autosaveSoon(); closeOv(); render(); })(); break;
@@ -15279,6 +15480,210 @@ if (typeof module !== 'undefined') module.exports = G;
   window.MisterI18n = { langs: LANGS, get: function () { return lang; }, set: set, tr: function (s) { return tr(s, lang); }, panelHtml: panelHtml, sectionHtml: sectionHtml, pickerHtml: pickerHtml, _T: T };
   function boot() { document.documentElement.lang = lang === 'pt' ? 'pt-PT' : lang; if (lang !== 'pt') all(); observe(); }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<script>/* Mister – introdução animada (v182). ~4,2 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
+   e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Só em horizontal. Corre sempre ao abrir.
+   Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
+(function () {
+  var D = 6.8, FADE0 = 6.2, NAME = 'NISARTS';
+  var q = location.search, force = /[?&]intro=1/.test(q);
+  if (!force && (/[?&]nointro/.test(q) || navigator.webdriver)) return;
+    if (!force && innerHeight > innerWidth * 1.05) return; // só horizontal: em vertical vai direto para o jogo
+  var LG = { pt: ['Saltar', 'um jogo de'], en: ['Skip', 'a game by'], es: ['Saltar', 'un juego de'], fr: ['Passer', 'un jeu de'], de: ['Überspringen', 'ein Spiel von'] }, lg = 'pt';
+  try { var sv = localStorage.getItem('mister.lang'); if (sv) lg = sv; else lg = String((navigator.languages && navigator.languages[0]) || navigator.language || 'pt').slice(0, 2).toLowerCase(); } catch (e) { }
+  var T = LG[lg] || LG.pt;
+  var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var root = document.createElement('div');
+  root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
+  root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
+  var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
+  var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
+  sk.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:40px;min-width:84px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(8,14,20,.55);color:#e8f1ea;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer';
+  root.appendChild(cv); root.appendChild(sk);
+  (document.body || document.documentElement).appendChild(root);
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, pr = null;
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2); W = root.clientWidth || innerWidth; H = root.clientHeight || innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var pw = Math.min(W * 0.9, H * 0.9 * 105 / 68), ph = pw * 68 / 105; pr = { x: (W - pw) / 2, y: (H - ph) / 2, w: pw, h: ph };
+  }
+  size();
+
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function ease(x) { x = cl(x, 0, 1); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  function hs(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
+  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 4.2, REAL = 4.2;
+  var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  // jogadores: [x, y, equipa] normalizados no relvado
+  var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
+  var GL = [
+    { w: .8, s: [[[0, 1], [0, 0], [.8, 1], [.8, 0]]] },
+    { w: 0, s: [[[0, 0], [0, 1]]] },
+    { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] },
+    { w: .8, s: [[[0, 1], [.4, 0], [.8, 1]], [[.16, .66], [.64, .66]]] },
+    { w: .8, s: [[[0, 1], [0, 0], [.58, 0], [.8, .12], [.8, .38], [.58, .5], [0, .5]], [[.42, .5], [.8, 1]]] },
+    { w: .8, s: [[[0, 0], [.8, 0]], [[.4, 0], [.4, 1]]] },
+    { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] }
+  ];
+  var COL = [['#5dff8a', '#c9ffd8'], ['#46f0b4', '#c4fff0'], ['#3fd0ff', '#d2f6ff'], ['#58e6ff', '#d8fbff'], ['#b8f05a', '#f4ffc8'], ['#ffd45a', '#fff2c4'], ['#ffb02e', '#ffe6b0']];
+  var GAP = .27, SK = .12, GT0 = 3.0, GDUR = .62, GSTEP = .14, GEND = GT0 + GSTEP * 6 + GDUR;
+  function pathPts(i, lx, ly, fs) {
+    return GL[i].s.map(function (st) { return st.map(function (p) { return [lx + (p[0] + (1 - p[1]) * SK) * fs, ly - (1 - p[1]) * fs]; }); });
+  }
+  function plen(sts) { var tot = 0, i, j; for (i = 0; i < sts.length; i++) for (j = 1; j < sts[i].length; j++) tot += Math.hypot(sts[i][j][0] - sts[i][j - 1][0], sts[i][j][1] - sts[i][j - 1][1]); return tot; }
+  function strokeUpTo(g, sts, pr, nodraw) { // desenha os traços até à fração pr e devolve a ponta
+    var tot = plen(sts), i, j, head = null, rem = pr * tot;
+    for (i = 0; i < sts.length && rem > 0; i++) {
+      if (!nodraw) { g.beginPath(); g.moveTo(sts[i][0][0], sts[i][0][1]); } head = sts[i][0];
+      for (j = 1; j < sts[i].length; j++) {
+        var a = sts[i][j - 1], b = sts[i][j], sl = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (rem >= sl) { if (!nodraw) g.lineTo(b[0], b[1]); rem -= sl; head = b; } else { var k = rem / sl; head = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; if (!nodraw) g.lineTo(head[0], head[1]); rem = 0; break; }
+      }
+      if (!nodraw) g.stroke();
+    }
+    return head;
+  }
+  function pitch(t) {
+    var p = pr, g = ctx, i, a = ease(t / .8);
+    g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(14,70,45,.35)'; g.fillRect(p.x, p.y, p.w, p.h);
+    g.strokeStyle = 'rgba(80,220,150,.07)'; g.lineWidth = 1; g.beginPath(); // grelha técnica
+    var st = p.w / 42; for (i = 0; i <= 42; i++) { g.moveTo(p.x + i * st, p.y); g.lineTo(p.x + i * st, p.y + p.h); } for (i = 0; i * st <= p.h; i++) { g.moveTo(p.x, p.y + i * st); g.lineTo(p.x + p.w, p.y + i * st); } g.stroke(); g.restore();
+    var s = ease((t - .15) / 1.1); // linhas desenham-se
+    g.save(); g.strokeStyle = 'rgba(110,235,170,.62)'; g.lineWidth = Math.max(1.2, p.w / 560); g.lineJoin = 'round';
+    var L = 2 * (p.w + p.h); g.setLineDash([L, L]); g.lineDashOffset = L * (1 - s); g.strokeRect(p.x, p.y, p.w, p.h);
+    g.setLineDash([]); g.globalAlpha = s;
+    g.beginPath(); g.moveTo(p.x + p.w / 2, p.y); g.lineTo(p.x + p.w / 2, p.y + p.h); g.stroke();
+    g.beginPath(); g.arc(p.x + p.w / 2, p.y + p.h / 2, p.h * .135, 0, 7); g.stroke();
+    g.strokeRect(p.x, p.y + p.h * .205, p.w * .157, p.h * .59); g.strokeRect(p.x + p.w * (1 - .157), p.y + p.h * .205, p.w * .157, p.h * .59);
+    g.strokeRect(p.x, p.y + p.h * .36, p.w * .052, p.h * .28); g.strokeRect(p.x + p.w * (1 - .052), p.y + p.h * .36, p.w * .052, p.h * .28);
+    g.restore();
+  }
+  function radar(t) {
+    var g = ctx, p = pr, cx = W / 2, cy = H / 2, i, a = ease((t - .5) / 1);
+    g.save(); g.lineWidth = 1.5;
+    for (i = 0; i < 4; i++) { var f = (t * .22 + i / 4) % 1; g.strokeStyle = 'rgba(90,230,170,' + (a * .22 * (1 - f)).toFixed(3) + ')'; g.beginPath(); g.arc(cx, cy, p.h * (.12 + f * .62), 0, 7); g.stroke(); }
+    g.strokeStyle = 'rgba(90,230,170,' + (a * .1).toFixed(3) + ')'; for (i = 1; i < 4; i++) { g.beginPath(); g.arc(cx, cy, p.h * .2 * i, 0, 7); g.stroke(); }
+    var ang = t * 1.4, sw = g.createConicGradient ? g.createConicGradient(ang - 1.1, cx, cy) : null; // varrimento do radar
+    if (sw && !lite) { sw.addColorStop(0, 'rgba(90,255,170,0)'); sw.addColorStop(.17, 'rgba(90,255,170,' + (a * .08).toFixed(3) + ')'); sw.addColorStop(.1751, 'rgba(90,255,170,0)'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, p.h * .8, 0, 7); g.fill(); }
+    // arcos laterais do HUD
+    var ar = ease((t - 1.2) / 1.2); g.strokeStyle = 'rgba(90,230,200,' + (.55 * ar).toFixed(3) + ')'; g.lineWidth = 2;
+    g.beginPath(); g.arc(W * .5 - W * .475 + H * .5, cy, H * .5, Math.PI - .7 * ar, Math.PI + .7 * ar); g.stroke();
+    g.beginPath(); g.arc(W * .5 + W * .475 - H * .5, cy, H * .5, -.7 * ar, .7 * ar); g.stroke();
+    g.restore();
+  }
+  function players(t) {
+    var g = ctx, p = pr, a = ease((t - .8) / .9), i, pos = [];
+    for (i = 0; i < PL.length; i++) pos.push([PL[i][0] + Math.sin(t * .9 + i * 1.9) * .022, PL[i][1] + Math.cos(t * .8 + i * 1.3) * .03]);
+    g.save(); g.globalAlpha = a;
+    for (i = 0; i < PL.length; i++) {
+      var px = p.x + pos[i][0] * p.w, py = p.y + pos[i][1] * p.h, r = p.h * .034, gold = PL[i][2];
+      g.fillStyle = gold ? 'rgba(230,170,50,.55)' : 'rgba(60,200,100,.5)'; g.strokeStyle = gold ? 'rgba(255,205,100,.95)' : 'rgba(120,255,160,.9)'; g.lineWidth = Math.max(1.5, r * .16);
+      g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.stroke();
+    }
+    // bola a passar entre os círculos verdes (com rasto)
+    var gr = [], k; for (i = 0; i < PL.length; i++) if (!PL[i][2]) gr.push(i);
+    function bp(tt) { var u = Math.max(0, tt - .9) / .75, n = Math.floor(u), f = ease(u - n), A = pos[gr[n % gr.length]], B = pos[gr[(n + 1) % gr.length]]; return [p.x + (A[0] + (B[0] - A[0]) * f) * p.w, p.y + (A[1] + (B[1] - A[1]) * f) * p.h]; }
+    for (k = 6; k >= 1; k--) { var q = bp(t - k * .03); g.fillStyle = 'rgba(255,255,255,' + (.05 * (7 - k)).toFixed(3) + ')'; g.beginPath(); g.arc(q[0], q[1], p.h * .011, 0, 7); g.fill(); }
+    var b = bp(t); g.fillStyle = '#fff'; g.shadowColor = '#bfffd8'; g.shadowBlur = SB(10); g.beginPath(); g.arc(b[0], b[1], p.h * .014, 0, 7); g.fill();
+    g.restore();
+  }
+  function particles(t, boost) {
+    var g = ctx, n = 70, i;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (i = 0; i < n; i++) {
+      var sp = .01 + hs(i, 3) * .03, x = hs(i, 1) * W + Math.sin(t * .6 + i) * W * .01, y = ((hs(i, 2) - t * sp) % 1 + 1) % 1 * H, tw = .35 + .65 * Math.abs(Math.sin(t * 1.5 + i * 2.3)), vis = i < n * (.45 + .55 * boost) ? 1 : 0;
+      if (!vis) continue; g.fillStyle = (i % 3 ? 'rgba(130,255,170,' : 'rgba(255,190,80,') + (tw * .7 * ease(t / 1)).toFixed(3) + ')'; g.beginPath(); g.arc(x, y, Math.max(1, H * .0035 * (.6 + hs(i, 4))), 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  function frame(t, fs, base, tot) { // moldura tecnológica: cantos dourados que fecham, linhas e miras
+    var g = ctx, cx = W / 2, k = ease((t - 1.9) / 1.1), x1 = cx - tot / 2 - fs * .55 - (1 - k) * W * .3, x2 = cx + tot / 2 + fs * .55 + (1 - k) * W * .3, y1 = base - fs - fs * .3, y2 = base + fs * .3, ch = fs * .22, ln = fs * .55, i, s;
+    if (k <= 0) return;
+    g.save(); g.globalAlpha = k; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (s = -1; s <= 1; s += 2) {
+      var xe = s < 0 ? x1 : x2, xi = xe - s * ln;
+      g.shadowColor = 'rgba(255,190,60,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#ffc24a'; g.lineWidth = Math.max(2, fs * .03);
+      g.beginPath(); g.moveTo(xi, y1); g.lineTo(xe + s * ch, y1); g.lineTo(xe, y1 + ch); g.lineTo(xe, y2 - ch); g.lineTo(xe + s * ch, y2); g.lineTo(xi, y2); g.stroke();
+      g.shadowBlur = SB(6); g.shadowColor = 'rgba(80,240,200,.9)'; g.strokeStyle = 'rgba(100,240,210,.8)'; g.lineWidth = Math.max(1.5, fs * .016);
+      for (i = 0; i < 2; i++) { var yy = i ? y2 : y1, dy = i ? 1 : -1; g.beginPath(); g.moveTo(xe + s * (-ln - fs * .1), yy + dy * fs * .08); g.lineTo(cx + s * -fs * 1.25 * -1 * -1, yy + dy * fs * .08); g.stroke(); }
+    }
+    g.shadowBlur = SB(0); g.strokeStyle = 'rgba(140,255,220,.85)'; g.lineWidth = 1.5; var m = fs * .07;
+    [[cx, y1 - fs * .08], [cx, y2 + fs * .08], [x1 + ln * .6, (y1 + y2) / 2], [x2 - ln * .6, (y1 + y2) / 2]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] - m, c[1]); g.lineTo(c[0] + m, c[1]); g.moveTo(c[0], c[1] - m); g.lineTo(c[0], c[1] + m); g.stroke(); });
+    g.restore();
+  }
+  function title(t) {
+    var g = ctx, fs = Math.min(W * .62 / 6.6, H * .3), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
+    for (i = 0; i < n; i++) { adv[i] = (GL[i].w + GAP) * fs; tot += adv[i]; }
+    tot -= GAP * fs; var x0 = cx - tot / 2 - SK * fs / 2, base = H * .54 + fs * .5, lw = fs * .17, x = x0, lx = [];
+    frame(t, fs, base, tot + SK * fs);
+    var up = ease((t - 2.5) / .5);
+    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(15, H * .05, fs * .19) + 'px ' + FONT; g.textAlign = 'center';
+    g.fillText(T[1].toUpperCase().split('').join(String.fromCharCode(8202, 8202, 8202)), cx, base - fs - fs * .62 + (1 - up) * 10); g.restore();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
+    var pass, hx = [];
+    for (pass = lite ? 1 : 0; pass < 4; pass++) for (i = 0; i < n; i++) {
+      var st = GT0 + i * GSTEP, pr2 = ease((t - st) / GDUR); if (pr2 <= 0) continue;
+      var fl = t - st - GDUR; fl = fl < 0 ? 1 : (fl < .3 ? (hs(i, Math.floor(t * 30)) > .35 ? 1 : .4) : 1); // acende com tremeluzir
+      var pts = pathPts(i, lx[i], base, fs);
+      g.save(); g.globalAlpha = fl;
+      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .5; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .3); }
+      else if (pass === 1) { g.strokeStyle = '#02100c'; g.lineWidth = lw * 1.3; }
+      else if (pass === 2) { g.strokeStyle = COL[i][0]; g.lineWidth = lw * .85; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .08); }
+      else { g.strokeStyle = COL[i][1]; g.lineWidth = lw * .3; }
+      var h = strokeUpTo(g, pts, pr2); if (pass === 2) hx[i] = [h, pr2];
+      g.restore();
+    }
+    for (i = 0; i < n; i++) {
+      var s0 = GT0 + i * GSTEP, e = t - s0;
+      if (e > 0 && e < GDUR + .1 && hx[i] && hx[i][0] && hx[i][1] < 1) { var hp = hx[i][0], rg = g.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], lw * 1.6); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(160,255,200,0)'); g.fillStyle = rg; g.beginPath(); g.arc(hp[0], hp[1], lw * 1.6, 0, 7); g.fill(); }
+      var pp = pathPts(i, lx[i], base, fs);
+      for (var j = 0; j < (lite ? 5 : 14); j++) {
+        var ts = s0 + j * (GDUR / 14), age = t - ts; if (age <= 0 || age > .8) continue;
+        var pos = strokeUpTo(g, pp, ease((ts - s0) / GDUR), 1); if (!pos) continue;
+        var ang = hs(i, j) * 6.283, sp = fs * (.2 + hs(j, i) * .6), al = 1 - age / .8;
+        g.fillStyle = (j % 3 ? 'rgba(180,255,200,' : 'rgba(255,200,90,') + (al * .95).toFixed(3) + ')'; g.beginPath(); g.arc(pos[0] + Math.cos(ang) * sp * age, pos[1] + Math.sin(ang) * sp * age + fs * .8 * age * age, Math.max(1, fs * .02) * (1 + al), 0, 7); g.fill();
+      }
+    }
+    var fe = t - GEND;
+    if (fe > 0 && fe < .9) { // clarão final
+      var kk = fe / .9, cy = base - fs / 2; g.save(); g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = 'rgba(150,255,210,' + (.6 * (1 - kk)).toFixed(3) + ')'; g.lineWidth = fs * .04 * (1 - kk) + 1; g.beginPath(); g.ellipse(cx, cy, tot * (.15 + kk * .8), fs * (.3 + kk * 1.1), 0, 0, 7); g.stroke();
+      var lg = g.createLinearGradient(cx - tot, 0, cx + tot, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,' + (.85 * (1 - kk)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg; g.fillRect(cx - tot, cy - fs * .01 * (1 - kk) - 1, tot * 2, fs * .02 * (1 - kk) + 2); g.restore();
+    }
+  }
+  function draw(t) {
+    var g = ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var bg = g.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, Math.max(W, H) * .7); bg.addColorStop(0, '#0b2a26'); bg.addColorStop(1, '#030a10');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    pitch(t); radar(t); players(t); particles(t, cl((t - GT0) / 1.5, 0, 1));
+    var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .4, W / 2, H / 2, Math.max(W, H) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    title(t);
+    root.style.opacity = t > FADE0 ? Math.max(0, 1 - (t - FADE0) / (D - FADE0)) : 1;
+  }
+
+  var done = 0, raf = 0, t0 = 0;
+  function end() {
+    if (done) return; done = 1; cancelAnimationFrame(raf); removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
+    root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
+  }
+  function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function onr() { if (innerHeight > innerWidth * 1.05 && !force) { end(); return; } size(); }
+  sk.addEventListener('click', function (e) { e.stopPropagation(); end(); });
+  root.addEventListener('click', end);
+  addEventListener('resize', onr); addEventListener('keydown', onk, true);
+  window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
+  if (reduced) { draw(5.6); setTimeout(end, 1800); return; }
+  var lastN = 0, slow = 0;
+  function tick(now) {
+    if (done) return; if (!t0) t0 = now;
+    if (lastN) { var dt = now - lastN; slow = dt > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 6) lite = true; } lastN = now; // aparelho lento: sem brilhos nem partículas a mais
+    var r = (now - t0) / 1000; if (r >= REAL) { end(); return; } draw(r * SPEED); raf = requestAnimationFrame(tick);
+  }
+  draw(0); raf = requestAnimationFrame(tick);
 })();
 </script>
 <script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;location.reload();}});});</script></body></html>

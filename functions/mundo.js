@@ -132,17 +132,27 @@ exports.mundoToken = onCall({ region: REGION, enforceAppCheck: require('./appche
 
 // Ações do dia (o jogo regista as chamadas ao motor durante o dia; o servidor repete-as à hora do jogo, ver mundo-sim.js).
 // Substitui a lista inteira de cada vez (o cliente envia sempre tudo o que fez desde o último jogo).
+const MAX_ACOES = 200;          // v180: tem de bater com MD.MAXQ em src/ui.js (a posição de cada ação dá a semente do sorteio, por isso a lista nunca perde nem troca itens)
+const MAX_CHAMADAS_DIA = 1500;  // v180: teto de chamadas por conta e por dia (Lisboa)
+const MAX_BYTES = 100000;
 exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req); await clubeDe(uid);
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
-  if (lote.length > 300 || JSON.stringify(d).length > 400000) throw new HttpsError('invalid-argument', 'Ações a mais para um dia.');
+  if (lote.length > MAX_ACOES || JSON.stringify(d).length > MAX_BYTES) throw new HttpsError('invalid-argument', 'Ações a mais para uma jornada.');
   const limpo = lote.filter((c) => c && typeof c.f === 'string' && c.f.length < 40 && Array.isArray(c.a)).map((c) => ({ f: c.f, a: c.a }));
-  // no máximo uma escrita de 2 em 2 segundos por conta (o cliente envia a cada 4 s)
+  if (limpo.length !== lote.length) throw new HttpsError('invalid-argument', 'Ação inválida.');
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  // no máximo uma escrita de 0,4 em 0,4 segundos por conta (v180: o cliente envia logo a cada ação) e MAX_CHAMADAS_DIA por dia
   const ref = dbm().collection('acoes').doc(uid);
   await getFirestore().runTransaction(async (tx) => {
-    const a = await tx.get(ref), t = a.exists && a.data().em && a.data().em.toMillis ? a.data().em.toMillis() : 0;
-    if (Date.now() - t < 2000) throw new HttpsError('resource-exhausted', 'Calma: guarda de novo daqui a 2 segundos.');
-    tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp() });
+    const a = await tx.get(ref), o = a.exists ? a.data() : {}, t = o.em && o.em.toMillis ? o.em.toMillis() : 0;
+    if (Date.now() - t < 400) throw new HttpsError('resource-exhausted', 'Calma: guarda de novo daqui a um instante.');
+    const n = (o.dia === dia ? o.n || 0 : 0) + 1;
+    if (n > MAX_CHAMADAS_DIA) throw new HttpsError('resource-exhausted', 'Limite diário de gravações atingido. Volta amanhã.');
+    // v180: só se aceita uma lista que continue a já guardada (mesmas ações, mesma ordem); senão não se podia "refazer" uma jogada com um cliente alterado
+    const ant = Array.isArray(o.lote) ? o.lote : [];
+    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
+    tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
   });
   return { ok: true, n: limpo.length };
 });

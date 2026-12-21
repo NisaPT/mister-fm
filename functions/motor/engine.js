@@ -7,7 +7,10 @@ var G = (function () {
   var S = null; // estado do jogo
 
   // ---------- utilitários ----------
-  function rnd() { return Math.random(); }
+  // v180: no Mundo Livre cada ação do dia tem uma semente (conta + jornada + posição): o mesmo pedido dá sempre o mesmo resultado, no aparelho e no servidor (não se repete a jogada até sair bem)
+  var RS = null;
+  function seedRnd(k) { if (k == null) { RS = null; return; } var h = 1779033703 ^ String(k).length; for (var i = 0; i < String(k).length; i++) { h = Math.imul(h ^ String(k).charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } RS = h >>> 0; }
+  function rnd() { if (RS === null) return Math.random(); RS = (RS + 0x6D2B79F5) >>> 0; var t = RS; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   function ri(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -119,9 +122,17 @@ var G = (function () {
     return true;
   }
   function adayOf(day) { return S && S.ritmo2 && S.rb != null ? S.rb + Math.floor((day - S.rb) / 2) : day; }
+  // v179: sem criar objetos Date (era chamado por todos os jogadores a cada semana e dava soluços): data civil a partir do número do dia (algoritmo de Howard Hinnant)
+  function civil(z) {
+    z += 719468; var era = Math.floor(z / 146097), doe = z - era * 146097, yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365),
+      doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), m = mp < 10 ? mp + 3 : mp - 9;
+    return { y: yoe + era * 400 + (m <= 2 ? 1 : 0), m: m, d: doy - Math.floor((153 * mp + 2) / 5) + 1 };
+  }
+  var _ageDay = null, _ageB = null;
   function ageAt(dob, day) {
-    var a = new Date(dob * DAY_MS), b = new Date(day * DAY_MS), y = b.getUTCFullYear() - a.getUTCFullYear();
-    if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
+    day = Math.floor(day); if (day !== _ageDay) { _ageDay = day; _ageB = civil(day); }
+    var a = civil(Math.floor(dob)), y = _ageB.y - a.y;
+    if (_ageB.m < a.m || (_ageB.m === a.m && _ageB.d < a.d)) y--;
     return y;
   }
   // nasce entre 'age' anos e 'age'+1 anos antes do dia (aniversários espalhados pelo ano todo)
@@ -465,6 +476,7 @@ var G = (function () {
   function moveIdx(p, to, yth) {
     if (p.club >= 0 && p.club !== to && S.clubs[p.club] && S.clubs[p.club].human >= 0) { var oc = S.clubs[p.club]; oc.tac.xi = oc.tac.xi.map(function (x) { return x === p.id ? -1 : x; }); oc.tac.subs = oc.tac.subs.filter(function (x) { return x !== p.id; }); }
     if (to < 0 && p.club >= 0 && S.ritmo2 && S.clubs[p.club] && S.clubs[p.club].human >= 0) p.dispEp = S.season; else if (to >= 0) delete p.dispEp; // v163: o que o treinador dispensa fica protegido da poda (Mundo Livre)
+    if (p.club !== to) { delete p.w0; delete p.cy0; delete p.jn; } // v181: o contrato guardado e a marca de troca só valem no mesmo clube
     idxDel(p); p.club = to; if (to >= 0) p.pros = null;
     if (to < 0) p.yth = 0; else if (yth !== undefined) p.yth = yth ? 1 : 0;
     if (to >= 0) idxAdd(p);
@@ -472,6 +484,7 @@ var G = (function () {
 
   function newWorld() {
     S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S.fac1 = 1; // v183: mundos novos: todas as instalações começam no nível 1 em todos os clubes (os saves e o mundo em curso mantêm a base antiga)
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -483,7 +496,7 @@ var G = (function () {
           var rep = parts[2] ? +parts[2] : Math.round((L.tier >= 6 ? 9 : L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
           var club = { id: S.clubs.length, name: parts[0], c: L.c, lg: L.id, grp: gi, tier: L.tier, rep: rep, cap: cap, human: -1, parent: -1, isB: false,
             tac: { form: '4-4-2', ment: 'bal', ins: { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }, xi: [], subs: [], auto: true }, tv: 0, bal: 0, hist: [] };
-          club.ac = clamp(Math.round(rep / 6) + 1, 1, 20); club.sc = clamp(Math.round(rep / 7) + 1, 1, 20);
+          club.ac = 1; club.sc = 1; // v183: todos os clubes começam com Academia e Olheiros no nível 1
           club.bal = Math.round(Math.exp(rep * 0.09) * 25000 / 1000) * 1000;
           S.clubs.push(club); byName[club.name] = club; ids.push(club.id);
         });
@@ -553,7 +566,6 @@ var G = (function () {
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; ensureBoard(h);
       msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
-      msg(h, 'Camadas jovens e olheiros', 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.');
     });
     return S;
   }
@@ -575,7 +587,12 @@ var G = (function () {
   function wageBill(cid) { return squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0) + staffBill(cid); }
 
   // ---------- mensagens ----------
+  // v177: nada sobre a Academia (nem avisos de jovens, escalões ou olheiros) antes de ela estar desbloqueada (nível 3 de treinador)
+  var YOUTH_MSG = /academia|Juniores|Juvenis|Iniciados|Infantis|escalõ|olheiro|Torneio de espera|Jovem em destaque|Pronto para a equipa principal|Júnior escolhido|fornada/i;
+  function youthMsgBlocked(h, title) { return !!h && YOUTH_MSG.test(title) && !/^Obras concluídas/.test(title) && !featOpen(h, 'youth'); }
+  var YOUTH_INTRO = 'Vê o separador <b>Academia</b> para acompanhares os escalões jovens (Juniores e, com a academia nos níveis 10, 20 e 30, Juvenis, Iniciados e Infantis), e em <b>Transferências</b> configura os olheiros, a lista de observação e os empréstimos.';
   function msg(h, title, body, extra) {
+    if (youthMsgBlocked(h, title)) return null;
     var m = { id: S.nextOid++, w: S.week, s: S.season, dy: S.humans.length === 1 ? (S.dayNow || 0) : 0, t: title, b: body, read: false };
     if (extra) for (var k in extra) m[k] = extra[k];
     h.msgs = h.msgs || []; h.msgs.unshift(m);
@@ -992,7 +1009,7 @@ var G = (function () {
     mk: { n: 'Marketing e comercial', k: 1.0, d: 'Mais merchandising e patrocínios por jogo.' }
   };
   var FAC_KEYS = ['sl', 'tr', 'ac', 'md', 'sc', 'mk'];
-  function facBase(c, k) { return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
+  function facBase(c, k) { if (S && S.fac1) return 1; return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
   function ensureFac(c) {
     FAC_KEYS.forEach(function (k) { if (c[k] == null) c[k] = facBase(c, k); });
     if (c.hype == null) c.hype = 1; if (c.tix == null) c.tix = 1; if (c.cap0 == null) c.cap0 = c.cap; if (!c.proj) c.proj = [];
@@ -1992,23 +2009,61 @@ var G = (function () {
     if (!p || !p.yth) return { ok: false, txt: 'Este jogador não está na academia.' };
     if (escOf(p) < JUN || p.age < 16) return { ok: false, txt: 'Só os Juniores (16 a 18 anos) podem subir à equipa principal. ' + fullName(p) + ' está nos ' + ESC[escOf(p)].n + '.' };
     if (squad(c.id).length >= 30) return { ok: false, txt: 'O plantel principal está cheio (máx. 30).' };
+    if (swapWait(p)) return { ok: false, txt: fullName(p) + ' foi enviado para a academia há pouco: espera ' + swapWait(p) + ' semana' + (swapWait(p) > 1 ? 's' : '') + ' para o fazer subir.' };
     return { ok: true };
   }
   function promoteDo(p) {
     var c = S.clubs[p.club], early = p.age < 18; if (early) p.prec = 1;
-    moveIdx(p, c.id, 0); p.mor = 85; p.val = valueOf(p);
-    if (c.human < 0) autoLineup(c); else { coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
+    moveIdx(p, c.id, 0); p.mor = 85; p.val = valueOf(p); p.jn = nowT();
+    if (c.human < 0) autoLineup(c); else if (!p.grad) { p.grad = 1; coachXp(S.humans[c.human], 25 + Math.max(0, Math.min(25, (p.pa - 100) / 4)), 'Jovens promovidos'); fmAdd(c.id, 'up', 1); pzMilestone(S.humans[c.human], 'grad1', '🎓 Primeiro jovem formado na equipa principal', fullName(p) + ' saiu da tua academia e subiu à equipa principal. É o primeiro, e isso merece uma caixa!'); }
     return early;
   }
   function promoteYouth(pid) {
     var ck = promoteCheck(pid); if (!ck.ok) return ck;
-    var p = S.players[pid]; p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + RT() * 3;
+    var p = S.players[pid];
+    if (sentContract(p)) { p.wage = p.w0; p.cy = p.cy0; } else { p.wage = Math.max(p.wage, wageFor(p.ca, p.age)); p.cy = S.season + RT() * 3; } // v181: quem foi enviado volta com o contrato que tinha (sem renovar)
+    delete p.w0; delete p.cy0;
     var early = promoteDo(p);
     return { ok: true, txt: fullName(p) + ' subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') };
   }
+  // v181: enviar um jogador da equipa principal com idade de camada jovem para a Academia (o contrário de promoteYouth)
+  var SQ_MIN = 16, SWAP_WK = 4; // SWAP_WK: semanas mínimas entre enviar e subir (e subir e enviar) — p.jn marca a última troca
+  function swapWait(p) { return p.jn == null ? 0 : Math.max(0, SWAP_WK - (nowT() - p.jn)); }
+  function sentContract(p) { return p.w0 != null && p.cy0 > S.season; } // contrato de equipa principal guardado ao enviar (ainda válido)
+  function youthSendCheck(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid], c = h && S.clubs[h.club];
+    if (!p || !c || p.club !== c.id) return { ok: false, txt: 'Jogador inválido.' };
+    if (p.yth) return { ok: false, txt: fullName(p) + ' já está na academia.' };
+    if (!featOpen(h, 'youth')) return { ok: false, txt: 'A Academia ainda não está desbloqueada.' };
+    if (p.age > ESC[JUN].a1) return { ok: false, txt: fullName(p) + ' tem ' + p.age + ' anos: só até aos ' + ESC[JUN].a1 + ' anos pode ir para a academia.' };
+    if (p.own >= 0) return { ok: false, txt: 'Os emprestados não podem ir para a academia.' };
+    if (p.trial) return { ok: false, txt: 'Um jogador à experiência não pode ir para a academia.' };
+    if (p.sched) return { ok: false, txt: 'Tem uma transferência agendada.' };
+    if (p.cy - S.season <= RT()) return { ok: false, txt: 'O contrato de ' + fullName(p) + ' acaba nesta época (ou já acabou): renova-o ou decide o futuro dele antes.' };
+    if (swapWait(p)) return { ok: false, txt: fullName(p) + ' mudou de equipa há pouco: espera ' + swapWait(p) + ' semana' + (swapWait(p) > 1 ? 's' : '') + '.' };
+    var e = escForAge(p.age);
+    if (!escOpen(c, e)) return { ok: false, txt: 'O escalão de ' + ESC[e].n + ' (' + ESC[e].a0 + '-' + ESC[e].a1 + ' anos) só abre com a academia no nível ' + ESC[e].ac + '.' };
+    if (escList(c.id, e).length >= ESC[e].mx) return { ok: false, txt: 'Os ' + ESC[e].n + ' estão cheios (máx. ' + ESC[e].mx + ').' };
+    if (p.sentS === S.season) return { ok: false, txt: fullName(p) + ' já foi enviado para a academia nesta época.' };
+    if (c.sentS === S.season && (c.sentN || 0) >= 2) return { ok: false, txt: 'Já enviaste 2 jogadores para a academia nesta época (máximo por época).' };
+    if (squad(c.id).length <= SQ_MIN) return { ok: false, txt: 'A equipa principal ficava com menos de ' + SQ_MIN + ' jogadores.' };
+    if ((S.offers || []).some(function (o) { return o.pid === pid && o.st === 'pend'; })) return { ok: false, txt: 'Tem uma proposta em curso: responde-lhe primeiro.' };
+    return { ok: true, e: e };
+  }
+  function youthSend(hIdx, pid) {
+    var ck = youthSendCheck(hIdx, pid); if (!ck.ok) return ck;
+    var p = S.players[pid], c = S.clubs[p.club];
+    c.tac.xi = c.tac.xi.map(function (x) { return x === pid ? -1 : x; }); c.tac.subs = c.tac.subs.filter(function (x) { return x !== pid; });
+    if (c.sentS !== S.season) { c.sentS = S.season; c.sentN = 0; } c.sentN++; p.sentS = S.season; p.grad = 1; // v181: só a 1.ª subida de cada jogador dá XP/objetivo/marco; nunca depois de um envio
+    idxDel(p); p.w0 = p.wage; p.cy0 = p.cy; p.jn = nowT(); p.yth = 1; p.esc = ck.e; p.listed = false; delete p.prec; p.wage = youthWage(p); idxAdd(p); p.val = valueOf(p);
+    if (c.tac.auto) autoLineup(c);
+    return { ok: true, txt: fullName(p) + ' foi para os ' + ESC[ck.e].n + '. Pode voltar à equipa principal quando for Júnior (16 anos ou mais).' };
+  }
+  // indemnização de dispensa: na academia 8 semanas de salário; quem foi enviado da equipa principal paga pelo contrato que tinha
+  function releaseComp(p) { return sentContract(p) ? Math.round(p.w0 * 52 * Math.max(0, p.cy0 - S.season) / RT() * 0.5) : Math.round(p.wage * 8); }
   function releaseYouth(pid) {
-    var p = S.players[pid], c = S.clubs[p.club]; var comp = Math.round(p.wage * 8);
-    c.bal -= comp; moveIdx(p, -1); p.listed = false;
+    var p = S.players[pid], c = S.clubs[p.club]; var comp = releaseComp(p);
+    c.bal -= comp; moveIdx(p, -1); p.listed = false; delete p.w0; delete p.cy0;
     return 'Dispensaste ' + fullName(p) + ' da academia (indemnização ' + money(comp) + ').';
   }
   function upgradeCost(c, key) { return Math.round(Math.exp(c.rep * 0.045) * 4000 * ((c[key] || 1) + 1) / 1000) * 1000; }
@@ -2337,17 +2392,18 @@ var G = (function () {
     });
   }
   // ---------- torneios de juniores e pontos de evolução ----------
+  var YT_MAXA = 19; // idade máxima de um júnior (aos 19 sobe ou sai)
   var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'bai', n: 'Taça do Bairro', w: 20, b: 1 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
   var YT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'];
   function ygame(c, oc, ko, nPl, pref) { var R = ySim(c, oc, ko, 1, nPl, null, pref); return { gf: R.gf, ga: R.ga, sc: R.sc, as: R.as, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys, bs: R.bs || [] }; }
   function ytourEnd(h, T, t, oc, champ) {
     var c = S.clubs[h.club], best = null, bv = -1;
-    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && t.st[id] > bv) { bv = t.st[id]; best = p; } });
+    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && p.yth && p.age <= YT_MAXA && t.st[id] > bv) { bv = t.st[id]; best = p; } }); // v182: o Melhor Jovem do torneio é sempre um júnior (até 19 anos)
     var wc = champ ? c : (rnd() < 0.5 ? oc : pick(t.pool && t.pool.length ? t.pool.map(function (i) { return S.clubs[i]; }) : [oc]));
     var mvp = null, mine = false;
     if (best && (champ || t.log.length === 3)) { mvp = best; mine = true; }
-    else { var oy = juniors(wc.id).slice().sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
-    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '' } : null;
+    else { var oy = juniors(wc.id).filter(function (p) { return p.age <= YT_MAXA; }).sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
+    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '', a: mvp.age } : null; // a = idade na altura do torneio
     S.ythist = S.ythist || [];
     var rec = S.ythist.filter(function (x) { return x.s === S.season && x.k === T.k; })[0];
     if (!rec) { rec = { s: S.season, k: T.k, n: T.n, cid: wc.id, cn: wc.name, hc: champ ? 1 : 0, mvp: mv, r: {} }; S.ythist.push(rec); if (S.ythist.length > 80) S.ythist.shift(); }
@@ -2598,6 +2654,7 @@ var G = (function () {
       var f = FEAT.filter(function (x) { return x.lv === L; })[0];
       h.lvq = h.lvq || []; h.lvq.push(L);
       rwAdd(h, L);
+      if (f && f.k === 'youth' && !(h.msgs || []).some(function (m) { return m.t === 'Camadas jovens e olheiros'; })) msg(h, 'Camadas jovens e olheiros', YOUTH_INTRO); // só se ainda não a tiveres recebido (saves antigos)
       msg(h, '⭐ Subiste ao nível ' + L + ' de treinador!', f && !h.lvAll ? 'Desbloqueaste: <b>' + f.ic + ' ' + f.n + '</b>. Vê o mini tutorial em <b>Ajuda</b>.' : 'Os jogadores confiam mais em ti: ' + lvEffTxt(h) + '.');
     }
     return v;
@@ -2749,12 +2806,13 @@ var G = (function () {
   function pzEnsure(h) {
     var Z = h.pz = h.pz || { q: [], cnt: { s: 0, wk: 0, se: 0 }, ms: {}, st: { d: '', n: 0, r: '' }, g: null };
     if (Z.cnt.s !== S.season) Z.cnt = { s: S.season, wk: 0, se: 0 };
-    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k; }); }); // v123: caixas antigas por abrir já não têm jogadores
+    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k === 'au' && !LOJA_ON ? 'm5' : k; }); }); // v123; v182: sem loja de Ouro a carta de Ouro volta a ser 5.000 € (também nas caixas antigas por abrir): caixas antigas por abrir já não têm jogadores
     return Z;
   }
+  var LOJA_ON = true; // v182: false na versão sem loja de Ouro (a interface liga-o com setLoja); por defeito fica como estava, para o servidor e para as salas já publicadas
   function pzCur(h) { return h && h.pz && h.pz.q && h.pz.q.length ? h.pz.q[0] : null; }
   function pzGive(h, src, t, d) {
-    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
+    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo && LOJA_ON ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
     Z.q.push(B);
     msg(h, '🎁 Caixa de prémios: ' + t, (d ? d + ' ' : '') + 'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.');
     return B;
@@ -3538,9 +3596,9 @@ var G = (function () {
   }
   function release(pid) {
     var p = S.players[pid], c = S.clubs[p.club];
-    var comp = p.trial ? 0 : p.yth ? p.wage * 8 : Math.round(p.wage * 52 * Math.max(0, p.cy - S.season) / RT() * 0.5); p.trial = null;
+    var comp = p.trial ? 0 : p.yth ? releaseComp(p) : Math.round(p.wage * 52 * Math.max(0, p.cy - S.season) / RT() * 0.5); p.trial = null;
     c.bal -= comp; c.tac.xi = c.tac.xi.map(function (x) { return x === pid ? -1 : x; }); c.tac.subs = c.tac.subs.filter(function (x) { return x !== pid; });
-    moveIdx(p, -1);
+    delete p.w0; delete p.cy0; moveIdx(p, -1);
     return 'Dispensaste ' + fullName(p) + '. Indemnização paga: ' + money(comp) + '.';
   }
   function renew(pid, wage, years) {
@@ -3859,6 +3917,7 @@ var G = (function () {
   function contractNegotiate(hIdx, pid, C0, mode, oid, gold, pay) {
     var h = S.humans[hIdx], club = S.clubs[h.club], p = S.players[pid], C = normC(C0), key = negKey(hIdx, pid) + mode;
     if (!p) return { ok: false, txt: 'Jogador inválido.' };
+    if (mode === 'pro' && p.yth && sentContract(p)) { var rs = promoteYouth(pid); return rs.ok ? { ok: true, state: 'signed', txt: rs.txt } : { ok: false, state: 'error', txt: rs.txt }; } // v181: enviado da equipa principal: volta com o contrato antigo
     var o = null;
     if (mode === 'transfer') { o = S.offers.filter(function (x) { return x.id === oid && x.st === 'agreed'; })[0]; if (!o) return { ok: false, state: 'dead', txt: 'O acordo entre clubes já não está ativo.' }; }
     else if (mode === 'pro') { gold = false; var ck = promoteCheck(pid); if (!ck.ok) return { ok: false, state: 'dead', txt: ck.txt }; if (p.club !== club.id) return { ok: false, state: 'dead', txt: 'Este jogador já não é teu.' }; }
@@ -4312,9 +4371,9 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties

@@ -40,3 +40,6 @@ Probabilidades dos packs: o 1.º jogador é sempre da classe do pack; cada um do
 - Reembolsos: se a Google reembolsar uma compra, o Ouro **não** é retirado automaticamente (falta ligar as notificações de reembolso da Google). Vê as encomendas na Play Console.
 - Só funciona na app Android; no site a Loja abre mas diz que as compras só existem na app.
 - Ao apagar a conta, a carteira e o registo de compras são apagados (confirma com o contabilista o prazo legal para guardar os registos de venda).
+
+## v174: packs aleatórios retirados
+Na v1 não há packs de jogadores (loot boxes): `FEATURES.packs = false` na app e `PACKS_ATIVOS = false` no servidor. Por isso, na Play Console, a declaração de itens aleatórios pagos fica «não». Para reativar: pôr ambos a `true`, rever os países permitidos (`PAISES_PACKS`) e ter parecer jurídico.

@@ -42,7 +42,14 @@ Module._load = function (r, ...a) {
     const req = { auth: { uid: 'u0', token: { firebase: { sign_in_provider: 'google.com' } } }, data: { lote: [] } };
     let e1 = null, e2 = null; try { await mu.mundoAcoes(req); } catch (e) { e1 = e; } try { await mu.mundoAcoes(req); } catch (e) { e2 = e; }
     console.log('acoes: 1.ª', e1 ? 'erro ' + e1.message : 'ok', '| 2.ª seguida', e2 ? 'recusada' : 'aceite');
-    if (e1 || !e2) { console.log('FALHA limite acoes'); process.exit(1); } }
+    if (e1 || !e2) { console.log('FALHA limite acoes'); process.exit(1); }
+    // v180: a lista tem de continuar a guardada
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), go = async (lote) => { await wait(450); try { await mu.mundoAcoes({ auth: req.auth, data: { lote } }); return 'ok'; } catch (e) { return e.code || e.message; } };
+    const A = { f: 'setTix', a: [1] }, B2 = { f: 'setTix', a: [2] };
+    const r1 = await go([A]), r2 = await go([A, B2]), r3 = await go([B2]), r4 = await go([A, { f: 'setTix', a: [9] }]), r5 = await go(new Array(201).fill(A));
+    { const d0 = store.get(B + '/acoes/u0'); store.set(B + '/acoes/u0', Object.assign({}, d0, { n: 1500 })); const rc = await go([A, B2]); console.log('acoes teto diário:', rc); if (rc !== 'resource-exhausted') { console.log('FALHA teto diário'); process.exit(1); } store.set(B + '/acoes/u0', d0); }
+    console.log('acoes prefixo:', r1, r2, r3, r4, r5);
+    if (r1 !== 'ok' || r2 !== 'ok' || r3 !== 'failed-precondition' || r4 !== 'failed-precondition' || r5 !== 'invalid-argument') { console.log('FALHA prefixo'); process.exit(1); } }
   const t = store.get(B + '/treinadores/u0'), rc = t.recentes, ticks = rc.map((x) => x.tick);
   console.log('recentes', rc.length, 'ticks', ticks.join(','), '| máx. jogos numa jornada', maxJ, '| jornadas com 2+ jogos', multi, '| hora', rc[0].hora);
   const ok = rc.length === Math.min(8, N + N2) && ticks.every((x, i) => i === 0 || x === ticks[i - 1] - 1) && ticks[0] === N + N2 && rc.every((x) => x.hora === '09:00' || x.hora === '20:00') && t.ultimo.tick === N + N2 && maxJ >= 2;

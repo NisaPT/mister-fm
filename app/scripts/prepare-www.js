@@ -5,6 +5,9 @@ const root = path.join(__dirname, '..', '..'), www = path.join(__dirname, '..', 
 fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive: true });
 ['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'privacidade.html', 'termos.html', 'apagar-conta.html']
   .forEach((f) => { if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(www, f)); });
+// v182: variante «v1 sem loja nem anúncios» (app/variante.json). O firebase-config.js do pacote recebe loja:false; o do site fica como está.
+const vr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'variante.json'), 'utf8'));
+if (vr.loja === false) { fs.appendFileSync(path.join(www, 'firebase-config.js'), '\nwindow.MISTER_FIREBASE.loja = false; // app/variante.json: v1 sem loja de Ouro nem anúncios\n'); console.log('variante: SEM loja nem anúncios'); }
 const h0 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const fb = [...new Set([...h0.matchAll(/firebasejs\/[\d.]+\/firebase-([a-z-]+)-compat\.js/g)].map((m) => m[1]))].filter((k) => k !== 'messaging');
 fb.forEach((k) => fs.copyFileSync(path.join(nm, 'firebase', 'firebase-' + k + '-compat.js'), path.join(www, 'firebase-' + k + '-compat.js')));
