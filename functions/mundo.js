@@ -151,7 +151,7 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
     if (n > MAX_CHAMADAS_DIA) throw new HttpsError('resource-exhausted', 'Limite diário de gravações atingido. Volta amanhã.');
     // v180: só se aceita uma lista que continue a já guardada (mesmas ações, mesma ordem); senão não se podia "refazer" uma jogada com um cliente alterado
     const ant = Array.isArray(o.lote) ? o.lote : [];
-    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.');
+    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
     tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
   });
   return { ok: true, n: limpo.length };

@@ -1598,6 +1598,11 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       MD.dirty = false;
       MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
+        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
+          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
+          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
+          setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
+        }
         if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Mundo Livre.', true); return; } // erro permanente: não insiste
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
       });
@@ -1685,7 +1690,7 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
-          if (q.length) MD.flush();
+          MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
