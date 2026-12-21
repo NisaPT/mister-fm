@@ -1,5 +1,6 @@
 // v167: Tática (auditoria Diogo D1/D2/D8/D4/D9). Capturas + verificações em 3 tamanhos. Uso: node tools/v167-tatica.js [index.html] [pasta]
-const { chromium } = require('playwright'); const path = require('path');
+const { chromium } = require('playwright');
+require('./_land'); const path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const file = 'file://' + path.resolve(process.argv[2] || 'index.html'), out = process.argv[3] || '/tmp/v167';
 require('fs').mkdirSync(out, { recursive: true });

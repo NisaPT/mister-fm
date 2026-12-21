@@ -1,5 +1,6 @@
 // v104: capturas da Direção e da Academia com os objetivos de formação (telemóvel vertical, horizontal, PC). Uso: cp <index sem Firebase> /tmp/index-nofb.html; mkdir -p /tmp/shots/v97 /tmp/shots/v104; node tools/v104-ecras.js [tel,hor,pc]
-const {chromium}=require('playwright');const L=require('./v97-lib');
+const {chromium}=require('playwright');
+require('./_land');const L=require('./v97-lib');
 const vps=(process.argv[2]||'tel,hor,pc').split(',');
 (async()=>{const b=await chromium.launch();
  for(const k of vps){ const pg=await L.start(b,L.VPS[k]); const tag=L.VPS[k][0];

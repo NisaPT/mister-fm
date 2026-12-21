@@ -2,6 +2,7 @@
 // Academia: painel "Raridade dos jovens" e 🔒 Raridade com o que falta a cada jovem.
 // Uso: node tools/v64-calendario-raridade.js [ficheiro index.html] [pasta das capturas]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||'/home/claude/fm/index.html', out=process.argv[3]||'/tmp/shots';
 const vps=[['tel',390,844],['hor',844,390],['pc',1280,800]];
 require('fs').mkdirSync(out,{recursive:true});

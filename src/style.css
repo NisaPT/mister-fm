@@ -2407,3 +2407,13 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 
 /* v181: botão Enviar para a camada jovem com área tocável >= 40 px */
 button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
+
+/* v184: o jogo só funciona na horizontal. Em telemóvel na vertical aparece este aviso por cima de tudo (o bloqueio automático faz o resto) */
+#rotov{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  html:not(.portok) #rotov{display:flex;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0f1a22;color:#e8eef2;text-align:center;padding:24px;font-size:18px}
+  html:not(.portok) #rotov .rot-i{font-size:64px;animation:rotph 2.4s ease-in-out infinite}
+  html:not(.portok) #rotov span{font-size:14px;opacity:.8}
+}
+@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotov .rot-i{animation:none!important}}

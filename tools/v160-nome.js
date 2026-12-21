@@ -1,5 +1,6 @@
 // v160: teste do item «Mudar nome do clube» (150 Ouro Mister). Uso: node tools/v160-nome.js [index.html] [pasta de capturas]
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const file='file://'+path.resolve(process.argv[2]||'index.html'), out=process.argv[3]||'/tmp/v160';
 require('fs').mkdirSync(out,{recursive:true});

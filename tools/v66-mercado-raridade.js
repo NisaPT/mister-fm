@@ -1,6 +1,7 @@
 // v66: Mercado redesenhado (cortes em telemóvel, horizontal e PC) e descobrir a raridade mais lento com os dados a entrar um a um
 // Uso: node tools/v66-mercado-raridade.js [index.html] [pasta das capturas] [tel,hor,pc]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||'/home/claude/fm/index.html', out=process.argv[3]||'/tmp/shots/v66';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 require('fs').mkdirSync(out,{recursive:true});

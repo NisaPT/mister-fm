@@ -1,5 +1,6 @@
 // v152: jogar o mundo durante o dia: abre o estado do servidor, regista ações, bloqueia a jornada (node tools/v152-dia.js)
 const { chromium } = require('playwright'), zlib = require('zlib');
+require('./_land');
 const G = require('../functions/motor/engine.js');
 G.newWorld(); G.mundoAdd('Ana', 300, 1); G.mundoAdd('Rui', 50, 2);
 G.S.humans[1].msgs.push({ t: 'SEGREDO-DO-RUI' });

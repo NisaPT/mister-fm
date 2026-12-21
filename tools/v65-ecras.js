@@ -1,6 +1,7 @@
 // v65: mensagens por ordem de data, barra das obras, Relógios da Construção (inventário, recompensas, fim do jogo)
 // Uso: node tools/v65-ecras.js [ficheiro index.html] [pasta das capturas]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||'/home/claude/fm/index.html', out=process.argv[3]||'/tmp/shots/v65';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 require('fs').mkdirSync(out,{recursive:true});

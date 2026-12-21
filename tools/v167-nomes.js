@@ -1,5 +1,6 @@
 // v167: nomes sem HTML. Uso: node tools/v167-nomes.js [index.html]  (precisa de playwright)
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const file='file://'+path.resolve(process.argv[2]||'index.html');
 (async()=>{

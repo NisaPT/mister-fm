@@ -1,5 +1,6 @@
 // Testa o modo espera online com dois "aparelhos" (duas páginas) e uma base de dados simulada partilhada
 const {chromium}=require('playwright');
+require('./_land');
 const vp=(process.argv[2]||'390x844').split('x').map(Number);
 const mock=`(function(){function D(p){return{get:function(){return window.mdb('g',p).then(function(v){v=v==null?undefined:JSON.parse(v);return{exists:v!==undefined,data:function(){return v}}})},set:function(v){return window.mdb('s',p,JSON.stringify(v))},update:function(v){return window.mdb('u',p,JSON.stringify(v))},delete:function(){return window.mdb('d',p)},collection:function(c){return C(p+'/'+c)}}}function C(p){return{doc:function(i){return D(p+'/'+i)},get:function(){return Promise.resolve({docs:[],forEach:function(){}})}}}
 var uid=(location.hash||'#u1').slice(1);var db={doc:D,collection:C};window.claude={use:function(n){if(n==='db')return Promise.resolve(db);if(n==='user')return Promise.resolve({id:function(){return Promise.resolve(uid)}});return Promise.resolve(null)}};})();`;

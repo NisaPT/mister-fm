@@ -1,6 +1,7 @@
 // v67+: menus com o estilo nx-* (capturas e verificação de cortes em telemóvel, horizontal e PC)
 // Uso: node tools/v67-ecras.js [index.html] [pasta] [tel,hor,pc] [separadores: home,squad,...]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||'/home/claude/fm/index.html', out=process.argv[3]||'/tmp/shots/v67';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 const tabs=(process.argv[5]||'home,squad').split(',');

@@ -1,5 +1,6 @@
 // Reproduz: sala criada com o treinador errado (como na v27), recarregar e abrir o jogo gravado
-const {chromium}=require('playwright'); const fs=require('fs');
+const {chromium}=require('playwright');
+require('./_land'); const fs=require('fs');
 const mock=fs.readFileSync('/home/claude/scripts/wait.js','utf8').match(/const mock=`([\s\S]*?)`;/)[1];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const vp=(process.argv[2]||'390x844').split('x').map(Number);

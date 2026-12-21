@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const vps=[['tel',390,844,161],['hor',844,390,121],['pc',1280,800,170]];
 (async()=>{
  const b=await chromium.launch();

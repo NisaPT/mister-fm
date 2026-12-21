@@ -1,6 +1,7 @@
 // v79: jogo em direto completo — GR sempre na baliza, ninguém mais na pequena área, jogadores chegam à área adversária,
 // lances narrados animados no sítio certo, sobreposições de nomes. Uso: node tools/v79-jogo.js [index.html] [390x844,844x390,1280x800] [pasta]
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const file='file://'+path.resolve(process.argv[2]||'index.html'); const vps=(process.argv[3]||'390x844,844x390,1280x800').split(','); const out=process.argv[4]||'/tmp/shots';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{

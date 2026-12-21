@@ -1,4 +1,5 @@
-const {chromium}=require('playwright'); const {execSync}=require('child_process');
+const {chromium}=require('playwright');
+require('./_land'); const {execSync}=require('child_process');
 (async()=>{ for (const v of (process.argv[2]||'390x844,844x390,1280x800').split(',')){ const [W,H]=v.split('x').map(Number); const mob=W<900||H<500;
  execSync(`rm -rf /tmp/pv && cp -r /tmp/prof0 /tmp/pv`);
  const ctx=await chromium.launchPersistentContext('/tmp/pv',{viewport:{width:W,height:H},hasTouch:mob,isMobile:mob}); const pg=ctx.pages()[0]; const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));

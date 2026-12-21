@@ -2,6 +2,7 @@
 // A espera: obra no clube, preço dos bilhetes, dispensa um júnior, lista um jogador; tenta contratar (tem de ser bloqueado).
 // Depois B passa a vez e confirmamos que tudo foi aplicado no jogo verdadeiro de A.
 const {chromium}=require('playwright');
+require('./_land');
 const vp=(process.argv[2]||'390x844').split('x').map(Number), tag=process.argv[3]||'tel';
 const mock=`(function(){var P='mockdb:';function g(p){var v=localStorage.getItem(P+p);return v==null?undefined:JSON.parse(v)}function s(p,v){localStorage.setItem(P+p,JSON.stringify(v))}
 function D(p){return{get:function(){var v=g(p);return Promise.resolve({exists:v!==undefined,data:function(){return v}})},set:function(v){s(p,v);return Promise.resolve()},update:function(v){s(p,Object.assign(g(p)||{},v));return Promise.resolve()},delete:function(){localStorage.removeItem(P+p);return Promise.resolve()},collection:function(c){return C(p+'/'+c)}}}function C(p){return{doc:function(i){return D(p+'/'+i)},get:function(){return Promise.resolve({docs:[],forEach:function(){}})}}}

@@ -2414,8 +2414,18 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 
 /* v181: botão Enviar para a camada jovem com área tocável >= 40 px */
 button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
+
+/* v184: o jogo só funciona na horizontal. Em telemóvel na vertical aparece este aviso por cima de tudo (o bloqueio automático faz o resto) */
+#rotov{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  html:not(.portok) #rotov{display:flex;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0f1a22;color:#e8eef2;text-align:center;padding:24px;font-size:18px}
+  html:not(.portok) #rotov .rot-i{font-size:64px;animation:rotph 2.4s ease-in-out infinite}
+  html:not(.portok) #rotov span{font-size:14px;opacity:.8}
+}
+@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotov .rot-i{animation:none!important}}
 </style></head>
-<body><div id="app"></div>
+<body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
 // Formato de clube: "Nome|capacidade|reputação" (capacidade e reputação opcionais)
 var DATA = {
@@ -8037,7 +8047,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v184'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12338,6 +12348,12 @@ if (typeof module !== 'undefined') module.exports = G;
     U.screen = 'match'; render();
   }
   // v179: se a app for para segundo plano com uma gravação adiada, grava logo
+  // v184: jogo só na horizontal: pede ao sistema para bloquear a orientação (app Android e PWA instalada); no browser normal só funciona em ecrã inteiro, por isso há também o aviso #rotov. localStorage mfm_portrait=1 desliga o aviso (só para testes)
+  (function () {
+    try { if (localStorage.getItem('mfm_portrait') === '1') document.documentElement.classList.add('portok'); } catch (e) {}
+    var lock = function () { try { var o = screen.orientation; if (o && o.lock && Math.min(screen.width, screen.height) < 700) o.lock('landscape').catch(function () {}); } catch (e) {} };
+    lock(); document.addEventListener('pointerdown', function f() { document.removeEventListener('pointerdown', f); lock(); }, { once: true });
+  })();
   var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
   window.addEventListener('pagehide', flushSave);
@@ -13787,6 +13803,8 @@ if (typeof module !== 'undefined') module.exports = G;
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
+    'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
     '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
     'Precisa de conta|Account needed|Hace falta cuenta|Compte requis|Konto nötig',
     'Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.|To buy and use Mister Gold, sign in with your Google account (menu → Account). The balance stays on your account.|Para comprar y usar Oro Mister inicia sesión con tu cuenta de Google (menú → Cuenta). El saldo queda en tu cuenta.|Pour acheter et utiliser l\'Or Mister, connecte-toi avec ton compte Google (menu → Compte). Le solde reste sur ton compte.|Zum Kaufen und Nutzen von Mister-Gold melde dich mit deinem Google-Konto an (Menü → Konto). Das Guthaben bleibt auf deinem Konto.',

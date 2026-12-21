@@ -1,6 +1,7 @@
 // v98: juntar um treinador a uma sala online já criada. Uso: node tools/v98-juntar-treinador.js [index.html sem Firebase] [pasta de capturas]
 // Usa o mesmo "claude.db" simulado de tools/online.js (Firestore em memória).
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('playwright');
+require('./_land');const fs=require('fs');
 const FILE=process.argv[2]||'/tmp/fm/index.html', OUT=process.argv[3]||'/tmp/shots/v98';fs.mkdirSync(OUT,{recursive:true});
 const src=fs.readFileSync(__dirname+'/online.js','utf8');const mock=src.slice(src.indexOf('const mock=`')+12,src.indexOf('`;',src.indexOf('const mock=`')));
 (async()=>{let bad=0;const ck=(n,c)=>{console.log(c?'OK  ':'FALHA',n);if(!c)bad++;};

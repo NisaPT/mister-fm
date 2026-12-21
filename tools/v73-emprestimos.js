@@ -12,7 +12,8 @@ if(mode==='motor'){
  let ok=true;L.forEach(p=>{const e=(p.lnh||[]).slice(-1)[0];if(!e||p.own>=0)ok=false;console.log('FIM',G.fullName(p),JSON.stringify(e),'ypt',p.ypt,'carreira',JSON.stringify(p.hist.slice(-1)[0]),'clube agora',p.club>=0?S.clubs[p.club].name:'(sem clube / reformado)');});
  console.log(ok?'OK':'FALHOU');
 } else {
- const {chromium}=require('playwright');const os=require('os');const src=process.argv[3]||'/home/claude/fm/index.html';
+ const {chromium}=require('playwright');
+require('./_land');const os=require('os');const src=process.argv[3]||'/home/claude/fm/index.html';
  const file=path.join(os.tmpdir(),'mister-v73-teste.html');fs.writeFileSync(file,fs.readFileSync(src,'utf8').replace('var U = {','var U = window.__U = {'));fs.mkdirSync('/tmp/shots',{recursive:true});
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  (async()=>{const b=await chromium.launch();
