@@ -1,4 +1,4 @@
-var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7,7 +7,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  // v182: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
+  // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
   // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
   var LOJA = !(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === false) && !/[?&]loja=0(&|$)/.test(String(location.search || ''));
   var FEATURES = { packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
@@ -1057,7 +1057,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 6 caracteres. Ambos precisam de internet e de conta.'],
       ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). ' + (LOJA ? 'Menores de 18 anos só podem fazer compras com autorização dos pais. ' : '') + 'A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
     ];
-    if (!LOJA) Q = Q.filter(function (x) { return !/Ouro|reembolso/i.test(x[0]); }); // v182: sem loja não há compras nem Ouro
+    if (!LOJA) Q = Q.filter(function (x) { return !/Ouro|reembolso/i.test(x[0]); }); // v183: sem loja não há compras nem Ouro
     return '<div class="panel" id="faqp"><h3>Suporte e perguntas frequentes</h3>' +
       Q.map(function (x) { return '<details class="faqd" style="margin:4px 0"><summary><b>' + esc(x[0]) + '</b></summary><p class="dim" style="margin:6px 0 4px">' + esc(x[1]) + '</p></details>'; }).join('') +
       '<p style="margin:10px 0 4px">Precisas de ajuda? Escreve para <a href="mailto:' + SUP_EMAIL + '?subject=Mister%20-%20suporte">' + SUP_EMAIL + '</a> (indica a versão ' + APP_V + ').</p>' +
@@ -2636,7 +2636,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var won = function (r) { return r.cid === me || (r.co || []).indexOf(me) >= 0; }, mine = (S().ythist || []).filter(won).length;
     return '<p class="dim">Troféus de juniores do clube: <b class="acc">' + mine + '</b></p><div class="tbl-wrap"><table class="nosort"><tr><th>Época</th><th>Torneio</th><th>Campeão</th><th>Melhor Jovem</th><th>Nós</th></tr>' + L.map(function (r) {
       var my = r.r ? r.r[me] : (r.me === me ? r.res : null);
-      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + '</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + esc(r.mvp.cn) + '</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
+      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + '</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + (r.mvp.a ? r.mvp.a + ' anos · ' : '') + esc(r.mvp.cn) + '</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function loanPick(pid) {
@@ -5610,7 +5610,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v181: enviado da equipa principal volta com o contrato antigo
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v182: enviado da equipa principal volta com o contrato antigo
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
       case 'ysend': (function () { var pp = S().players[+d.p], ck = G.youthSendCheck(S().turn, +d.p); if (!ck.ok) { toast(ck.txt, true); return render(); } ask('Enviar ' + esc(G.fullName(pp)) + ' para os ' + esc(G.ESC[ck.e].n) + '?', 'Enviar', function () { var r = G.youthSend(S().turn, +d.p); toast(r.txt, !r.ok); closeOv(); render(); }); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;

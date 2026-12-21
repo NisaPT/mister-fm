@@ -1,4 +1,4 @@
-// v182: teste da variante «sem loja nem anúncios». Uso: node tools/v182-sem-loja.js [index.html] [pasta de capturas]
+// v183: teste da variante «sem loja nem anúncios». Uso: node tools/v182-sem-loja.js [index.html] [pasta de capturas]
 const { chromium } = require('playwright'); const path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const file = 'file://' + path.resolve(process.argv[2] || 'index.html'), out = process.argv[3] || '/tmp/v182'; require('fs').mkdirSync(out, { recursive: true });

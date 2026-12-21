@@ -2,7 +2,7 @@
 
 A app embrulha o jogo web (`../index.html`) numa app Android nativa para ter **anúncios recompensados (AdMob + consentimento UMP)**, a **compra única «sem anúncios» (Play Billing)** e a **entrada Google nativa**. O jogo continua a ser uma só base de código: o que muda na app deteta-se com `Capacitor.isNativePlatform()`.
 
-## v1 SEM loja de Ouro e SEM anúncios (v182)
+## v1 SEM loja de Ouro e SEM anúncios (v183)
 A 1.ª versão da Play Store sai **sem loja, sem compras e sem anúncios**, para testar a adesão. O que mudou:
 - `app/variante.json` tem `loja: false`: o `prepare-www.js` põe `loja: false` no `firebase-config.js` do pacote e o jogo esconde Loja, saldo de Ouro, Recompensas/vídeos, «sem anúncios» e a cobrança de Ouro nas contratações (ver `LOJA` em `src/ui.js`). O site (web) não muda. Para ver a variante no browser: `?loja=0`.
 - O pacote **já não leva** `@capacitor-community/admob` nem `@capgo/native-purchases` (sem SDK de anúncios e sem permissão de faturação). O `patch-android.js` não põe o ID do AdMob.

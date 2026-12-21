@@ -2391,17 +2391,18 @@ var G = (function () {
     });
   }
   // ---------- torneios de juniores e pontos de evolução ----------
+  var YT_MAXA = 19; // idade máxima de um júnior (aos 19 sobe ou sai)
   var YT = [{ k: 'out', n: 'Torneio Sub-18 de Outono', w: 12 }, { k: 'bai', n: 'Taça do Bairro', w: 20, b: 1 }, { k: 'inv', n: 'Taça Sub-18 de Inverno', w: 30 }, { k: 'pri', n: 'Torneio Revelação de Primavera', w: 42 }];
   var YT_RND = ['Quartos-de-final', 'Meias-finais', 'Final'];
   function ygame(c, oc, ko, nPl, pref) { var R = ySim(c, oc, ko, 1, nPl, null, pref); return { gf: R.gf, ga: R.ga, sc: R.sc, as: R.as, win: R.win, draw: R.draw, pen: R.pen, ys: R.ys, bs: R.bs || [] }; }
   function ytourEnd(h, T, t, oc, champ) {
     var c = S.clubs[h.club], best = null, bv = -1;
-    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && t.st[id] > bv) { bv = t.st[id]; best = p; } });
+    Object.keys(t.st || {}).forEach(function (id) { var p = S.players[id]; if (p && p.club === c.id && p.yth && p.age <= YT_MAXA && t.st[id] > bv) { bv = t.st[id]; best = p; } }); // v182: o Melhor Jovem do torneio é sempre um júnior (até 19 anos)
     var wc = champ ? c : (rnd() < 0.5 ? oc : pick(t.pool && t.pool.length ? t.pool.map(function (i) { return S.clubs[i]; }) : [oc]));
     var mvp = null, mine = false;
     if (best && (champ || t.log.length === 3)) { mvp = best; mine = true; }
-    else { var oy = juniors(wc.id).slice().sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
-    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '' } : null;
+    else { var oy = juniors(wc.id).filter(function (p) { return p.age <= YT_MAXA; }).sort(function (a, b) { return b.ca - a.ca; }); mvp = oy[0] || null; }
+    var res = champ ? 'Campeões' : t.log.length ? t.log[t.log.length - 1].rd : '-', mv = mvp ? { pid: mvp.id, n: fullName(mvp), cn: S.clubs[mvp.club] ? S.clubs[mvp.club].name : '', a: mvp.age } : null; // a = idade na altura do torneio
     S.ythist = S.ythist || [];
     var rec = S.ythist.filter(function (x) { return x.s === S.season && x.k === T.k; })[0];
     if (!rec) { rec = { s: S.season, k: T.k, n: T.n, cid: wc.id, cn: wc.name, hc: champ ? 1 : 0, mvp: mv, r: {} }; S.ythist.push(rec); if (S.ythist.length > 80) S.ythist.shift(); }
