@@ -1,0 +1,4 @@
+{
+  "_ajuda": "v1 da Play Store SEM loja de Ouro e SEM anúncios. loja:false esconde Loja, Ouro, compras e vídeos recompensados (prepare-www.js põe loja:false no firebase-config.js do pacote) e o patch-android.js deixa de pôr o ID do AdMob. Para a loja voltar (atualização futura): loja:true, repor as 2 dependências no package.json (ver README) e voltar a gerar a app.",
+  "loja": false
+}
