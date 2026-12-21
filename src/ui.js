@@ -1771,6 +1771,12 @@ var APP_V='v186'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (window.Notification && Notification.permission !== 'granted') h += '<div class="row"><button class="sm" data-act="mdnotif">🔔 Avisar-me dos jogos e do clube</button></div>';
     return h;
   }
+  // liga + grupo sem repetir (ex.: «Liga AFE (Évora)» + «Évora · Liga AFE B» -> «Évora · Liga AFE B»)
+  function mdLiga(c) {
+    var base = String(c.ln || '').replace(/\s*\([^)]*\)\s*$/, ''), gn = c.gn || '';
+    if (!gn) return c.ln || '';
+    return gn.indexOf(base) >= 0 || gn.indexOf(c.ln) >= 0 ? gn : (c.ln || '') + ' · ' + gn;
+  }
   function mdTable() {
     var k = MD.cl; if (!k) return '';
     return '<div class="panel"><h3>Classificação · ' + esc(k.nome) + '</h3><div class="mdl">' + k.rows.map(function (r, i) {
@@ -1790,9 +1796,11 @@ var APP_V='v186'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
     if (me >= 0 && cat[me]) {
       var c = cat[me], t = MD.me || {};
-      h += '<div class="panel"><h3>O teu clube</h3><b>' + esc(c.name) + '</b> <span class="dim">· ' + esc(c.ln) + (c.gn ? ' (' + esc(c.gn) + ')' : '') + ' · Treinador: ' + esc(t.nome || '') + '</span>' +
+      h += '<div class="mdgrid"><div class="panel mdclub"><h3>O teu clube</h3><div class="mdhead"><b class="mdname">' + esc(c.name) + '</b>' +
+        '<span class="mdchip">' + esc(mdLiga(c)) + '</span><span class="mdchip">Treinador: ' + esc(t.nome || '—') + '</span></div>' +
         mdTeam(t) +
-        '<div class="row"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>' + mdTable() + mdHist();
+        '<div class="row mdbtns"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>' +
+        '<div class="mdside">' + mdTable() + mdHist() + '</div></div>';
     } else if (MD.me && MD.me.livreEm && MD.me.livreEm.toMillis && MD.me.livreEm.toMillis() > Date.now()) {
       h += '<p class="dim">Largaste um clube há pouco. Podes escolher outro às ' + new Date(MD.me.livreEm.toMillis()).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
     }
