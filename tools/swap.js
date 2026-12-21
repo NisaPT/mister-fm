@@ -1,5 +1,6 @@
 // Testa escolher o treinador ao criar a sala e "Trocar de treinador"
-const {chromium}=require('playwright'); const fs=require('fs');
+const {chromium}=require('playwright');
+require('./_land'); const fs=require('fs');
 const mock=fs.readFileSync('/home/claude/scripts/wait.js','utf8').match(/const mock=`([\s\S]*?)`;/)[1];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{

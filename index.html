@@ -2414,8 +2414,18 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 
 /* v181: botão Enviar para a camada jovem com área tocável >= 40 px */
 button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
+
+/* v184: o jogo só funciona na horizontal. Em telemóvel na vertical aparece este aviso por cima de tudo (o bloqueio automático faz o resto) */
+#rotov{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  html:not(.portok) #rotov{display:flex;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0f1a22;color:#e8eef2;text-align:center;padding:24px;font-size:18px}
+  html:not(.portok) #rotov .rot-i{font-size:64px;animation:rotph 2.4s ease-in-out infinite}
+  html:not(.portok) #rotov span{font-size:14px;opacity:.8}
+}
+@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotov .rot-i{animation:none!important}}
 </style></head>
-<body><div id="app"></div>
+<body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
 // Formato de clube: "Nome|capacidade|reputação" (capacidade e reputação opcionais)
 var DATA = {
@@ -4140,6 +4150,7 @@ var G = (function () {
 
   function newWorld() {
     S = { v: 2, rv: 2, tv: 1, ev: 1, bv: 2, nm: 2, season: 2026, week: 1, nextPid: 1, clubs: [], players: {}, leagues: {}, fx: [], cups: {}, cl: null, humans: [], turn: 0, hist: [], news: [], offers: [], nextOid: 1, records: {}, debts: [], addons: [], neg: {} };
+    S.fac1 = 1; // v183: mundos novos: todas as instalações começam no nível 1 em todos os clubes (os saves e o mundo em curso mantêm a base antiga)
     var byName = {};
     DATA_.leagues.forEach(function (L) {
       S.leagues[L.id] = { id: L.id, c: L.c, tier: L.tier, name: L.name, up: L.up || 0, down: L.down || 0, downG: L.downG || null, groupNames: L.groupNames || null, groups: [] };
@@ -4151,7 +4162,7 @@ var G = (function () {
           var rep = parts[2] ? +parts[2] : Math.round((L.tier >= 6 ? 9 : L.tier === 5 ? 13 : L.tier === 4 ? 22 : L.tier === 3 ? 31 : 42) + rnd() * 5 - 2);
           var club = { id: S.clubs.length, name: parts[0], c: L.c, lg: L.id, grp: gi, tier: L.tier, rep: rep, cap: cap, human: -1, parent: -1, isB: false,
             tac: { form: '4-4-2', ment: 'bal', ins: { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }, xi: [], subs: [], auto: true }, tv: 0, bal: 0, hist: [] };
-          club.ac = clamp(Math.round(rep / 6) + 1, 1, 20); club.sc = clamp(Math.round(rep / 7) + 1, 1, 20);
+          club.ac = 1; club.sc = 1; // v183: todos os clubes começam com Academia e Olheiros no nível 1
           club.bal = Math.round(Math.exp(rep * 0.09) * 25000 / 1000) * 1000;
           S.clubs.push(club); byName[club.name] = club; ids.push(club.id);
         });
@@ -4664,7 +4675,7 @@ var G = (function () {
     mk: { n: 'Marketing e comercial', k: 1.0, d: 'Mais merchandising e patrocínios por jogo.' }
   };
   var FAC_KEYS = ['sl', 'tr', 'ac', 'md', 'sc', 'mk'];
-  function facBase(c, k) { return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
+  function facBase(c, k) { if (S && S.fac1) return 1; return clamp(Math.round(c.rep / (k === 'sc' ? 7 : 6)) + 1, 1, 20); }
   function ensureFac(c) {
     FAC_KEYS.forEach(function (k) { if (c[k] == null) c[k] = facBase(c, k); });
     if (c.hype == null) c.hype = 1; if (c.tix == null) c.tix = 1; if (c.cap0 == null) c.cap0 = c.cap; if (!c.proj) c.proj = [];
@@ -6470,12 +6481,13 @@ var G = (function () {
   function pzEnsure(h) {
     var Z = h.pz = h.pz || { q: [], cnt: { s: 0, wk: 0, se: 0 }, ms: {}, st: { d: '', n: 0, r: '' }, g: null };
     if (Z.cnt.s !== S.season) Z.cnt = { s: S.season, wk: 0, se: 0 };
-    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k; }); }); // v123: caixas antigas por abrir já não têm jogadores
+    Z.q.forEach(function (B) { if (B.pi < 0) B.cd = B.cd.map(function (k) { return k === 'pcom' ? 'm25' : k === 'prar' ? 'cwk' : k === 'au' && !LOJA_ON ? 'm5' : k; }); }); // v123; v182: sem loja de Ouro a carta de Ouro volta a ser 5.000 € (também nas caixas antigas por abrir): caixas antigas por abrir já não têm jogadores
     return Z;
   }
+  var LOJA_ON = true; // v182: false na versão sem loja de Ouro (a interface liga-o com setLoja); por defeito fica como estava, para o servidor e para as salas já publicadas
   function pzCur(h) { return h && h.pz && h.pz.q && h.pz.q.length ? h.pz.q[0] : null; }
   function pzGive(h, src, t, d) {
-    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
+    var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo && LOJA_ON ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
     Z.q.push(B);
     msg(h, '🎁 Caixa de prémios: ' + t, (d ? d + ' ' : '') + 'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.');
     return B;
@@ -8037,7 +8049,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
@@ -8045,7 +8057,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8054,7 +8066,10 @@ if (typeof module !== 'undefined') module.exports = G;
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Mundo Livre ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
-  var FEATURES = { packs: false, shop: true, mundo: true, signFee: true, signFeeHidden: false, ads: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
+  // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
+  var LOJA = !(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === false) && !/[?&]loja=0(&|$)/.test(String(location.search || ''));
+  var FEATURES = { packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -9138,8 +9153,9 @@ if (typeof module !== 'undefined') module.exports = G;
       ['Como denuncio um nome?', 'Usa o botão ⚑ junto ao nome (🚩 nas salas). Os nomes inadequados são revistos e, se for caso disso, trocados.'],
       ['Como apago a conta e os dados?', 'Opções → Conta → Apagar conta, ou na página apagar-conta.html. Apaga a conta e os dados associados; podemos guardar registos antiabuso (por exemplo, de compras e denúncias) até 12 meses.'],
       ['Mundo Livre e salas: como funcionam?', 'No Mundo Livre vários treinadores partilham o mesmo mundo; nas salas jogas com amigos através de um código de 6 caracteres. Ambos precisam de internet e de conta.'],
-      ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). Menores de 18 anos só podem fazer compras com autorização dos pais. A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
+      ['Idade mínima e privacidade', 'A idade mínima é 13 anos (ou a do teu país, se for superior). ' + (LOJA ? 'Menores de 18 anos só podem fazer compras com autorização dos pais. ' : '') + 'A classificação etária do jogo é a que consta na ficha da Google Play. Lê a Política de privacidade e os Termos abaixo.']
     ];
+    if (!LOJA) Q = Q.filter(function (x) { return !/Ouro|reembolso/i.test(x[0]); }); // v183: sem loja não há compras nem Ouro
     return '<div class="panel" id="faqp"><h3>Suporte e perguntas frequentes</h3>' +
       Q.map(function (x) { return '<details class="faqd" style="margin:4px 0"><summary><b>' + esc(x[0]) + '</b></summary><p class="dim" style="margin:6px 0 4px">' + esc(x[1]) + '</p></details>'; }).join('') +
       '<p style="margin:10px 0 4px">Precisas de ajuda? Escreve para <a href="mailto:' + SUP_EMAIL + '?subject=Mister%20-%20suporte">' + SUP_EMAIL + '</a> (indica a versão ' + APP_V + ').</p>' +
@@ -9502,7 +9518,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 € ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia), 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
+      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €' + (LOJA ? ' ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia),' : ',') + ' 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
       '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
@@ -11599,7 +11615,7 @@ if (typeof module !== 'undefined') module.exports = G;
     return '<button class="shopb' + (shopSeen() ? '' : ' new') + (U.tab === 'shop' ? ' on' : '') + '" data-act="tab" data-t="shop" title="Loja · Ouro Mister" aria-label="Abrir a Loja">' + GCOIN + '<b class="sb-n">' + (SHOP.bal == null ? '' : goldFmt(SHOP.bal)) + '</b></button>';
   }
   // v161: a carta de Ouro das caixas só vale no jogo online, com a conta Google ligada, e para o treinador deste aparelho
-  function ouroHookInit() { if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
+  function ouroHookInit() { if (window.G && G.setLoja) G.setLoja(LOJA); if (window.G && G.setOuroHook) G.setOuroHook(function (i) { return !!(LOJA && S() && S().online && !S().mundo && ON.slot === i && shopRemote()); }); }
   function shopRemote() { var A = AUTH(); return !!(A && A.wallet && A.signedIn && A.signedIn()); }
   function goldFmt(n) { return (n || 0).toLocaleString('pt-PT'); }
   var ML_NOME = 150; // Ouro: nome do clube no Mundo Livre (tem de bater com NOME_CLUBE.PRECO em functions/loja.js)
@@ -12381,6 +12397,12 @@ if (typeof module !== 'undefined') module.exports = G;
     U.screen = 'match'; render();
   }
   // v179: se a app for para segundo plano com uma gravação adiada, grava logo
+  // v184: jogo só na horizontal: pede ao sistema para bloquear a orientação (app Android e PWA instalada); no browser normal só funciona em ecrã inteiro, por isso há também o aviso #rotov. localStorage mfm_portrait=1 desliga o aviso (só para testes)
+  (function () {
+    try { if (localStorage.getItem('mfm_portrait') === '1') document.documentElement.classList.add('portok'); } catch (e) {}
+    var lock = function () { try { var o = screen.orientation; if (o && o.lock && Math.min(screen.width, screen.height) < 700) o.lock('landscape').catch(function () {}); } catch (e) {} };
+    lock(); document.addEventListener('pointerdown', function f() { document.removeEventListener('pointerdown', f); lock(); }, { once: true });
+  })();
   var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
   window.addEventListener('pagehide', flushSave);
@@ -13830,6 +13852,8 @@ if (typeof module !== 'undefined') module.exports = G;
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
+    'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
     '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
     'Precisa de conta|Account needed|Hace falta cuenta|Compte requis|Konto nötig',
     'Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.|To buy and use Mister Gold, sign in with your Google account (menu → Account). The balance stays on your account.|Para comprar y usar Oro Mister inicia sesión con tu cuenta de Google (menú → Cuenta). El saldo queda en tu cuenta.|Pour acheter et utiliser l\'Or Mister, connecte-toi avec ton compte Google (menu → Compte). Le solde reste sur ton compte.|Zum Kaufen und Nutzen von Mister-Gold melde dich mit deinem Google-Konto an (Menü → Konto). Das Guthaben bleibt auf deinem Konto.',

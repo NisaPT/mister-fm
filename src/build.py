@@ -15,7 +15,7 @@ html = f'''<!DOCTYPE html>
 <title>Mister – Gestor de Futebol</title>
 {HEAD}
 <style>{css}</style></head>
-<body><div id="app"></div>
+<body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>{data}</script>
 <script>{eng}</script>
 <script>{ui}</script>

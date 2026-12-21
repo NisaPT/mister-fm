@@ -1,6 +1,7 @@
 // v63: toque no 📅 abre o calendário; barra da época, períodos e janelas de mercado mais longas.
 // Uso: node tools/v63-calendario.js [ficheiro index.html] [viewports]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||'/home/claude/fm/index.html';
 const vps=(process.argv[3]||'390x844,844x390,1280x800').split(',');
 (async()=>{

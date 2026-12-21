@@ -8,6 +8,7 @@ fs.mkdirSync('/tmp/shots',{recursive:true});
 const H=(()=>{const module={exports:null};
 // harness: node h.js file out vps weeks "js-to-run-per-vp"
 const {chromium}=require('playwright');
+require('./_land');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 module.exports=async function(file,vps,weeks,fn){
  const b=await chromium.launch();

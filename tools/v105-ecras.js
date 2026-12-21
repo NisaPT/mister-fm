@@ -1,5 +1,6 @@
 // v105: contrato profissional ao subir da academia + tabela do Plantel (modo Jogo / Contrato). Uso: sed '5,6d' index.html > /tmp/index-nofb.html; mkdir -p /tmp/shots/v97 /tmp/shots/v105; node tools/v105-ecras.js [tel,hor,pc]
-const {chromium}=require('playwright');const L=require('./v97-lib');
+const {chromium}=require('playwright');
+require('./_land');const L=require('./v97-lib');
 const vps=(process.argv[2]||'tel,hor,pc').split(',');
 (async()=>{const b=await chromium.launch();
  for(const k of vps){ const pg=await L.start(b,L.VPS[k]); const tag=L.VPS[k][0];

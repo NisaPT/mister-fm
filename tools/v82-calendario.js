@@ -1,6 +1,7 @@
 // v82: calendário redesenhado (Mês / Época / Jogos, dia com detalhes e atalhos, filtros). Abre e fecha no 📅 como na v64.
 // Uso: node tools/v82-calendario.js [index.html] [viewports] [pasta das capturas]
 const {chromium}=require('playwright');
+require('./_land');
 const file=require('path').resolve(process.argv[2]||require('path').join(__dirname,'..','src','index.html'));
 const vps=(process.argv[3]||'390x844,844x390,1280x800').split(',');
 const out=process.argv[4]||'/tmp/shots';

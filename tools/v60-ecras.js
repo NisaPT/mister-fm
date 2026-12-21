@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const vps=(process.argv[2]||'390x844,844x390,1280x800').split(',');
 const tabs=(process.argv[3]||'board,dress,youth,transfers,prep').split(',');
 const tag=process.argv[4]||'a';

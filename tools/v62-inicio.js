@@ -1,5 +1,6 @@
 // capturas do ecrã inicial com conta, nuvem e saves simulados
 const {chromium}=require('playwright');
+require('./_land');
 const vps=(process.argv[2]||'390x844,844x390,1280x800').split(',');
 const tag=process.argv[3]||'a';
 const nsaves=+(process.argv[4]||3);

@@ -1,5 +1,6 @@
 // v175: simular a época com a confiança da direção a zero: tem de parar com o despedimento (ou fim da época) e o resumo não pode usar o clube antigo. Uso: node tools/v175-despedimento.js [index.html]
-const { chromium } = require('playwright'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { chromium } = require('playwright');
+require('./_land'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-PT', hasTouch: true, isMobile: true }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));

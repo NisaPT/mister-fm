@@ -1,5 +1,6 @@
 // v179: mede tarefas longas (>50 ms) ao avançar dias e quando chegam mensagens novas. Uso: node tools/v179-soluco.js [index.html] [segundos]
-const { chromium } = require('playwright'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { chromium } = require('playwright');
+require('./_land'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-PT', hasTouch: true, isMobile: true }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.route(/gstatic\.com|googleapis\.com/, r => r.abort()); await pg.goto('file://' + path.resolve(process.argv[2] || 'index.html')); await sleep(2000);

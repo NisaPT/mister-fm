@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 exports.sleep=sleep;
 exports.VPS={tel:['tel',390,844],hor:['hor',760,330],hor2:['hor2',785,360],pc:['pc',1280,800]};

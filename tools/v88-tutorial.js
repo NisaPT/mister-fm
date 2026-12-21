@@ -1,6 +1,7 @@
 // v88: tutoriais passo a passo por zona
 // Uso: node tools/v88-tutorial.js [src/index.html] [pasta] [tel,hor,pc]
 const {chromium}=require('playwright');
+require('./_land');
 const file=require('path').resolve(process.argv[2]||'src/index.html'), out=process.argv[3]||'/tmp/shots/v88';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 require('fs').mkdirSync(out,{recursive:true});

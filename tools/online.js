@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const mock=`(function(){var M={};function D(p){return{get:function(){return Promise.resolve({exists:p in M,data:function(){return M[p]}})},set:function(v){M[p]=JSON.parse(JSON.stringify(v));return Promise.resolve()},update:function(v){M[p]=Object.assign(M[p]||{},v);return Promise.resolve()},delete:function(){delete M[p];return Promise.resolve()},collection:function(c){return C(p+'/'+c)},onSnapshot:function(){return function(){}}}}function C(p){return{doc:function(i){return D(p+'/'+i)},get:function(){return Promise.resolve({docs:[],forEach:function(){}})}}}
 var db={doc:D,collection:C};window.claude={use:function(n){if(n==='db')return Promise.resolve(db);if(n==='user')return Promise.resolve({id:function(){return Promise.resolve('u1')}});return Promise.resolve(null)}};window.__M=M;})();`;
 (async()=>{

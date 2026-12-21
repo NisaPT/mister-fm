@@ -1,6 +1,7 @@
 // v81: ficha do jogador com a data de nascimento (capturas telemóvel/horizontal/PC)
 // Uso: node tools/v81-ficha.js [index.html] [pasta]
 const {chromium}=require('playwright');
+require('./_land');
 const file=process.argv[2]||require('path').join(__dirname,'..','src','index.html'), out=process.argv[3]||'/tmp/shots/v81';
 require('fs').mkdirSync(out,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

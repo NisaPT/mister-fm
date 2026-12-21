@@ -1,5 +1,6 @@
 // v173: simular rápido. Testa "até ao próximo jogo importante" e "simular a época" (sem erros, grava e recarrega). Uso: node tools/v173-simular.js [index.html] [pasta]
-const { chromium } = require('playwright'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { chromium } = require('playwright');
+require('./_land'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const out = process.argv[3] || '/tmp/v173'; require('fs').mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
