@@ -1,4 +1,4 @@
-var APP_V='v181'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5606,7 +5606,7 @@ var APP_V='v181'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       })(); break;
       case 'prodis': (function () { G.prospectDismiss(S().turn, +d.p); closeOv(); render(); })(); break;
       case 'scoutnow': (function () { var r = G.scoutNow(S().turn); toast(r.txt, !r.ok); render(); })(); break;
-      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v181: enviado da equipa principal volta com o contrato antigo
+      case 'ypromote': (function () { var pp = S().players[+d.p], go = function () { var r = G.promoteCheck(+d.p); if (!r.ok) { toast(r.txt, true); closeOv(); return render(); } if (G.sentContract(pp)) { var r2 = G.promoteYouth(+d.p); toast(r2.txt, !r2.ok); closeOv(); return render(); } openContract(+d.p, 'pro'); }; // v182: enviado da equipa principal volta com o contrato antigo
         if (pp && pp.yth && G.escOf(pp) === G.JUN && pp.age < 18) ask('Subir ' + esc(G.fullName(pp)) + ' à equipa principal com ' + pp.age + ' anos? O normal é subir aos 18. Se subir já, até fazer 18 anos ganha menos 25% de pontos de evolução.', 'Subir já', go); else go(); })(); break;
       case 'ysend': (function () { var pp = S().players[+d.p], ck = G.youthSendCheck(S().turn, +d.p); if (!ck.ok) { toast(ck.txt, true); return render(); } ask('Enviar ' + esc(G.fullName(pp)) + ' para os ' + esc(G.ESC[ck.e].n) + '?', 'Enviar', function () { var r = G.youthSend(S().turn, +d.p); toast(r.txt, !r.ok); closeOv(); render(); }); })(); break;
       case 'yrelease': ask('Dispensar ' + esc(G.fullName(S().players[+d.p])) + ' da academia?', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); render(); }); break;
