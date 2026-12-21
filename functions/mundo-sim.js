@@ -95,7 +95,10 @@ function hojeLisboa() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Eur
 
 // Contratações no Mundo Livre: liga a cobrança no motor; se o motor pedir o preço, o servidor cobra (classe real) e repete a ação com a prova de pagamento.
 const COM_PRECO = { contractNegotiate: 5, prospectSign: 1 }; // posição do argumento «pay» (sem o hIdx)
+// v183: MUNDO_SEM_OURO=1 (functions/.env) = variante «v1 sem loja»: as contratações no Mundo Livre são grátis (o motor, com a cobrança desligada, não pede preço). Sem a variável tudo fica como estava.
+const MUNDO_SEM_OURO = process.env.MUNDO_SEM_OURO === '1';
 async function comCobranca(G, f, hIdx, a, uid, lid) {
+  if (MUNDO_SEM_OURO) { G.setSignFee(false); return G[f].apply(G, [hIdx].concat(a)); }
   if (f === 'signFree') { G.setSignFee(true); try { return G[f].apply(G, [hIdx].concat(a)); } finally { G.setSignFee(false); } } // com cobrança ativa o motor recusa contratar jogadores com preço por aqui
   if (!(f in COM_PRECO)) return G[f].apply(G, [hIdx].concat(a));
   const L = require('./loja'), pos = COM_PRECO[f], args = a.slice(); while (args.length <= pos) args.push(undefined); args[pos] = undefined;

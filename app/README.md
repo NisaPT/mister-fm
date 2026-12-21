@@ -2,6 +2,15 @@
 
 A app embrulha o jogo web (`../index.html`) numa app Android nativa para ter **anúncios recompensados (AdMob + consentimento UMP)**, a **compra única «sem anúncios» (Play Billing)** e a **entrada Google nativa**. O jogo continua a ser uma só base de código: o que muda na app deteta-se com `Capacitor.isNativePlatform()`.
 
+## v1 SEM loja de Ouro e SEM anúncios (v183)
+A 1.ª versão da Play Store sai **sem loja, sem compras e sem anúncios**, para testar a adesão. O que mudou:
+- `app/variante.json` tem `loja: false`: o `prepare-www.js` põe `loja: false` no `firebase-config.js` do pacote e o jogo esconde Loja, saldo de Ouro, Recompensas/vídeos, «sem anúncios» e a cobrança de Ouro nas contratações (ver `LOJA` em `src/ui.js`). O site (web) não muda. Para ver a variante no browser: `?loja=0`.
+- O pacote **já não leva** `@capacitor-community/admob` nem `@capgo/native-purchases` (sem SDK de anúncios e sem permissão de faturação). O `patch-android.js` não põe o ID do AdMob.
+- Por isso, **na Play Console** a ficha pode declarar «sem anúncios» e sem compras na app (a Marta ajusta as declarações). Não criar produtos nem bloco AdMob para esta versão.
+- Servidor (Hugo, só com o sim do Nelson): para as contratações no Mundo Livre também serem grátis, pôr `MUNDO_SEM_OURO=1` em `functions/.env` e publicar só `mundoPasso`/funções do mundo (`firebase deploy --only functions`). Sem a variável tudo fica como estava (cobra Ouro). Para a loja voltar, tirar a variável.
+- O resto do servidor: nada a mudar nem a publicar. As funções de compras/anúncios/bónus ficam como estão (os clientes v1 nunca as chamam; sem produtos na Play e sem `ADMOB_AD_UNIT`, `confirmarOuro`/`confirmarSemAnuncios` e `admobSSV` recusam tudo).
+- **Voltar a ter loja e anúncios (atualização futura):** `loja: true` em `variante.json`, `npm install @capacitor-community/admob@^8.5.1 @capgo/native-purchases@^9.0.1 --legacy-peer-deps`, e seguir os passos abaixo (AdMob, produtos da Play, SSV).
+
 ## Preparar (uma vez) — precisa de Node 24 (exigência do Capacitor 9), JDK 21 e Android Studio/SDK
 ```
 cd app
