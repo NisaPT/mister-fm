@@ -42,3 +42,6 @@ Object.assign(exports, require('./conta'));
 
 // v161: bónus de boas-vindas com anti-farm e Ouro das caixas de prémios (ver bonus.js)
 Object.assign(exports, require('./bonus'));
+
+// v183: Ouro por login diário com sequência e por conquistas (ver ouro-diario.js)
+Object.assign(exports, require('./ouro-diario'));

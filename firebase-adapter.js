@@ -150,7 +150,10 @@
   window.MISTER_AUTH.bonus = {
     fid: function () { try { return firebase.installations().getId(); } catch (e) { return Promise.resolve(''); } },
     tutorial: function (parte) { return window.MISTER_AUTH.bonus.fid().then(function (f) { return fnCall('bonusTutorial', { parte: parte, fid: parte === 'a' ? f : '' }); }); },
-    caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); }
+    caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); },
+    // v183: login diário com sequência e Ouro das conquistas (functions/ouro-diario.js; o servidor usa a hora dele)
+    login: function (soEstado) { return fnCall('ouroLogin', { estado: !!soEstado }); },
+    conquista: function (id) { return fnCall('ouroConquista', { id: id }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
   window.MISTER_AUTH.mundo = {

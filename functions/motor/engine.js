@@ -1287,6 +1287,8 @@ var G = (function () {
     drawCupRound(cup);
   }
   function winnerOf(f) { if (f.hg > f.ag) return f.h; if (f.ag > f.hg) return f.a; return f.pw; }
+  // v183: conquistas que dão Ouro único (o servidor paga: functions/ouro-diario.js). Aqui só se regista o que aconteceu, na fila do treinador; o ecrã pede o Ouro.
+  function ouroEv(h, id) { if (!h) return; h.ouroEv = h.ouroEv || []; if (h.ouroEv.indexOf(id) < 0 && (h.ouroOk || []).indexOf(id) < 0) h.ouroEv.push(id); }
   function trophy(cid, name) {
     var c = S.clubs[cid]; c.hist.push({ s: S.season, t: name });
     if (c.human >= 0) S.humans[c.human].trophies.push({ s: S.season, t: name, club: c.name });
@@ -1770,6 +1772,12 @@ var G = (function () {
       var obj = c._obj || objective(c);
       var ok = pos <= obj.pos;
       h.seasons.push({ s: season, club: c.name, lg: L.name, pos: pos });
+      // v183: conquistas com Ouro único
+      var row = t[pos - 1]; if (pos === 1) ouroEv(h, 'liga'); if (row && row.d === 0 && row.j >= 10) ouroEv(h, 'invicta');
+      Object.keys(S.cups).forEach(function (cn) { if (S.cups[cn].winner === c.id) ouroEv(h, 'taca'); });
+      if ((S.cl && S.cl.winner === c.id) || (S.eu && ['EL', 'ECL'].some(function (k) { return S.eu[k] && S.eu[k].winner === c.id; }))) ouroEv(h, 'europeu');
+      if (h.seasons.length >= 10) ouroEv(h, 'epocas10');
+      h._lv0 = L.tier;
       msg(h, 'Fim de época ' + season + '/' + String(season + 1).slice(2), 'Terminaste a ' + L.name + ' em <b>' + pos + 'º lugar</b>. Objetivo: ' + obj.txt + '. ' + (ok ? 'A direção está <b>muito satisfeita</b> com o teu trabalho!' : 'A direção esperava mais, mas continua a confiar em ti.'));
       pzSeasonEnd(h, c, pos, ok);
       var okPz = 0.5e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) * ((S.winfT && S.winfT[c.tier]) || 1); c.bal += ok ? okPz : 0; if (ok) led(c, 'prize', okPz);
@@ -1781,6 +1789,7 @@ var G = (function () {
     });
     updateReps();
     promoteRelegate();
+    S.humans.forEach(function (h) { var c = S.clubs[h.club]; if (h._lv0 && S.leagues[c.lg] && S.leagues[c.lg].tier < h._lv0) ouroEv(h, 'subida'); delete h._lv0; }); // v183: subir de divisão
     negSeason();
     seasonPlayers();
     S.clubs.forEach(function (c) { if (c.led) c.led.s = {}; });
@@ -4180,6 +4189,7 @@ var G = (function () {
       p.aw = p.aw || []; p.aw.push({ s: S.season, k: k, t: lbl }); if (p.age <= 23 && (k === 'young' || scope === 'w')) rarUp(p, 'prémio ' + lbl); p.mor = Math.min(100, (p.mor || 70) + (scope === 'w' ? 10 : 5));
       var amt = Math.round(prizeUnit(c) * (scope === 'w' ? 60 : 20) * (k === 'ball' ? 1.5 : 1) / 50) * 50; c.bal += amt; led(c, 'prize', amt);
       (won[c.id] = won[c.id] || []).push({ t: lbl, p: fullName(p), amt: amt });
+      if (k === 'ball' && scope === 'w' && c.human >= 0) ouroEv(S.humans[c.human], 'bola'); // v183: Bola de Ouro (mundo) com jogador do teu clube
     };
     AWK.forEach(function (a) { give(rec.w, 'w', a[0], a[2] + ' (mundo)'); });
     Object.keys(rec.n).forEach(function (cty) { AWK.forEach(function (a) { give(rec.n[cty], 'n', a[0], a[3] + ' (' + (NAT_PT[cty] || cty) + ')'); }); });
