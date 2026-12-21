@@ -81,7 +81,7 @@
     for (i = 0; i < 4; i++) { var f = (t * .22 + i / 4) % 1; g.strokeStyle = 'rgba(90,230,170,' + (a * .22 * (1 - f)).toFixed(3) + ')'; g.beginPath(); g.arc(cx, cy, p.h * (.12 + f * .62), 0, 7); g.stroke(); }
     g.strokeStyle = 'rgba(90,230,170,' + (a * .1).toFixed(3) + ')'; for (i = 1; i < 4; i++) { g.beginPath(); g.arc(cx, cy, p.h * .2 * i, 0, 7); g.stroke(); }
     var ang = t * 1.4, sw = g.createConicGradient ? g.createConicGradient(ang - 1.1, cx, cy) : null; // varrimento do radar
-    if (sw) { sw.addColorStop(0, 'rgba(90,255,170,0)'); sw.addColorStop(.17, 'rgba(90,255,170,' + X, 'rgba(90,255,170,0)'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, p.h * .8, 0, 7); g.fill(); }
+    if (sw) { sw.addColorStop(0, 'rgba(90,255,170,0)'); sw.addColorStop(.17, 'rgba(90,255,170,' + (a * .08).toFixed(3) + ')'); sw.addColorStop(.1751, 'rgba(90,255,170,0)'); g.fillStyle = sw; g.beginPath(); g.arc(cx, cy, p.h * .8, 0, 7); g.fill(); }
     // arcos laterais do HUD
     var ar = ease((t - 1.2) / 1.2); g.strokeStyle = 'rgba(90,230,200,' + (.55 * ar).toFixed(3) + ')'; g.lineWidth = 2;
     g.beginPath(); g.arc(W * .5 - W * .475 + H * .5, cy, H * .5, Math.PI - .7 * ar, Math.PI + .7 * ar); g.stroke();
