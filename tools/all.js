@@ -1,4 +1,5 @@
-const {chromium}=require('playwright'); const {execSync}=require('child_process');
+const {chromium}=require('playwright');
+require('./_land'); const {execSync}=require('child_process');
 (async()=>{
  for (const v of ['390x844','844x390','1280x800']){ const [W,H]=v.split('x').map(Number); const mob=W<900||H<500;
   execSync(`rm -rf /tmp/pv && cp -r /tmp/prof0 /tmp/pv`);

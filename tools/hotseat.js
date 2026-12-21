@@ -1,4 +1,5 @@
-const {chromium}=require('playwright'); const {execSync}=require('child_process');
+const {chromium}=require('playwright');
+require('./_land'); const {execSync}=require('child_process');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{ execSync(`rm -rf /tmp/pv && cp -r /tmp/prof0 /tmp/pv`);
  const ctx=await chromium.launchPersistentContext('/tmp/pv',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}); const pg=ctx.pages()[0]; const btns=()=>pg.evaluate(()=>[...document.querySelectorAll('button')].filter(e=>e.offsetParent).map(e=>e.textContent.trim()).join(' | ')); const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));

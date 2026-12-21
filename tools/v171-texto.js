@@ -1,5 +1,6 @@
 // v171: mede o texto abaixo de 11 px nos separadores principais. Uso: node tools/v171-texto.js [index.html] [largura] [altura]
-const { chromium } = require('playwright'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { chromium } = require('playwright');
+require('./_land'); const path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const W = +process.argv[3] || 390, H = +process.argv[4] || 844;
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: W, height: H }, locale: 'pt-PT', hasTouch: W < 900, isMobile: W < 900 }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));

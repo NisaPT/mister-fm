@@ -1,5 +1,6 @@
 // v131: biblioteca comum dos testes do jogo ao vivo (abre um jogo real no browser e deixa-o a correr).
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 exports.sleep=sleep;
 exports.file='file://'+path.resolve(process.env.MISTER_HTML||'index.html');

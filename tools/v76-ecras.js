@@ -1,6 +1,7 @@
 // v73: capturas do futebol de 7/5 (Academia, escolha da equipa do torneio, jogo em direto, ficha)
 // Uso: node tools/v76-ecras.js [index.html simples, sem Firebase] [tel,hor,pc] (capturas em /tmp/shots/v76)
 const fs=require('fs'),os=require('os'),path=require('path');const {chromium}=require('playwright');
+require('./_land');
 const src=process.argv[2]||'/tmp/b/plain.html', vps=(process.argv[3]||'tel,hor,pc').split(','), out='/tmp/shots/v76';
 const file=path.join(os.tmpdir(),'mister-v76-teste.html'); fs.writeFileSync(file, fs.readFileSync(src,'utf8').replace('var U = {','var U = window.__U = {'));
 fs.mkdirSync(out,{recursive:true}); const sleep=ms=>new Promise(r=>setTimeout(r,ms));

@@ -8,6 +8,8 @@
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
+    'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
     '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
     'Precisa de conta|Account needed|Hace falta cuenta|Compte requis|Konto nötig',
     'Para comprar e usar Ouro Mister entra com a conta Google (menu → Conta). O saldo fica na tua conta.|To buy and use Mister Gold, sign in with your Google account (menu → Account). The balance stays on your account.|Para comprar y usar Oro Mister inicia sesión con tu cuenta de Google (menú → Cuenta). El saldo queda en tu cuenta.|Pour acheter et utiliser l\'Or Mister, connecte-toi avec ton compte Google (menu → Compte). Le solde reste sur ton compte.|Zum Kaufen und Nutzen von Mister-Gold melde dich mit deinem Google-Konto an (Menü → Konto). Das Guthaben bleibt auf deinem Konto.',

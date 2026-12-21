@@ -1,5 +1,6 @@
 // v149: teste do ecrã Mundo Livre com um servidor simulado (node tools/v149-mundo.js)
 const { chromium } = require('playwright');
+require('./_land');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'pt-PT' });
   const errs = []; p.on('pageerror', e => errs.push(e.message));

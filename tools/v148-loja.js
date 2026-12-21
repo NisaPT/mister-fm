@@ -1,5 +1,6 @@
 // v148: teste dos itens da Loja (Mestre e packs de evolução; os packs de jogadores estão desligados na v1). Uso: node tools/v148-loja.js [index.html] [pasta de capturas]
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const file='file://'+path.resolve(process.argv[2]||'index.html'), out=process.argv[3]||'/tmp/v148';
 require('fs').mkdirSync(out,{recursive:true});

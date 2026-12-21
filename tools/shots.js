@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const [W,H,tag]=[+process.argv[2],+process.argv[3],process.argv[4]];
 const url=process.argv[5]||'file:///home/claude/fm/index.html';
 const tabs=(process.argv[6]||'home,news,squad,tactics,transfers,tables,fixtures,club,menu').split(',');

@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./_land');
 const vps=(process.argv[2]||'844x390').split(',');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{

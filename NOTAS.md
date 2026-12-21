@@ -323,3 +323,10 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Mundos **novos** (`S.fac1 = 1`): os 6 níveis (Estádio e conforto, Centro de treino, Academia, Departamento médico, Olheiros, Marketing) começam em 1 em todos os clubes; `facBase` passa a ser 1 (antes dependia da reputação). Efeitos, manutenção e melhorias contam a partir do 1, por isso todos partem em pé de igualdade. A capacidade do estádio (lugares) mantém-se.
 - Saves e mundo em curso **não mudam** (sem `S.fac1` usam a base antiga). O Mundo Livre já a correr no servidor também não muda: só muda ao criar um mundo novo / reiniciar (decisão do Nelson e do Hugo).
 - Economia (2 épocas simuladas): saldo mediano dos clubes IA igual (≈1,17 M), clubes de topo ≈1 M abaixo (18 M vs 19 M), nenhum negativo. Os clubes de topo perdem só a hospitalidade/merchandising extra que vinha do nível alto das instalações.
+
+## v184 (jogo só na horizontal, pedido do Nelson)
+- Estado antes: **não estava feito** (`manifest.webmanifest` tinha `"orientation":"any"`, o Android não tinha bloqueio e não havia aviso).
+- Agora: `manifest.webmanifest` → `landscape` (PWA instalada); `app/scripts/patch-android.js` põe `android:screenOrientation="sensorLandscape"` na atividade principal depois do `cap add android` (horizontal nos dois sentidos, a app abre logo deitada; **é preciso gerar de novo o Android e o AAB: Hugo**); no browser a app pede `screen.orientation.lock('landscape')` ao abrir e no 1.º toque (só funciona em ecrã inteiro/PWA instalada).
+- Onde o sistema não deixa bloquear (browser normal, iPhone): em telemóvel na vertical (largura ≤ 600 px) aparece um aviso por cima de tudo, «Põe o telemóvel na horizontal» (`#rotov`, traduzido). PC e tablets não são afetados.
+- Os ecrãs verticais ficam no código (servem tablets e janelas estreitas), mas no telemóvel já não se veem.
+- Testes: `node tools/v184-horizontal.js`; os testes de ecrã vertical (`390x844`, `360x640`) usam `require('./_land')` que desliga o aviso com `localStorage.mfm_portrait=1` (só para testes).

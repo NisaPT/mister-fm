@@ -1,6 +1,7 @@
 // v83: Bilhete de nível também amplia o estádio (+10% de lugares na hora, sem custos)
 // Uso: node tools/v83-bilhete-estadio.js [index.html sem Firebase (src/index.html)] [pasta] [tel,hor,pc]
 const {chromium}=require('playwright');
+require('./_land');
 const file=require('path').resolve(process.argv[2]||'src/index.html'), out=process.argv[3]||'/tmp/shots/v83';
 const vps=(process.argv[4]||'tel,hor,pc').split(',').map(t=>({tel:['tel',390,844],hor:['hor',844,390],pc:['pc',1280,800]}[t]));
 require('fs').mkdirSync(out,{recursive:true});

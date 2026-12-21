@@ -1,5 +1,6 @@
 // cria um jogo, avança até ao dia do jogo e grava num perfil persistente
 const {chromium}=require('playwright');
+require('./_land');
 (async()=>{
  const ctx=await chromium.launchPersistentContext('/tmp/prof0',{viewport:{width:1280,height:800}}); const pg=await ctx.newPage();
  const errs=[]; pg.on('pageerror',e=>errs.push(String(e)));

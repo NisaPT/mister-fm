@@ -1,5 +1,6 @@
 // v97: percorre todos os separadores (telemóvel vertical/horizontal, PC) e lista cortes, sobreposições e alvos pequenos. Uso: mkdir -p /tmp/shots/v97; cp <index sem Firebase> /tmp/index-nofb.html; node tools/v97-percorrer-menus.js tel|hor|hor2|pc
-const {chromium}=require('playwright');const L=require('./v97-lib');const fs=require('fs');
+const {chromium}=require('playwright');
+require('./_land');const L=require('./v97-lib');const fs=require('fs');
 const tag0=process.argv[2]||'tel';
 const SUB={news:['msgf'],squad:['sqchip','sqview'],youth:['ysub','yview'],transfers:['trsub','fchip','trview'],club:['clsub'],fixtures:['calf','calm','calv'],stats:['stkey'],tactics:['ins'],dress:[],board:[]};
 (async()=>{const b=await chromium.launch();const pg=await L.start(b,L.VPS[tag0]);const tag=L.VPS[tag0][0];

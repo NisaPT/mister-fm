@@ -1,6 +1,7 @@
 // v162: teste do Ouro por contratação. Uso: node tools/v162-contratacao.js [index.html]
 // Servidor simulado no navegador com as MESMAS regras de functions/loja.js (decidirContratacao). Motor: preços, isenções, 'pay', devolução. Ecrã: aviso e débito.
-const {chromium}=require('playwright'); const path=require('path');
+const {chromium}=require('playwright');
+require('./_land'); const path=require('path');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const file='file://'+path.resolve(process.argv[2]||'index.html');
 (async()=>{

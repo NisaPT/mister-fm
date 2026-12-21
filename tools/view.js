@@ -1,4 +1,5 @@
-const {chromium}=require('playwright'); const {execSync}=require('child_process');
+const {chromium}=require('playwright');
+require('./_land'); const {execSync}=require('child_process');
 const vps=(process.argv[2]||'390x844,844x390,1280x800').split(',');
 const tabs=(process.argv[3]||'home,squad,tactics,transfers,tables,fixtures,news').split(',');
 const doMatch=process.argv[4]!=='nomatch';
