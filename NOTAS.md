@@ -318,3 +318,8 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 
 ## v182 (Melhor Jovem do torneio Sub-18 com 26 anos, relatado pelo Nelson)
 - Causa não reproduzida (3 épocas simuladas: sempre 17–19 anos). Possíveis origens: ficha de um vencedor antigo (mostra a idade de hoje) ou save antigo com um jogador marcado como júnior por engano. Defesa: o Melhor Jovem só pode ser um júnior (`yth`) com idade até 19; no histórico passa a guardar e mostrar a idade na altura do torneio (`mvp.a`).
+
+## v183 (todas as instalações a nível 1, pedido do Nelson)
+- Mundos **novos** (`S.fac1 = 1`): os 6 níveis (Estádio e conforto, Centro de treino, Academia, Departamento médico, Olheiros, Marketing) começam em 1 em todos os clubes; `facBase` passa a ser 1 (antes dependia da reputação). Efeitos, manutenção e melhorias contam a partir do 1, por isso todos partem em pé de igualdade. A capacidade do estádio (lugares) mantém-se.
+- Saves e mundo em curso **não mudam** (sem `S.fac1` usam a base antiga). O Mundo Livre já a correr no servidor também não muda: só muda ao criar um mundo novo / reiniciar (decisão do Nelson e do Hugo).
+- Economia (2 épocas simuladas): saldo mediano dos clubes IA igual (≈1,17 M), clubes de topo ≈1 M abaixo (18 M vs 19 M), nenhum negativo. Os clubes de topo perdem só a hospitalidade/merchandising extra que vinha do nível alto das instalações.
