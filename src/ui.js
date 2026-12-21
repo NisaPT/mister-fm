@@ -1,4 +1,4 @@
-var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v183'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -835,6 +835,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
     if (needLogin()) return loginScreen(app);
+    ouroTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
     if (U.screen === 'title') return titleScreen(app);
     if (U.screen === 'solo' || U.screen === 'friends') return modeScreen(app, U.screen);
     if (U.screen === 'mundo') return mundoScreen(app);
@@ -1006,13 +1007,13 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // Quem paga é só o servidor (functions/bonus.js, uma vez por conta); aqui só se pede e se mostra o resultado.
   var BONUS = { st: null, busy: false, tried: false };
   function bonusTz(z) {
-    var h = H(); if (!h || !FEATURES.shop || h.bonusA) return;
+    var h = H(); if (!h || h.bonusA) return; // v183: não depende da Loja estar visível
     h.tzd = h.tzd || {}; h.tzd[z] = 1; autosaveSoon();
     if (Object.keys(h.tzd).length >= 3) bonusPedir('a');
   }
   // tutorial acabado sem conta ou sem rede: volta a pedir os 40 Ouro quando houver conta (no máx. 1 vez por minuto)
   function bonusRetomar() {
-    var h = S() && S().humans && H(); if (!h || h.bonusA || !FEATURES.shop || !h.tzd || Object.keys(h.tzd).length < 3 || !shopRemote() || BONUS.busy || Date.now() - (BONUS.ret || 0) < 60000) return;
+    var h = S() && S().humans && H(); if (!h || h.bonusA || !h.tzd || Object.keys(h.tzd).length < 3 || !shopRemote() || BONUS.busy || Date.now() - (BONUS.ret || 0) < 60000) return;
     BONUS.ret = Date.now(); bonusPedir('a');
   }
   function bonusPedir(parte) {
@@ -1027,6 +1028,44 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // uma vez por sessão, com conta: vê se já pode receber a 2.ª parte
   function bonusVer() { if (BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
+  // v183: Ouro grátis por login diário (sequência) e por conquistas. Quem paga é só o servidor (functions/ouro-diario.js); aqui só se pede e se mostra.
+  // Não depende da Loja: o Ouro vai para a carteira da conta mesmo com a Loja escondida (FEATURES.shop = false).
+  var OURO = { st: null, busy: false, ts: 0, dia: '', tsC: 0 };
+  var OURO_CQ = [['liga', '🏆', 'Primeiro título de liga', 25], ['taca', '🥇', 'Ganhar uma taça', 15], ['subida', '⬆️', 'Subir de divisão', 20], ['invicta', '🛡️', 'Época invicta na liga', 30], ['bola', '⚽', 'Bola de Ouro com um jogador teu', 30], ['epocas10', '📅', '10 épocas no mesmo jogo', 40], ['europeu', '🌍', 'Título europeu', 100]];
+  // só o treinador deste aparelho, com conta Google: a solo (1 treinador) ou o teu lugar no jogo online; hotseat e Mundo Livre ficam de fora
+  function ouroDono(i) { var s = S(); return !!(s && s.humans && s.humans[i] && !s.mundo && shopRemote() && (s.online ? ON.slot === i : s.humans.length === 1)); }
+  function ouroTick() {
+    var A = AUTH(); if (!A || !A.bonus || !A.bonus.login || OURO.busy || !S() || !S().humans || !ouroDono(S().turn)) return;
+    var now = Date.now(), h = H(), pend = (h.ouroEv || []).filter(function (id) { return (h.ouroOk || []).indexOf(id) < 0; });
+    var preciso = !OURO.hoje || OURO.dia !== new Date().toISOString().slice(0, 10), id = pend[0];
+    if (preciso && now - OURO.ts > 10 * 60000) { OURO.ts = now; OURO.busy = true;
+      A.bonus.login().then(function (r) {
+        OURO.st = r; if (r.gold != null) SHOP.bal = r.gold;
+        if (r.estado === 'creditado' || r.estado === 'ja' || r.estado === 'sem-ouro') { OURO.hoje = true; OURO.dia = new Date().toISOString().slice(0, 10); }
+        if (r.estado === 'creditado') toast(GCOIN + ' Login diário: +' + r.g + ' Ouro Mister (dia ' + r.seq + ' de 30)' + (r.seq === 30 ? ' 🎉' : r.seq % 7 === 0 ? ' 🎉' : '') + '.');
+      }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
+      return;
+    }
+    if (id && now - OURO.tsC > 60000) { OURO.tsC = now; OURO.busy = true;
+      A.bonus.conquista(id).then(function (r) {
+        if (r.gold != null) SHOP.bal = r.gold;
+        if (r.estado === 'sem-a' || r.estado === 'aparelho') return;
+        if (r.completo) { h.ouroOk = (h.ouroOk || []).concat(id); h.ouroEv = (h.ouroEv || []).filter(function (x) { return x !== id; }); autosaveSoon(); }
+        if (r.g > 0) toast(GCOIN + ' Conquista: +' + r.g + ' Ouro Mister' + (r.completo ? '' : ' (o resto chega nos próximos dias: limite de 40 Ouro por semana)') + '.');
+        else if (r.estado === 'adiado') OURO.tsC = now + 30 * 60000; // limite semanal cheio: volta a tentar mais tarde
+      }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
+    }
+  }
+  function ouroCard() {
+    var h = H(), r = OURO.st, ok = h && h.ouroOk || [], ev = h && h.ouroEv || [];
+    var seq = r && r.seq ? r.seq : 0, px = r && r.proximo ? r.proximo : null;
+    var topo = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receber Ouro Mister grátis todos os dias e com as conquistas.'
+      : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber Ouro grátis.'
+      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + '. ' + (r.hoje ? 'O Ouro de hoje já está na tua conta.' : 'Entra todos os dias: o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: <b>' + px.ouro + ' Ouro</b> no dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
+    var lista = OURO_CQ.map(function (c) { var f = ok.indexOf(c[0]) >= 0, p = !f && ev.indexOf(c[0]) >= 0; return '<div class="todo2"><span>' + (f ? '✅' : p ? '⏳' : c[1]) + '</span><span class="grow"><b>' + c[2] + '</b></span><span class="dim">' + (f ? 'recebido' : p ? 'a receber…' : '+' + c[3] + ' Ouro') + '</span></div>'; }).join('');
+    return '<div class="panel"><h3>Ouro grátis</h3><p class="dim" style="margin:0 0 8px">' + topo + '</p>' +
+      '<p class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</p>' + lista + '</div>';
+  }
   function bonusCard() {
     var r = BONUS.st; if (!shopRemote() || !r || r.estado === 'sem-a') return '';
     var t = r.estado === 'ja' || (r.a && r.b) ? '✅ Já recebeste os 100 Ouro de boas-vindas.' : r.estado === 'retido' ? '⏳ Os 60 Ouro da 2.ª parte estão em revisão. Não tens de fazer nada.' : r.estado === 'recusado' ? 'A 2.ª parte do bónus não foi atribuída.' :
@@ -1037,7 +1076,7 @@ var APP_V='v182'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
-      '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
+      ouroCard() + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
   }
