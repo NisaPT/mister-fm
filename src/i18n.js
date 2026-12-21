@@ -566,7 +566,7 @@
     'Clubes e ligas com nomes inspirados em Portugal (da Liga Lusa aos campeonatos distritais), Inglaterra, Espanha, Itália, Alemanha e França; no editor do mundo podes mudar todos os nomes. Jogadores inventados. Vários treinadores no mesmo jogo, à vez.|Clubs and leagues with names inspired by Portugal (from the Liga Lusa to the district leagues), England, Spain, Italy, Germany and France; you can change every name in the world editor. Invented players. Several managers in the same game, taking turns.|Clubes y ligas con nombres inspirados en Portugal (de la Liga Lusa a los campeonatos distritales), Inglaterra, España, Italia, Alemania y Francia; en el editor del mundo puedes cambiar todos los nombres. Jugadores inventados. Varios entrenadores en la misma partida, por turnos.|Clubs et ligues aux noms inspirés du Portugal (de la Liga Lusa aux championnats de district), de l\'Angleterre, de l\'Espagne, de l\'Italie, de l\'Allemagne et de la France ; dans l\'éditeur du monde, tu peux changer tous les noms. Joueurs inventés. Plusieurs entraîneurs dans la même partie, chacun son tour.|Vereine und Ligen mit Namen, die an Portugal (von der Liga Lusa bis zu den Bezirksligen), England, Spanien, Italien, Deutschland und Frankreich angelehnt sind; im Welt-Editor kannst du alle Namen ändern. Erfundene Spieler. Mehrere Trainer im selben Spiel, abwechselnd.',
     'Raridade · #/# jogos|Rarity · #/# matches|Rareza · #/# partidos|Rareté · #/# matchs|Seltenheit · #/# Spiele',
     'Raridade · nos Juniores|Rarity · in the Under-19s|Rareza · en Juveniles|Rareté · chez les Juniors|Seltenheit · bei den A-Junioren',
-    'Mister – Gestor de Futebol|Mister – Football Manager|Mister – Gestor de Fútbol|Mister – Gestionnaire de Football|Mister – Fußballmanager',
+    'Mister - Treinador Futebol|Mister - Treinador Futebol|Mister - Treinador Futebol|Mister - Treinador Futebol|Mister - Treinador Futebol',
     'casa|home|casa|domicile|zu Hause',
     'fora|away|fuera|extérieur|auswärts',
     'Menu|Menu|Menú|Menu|Menü',
@@ -1658,7 +1658,7 @@
       if (c.nodeType === 3) doText(c); else if (c.nodeType === 1 && !skipEl(c)) walk(c);
     }
   }
-  function all() { busy = true; try { walk(document.body); document.title = lang === 'pt' ? 'Mister – Gestor de Futebol' : tr('Mister – Gestor de Futebol', lang); } finally { busy = false; } }
+  function all() { busy = true; try { walk(document.body); document.title = lang === 'pt' ? 'Mister - Treinador Futebol' : tr('Mister - Treinador Futebol', lang); } finally { busy = false; } }
   var mo = null;
   function observe() {
     if (mo || !window.MutationObserver) return;

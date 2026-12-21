@@ -7,6 +7,12 @@ const mf = path.join(dir, 'AndroidManifest.xml'); let x = fs.readFileSync(mf, 'u
 x = x.replace(/\s*<meta-data android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"[^>]*\/>/, '');
 if (vr.loja === false) console.log('AndroidManifest: variante sem anúncios, sem ID do AdMob');
 else x = x.replace('</application>', '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="' + cfg.appId + '"/>\n    </application>');
+// v187: ícone da app (adaptativo + antigos) a partir de app/icones-android/res (gerado por tools/logo/icones.js). Substitui os ícones de origem do Capacitor.
+const res = path.join(dir, 'res'), ico = path.join(__dirname, '..', 'icones-android', 'res');
+for (const f of ['drawable/ic_launcher_background.xml', 'drawable-v24/ic_launcher_foreground.xml']) fs.rmSync(path.join(res, f), { force: true });
+for (const d of fs.existsSync(res) ? fs.readdirSync(res).filter((n) => /^mipmap-/.test(n)) : []) for (const f of fs.readdirSync(path.join(res, d))) if (/^ic_launcher(_round|_foreground)?\.(png|webp|xml)$/.test(f)) fs.rmSync(path.join(res, d, f), { force: true });
+fs.cpSync(ico, res, { recursive: true });
+console.log('Ícone: adaptativo + antigos copiados de app/icones-android/res');
 // v184: o jogo só funciona na horizontal: a atividade principal abre e fica em horizontal (os dois sentidos, conforme o sensor)
 x = x.replace(/\s+android:screenOrientation="[^"]*"/g, '').replace(/<activity\b/, '<activity android:screenOrientation="sensorLandscape"');
 fs.writeFileSync(mf, x);

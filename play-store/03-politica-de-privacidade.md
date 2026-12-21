@@ -3,7 +3,7 @@
 
 ---
 
-# Política de privacidade do Mister – Gestor de Futebol
+# Política de privacidade do Mister - Treinador Futebol
 
 Última atualização: 20 de dezembro de 2026
 

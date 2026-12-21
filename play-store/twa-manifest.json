@@ -1,7 +1,7 @@
 {
   "packageId": "io.github.nisapt.mister",
   "host": "nisapt.github.io",
-  "name": "Mister – Gestor de Futebol",
+  "name": "Mister - Treinador Futebol",
   "launcherName": "Mister",
   "display": "standalone",
   "orientation": "default",
