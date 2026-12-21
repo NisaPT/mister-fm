@@ -1,4 +1,4 @@
-var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1576,20 +1576,26 @@ var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         var hid = !!MD.H[n]; // lista fixa: algumas funções já vêm embrulhadas pelo diário da espera e a assinatura não se lê
         if (!hid && !MD.EXTRA[n]) return;
         G[n] = function () {
-          var a = Array.prototype.slice.call(arguments), r = o.apply(G, a), m = U.mundo;
+          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
           if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
         };
       });
     },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    rec: function (f, a) { var m = U.mundo; if (m.q.length >= 300) { m.q.shift(); } m.q.push({ f: f, a: a }); MD.save(); MD.flushSoon(); },
+    seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
+    rec: function (f, a) { var m = U.mundo; if (m.q.length >= 300) { m.q.shift(); } m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
-    flushSoon: function () { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, 4000); },
+    flushSoon: function () { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, 1500); }, // só para repetir depois de falhar
+    // v180: envio imediato; se já há um envio a correr, junta-se e envia de novo logo a seguir com tudo
     flush: function () {
-      MD.ft = null; var m = U.mundo; if (!m || !S()) return Promise.resolve();
-      return MD.api().acoes(m.q, MD.tacOf()).catch(function () { MD.flushSoon(); });
+      if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
+      if (MD.fly) { MD.dirty = true; return MD.fly; }
+      MD.dirty = false;
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; if (MD.dirty && U.mundo) MD.flush(); }, function () { MD.fly = null; MD.flushSoon(); });
+      return MD.fly;
     },
     // v161: duas jornadas por dia, às 09:00 e às 20:00 de Lisboa
     JORN: [9, 20],
@@ -1672,7 +1678,8 @@ var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} });
+          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          if (q.length) MD.flush();
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
@@ -4276,7 +4283,9 @@ var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.screen = 'match'; render();
   }
   // v179: se a app for para segundo plano com uma gravação adiada, grava logo
-  document.addEventListener('visibilitychange', function () { if (document.hidden && U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } });
+  var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });
+  window.addEventListener('pagehide', flushSave);
   function finishWeek() {
     U.live = null;
     var w = S().week;
@@ -4294,7 +4303,7 @@ var APP_V='v179'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.screen = (U.autoOn && !(U.played || []).length) ? 'game' : 'results'; render();
     // v179: a gravação (serializar o mundo todo, ~100 ms) já não corre no mesmo bloco que o desenho do ecrã; adia-se e junta-se se houver várias semanas seguidas
     if (U.saveT) clearTimeout(U.saveT);
-    U.saveT = setTimeout(function () { U.saveT = null; if (S() && U.screen !== 'editor') saveGame().then(function () {}); }, U.autoOn ? 8000 : 800);
+    U.saveT = setTimeout(function () { U.saveT = null; if (S() && U.screen !== 'editor') saveGame().then(function () {}); }, U.autoOn ? 1500 : 0); // v180: gravação logo a seguir ao desenho (0 ms); só a simulação automática de várias semanas junta gravações (1,5 s)
   }
 
   // ---------- ecrã do jogo ao vivo ----------

@@ -299,3 +299,9 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 ## v179 (soluços durante o jogo, relatado pelo Nelson)
 - Medição (`node tools/v179-soluco.js`, perfil do Chromium a avançar dias): ao fechar uma semana havia uma tarefa única de ~600 ms (2 × `endWeek` ~100–130 ms + gravar o mundo com `serialize` ~110 ms + desenhar). Redesenhar o ecrã quando chega uma mensagem custa ~50 ms (não era o pior).
 - `ageAt` (idades de ~25 mil jogadores a cada semana) criava 2 objetos `Date` por jogador: agora usa aritmética de datas sem alocações (igual ao antigo em 245 mil comparações). A gravação deixou de correr no mesmo bloco do ecrã (`finishWeek`): adia-se 0,8 s (8 s com "Avançar dias" ligado), junta semanas seguidas e grava logo se a app passa a segundo plano. Resultado: tarefa mais longa 600 → ~250 ms (as 2 semanas simuladas), a gravação fica sozinha (~130 ms).
+
+## v180 (gravação imediata, pedido do Nelson)
+- Mundo Livre: cada ação (contratação, oferta, treino, tática…) vai para o servidor logo que é feita (antes esperava 4 s). Se falha (sem rede), tenta de novo a cada 1,5 s e fica guardada no aparelho; ao esconder/fechar a app envia o que falta. O servidor aceita uma escrita por conta a cada 0,4 s (antes 2 s) — **Sofia/Hugo: ver custo de escritas em `acoes/{uid}`**.
+- Sem repetir jogadas: o sorteio de cada ação usa uma semente fixa (conta + jornada + posição na lista), igual no aparelho e no servidor (`G.seedRnd`). Sair da app e voltar dá o mesmo resultado; o servidor repete a ação com a mesma semente.
+- Limite que se mantém: se outro treinador mexer no mesmo jogador antes, o resultado pode mudar porque o mundo mudou (não porque se sorteou outra vez).
+- Outros modos: grava logo a seguir ao desenho (0 ms) e também em `pagehide`/`visibilitychange`; só a simulação automática de várias semanas junta gravações (1,5 s). Risco que fica: fechar a app à força nos ~100 ms em que se grava.

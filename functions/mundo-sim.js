@@ -132,7 +132,7 @@ async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     let idx = -1;
     for (const cmd of (x.lote || []).slice(0, 300)) {
-      idx++;
+      idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
@@ -153,7 +153,7 @@ async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
         if (r && r.ok === false && r.txt) falhas.push(String(r.txt).replace(/<[^>]+>/g, '').slice(0, 140));
       } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); E.rej++; }
     }
-    S.turn = 0;
+    G.seedRnd(null); S.turn = 0;
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
     (resultados[uid] = resultados[uid] || []).push('Ações do dia: ' + feitas + ' feita(s)' + (falhas.length ? ', ' + falhas.length + ' recusada(s).' : '.'));
     falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
