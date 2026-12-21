@@ -1,4 +1,4 @@
-var APP_V='v184'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v185'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4302,8 +4302,20 @@ var APP_V='v184'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v184: jogo só na horizontal: pede ao sistema para bloquear a orientação (app Android e PWA instalada); no browser normal só funciona em ecrã inteiro, por isso há também o aviso #rotov. localStorage mfm_portrait=1 desliga o aviso (só para testes)
   (function () {
     try { if (localStorage.getItem('mfm_portrait') === '1') document.documentElement.classList.add('portok'); } catch (e) {}
-    var lock = function () { try { var o = screen.orientation; if (o && o.lock && Math.min(screen.width, screen.height) < 700) o.lock('landscape').catch(function () {}); } catch (e) {} };
-    lock(); document.addEventListener('pointerdown', function f() { document.removeEventListener('pointerdown', f); lock(); }, { once: true });
+    var small = function () { return Math.min(screen.width, screen.height) < 700; };
+    var lock = function () { try { var o = screen.orientation; if (o && o.lock && small()) o.lock('landscape').catch(function () {}); } catch (e) {} };
+    // v185: ecrã inteiro + horizontal. Só funciona dentro de um toque (regra dos browsers): por isso corre no 1.º toque (ou no «Tocar para jogar» da introdução). Na app Android o sistema já esconde as barras (MainActivity); no iPhone o Safari não permite ecrã inteiro.
+    window.misterFull = function () {
+      try {
+        var d = document, el = d.documentElement, isFs = d.fullscreenElement || d.webkitFullscreenElement;
+        if (small() && !isFs && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+          var rq = el.requestFullscreen || el.webkitRequestFullscreen, r;
+          if (rq) { try { r = rq.call(el, { navigationUI: 'hide' }); } catch (e) { r = rq.call(el); } if (r && r.then) r.then(lock, function () {}); else lock(); }
+        }
+      } catch (e) {}
+      lock();
+    };
+    lock(); document.addEventListener('pointerdown', function f() { document.removeEventListener('pointerdown', f); window.misterFull(); }, { once: true });
   })();
   var flushSave = function () { if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; if (S() && U.screen !== 'editor') { try { saveGame(); } catch (e) {} } } if (MD && U.mundo && MD.ft) MD.flush(); };
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushSave(); });

@@ -1,12 +1,11 @@
 /* Mister – introdução animada (v182). ~4,2 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Só em horizontal. Corre sempre ao abrir.
+   e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
   var D = 6.8, FADE0 = 6.2, NAME = 'NISARTS';
   var q = location.search, force = /[?&]intro=1/.test(q);
   if (!force && (/[?&]nointro/.test(q) || navigator.webdriver)) return;
-    if (!force && innerHeight > innerWidth * 1.05) return; // só horizontal: em vertical vai direto para o jogo
-  var LG = { pt: ['Saltar', 'um jogo de'], en: ['Skip', 'a game by'], es: ['Saltar', 'un juego de'], fr: ['Passer', 'un jeu de'], de: ['Überspringen', 'ein Spiel von'] }, lg = 'pt';
+  var LG = { pt: ['Saltar', 'um jogo de', 'Tocar para jogar'], en: ['Skip', 'a game by', 'Tap to play'], es: ['Saltar', 'un juego de', 'Toca para jugar'], fr: ['Passer', 'un jeu de', 'Touchez pour jouer'], de: ['Überspringen', 'ein Spiel von', 'Zum Spielen tippen'] }, lg = 'pt';
   try { var sv = localStorage.getItem('mister.lang'); if (sv) lg = sv; else lg = String((navigator.languages && navigator.languages[0]) || navigator.language || 'pt').slice(0, 2).toLowerCase(); } catch (e) { }
   var T = LG[lg] || LG.pt;
   var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -187,9 +186,16 @@
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
   function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
-  function onr() { if (innerHeight > innerWidth * 1.05 && !force) { end(); return; } size(); }
-  sk.addEventListener('click', function (e) { e.stopPropagation(); end(); });
-  root.addEventListener('click', end);
+  function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(5.6); }
+  // v185: «Tocar para jogar» (só em telemóvel/tablet de toque, fora de ecrã inteiro, da app instalada e da app Android): o toque pede ecrã inteiro + horizontal e só então começa a animação
+  var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
+    native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
+    touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
+    gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
+  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); }
+  function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
+  sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
+  root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
   if (reduced) { draw(5.6); setTimeout(end, 1800); return; }
@@ -199,5 +205,10 @@
     if (lastN) { var dt = now - lastN; slow = dt > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 6) lite = true; } lastN = now; // aparelho lento: sem brilhos nem partículas a mais
     var r = (now - t0) / 1000; if (r >= REAL) { end(); return; } draw(r * SPEED); raf = requestAnimationFrame(tick);
   }
-  draw(0); raf = requestAnimationFrame(tick);
+  draw(0);
+  if (gate) {
+    gb = document.createElement('div'); gb.textContent = T[2];
+    gb.style.cssText = 'position:absolute;left:50%;bottom:14%;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
+    var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
+  } else raf = requestAnimationFrame(tick);
 })();

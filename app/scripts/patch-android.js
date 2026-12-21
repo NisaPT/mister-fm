@@ -12,3 +12,26 @@ x = x.replace(/\s+android:screenOrientation="[^"]*"/g, '').replace(/<activity\b/
 fs.writeFileSync(mf, x);
 console.log('AndroidManifest: screenOrientation=sensorLandscape');
 if (vr.loja !== false) console.log('AndroidManifest: AdMob appId', cfg.appId);
+// v185: modo imersivo: esconde a barra de estado e a de navegação (ecrã inteiro a sério). Deslizar da borda mostra-as um instante e voltam a esconder-se.
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const mj = walk(path.join(dir, 'java')).find((f) => /MainActivity\.(java|kt)$/.test(f));
+if (!mj) throw new Error('MainActivity não encontrada (corre "cap add android" primeiro)');
+let m = fs.readFileSync(mj, 'utf8');
+if (!/MISTER_IMERSIVO/.test(m)) {
+  if (mj.endsWith('.java')) {
+    m = m.replace(/(public class MainActivity extends BridgeActivity\s*\{)\s*\}/, `$1
+    // MISTER_IMERSIVO
+    private void imersivo() {
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+    }
+    @Override public void onCreate(android.os.Bundle b) { super.onCreate(b); imersivo(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) imersivo(); }
+}`);
+    if (!/MISTER_IMERSIVO/.test(m)) throw new Error('não consegui alterar a MainActivity.java (formato inesperado)');
+  } else throw new Error('MainActivity.kt: ainda não suportado');
+  fs.writeFileSync(mj, m);
+}
+console.log('MainActivity: modo imersivo (barras escondidas)');
