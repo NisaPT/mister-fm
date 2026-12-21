@@ -1576,7 +1576,8 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         var hid = !!MD.H[n]; // lista fixa: algumas funções já vêm embrulhadas pelo diário da espera e a assinatura não se lê
         if (!hid && !MD.EXTRA[n]) return;
         G[n] = function () {
-          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Chegaste ao limite de ações desta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Limite de ações desta jornada atingido. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
+          if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
           if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
@@ -1586,7 +1587,7 @@ var APP_V='v180'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
     MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
-    rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) { toast('Chegaste ao limite de ações desta jornada. Espera pela próxima.', true); return; } m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
+    rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
     flushSoon: function (ms) { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, ms || 1500); }, // só para repetir depois de falhar
