@@ -13,7 +13,7 @@ ok(/MISTER_IMERSIVO/.test(fs.readFileSync('app/scripts/patch-android.js', 'utf8'
     const gate = await pg.evaluate(() => /Tocar para jogar/.test(document.getElementById('nisIntro').textContent));
     ok(gate === touch, nm + ': «Tocar para jogar» ' + (gate ? 'visível' : 'ausente'));
     if (touch) { await pg.mouse.click(W / 2, H / 2); await pg.waitForTimeout(500); const c = await pg.evaluate(() => window.__c); ok(c.fs >= 1 && c.lock.indexOf('landscape') >= 0, nm + ': toque pediu ecrã inteiro + horizontal ' + JSON.stringify(c)); ok(await pg.evaluate(() => !!document.getElementById('nisIntro')), nm + ': intro continua depois do toque'); }
-    await pg.waitForTimeout(4800); ok(await pg.evaluate(() => !document.getElementById('nisIntro')), nm + ': intro termina sozinha');
+    await pg.waitForTimeout(6500); ok(await pg.evaluate(() => !document.getElementById('nisIntro')), nm + ': intro termina sozinha');
     ok(!errs.length, nm + ': sem erros JS ' + errs.join('|').slice(0, 100)); await ctx.close();
   }
   console.log(bad ? 'FALHAS' : 'tudo OK'); await b.close(); process.exit(bad ? 1 : 0);

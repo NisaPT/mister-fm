@@ -1,4 +1,4 @@
-/* Mister – introdução animada (v182). ~4,2 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
+/* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
    e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -29,7 +29,7 @@
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
   function ease(x) { x = cl(x, 0, 1); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   function hs(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
-  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 4.2, REAL = 4.2;
+  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 6, REAL = 6;
   var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   // jogadores: [x, y, equipa] normalizados no relvado
   var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
@@ -129,7 +129,7 @@
     g.restore();
   }
   function title(t) {
-    var g = ctx, fs = Math.min(W * .62 / 6.6, H * .3), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
+    var g = ctx, fs = Math.min(W * .44 / 6.6, H * .21), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
     for (i = 0; i < n; i++) { adv[i] = (GL[i].w + GAP) * fs; tot += adv[i]; }
     tot -= GAP * fs; var x0 = cx - tot / 2 - SK * fs / 2, base = H * .54 + fs * .5, lw = fs * .17, x = x0, lx = [];
     frame(t, fs, base, tot + SK * fs);
