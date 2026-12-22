@@ -1586,7 +1586,7 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Mundo Livre, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.api().presenca().catch(function () {}); MD.more(); } if (U.screen === 'mundo') render(); })
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); } if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
@@ -1628,6 +1628,10 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         };
       });
     },
+    // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
+    telKey: function () { return 'mfm_mdtel_' + (CLD.uid || ''); },
+    telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
+    telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
     MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
@@ -2164,7 +2168,7 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],

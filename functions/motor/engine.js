@@ -532,10 +532,14 @@ var G = (function () {
     return out;
   }
   // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v188: arranque do Mundo Livre no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
+  // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
+  function mundoArranque(h) { if (!h || h.lvAll) return false; var m = lvXp(4); if ((h.xp || 0) >= m) return false; h.xp = m; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; }
+  function mundoMigrar() { var n = 0; S.humans.forEach(function (h) { if (mundoArranque(h)) n++; }); return n; } // treinadores do Mundo que entraram antes do nível 4 de arranque
   function mundoAdd(name, club, color) {
     var c = S.clubs[club]; if (!c || c.human >= 0 || c.isB) return false;
     c.human = S.humans.length; c.tac.auto = false; autoLineup(c);
-    var h = newHuman(name, club, color || 0); S.humans.push(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
+    var h = newHuman(name, club, color || 0); S.humans.push(h); mundoArranque(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
     msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
     return true;
   }
@@ -4372,7 +4376,7 @@ var G = (function () {
   return {
     newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
-    changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
+    changeClub: changeClub, addHuman: addHuman, mundoMigrar: mundoMigrar, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,

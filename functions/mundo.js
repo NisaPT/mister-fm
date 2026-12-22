@@ -70,12 +70,19 @@ exports.mundoLargar = onCall({ region: REGION, enforceAppCheck: require('./appch
   return { ok: true };
 });
 
+// v188: telemetria do arranque (só contagens, sem texto livre): toques em separadores bloqueados, por função. Só chaves conhecidas, máx. 20 de cada vez.
+const FUNCOES_TEL = ['transfers', 'youth', 'dress', 'prep', 'club', 'acc', 'board', 'stats', 'world'];
+function telLimpa(t) {
+  const lk = t && typeof t === 'object' && t.lk && typeof t.lk === 'object' ? t.lk : null, o = {};
+  if (lk) FUNCOES_TEL.forEach((k) => { const n = Math.floor(Number(lk[k])); if (n > 0) o['tel.lk.' + k] = FieldValue.increment(Math.min(n, 20)); });
+  return o;
+}
 // Presença: o cliente chama ao entrar no Mundo Livre; renova "visto" para o clube não ser libertado.
 exports.mundoPresenca = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req), tRef = dbm().collection('treinadores').doc(uid), t = await tRef.get();
   if (!t.exists || t.data().club == null || t.data().club < 0) return { club: -1 };
-  const agora = FieldValue.serverTimestamp();
-  await Promise.all([tRef.update({ visto: agora, diasPres: FieldValue.arrayUnion(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())) }), // v161: dias distintos com presença (bónus de boas-vindas, functions/bonus.js)
+  const agora = FieldValue.serverTimestamp(), tel = telLimpa(req.data && req.data.tel);
+  await Promise.all([tRef.update({ visto: agora, ...tel, diasPres: FieldValue.arrayUnion(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())) }), // v161: dias distintos com presença (bónus de boas-vindas, functions/bonus.js)
      dbm().collection('clubes').doc(String(t.data().club)).update({ visto: agora, avisado: false })]);
   return { club: t.data().club };
 });
@@ -132,6 +139,7 @@ exports.mundoToken = onCall({ region: REGION, enforceAppCheck: require('./appche
 
 // Ações do dia (o jogo regista as chamadas ao motor durante o dia; o servidor repete-as à hora do jogo, ver mundo-sim.js).
 // Substitui a lista inteira de cada vez (o cliente envia sempre tudo o que fez desde o último jogo).
+const CONTRATAR = ['signFree', 'trialSign', 'prospectSign', 'contractNegotiate', 'makeOffer']; // v188: ações que contam como «1.ª contratação» na telemetria
 const MAX_ACOES = 200;          // v180: tem de bater com MD.MAXQ em src/ui.js (a posição de cada ação dá a semente do sorteio, por isso a lista nunca perde nem troca itens)
 const MAX_CHAMADAS_DIA = 1500;  // v180: teto de chamadas por conta e por dia (Lisboa)
 const MAX_BYTES = 100000;
@@ -154,6 +162,13 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
     if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
     tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
   });
+  // v188: telemetria: quanto tempo desde a entrada até à 1.ª contratação registada (tel.contratou = {em, minutos}); só uma vez, nunca bloqueia a gravação
+  if (limpo.some((c) => CONTRATAR.indexOf(c.f) >= 0)) {
+    try {
+      const tr = dbm().collection('treinadores').doc(uid), t = await tr.get(), x = t.exists ? t.data() : {};
+      if (!(x.tel && x.tel.contratou) && x.desde && x.desde.toMillis) await tr.update({ 'tel.contratou': { em: FieldValue.serverTimestamp(), minutos: Math.max(0, Math.round((Date.now() - x.desde.toMillis()) / 60000)) } });
+    } catch (e) { /* telemetria nunca falha a gravação */ }
+  }
   return { ok: true, n: limpo.length };
 });
 

@@ -74,6 +74,7 @@ async function sincronizar(G, avisos) {
   snap.forEach((d) => { if (d.data().uid) dono[+d.id] = { uid: d.data().uid, nome: d.data().nome || 'Treinador' }; });
   Object.keys(dono).forEach((c, i) => { if (S.clubs[c] && S.clubs[c].human < 0) { if (!G.mundoAdd(dono[c].nome, +c, i % 8)) avisos.push('não deu para juntar ' + dono[c].nome + ' ao clube ' + c); } });
   S.clubs.forEach((c) => { if (c.human >= 0 && !dono[c.id]) G.mundoDrop(c.id); });
+  const n4 = G.mundoMigrar(); if (n4) avisos.push('arranque no nível 4: ' + n4 + ' treinador(es)'); // v188: quem entrou antes do arranque no nível 4 sobe ao nível 4 (nunca desce)
   return dono;
 }
 
