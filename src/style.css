@@ -2451,3 +2451,6 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .verlog .vl b { display: inline-block; min-width: 2.2em; opacity: .7; }
 .verlog .vl-g { font-weight: 700; color: #7be08f; }
 @media (max-height: 420px) { .verlog { max-height: 38vh; } .verb b { font-size: 20px; } }
+/* v200: pergunta de idade e aceitação dos Termos */
+.agerow { display: flex; gap: 8px; flex-wrap: wrap; } .agebtn { flex: 1 1 110px; min-height: 44px; font-weight: 600; } .agebtn.on { background: var(--acc, #2ecc8a); color: #04110a; border-color: transparent; }
+.logincard .tc-r a { color: inherit; text-decoration: underline; }

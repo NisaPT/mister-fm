@@ -8,6 +8,15 @@
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Antes de jogar|Before you play|Antes de jugar|Avant de jouer|Bevor du spielst',
+    'Qual é a tua idade?|How old are you?|¿Cuántos años tienes?|Quel âge as-tu ?|Wie alt bist du?',
+    'Menos de 13|Under 13|Menos de 13|Moins de 13 ans|Unter 13',
+    '13 a 17|13 to 17|13 a 17|13 à 17 ans|13 bis 17',
+    '18 ou mais|18 or older|18 o más|18 ans ou plus|18 oder älter',
+    'Aceitar e continuar|Accept and continue|Aceptar y continuar|Accepter et continuer|Akzeptieren und weiter',
+    'Ainda não podes jogar|You can\'t play yet|Todavía no puedes jugar|Tu ne peux pas encore jouer|Du kannst noch nicht spielen',
+    'O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.|Mister is for players aged 13 and over. Ask an adult or come back when you are old enough.|Mister es para mayores de 13 años. Pídeselo a un adulto o vuelve cuando tengas la edad.|Mister est réservé aux plus de 13 ans. Demande à un adulte ou reviens quand tu auras l\'âge.|Mister ist ab 13 Jahren. Frag einen Erwachsenen oder komm wieder, wenn du alt genug bist.',
+    'Não guardámos mais nada sobre ti.|We have not stored anything else about you.|No hemos guardado nada más sobre ti.|Nous n\'avons rien enregistré d\'autre sur toi.|Wir haben nichts weiter über dich gespeichert.',
     'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
     'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
     '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
