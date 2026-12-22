@@ -532,9 +532,22 @@ var G = (function () {
     return out;
   }
   // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v189: missões de arranque do Mundo Livre (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
+  // (As 20 cartas de juniores deixaram de existir na v123, por isso não há missão «escolher os 7 juniores».) As marcas ficam em h.ms e são postas pelas próprias ações do motor, por isso o servidor repete-as e o resultado é o mesmo no aparelho e no servidor. XP fixo por missão (MS_XP), sem moedas.
+  var MS_XP = 4;
+  var MS = [
+    { k: 'free', ic: '✍️', t: 'Contrata 1 jogador livre', x: 'No Mercado, procura jogadores sem clube. Assinam já, sem esperar pela jornada.', tab: 'transfers' },
+    { k: 'scout', ic: '🔭', t: 'Manda 1 olheiro procurar talentos', x: 'Na Academia, escolhe uma cidade para o teu olheiro.', tab: 'youth' },
+    { k: 'pi', ic: '🎯', t: 'Dá uma instrução individual a um jogador', x: 'Na Tática, escolhe o papel de um jogador do onze.', tab: 'tactics' },
+    { k: 'tac', ic: '📋', t: 'Abre a Tática com o teu novo reforço', x: 'Vê onde o jogador que contrataste entra no onze.', tab: 'tactics', need: 'free' }
+  ];
+  function msOn(h) { return !!(h && h.ms && !h.ms.off); }
+  function msMark(h, k) { if (!msOn(h) || h.ms[k]) return false; h.ms[k] = 1; coachXp(h, MS_XP, 'Missão de arranque'); return true; }
+  function msList(h) { return !msOn(h) ? [] : MS.map(function (m) { return { k: m.k, ic: m.ic, t: m.t, x: m.x, tab: m.tab, done: !!h.ms[m.k], open: !m.need || !!h.ms[m.need] }; }); }
+  function msTac(hIdx) { var h = S.humans[hIdx]; if (!msOn(h) || !h.ms.free) return { ok: false }; return { ok: msMark(h, 'tac') }; }
   // v188: arranque do Mundo Livre no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
   // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
-  function mundoArranque(h) { if (!h || h.lvAll) return false; var m = lvXp(4); if ((h.xp || 0) >= m) return false; h.xp = m; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; }
+  function mundoArranque(h) { if (!h || h.lvAll || h.ms) return false; var m = lvXp(4); if ((h.xp || 0) >= m) { h.ms = { off: 1 }; return false; } h.xp = m; h.ms = {}; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; } // h.ms = missões de arranque (v189); {off:1} = já tinha nível 4+, não as vê
   function mundoMigrar() { var n = 0; S.humans.forEach(function (h) { if (mundoArranque(h)) n++; }); return n; } // treinadores do Mundo que entraram antes do nível 4 de arranque
   function mundoAdd(name, club, color) {
     var c = S.clubs[club]; if (!c || c.human >= 0 || c.isB) return false;
@@ -2181,7 +2194,7 @@ var G = (function () {
     var h = S.humans[hIdx], c = S.clubs[h.club]; h.scouts = h.scouts || [];
     if (slot < 0 || slot >= scoutSlots(c)) return { ok: false, txt: 'Não tens esse olheiro. Melhora a rede de olheiros do clube para teres mais.' };
     var reg = regionById(regId); if (!reg) return { ok: false, txt: 'Cidade inválida.' };
-    h.scouts[slot] = { r: regId, f: focus || '', t0: nowT() };
+    h.scouts[slot] = { r: regId, f: focus || '', t0: nowT() }; msMark(h, 'scout');
     return { ok: true, txt: 'Olheiro enviado para ' + reg.n + '. A primeira lista chega na próxima entrega mensal (despesas de ' + money(scoutCost(c, reg)) + ' por mês).' };
   }
   function scoutRecall(hIdx, slot) { var h = S.humans[hIdx]; h.scouts = h.scouts || []; h.scouts[slot] = null; return { ok: true, txt: 'Olheiro chamado de volta.' }; }
@@ -3187,7 +3200,7 @@ var G = (function () {
     return { f: f, opp: o, home: f.h === c.id, det: det, form: o.tac.form, ment: MENT[o.tac.ment] ? MENT[o.tac.ment].n : '', keys: sq.slice(0, 3).map(function (p) { return { id: p.id, n: fullName(p), pos: p.pos, ca: det ? Math.round(p.ca + noise()) : null }; }), lines: ks.map(function (k) { return { n: k, v: det ? Math.round(avg[k] + noise()) : null }; }), last: last, weak: ks[2], tip: det ? tip : 'Contrata um analista melhor para teres dicas.', gk: (sq.filter(function (p) { return p.pos === 'GK'; })[0] || {}).ca, me: mine.length ? Math.round(teamLevel(c.rep)) : 0, ab: ab };
   }
   function setSP(hIdx, k, pid) { var c = S.clubs[S.humans[hIdx].club]; c.tac.sp = c.tac.sp || { pen: -1, fk: -1, cor: -1 }; c.tac.sp[k] = pid == null ? -1 : pid; return { ok: true }; }
-  function setPI(hIdx, pid, v) { var c = S.clubs[S.humans[hIdx].club]; c.tac.pi = c.tac.pi || {}; if (!v || v === 'bal') delete c.tac.pi[pid]; else c.tac.pi[pid] = v; return { ok: true }; }
+  function setPI(hIdx, pid, v) { var c = S.clubs[S.humans[hIdx].club]; c.tac.pi = c.tac.pi || {}; if (!v || v === 'bal') delete c.tac.pi[pid]; else { c.tac.pi[pid] = v; msMark(S.humans[hIdx], 'pi'); } return { ok: true }; }
   // ---------- contas do clube e empréstimos ----------
   var LED_CATS = [['tv', 'Televisão e patrocínios', 1], ['gate', 'Bilheteira', 1], ['prize', 'Prémios e bónus', 1], ['sales', 'Vendas de jogadores', 1], ['wages', 'Salários', 0], ['staff', 'Equipa técnica', 0], ['coach', 'Salário do treinador', 0], ['upkeep', 'Instalações', 0], ['buys', 'Compras e contratos', 0], ['other', 'Outros', 0]];
   function led(c, cat, amt) { if (!c || c.human < 0 || !amt) return; c.led = c.led || { s: {}, m: {}, hist: [], tot: 0, snap: c.bal }; c.led.s[cat] = (c.led.s[cat] || 0) + amt; c.led.m[cat] = (c.led.m[cat] || 0) + amt; c.led.tot += amt; }
@@ -3482,6 +3495,7 @@ var G = (function () {
     moveIdx(p, toClub, yth ? 1 : 0); if (yth) { var pe = escPlace(to, p.age); p.esc = pe == null ? JUN : pe; } else delete p.esc;
     p.trial = null; p.pros = null; p.wage = wage; p.cy = S.season + RT() * years; p.listed = false; p.mor = 80;
     p.val = valueOf(p); joinMark(p, to);
+    if (to.human >= 0 && !from && fee === 0 && !yth) msMark(S.humans[to.human], 'free');
     if (from && from.human >= 0 && fee > 0) msg(S.humans[from.human], pname(p) + ' vendido', fullName(p) + ' foi vendido ao ' + to.name + ' por ' + money(fee) + '.');
     if (from && from.human < 0) autoLineup(from);
     if (fee >= 25e6) newsAll('Transferência milionária!', fullName(p) + ' troca o ' + (from ? from.name : 'desemprego') + ' pelo ' + to.name + ' por ' + money(fee) + '.');
@@ -4389,7 +4403,7 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
-    LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
+    msList: msList, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();

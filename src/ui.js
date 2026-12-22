@@ -1,4 +1,4 @@
-var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1611,7 +1611,7 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -1689,7 +1689,7 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v176: "O que fazer hoje" (ideia 2 do Bruno): rotina diária no Mundo Livre. Só UI; guarda neste aparelho que separadores já abriste hoje (hora de Lisboa)
     hojeKey: function () { return 'mfm_mdhoje_' + (CLD.uid || ''); },
     hojeGet: function () { try { var v = JSON.parse(localStorage.getItem(MD.hojeKey()) || 'null'); return v && v.d === MD.dayKey() && v.t ? v.t : {}; } catch (e) { return {}; } },
-    visit: function (tab) { if (!U.mundo || { tactics: 1, news: 1, transfers: 1, squad: 1 }[tab] !== 1) return; var t = MD.hojeGet(); if (t[tab]) return; t[tab] = 1; try { localStorage.setItem(MD.hojeKey(), JSON.stringify({ d: MD.dayKey(), t: t })); } catch (e) {} },
+    visit: function (tab) { if (U.mundo && tab === 'tactics' && !U.mundo.replay) { var hh = H(); if (hh && hh.ms && !hh.ms.off && hh.ms.free && !hh.ms.tac) G.msTac(U.mundo.idx); } if (!U.mundo || { tactics: 1, news: 1, transfers: 1, squad: 1 }[tab] !== 1) return; var t = MD.hojeGet(); if (t[tab]) return; t[tab] = 1; try { localStorage.setItem(MD.hojeKey(), JSON.stringify({ d: MD.dayKey(), t: t })); } catch (e) {} },
     hojeCard: function (h, c) {
       var v = MD.hojeGet(), unread = vm(h).filter(function (m) { return !m.read; }).length, hurt = G.squad(c.id).filter(function (p) { return !p.yth && (p.inj > 0 || p.sus > 0); }).length, L = [];
       var row = function (tab, ic, txt, done) { if (lockedFeat(tab)) return; L.push({ done: done, h: nxLi(done ? '✅' : ic, txt, { act: ' data-act="tab" data-t="' + tab + '"', cls: done ? 'done' : '' }) }); };
@@ -2389,7 +2389,10 @@ var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
-      [['🌱', 'Sugestão: ver a academia e os jovens', 'youth'], ['🔁', 'Sugestão: ver o mercado de transferências', 'transfers'], ['🏟️', 'Sugestão: ver as obras e o clube', 'club']].forEach(function (x) { if (todo.length < 3 && G.featOpen(h, x[2])) add(x[0], x[1], x[2]); });
+      (function () { // v189: missões de arranque reais (só para quem entrou no nível 4 do arranque): mostra a atual, a seguinte abre quando se cumpre
+        var L = G.msList(h); if (!L.length) return; var n = L.filter(function (x) { return x.done; }).length, cur = L.filter(function (x) { return !x.done && x.open; })[0];
+        if (cur) todo.splice(Math.min(1, todo.length), 0, nxLi(cur.ic, '<b>Missão ' + (n + 1) + '/' + L.length + '</b>: ' + cur.t + '<small>' + cur.x + ' +' + G.MS_XP + ' XP</small>', { act: ' data-act="tab" data-t="' + cur.tab + '"', cls: '' }));
+      })();
       todo = todo.slice(0, 5);
     }
     var w = [], d = 1;
