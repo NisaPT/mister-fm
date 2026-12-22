@@ -10,7 +10,7 @@ Skill à medida deste repositório. Complementa `firebase-basics` (CLI, login, p
 ## Factos do projeto (confirmar no código antes de agir)
 - Projeto Firebase: `mister---futebol` (ver `firebase-config.js`).
 - Functions em `functions/` (Node 22, `firebase-functions` v2, região **europe-west1**). `firebase.json` só declara `functions` e `firestore.rules`.
-- Funções chamáveis (`onCall`): `confirmarOuro`, `gastarOuro`, `apagarCarteira` (loja), `confirmarSemAnuncios`, `apagarConta`, `denunciarNome`, e as do Mundo Livre (`mundoEscolher`, `mundoLargar`, `mundoPresenca`, `mundoDenunciar`, `mundoTatica`, `mundoProposta`, `mundoToken`, `mundoAcoes`). Quase todas usam App Check (`functions/appcheck.js`).
+- Funções chamáveis (`onCall`): `confirmarOuro`, `gastarOuro`, `apagarCarteira` (loja), `confirmarSemAnuncios`, `apagarConta`, `denunciarNome`, e as do Mundo Livre (`mundoEscolher`, `mundoEntrar` (2 GiB), `mundoLargar`, `mundoPresenca`, `mundoDenunciar`, `mundoTatica`, `mundoProposta`, `mundoToken`, `mundoAcoes`). Quase todas usam App Check (`functions/appcheck.js`).
 - Trigger do Firestore: `avisarVez` (`rooms/{code}`).
 - Tarefas agendadas (Cloud Scheduler, fuso `Europe/Lisbon`): `mundoJuntar` a cada 15 minutos, `mundoPasso` todos os dias às 20:00 (2 GiB, até 540 s), `mundoInatividade` todos os dias às 05:00.
 - `functions/motor/` é gerado: tem de ser igual ao `index.html` (`CHECK=1 node tools/mk-motor.js`). Nunca editar à mão.
