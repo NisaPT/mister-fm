@@ -8134,7 +8134,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v196'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v197'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9781,7 +9781,7 @@ if (typeof module !== 'undefined') module.exports = G;
     telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
     telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    MAXQ: 1000, // v195: já não há limite por jogada; isto é só um teto técnico contra listas gigantes (igual a MAX_ACOES em functions/mundo.js)
+    MAXQ: 200, // v196b: igual ao que o servidor PUBLICADO aceita (MAX_ACOES=200 e 100 KB). Voltar a 1000 só depois de o Hugo publicar functions/mundo.js (v195, MAX_ACOES=1000)
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
     rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
@@ -9792,7 +9792,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
           MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
@@ -9800,6 +9800,7 @@ if (typeof module !== 'undefined') module.exports = G;
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
         if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
       });
       return MD.fly;
