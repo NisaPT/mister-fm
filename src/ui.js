@@ -1,4 +1,4 @@
-var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v193'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -28,7 +28,7 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.setAttribute('data-k', key);
       d.innerHTML = '<i class="tic" aria-hidden="true">' + (err ? '!' : '✓') + '</i><span class="tmsg"></span><b class="tbar" aria-hidden="true"></b>'; d.querySelector('.tmsg').textContent = String(t == null ? '' : t); // v167: texto simples (nomes de outros jogadores nunca viram HTML) // v74: aviso com o desenho nx-*
       if (b) { var bt = document.createElement('button'); bt.className = 'sm pri'; bt.textContent = b.t; Object.keys(b).forEach(function (k) { if (k !== 't') bt.dataset[k] = b[k]; }); bt.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); }); d.appendChild(bt); }
-      box.appendChild(d); while (box.children.length > 4) box.firstChild.remove();
+      box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); if (b && window.MisterSom) MisterSom.play('notif');
     }
     var ms = b ? 7000 : Math.min(3800, 2200 + String(t).replace(/<[^>]*>/g, '').length * 20), bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
     if (bar) { d.style.setProperty('--td', ms + 'ms'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
@@ -4186,10 +4186,11 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function applyBigText() { document.documentElement.classList.toggle('bigtext', bigTextOn()); }
   applyBigText();
   function bigTextPanel() { return '<div class="panel"><h3>Texto maior</h3><p class="dim">Aumenta o tamanho de tudo no ecrã em cerca de 15%. Fica guardado neste aparelho.</p><div class="row"><button data-act="bigtext" aria-pressed="' + bigTextOn() + '">' + (bigTextOn() ? '✓ Texto maior ligado (desligar)' : 'Ligar texto maior') + '</button></div></div>'; }
+  function somPanel() { var on = window.MisterSom && MisterSom.on(); return '<div class="panel"><h3>Sons</h3><p class="dim">Pequenos efeitos: golo, apito, cartões, avisos e contratações. Sem música e com volume baixo. Fica guardado neste aparelho.</p><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div></div>'; }
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
@@ -5059,6 +5060,7 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else if (ev.k === 'sb') flagDot(ev.p, 'hl', '🔁', 3500);
     }
     drawRates();
+    if (!first && window.MisterSom) { if (news.some(function (e) { return e.k === 'g'; })) MisterSom.play('goal'); else if (news.some(function (e) { return e.k === 'r'; })) MisterSom.play('red'); else if (news.some(function (e) { return e.k === 'y'; })) MisterSom.play('yellow'); }
     if (!first) news.forEach(function (e) {
       var sd = M.side[e.s]; if (!sd || sd.human < 0 || e.s < 0) return; var R = G.prizeRules(sd.id);
       if (e.k === 'g') { prizePop('⚽', 'Golo!', R.goal, 'win'); if (e.q != null) prizePop('🅰', 'Assistência', R.assist, 'win'); }
@@ -5144,6 +5146,7 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var why = M.pauseReq; M.pauseReq = null;
       if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; } if (why === 'inj') L.tab = 'rt';
       render(); if (M.done) autoEnd(L);
+      if (window.MisterSom) { if (M.done) MisterSom.play('end'); else if (why === 'ht') MisterSom.play('ht'); }
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
       return;
@@ -5157,7 +5160,7 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
-  function play() { var L = U.live; if (L.tab === 'ct') L.tab = 'ev'; L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
+  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct') L.tab = 'ev'; L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
   function skipMatch() {
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
@@ -5545,6 +5548,7 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
@@ -5677,14 +5681,14 @@ var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         var p = S().players[+d.p], fee = +d.fee, wage = Math.round(+$('#wagein').value), yrs = +$('#yrsin').value, c = myClub(), yth = !!($('#ydst') && $('#ydst').value === '1');
         if (yth && G.youthRoom(c, p)) return toast(G.youthRoom(c, p), true);
         if (fee === 0 && p.club < 0) {
-          var doFree = function () { var r = G.signFree(S().turn, p.id, wage, yrs, yth); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } };
+          var doFree = function () { var r = G.signFree(S().turn, p.id, wage, yrs, yth); toast(r.txt, !r.ok); if (r.ok) { if (window.MisterSom) MisterSom.play('buy'); closeOv(); render(); } };
           // v191: no Mundo Livre os livres de adultos reservam-se no servidor primeiro (primeiro a pedir ganha, máx. 3 por jornada); só depois de aceite se contrata
           if (U.mundo && !yth && !U.mundo.replay) { if (U.mundo.busyRes) return; U.mundo.busyRes = 1; toast('A reservar ' + G.pname(p) + '…'); MD.api().reservar(p.id).then(function () { if (!U.mundo) return; U.mundo.busyRes = 0; doFree(); }, function (e) { if (U.mundo) U.mundo.busyRes = 0; toast((e && e.message) || 'Não consegui reservar o jogador. Tenta outra vez.', true); }); return; }
           return doFree();
         }
         if (c.bal < fee) return toast('Não tens dinheiro suficiente.', true);
         if (!yth && !G.contractOK(p, wage, c.id)) return toast(G.fullName(p) + ' recusa: quer pelo menos ' + money(G.wageDemand(p, c.id)) + '/semana.', true);
-        G.completeTransfer(p.id, c.id, fee, yth ? G.youthWage(p) : wage, yrs, yth); toast('🎉 ' + G.fullName(p) + ' é reforço do ' + c.name + '!'); closeOv(); render();
+        G.completeTransfer(p.id, c.id, fee, yth ? G.youthWage(p) : wage, yrs, yth); if (window.MisterSom) MisterSom.play('buy'); toast('🎉 ' + G.fullName(p) + ' é reforço do ' + c.name + '!'); closeOv(); render();
       })(); break;
       case 'dealopen': openDeal(+d.p, d.o ? +d.o : null); break;
       case 'dealfee': (function () { var e = $('[data-dt=fee]'), v = Math.round(+e.value * (1 + +d.k) / 1e4) * 1e4; e.value = v; readDeal(); $('#feetxt').textContent = money(v); $('#dmeter').innerHTML = dealMeterHTML(); })(); break;
