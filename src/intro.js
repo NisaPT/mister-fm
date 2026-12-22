@@ -1,5 +1,6 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
    e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
   var D = 6.8, FADE0 = 6.2, NAME = 'NISARTS';
@@ -42,7 +43,7 @@
     { w: .8, s: [[[0, 0], [.8, 0]], [[.4, 0], [.4, 1]]] },
     { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] }
   ];
-  var COL = [['#5dff8a', '#c9ffd8'], ['#46f0b4', '#c4fff0'], ['#3fd0ff', '#d2f6ff'], ['#58e6ff', '#d8fbff'], ['#b8f05a', '#f4ffc8'], ['#ffd45a', '#fff2c4'], ['#ffb02e', '#ffe6b0']];
+  var COL = [['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2']]; // v194: dourado sóbrio (antes arco-íris néon)
   var GAP = .27, SK = .12, GT0 = 3.0, GDUR = .62, GSTEP = .14, GEND = GT0 + GSTEP * 6 + GDUR;
   function pathPts(i, lx, ly, fs) {
     return GL[i].s.map(function (st) { return st.map(function (p) { return [lx + (p[0] + (1 - p[1]) * SK) * fs, ly - (1 - p[1]) * fs]; }); });
@@ -129,12 +130,12 @@
     g.restore();
   }
   function title(t) {
-    var g = ctx, fs = Math.min(W * .44 / 6.6, H * .21), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
+    var g = ctx, fs = Math.min(W * (W < H ? .4 : .34) / 6.6, H * .16), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
     for (i = 0; i < n; i++) { adv[i] = (GL[i].w + GAP) * fs; tot += adv[i]; }
     tot -= GAP * fs; var x0 = cx - tot / 2 - SK * fs / 2, base = H * .54 + fs * .5, lw = fs * .17, x = x0, lx = [];
     frame(t, fs, base, tot + SK * fs);
     var up = ease((t - 2.5) / .5);
-    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(15, H * .05, fs * .19) + 'px ' + FONT; g.textAlign = 'center';
+    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(13, Math.min(H * .035, fs * .26)) + 'px ' + FONT; g.textAlign = 'center';
     g.fillText(T[1].toUpperCase().split('').join(String.fromCharCode(8202, 8202, 8202)), cx, base - fs - fs * .62 + (1 - up) * 10); g.restore();
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
@@ -144,7 +145,7 @@
       var fl = t - st - GDUR; fl = fl < 0 ? 1 : (fl < .3 ? (hs(i, Math.floor(t * 30)) > .35 ? 1 : .4) : 1); // acende com tremeluzir
       var pts = pathPts(i, lx[i], base, fs);
       g.save(); g.globalAlpha = fl;
-      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .5; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .3); }
+      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .32; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .3); }
       else if (pass === 1) { g.strokeStyle = '#02100c'; g.lineWidth = lw * 1.3; }
       else if (pass === 2) { g.strokeStyle = COL[i][0]; g.lineWidth = lw * .85; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .08); }
       else { g.strokeStyle = COL[i][1]; g.lineWidth = lw * .3; }
@@ -182,7 +183,7 @@
 
   var done = 0, raf = 0, t0 = 0;
   function end() {
-    if (done) return; done = 1; cancelAnimationFrame(raf); removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
+    if (done) return; done = 1; cancelAnimationFrame(raf); try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
   function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
@@ -192,7 +193,8 @@
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
     gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
-  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); }
+  function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
+  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
   function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
   sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
   root.addEventListener('click', press);
@@ -210,5 +212,5 @@
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
-  } else raf = requestAnimationFrame(tick);
+  } else { raf = requestAnimationFrame(tick); snd(); }
 })();
