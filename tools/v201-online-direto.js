@@ -21,7 +21,7 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
     window.claude = { use: (n) => ok(n === 'db' ? db : { id: () => ok('u1') }) };
   }, [b64, pb64]);
     await p.goto('file://' + process.cwd() + '/index.html'); await p.waitForTimeout(1500);
-    await p.click('[data-act=mdopen]'); await p.waitForSelector('.t-act', { timeout: 8000 }); await p.waitForTimeout(800); for (let i = 0; i < 3; i++) { const z = await p.$('[data-act=tzall]'); if (z) { await z.click(); await p.waitForTimeout(300); } }
+    const t0 = Date.now(); await p.click('[data-act=mdopen]'); await p.waitForSelector('.t-act', { timeout: 8000 }); console.log(nome + ': abertura', Date.now() - t0, 'ms (servidor simulado)'); await p.waitForTimeout(800); for (let i = 0; i < 3; i++) { const z = await p.$('[data-act=tzall]'); if (z) { await z.click(); await p.waitForTimeout(300); } }
     ok(!(await p.$('[data-act=mdplay]')) && !(await p.$('[data-act=mdleave]')), nome + ': entra logo no jogo (sem menu intermédio)');
     ok(!(await p.$('[data-act=navback]')) && !(await p.$('[data-act=navfwd]')) && !(await p.$('.t-act [data-act=save]')), nome + ': sem 💾 nem setas na barra');
     ok(!!(await p.$('[data-act=mddismiss]')), nome + ': resumo «Desde a tua última visita» dentro do jogo, dispensável');
@@ -31,7 +31,7 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
     let lg = null; for (const sel of ['[data-act=tab][data-t=menu]', '[data-act=more]', '[data-act=menu]']) { if (lg) break; const e = await p.$(sel); if (e && await e.isVisible()) { await e.click(); await p.waitForTimeout(500); const m = await p.$('.sb2:has-text("Opções")'); if (m && await m.isVisible()) { await m.click(); await p.waitForTimeout(500); } lg = await p.$('[data-act=mdleavegame]'); } }
     if (!lg) await p.screenshot({ path: '/tmp/v201-dbg-' + nome + '.png' });
     ok(!!lg, nome + ': «Largar clube» está nas Opções');
-    if (lg) { await lg.scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/v201-' + nome + '-opcoes.png' }); await lg.click(); await p.waitForTimeout(300); ok(!(await p.evaluate(() => window.__largou)), nome + ': pede confirmação antes de largar'); await p.screenshot({ path: '/tmp/v201-' + nome + '-confirmar.png' }); }
+    if (lg) { const txt = await p.evaluate(() => [...document.querySelectorAll('.panel h3')].map(h => h.textContent.trim()).join('|')); ok(!/Jogar online|Mudar de clube|Juntar mais|Como se joga|^Gravar\||\|Gravar\|/.test(txt), nome + ': painéis sem sentido escondidos (' + txt + ')'); ok(!!(await p.$('[data-act=totitle]')), nome + ': há «Sair para o menu inicial»'); await lg.scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/v201-' + nome + '-opcoes.png' }); await lg.click(); await p.waitForTimeout(300); ok(!(await p.evaluate(() => window.__largou)), nome + ': pede confirmação antes de largar'); await p.screenshot({ path: '/tmp/v201-' + nome + '-confirmar.png' }); }
     console.log('erros', errs); if (errs.length) bad++; await p.close();
   }
   await b.close(); console.log(bad ? 'FALHAS ' + bad : 'TUDO OK'); process.exit(bad ? 1 : 0);

@@ -21,7 +21,7 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
   }, [b64, pb64]);
   await p.goto('file://' + process.cwd() + '/index.html'); await p.waitForTimeout(1500);
   let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
-  const entrar = async () => { await p.click('[data-act=mdopen]'); await p.waitForSelector('[data-act=mdplay]'); await p.click('[data-act=mdplay]'); await p.waitForSelector('[data-act=mdinfo]', { timeout: 20000 }); await p.waitForTimeout(1200); };
+  const entrar = async () => { await p.click('[data-act=mdopen]'); await p.waitForSelector('.t-act', { timeout: 8000 }); await p.waitForSelector('[data-act=mdinfo]', { timeout: 20000 }); await p.waitForTimeout(1200); };
   const tz = () => p.$('.tzov');
   await entrar();
   ok(!!(await tz()), '1.ª entrada: abre o tutorial do Painel');
