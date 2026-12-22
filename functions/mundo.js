@@ -21,8 +21,8 @@ const { badName } = require('./palavras');
 
 function uidDe(req) {
   const a = req.auth;
-  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar no Mundo Livre.');
-  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google (ou email) para jogar no Mundo Livre.');
+  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar no Modo Online.');
+  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google (ou email) para jogar no Modo Online.');
   return a.uid;
 }
 // normaliza para apanhar "p.u.t.a", "pu7a", maiúsculas e acentos
@@ -50,7 +50,7 @@ exports.mundoEscolher = onCall({ region: REGION, enforceAppCheck: require('./app
     const td = t.exists ? t.data() : {};
     if (td.club != null && td.club >= 0) throw new HttpsError('failed-precondition', 'Já treinas um clube. Larga-o primeiro.');
     if (td.livreEm && td.livreEm.toMillis() > Date.now()) throw new HttpsError('failed-precondition', 'Acabaste de largar um clube. Espera ' + COOLDOWN_H + ' horas para escolher outro.');
-    if (td.banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar no Mundo Livre.');
+    if (td.banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar no Modo Online.');
     if (c.exists && c.data().uid) throw new HttpsError('already-exists', 'Esse clube já tem treinador. Escolhe outro.');
     const agora = FieldValue.serverTimestamp();
     tx.set(cRef, { uid, nome, desde: agora, visto: agora });
@@ -201,7 +201,7 @@ exports.mundoInatividade = onSchedule({ region: REGION, schedule: 'every day 05:
   for (const d of quase.docs) {
     const x = d.data(); if (!x.uid || x.avisado || x.visto.toMillis() < corte.getTime()) continue;
     const tk = await dbm().collection('tok').doc(x.uid).get(); await d.ref.update({ avisado: true });
-    if (tk.exists) await getMessaging().send({ token: tk.data().t, data: { title: 'O teu clube vai ficar livre', body: 'Entra no Mundo Livre nos próximos ' + (INATIVO_DIAS - AVISO_DIAS) + ' dias para continuares a treinar.' } }).catch(() => {});
+    if (tk.exists) await getMessaging().send({ token: tk.data().t, data: { title: 'O teu clube vai ficar livre', body: 'Entra no Modo Online nos próximos ' + (INATIVO_DIAS - AVISO_DIAS) + ' dias para continuares a treinar.' } }).catch(() => {});
   }
   const q = await dbm().collection('clubes').where('visto', '<', corte).limit(400).get();
   const b = db.batch();
