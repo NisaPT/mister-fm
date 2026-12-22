@@ -8,14 +8,19 @@
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Ao continuar aceitas os Termos e a Política de privacidade. Não pedimos a data de nascimento.|By continuing you accept the Terms and the Privacy policy. We do not ask for your date of birth.|Al continuar aceptas los Términos y la Política de privacidad. No pedimos la fecha de nacimiento.|En continuant, tu acceptes les Conditions et la Politique de confidentialité. Nous ne demandons pas ta date de naissance.|Wenn du weitermachst, akzeptierst du die Nutzungsbedingungen und die Datenschutzerklärung. Wir fragen nicht nach deinem Geburtsdatum.',
+    'Termos de utilização|Terms of use|Términos de uso|Conditions d\'utilisation|Nutzungsbedingungen',
+    'Política de privacidade|Privacy policy|Política de privacidad|Politique de confidentialité|Datenschutzerklärung',
+    'Neste aparelho só fica guardado que és menor de # anos. Para apagar esse registo:|Only the fact that you are under # is stored on this device. To delete that record:|En este dispositivo solo se guarda que eres menor de # años. Para borrar ese registro:|Seul le fait que tu as moins de # ans est enregistré sur cet appareil. Pour supprimer cet enregistrement :|Auf diesem Gerät wird nur gespeichert, dass du unter # bist. Um diesen Eintrag zu löschen:',
+    'Contacto:|Contact:|Contacto:|Contact :|Kontakt:',
     'Antes de jogar|Before you play|Antes de jugar|Avant de jouer|Bevor du spielst',
     'Qual é a tua idade?|How old are you?|¿Cuántos años tienes?|Quel âge as-tu ?|Wie alt bist du?',
-    'Menos de 13|Under 13|Menos de 13|Moins de 13 ans|Unter 13',
-    '13 a 17|13 to 17|13 a 17|13 à 17 ans|13 bis 17',
-    '18 ou mais|18 or older|18 o más|18 ans ou plus|18 oder älter',
+    'Menos de #|Under #|Menos de #|Moins de # ans|Unter #',
+    '# a #|# to #|# a #|# à # ans|# bis #',
+    '# ou mais|# or older|# o más|# ans ou plus|# oder älter',
     'Aceitar e continuar|Accept and continue|Aceptar y continuar|Accepter et continuer|Akzeptieren und weiter',
     'Ainda não podes jogar|You can\'t play yet|Todavía no puedes jugar|Tu ne peux pas encore jouer|Du kannst noch nicht spielen',
-    'O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.|Mister is for players aged 13 and over. Ask an adult or come back when you are old enough.|Mister es para mayores de 13 años. Pídeselo a un adulto o vuelve cuando tengas la edad.|Mister est réservé aux plus de 13 ans. Demande à un adulte ou reviens quand tu auras l\'âge.|Mister ist ab 13 Jahren. Frag einen Erwachsenen oder komm wieder, wenn du alt genug bist.',
+    'O Mister é para maiores de # anos. Pede a um adulto ou volta quando tiveres idade.|Mister is for players aged # and over. Ask an adult or come back when you are old enough.|Mister es para mayores de # años. Pídeselo a un adulto o vuelve cuando tengas la edad.|Mister est réservé aux plus de # ans. Demande à un adulte ou reviens quand tu auras l\'âge.|Mister ist ab # Jahren. Frag einen Erwachsenen oder komm wieder, wenn du alt genug bist.',
     'Não guardámos mais nada sobre ti.|We have not stored anything else about you.|No hemos guardado nada más sobre ti.|Nous n\'avons rien enregistré d\'autre sur toi.|Wir haben nichts weiter über dich gespeichert.',
     'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
     'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
