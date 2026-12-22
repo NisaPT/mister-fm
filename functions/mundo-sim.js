@@ -145,7 +145,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
         E.tot++;
         if (!primitivo(a)) { falhas.push('Ação inválida.'); E.rej++; continue; }
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
-        if (f === 'pzStreak') a.splice(0, a.length, hojeLisboa());
+        if (f === 'pzStreak' || f === 'treinoAmigavel') a.splice(0, a.length, hojeLisboa()); // v190: o dia do jogo de treino também é sempre o do servidor
         S.turn = hIdx; let r;
         if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
         else if (EXTRA[f] && typeof G[f] === 'function') {

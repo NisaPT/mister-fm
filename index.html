@@ -4198,6 +4198,43 @@ var G = (function () {
     return out;
   }
   // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v190: jogos de treino (Mundo Livre, PR C). 3 por dia (dia de Lisboa), sem efeito em tabela, calendário, estatísticas nem clubes da IA.
+  // treinoAmigavel é a AÇÃO (entra na lista do servidor): valores fixos, sem aleatoriedade, só nos titulares do teu clube, sem moedas, Ouro nem caixas.
+  // treinoJogo/treinoRivais só lêem: o resultado é só para mostrar, simulado numa fotografia das duas táticas que é reposta no fim (o mundo fica igual, byte a byte).
+  var TR = { N: 3, XP: 4, XPDIA: 12, XPNV: 10, RUST: 1, MOR: 1, FIT: 4, FITMIN: 65 };
+  function trDia(h, dia) { var t = h.tr; return t && t.d === dia ? t : { d: dia, n: 0, xp: 0 }; }
+  function treinoInfo(ix, dia) { var h = S.humans[ix]; if (!h) return null; var t = trDia(h, dia); return { n: t.n, left: Math.max(0, TR.N - t.n), xp: coachLv(h) < TR.XPNV }; }
+  function treinoAmigavel(hIdx, dia) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || (h.tr && dia < h.tr.d)) return { ok: false, txt: 'Dia inválido.' };
+    var t = trDia(h, dia); if (t.n >= TR.N) return { ok: false, txt: 'Só contam ' + TR.N + ' jogos de treino por dia.' };
+    t = h.tr = { d: dia, n: t.n + 1, xp: t.xp || 0 };
+    (c.tac.xi || []).forEach(function (id) {
+      var p = id >= 0 ? S.players[id] : null; if (!p || p.club !== c.id || p.yth) return;
+      if (p.rust > 0) p.rust = Math.max(0, p.rust - TR.RUST);
+      p.mor = Math.min(100, p.mor + TR.MOR);
+      if (p.fit > TR.FITMIN) p.fit = Math.max(TR.FITMIN, p.fit - TR.FIT);
+    });
+    var xp = 0; if (coachLv(h) < TR.XPNV && t.xp + TR.XP <= TR.XPDIA) { t.xp += TR.XP; xp = TR.XP; coachXp(h, xp, 'Jogo de treino'); }
+    msMark(h, 'treino');
+    return { ok: true, n: t.n, left: TR.N - t.n, xp: xp };
+  }
+  function treinoStr(c) { var s = squad(c.id).filter(function (p) { return !p.yth; }).map(function (p) { return p.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11); return s.length ? s.reduce(function (a, b) { return a + b; }, 0) / s.length : 0; }
+  function treinoRivais(ix) {
+    var h = S.humans[ix], c = h && S.clubs[h.club]; if (!c) return [];
+    var me = treinoStr(c), L = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.lg === c.lg && x.id !== c.id; }).map(function (x) { return { id: x.id, n: x.name, s: Math.round(treinoStr(x) * 10) / 10 }; });
+    var pick = function (f) { return L.filter(f)[0] || null; }, by = function (k) { return function (a, b) { return k(a) - k(b); }; };
+    var out = [], weak = L.slice().sort(by(function (x) { return me - x.s; })), strong = L.slice().sort(by(function (x) { return x.s - me; })), near = L.slice().sort(by(function (x) { return Math.abs(x.s - me); }));
+    [['Mais fraco', weak.filter(function (x) { return x.s < me - 1; })[0]], ['Parecido', near[0]], ['Mais forte', strong.filter(function (x) { return x.s > me + 1; })[0]]].forEach(function (x) { if (x[1] && !out.some(function (o) { return o.id === x[1].id; })) out.push({ id: x[1].id, n: x[1].n, s: x[1].s, k: x[0] }); });
+    return out;
+  }
+  function treinoJogo(ix, oppId) { // só lê: simula numa fotografia das duas táticas e repõe-nas; nunca mexe em jogadores, calendário, tabelas nem noutros clubes
+    var h = S.humans[ix], c = h && S.clubs[h.club], o = S.clubs[oppId]; if (!c || !o || o.human >= 0 || o.isB || o.id === c.id) return null;
+    var snap = JSON.stringify([c.tac, o.tac]), ko = KO_, r;
+    try { r = quickSim({ h: c.id, a: o.id, n: true, ko: false }); } finally { var t = JSON.parse(snap); c.tac = t[0]; o.tac = t[1]; KO_ = ko; }
+    var nm = function (id) { var p = S.players[id]; return p ? pname(p) : ''; };
+    return { me: c.name, opp: o.name, hg: r.hg, ag: r.ag, gol: r.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return { min: e.min, side: e.side, p: nm(e.p), as: e.as != null ? nm(e.as) : '' }; }) };
+  }
   // v189: missões de arranque do Mundo Livre (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
   // (As 20 cartas de juniores deixaram de existir na v123, por isso não há missão «escolher os 7 juniores».) As marcas ficam em h.ms e são postas pelas próprias ações do motor, por isso o servidor repete-as e o resultado é o mesmo no aparelho e no servidor. XP fixo por missão (MS_XP), sem moedas.
   var MS_XP = 4;
@@ -4205,6 +4242,7 @@ var G = (function () {
     { k: 'free', ic: '✍️', t: 'Contrata 1 jogador livre', x: 'No Mercado, procura jogadores sem clube. Assinam já, sem esperar pela jornada.', tab: 'transfers' },
     { k: 'scout', ic: '🔭', t: 'Manda 1 olheiro procurar talentos', x: 'Na Academia, escolhe uma cidade para o teu olheiro.', tab: 'youth' },
     { k: 'pi', ic: '🎯', t: 'Dá uma instrução individual a um jogador', x: 'Na Tática, escolhe o papel de um jogador do onze.', tab: 'tactics' },
+    { k: 'treino', ic: '🤝', t: 'Joga 1 jogo de treino', x: 'No Painel, escolhe um adversário. Não conta para a tabela e não gasta o relógio.', tab: 'home' },
     { k: 'tac', ic: '📋', t: 'Abre a Tática com o teu novo reforço', x: 'Vê onde o jogador que contrataste entra no onze.', tab: 'tactics', need: 'free' }
   ];
   function msOn(h) { return !!(h && h.ms && !h.ms.off); }
@@ -8069,13 +8107,13 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
-    msList: msList, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
+    msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v190'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9688,7 +9726,7 @@ if (typeof module !== 'undefined') module.exports = G;
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -10487,6 +10525,7 @@ if (typeof module !== 'undefined') module.exports = G;
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
+    if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -11913,6 +11952,24 @@ if (typeof module !== 'undefined') module.exports = G;
   // ---------- transferências (v66: Mercado redesenhado com os componentes nx-*, reutilizáveis nos outros menus) ----------
   // Componentes: nxHead (título + estado + números), nxTabs (separadores com ícone e contador), nxCard (cartão), nxKpi, nxChip (filtro de ligar/desligar),
   // nxSeg (escolha única), nxEmpty (estado vazio com ação), nxPlayer (cartão de jogador), nxPill (estado).
+  // v190: cartão «Jogo de treino» (Mundo Livre): 3 por dia, só no aparelho; o resultado é só para mostrar (não entra em tabela, calendário nem estatísticas)
+  function trCard(h, d) {
+    var I = G.treinoInfo(S().turn, MD.dayKey()) || { n: 0, left: 0, xp: false }, R = I.left ? G.treinoRivais(S().turn) : [], dots = '';
+    for (var i = 0; i < G.TR.N; i++) dots += i < I.n ? '○' : '●';
+    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga contra um clube da IA com a tua tática e o teu onze. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
+      '<div class="nx-lis">' + (I.left ? R.map(function (x) { return nxLi('🤝', '<b>' + esc(x.k) + '</b>: ' + esc(x.n) + '<small>Força ' + x.s.toString().replace('.', ',') + '</small>', { act: ' data-act="trplay" data-o="' + x.id + '"', cls: 'nolk' }); }).join('') : nxLi('🌙', 'Já fizeste os ' + G.TR.N + ' de hoje<small>Repõe à meia-noite (hora de Lisboa).</small>')) + '</div>' +
+      '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
+    return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
+  }
+  function trPlay(o) {
+    var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
+    var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
+    var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
+    var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
+    closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
+      (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
+      '<p class="dim" style="margin:0 0 10px">Só para treinar: não conta para nenhuma tabela. Forma −' + G.TR.FIT + ', moral +' + G.TR.MOR + (a.xp ? ', +' + a.xp + ' XP' : '') + '. Restam ' + a.left + ' hoje. O servidor só aceita ' + G.TR.N + ' por dia.</p><div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
+  }
   function nxPill(txt, cls) { return '<span class="nx-pill ' + (cls || '') + '">' + txt + '</span>'; }
   function nxKpi(ic, label, val, cls) { return '<div class="nx-kpi ' + (cls || '') + '"><i aria-hidden="true">' + ic + '</i><span><small>' + label + '</small><b>' + val + '</b></span></div>'; }
   function nxCard(body, o) { o = o || {}; return '<section class="nx-card ' + (o.cls || '') + '" style="--d:' + (o.d || 0) + '">' + (o.t ? '<header class="nx-ch"><h3>' + (o.ic ? '<i aria-hidden="true">' + o.ic + '</i>' : '') + o.t + (o.n != null ? ' <span class="nx-n">' + o.n + '</span>' : '') + '</h3>' + (o.r || '') + '</header>' : '') + (o.sub ? '<p class="nx-sub">' + o.sub + '</p>' : '') + body + '</section>'; }
@@ -13589,6 +13646,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
+      case 'trplay': trPlay(d.o); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário

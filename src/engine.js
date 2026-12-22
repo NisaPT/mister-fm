@@ -532,6 +532,43 @@ var G = (function () {
     return out;
   }
   // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v190: jogos de treino (Mundo Livre, PR C). 3 por dia (dia de Lisboa), sem efeito em tabela, calendário, estatísticas nem clubes da IA.
+  // treinoAmigavel é a AÇÃO (entra na lista do servidor): valores fixos, sem aleatoriedade, só nos titulares do teu clube, sem moedas, Ouro nem caixas.
+  // treinoJogo/treinoRivais só lêem: o resultado é só para mostrar, simulado numa fotografia das duas táticas que é reposta no fim (o mundo fica igual, byte a byte).
+  var TR = { N: 3, XP: 4, XPDIA: 12, XPNV: 10, RUST: 1, MOR: 1, FIT: 4, FITMIN: 65 };
+  function trDia(h, dia) { var t = h.tr; return t && t.d === dia ? t : { d: dia, n: 0, xp: 0 }; }
+  function treinoInfo(ix, dia) { var h = S.humans[ix]; if (!h) return null; var t = trDia(h, dia); return { n: t.n, left: Math.max(0, TR.N - t.n), xp: coachLv(h) < TR.XPNV }; }
+  function treinoAmigavel(hIdx, dia) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || (h.tr && dia < h.tr.d)) return { ok: false, txt: 'Dia inválido.' };
+    var t = trDia(h, dia); if (t.n >= TR.N) return { ok: false, txt: 'Só contam ' + TR.N + ' jogos de treino por dia.' };
+    t = h.tr = { d: dia, n: t.n + 1, xp: t.xp || 0 };
+    (c.tac.xi || []).forEach(function (id) {
+      var p = id >= 0 ? S.players[id] : null; if (!p || p.club !== c.id || p.yth) return;
+      if (p.rust > 0) p.rust = Math.max(0, p.rust - TR.RUST);
+      p.mor = Math.min(100, p.mor + TR.MOR);
+      if (p.fit > TR.FITMIN) p.fit = Math.max(TR.FITMIN, p.fit - TR.FIT);
+    });
+    var xp = 0; if (coachLv(h) < TR.XPNV && t.xp + TR.XP <= TR.XPDIA) { t.xp += TR.XP; xp = TR.XP; coachXp(h, xp, 'Jogo de treino'); }
+    msMark(h, 'treino');
+    return { ok: true, n: t.n, left: TR.N - t.n, xp: xp };
+  }
+  function treinoStr(c) { var s = squad(c.id).filter(function (p) { return !p.yth; }).map(function (p) { return p.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11); return s.length ? s.reduce(function (a, b) { return a + b; }, 0) / s.length : 0; }
+  function treinoRivais(ix) {
+    var h = S.humans[ix], c = h && S.clubs[h.club]; if (!c) return [];
+    var me = treinoStr(c), L = S.clubs.filter(function (x) { return x.human < 0 && !x.isB && x.lg === c.lg && x.id !== c.id; }).map(function (x) { return { id: x.id, n: x.name, s: Math.round(treinoStr(x) * 10) / 10 }; });
+    var pick = function (f) { return L.filter(f)[0] || null; }, by = function (k) { return function (a, b) { return k(a) - k(b); }; };
+    var out = [], weak = L.slice().sort(by(function (x) { return me - x.s; })), strong = L.slice().sort(by(function (x) { return x.s - me; })), near = L.slice().sort(by(function (x) { return Math.abs(x.s - me); }));
+    [['Mais fraco', weak.filter(function (x) { return x.s < me - 1; })[0]], ['Parecido', near[0]], ['Mais forte', strong.filter(function (x) { return x.s > me + 1; })[0]]].forEach(function (x) { if (x[1] && !out.some(function (o) { return o.id === x[1].id; })) out.push({ id: x[1].id, n: x[1].n, s: x[1].s, k: x[0] }); });
+    return out;
+  }
+  function treinoJogo(ix, oppId) { // só lê: simula numa fotografia das duas táticas e repõe-nas; nunca mexe em jogadores, calendário, tabelas nem noutros clubes
+    var h = S.humans[ix], c = h && S.clubs[h.club], o = S.clubs[oppId]; if (!c || !o || o.human >= 0 || o.isB || o.id === c.id) return null;
+    var snap = JSON.stringify([c.tac, o.tac]), ko = KO_, r;
+    try { r = quickSim({ h: c.id, a: o.id, n: true, ko: false }); } finally { var t = JSON.parse(snap); c.tac = t[0]; o.tac = t[1]; KO_ = ko; }
+    var nm = function (id) { var p = S.players[id]; return p ? pname(p) : ''; };
+    return { me: c.name, opp: o.name, hg: r.hg, ag: r.ag, gol: r.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return { min: e.min, side: e.side, p: nm(e.p), as: e.as != null ? nm(e.as) : '' }; }) };
+  }
   // v189: missões de arranque do Mundo Livre (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
   // (As 20 cartas de juniores deixaram de existir na v123, por isso não há missão «escolher os 7 juniores».) As marcas ficam em h.ms e são postas pelas próprias ações do motor, por isso o servidor repete-as e o resultado é o mesmo no aparelho e no servidor. XP fixo por missão (MS_XP), sem moedas.
   var MS_XP = 4;
@@ -539,6 +576,7 @@ var G = (function () {
     { k: 'free', ic: '✍️', t: 'Contrata 1 jogador livre', x: 'No Mercado, procura jogadores sem clube. Assinam já, sem esperar pela jornada.', tab: 'transfers' },
     { k: 'scout', ic: '🔭', t: 'Manda 1 olheiro procurar talentos', x: 'Na Academia, escolhe uma cidade para o teu olheiro.', tab: 'youth' },
     { k: 'pi', ic: '🎯', t: 'Dá uma instrução individual a um jogador', x: 'Na Tática, escolhe o papel de um jogador do onze.', tab: 'tactics' },
+    { k: 'treino', ic: '🤝', t: 'Joga 1 jogo de treino', x: 'No Painel, escolhe um adversário. Não conta para a tabela e não gasta o relógio.', tab: 'home' },
     { k: 'tac', ic: '📋', t: 'Abre a Tática com o teu novo reforço', x: 'Vê onde o jogador que contrataste entra no onze.', tab: 'tactics', need: 'free' }
   ];
   function msOn(h) { return !!(h && h.ms && !h.ms.off); }
@@ -4403,7 +4441,7 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
-    msList: msList, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
+    msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
