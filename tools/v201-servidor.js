@@ -29,9 +29,9 @@ Module._load = function (r, ...a) {
   const S = JSON.parse(zl.gunzipSync(buf).toString()), h = S.humans[0];
   ok(h.dm && h.dm.d === hoje, 'missões: o dia é o do servidor (' + (h.dm && h.dm.d) + ')');
   ok(h.tj && h.tj.d === hoje && h.tj.tot > 0 && h.tj.tot <= 16, 'Torneio Jovem: dia do servidor, ' + (h.tj && h.tj.tot) + ' pontos (≤ 16)');
-  ok(h.dm && h.dm.ok.tr === 1 && h.dm.c === 150, 'missão dos 2 jogos de treino paga 1 vez (150 €): ' + (h.dm && h.dm.c));
+  ok(h.dm && h.dm.ok.tr === 1 && h.dm.c === 50, 'missão dos 2 jogos de treino paga 1 vez (50 €): ' + (h.dm && h.dm.c));
   const t = store.get(B + '/treinadores/u0'); ok(t.torneioJovem && t.torneioJovem[hoje] && t.torneioJovem[hoje].pontos === h.tj.tot, 'registo do torneio por dia no treinador: ' + JSON.stringify(t.torneioJovem));
-  ok(t.missoes && t.missoes[hoje] && t.missoes[hoje].moedas === 150 && t.missoes[hoje].feitas.indexOf('tr') >= 0, 'registo «missão + dia» no treinador: ' + JSON.stringify(t.missoes));
+  ok(t.missoes && t.missoes[hoje] && t.missoes[hoje].moedas === 50 && t.missoes[hoje].feitas.indexOf('tr') >= 0, 'registo «missão + dia» no treinador: ' + JSON.stringify(t.missoes));
   ok(/recusada/.test(t.ultimo.propostas.join(' | ')), 'o 2.º torneio do dia foi recusado e o jogador foi avisado: ' + t.ultimo.propostas.join(' | ').slice(0, 140));
   // 2.º passo no mesmo dia, mesmas ações: nada se paga outra vez
   const tot0 = h.tj.tot, c0 = h.dm.c; store.set(B + '/acoes/u0', { lote: [{ f: 'torneioJovem', a: ['x'] }, { f: 'treinoAmigavel', a: ['x'] }, { f: 'treinoAmigavel', a: ['x'] }], tac: null });

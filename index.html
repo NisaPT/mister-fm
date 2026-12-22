@@ -4346,8 +4346,8 @@ var G = (function () {
   // v201 (onda 1 das atividades diárias): missões do dia de «fazer» (no lugar das de «ver»), no Modo Online. Fora do relógio: não mexem em S.week.
   // 3 por dia: sempre «2 jogos de treino» + 2 de 4 que rodam com o dia. Prémio fixo e pequeno em moedas do clube (nunca Ouro, caixas, sorteio ou XP), teto diário
   // (DM_CAP) e cada missão paga uma só vez por dia. As marcas são postas pelas próprias ações do motor (o servidor repete-as) e o dia vem do servidor (ação dmDia).
-  // Valores provisórios do Pedro: ≤ 1% do saldo da divisão mais baixa por dia (saldo inicial 56.000 € → 560 €); falta confirmar com o saldo e o ganho reais.
-  var DM_COIN = 150, DM_CAP = 450;
+  // Valores provisórios do Pedro: ≤ 1% do saldo da divisão mais baixa por dia (saldo inicial 56.000 €); o Pedro baixou para 50 € e 150 €/dia (150/450 € dava +80% do ganho semanal de um clube pequeno); falta confirmar com o saldo e o ganho reais.
+  var DM_COIN = 50, DM_CAP = 150;
   var DM = [
     { k: 'tr', ic: '🤝', t: 'Joga 2 jogos de treino', n: 2, tab: 'home', x: 'No Painel, cartão «Jogo de treino».' },
     { k: 'scout', ic: '🔭', t: 'Manda 1 olheiro procurar talentos', n: 1, tab: 'youth', x: 'Na Academia, escolhe uma cidade.' },

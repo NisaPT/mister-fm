@@ -24,7 +24,7 @@ G.treinoAmigavel(0, D2); G.treinoAmigavel(0, D2);
 const pl = G.squad(me.id).filter((p) => !p.yth)[0]; G.setPI(0, pl.id, 'att');
 ok(h.dm.ok.tr && h.dm.ok.pi && me.bal === b2 + 2 * G.DM_COIN, 'treino + instrução: 2 missões, 2 × ' + G.DM_COIN + ' €');
 G.setPI(0, G.squad(me.id).filter((p) => !p.yth)[1].id, 'def'); ok(me.bal === b2 + 2 * G.DM_COIN, 'a mesma missão não repete no dia');
-h.dm.c = G.DM_CAP - 100; h.dm.ok.pi = 0; h.dm.p.pi = 0; const b3 = me.bal; G.setPI(0, pl.id, 'def'); ok(me.bal === b3 + 100 && h.dm.c === G.DM_CAP, 'o teto diário de ' + G.DM_CAP + ' € corta o prémio');
+h.dm.c = G.DM_CAP - 20; h.dm.ok.pi = 0; h.dm.p.pi = 0; const b3 = me.bal; G.setPI(0, pl.id, 'def'); ok(me.bal === b3 + 20 && h.dm.c === G.DM_CAP, 'o teto diário de ' + G.DM_CAP + ' € corta o prémio');
 ok(G.dmDia(0, '2026-12-24').ok && h.dm.c === 0 && Object.keys(h.dm.ok).length === 0, 'dia novo repõe tudo');
 // missão fora da lista do dia não conta
 const nl = h.dm.l.indexOf('pi') < 0; h.dm.l = ['tr']; const b4 = me.bal; G.setPI(0, pl.id, 'att'); ok(me.bal === b4, 'missão que não é do dia não paga');
