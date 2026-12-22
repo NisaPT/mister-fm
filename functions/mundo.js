@@ -140,9 +140,9 @@ exports.mundoToken = onCall({ region: REGION, enforceAppCheck: require('./appche
 // Ações do dia (o jogo regista as chamadas ao motor durante o dia; o servidor repete-as à hora do jogo, ver mundo-sim.js).
 // Substitui a lista inteira de cada vez (o cliente envia sempre tudo o que fez desde o último jogo).
 const CONTRATAR = ['signFree', 'trialSign', 'prospectSign', 'contractNegotiate', 'makeOffer']; // v188: ações que contam como «1.ª contratação» na telemetria
-const MAX_ACOES = 3000;          // v180: tem de bater com MD.MAXQ em src/ui.js (a posição de cada ação dá a semente do sorteio, por isso a lista nunca perde nem troca itens)
+const MAX_ACOES = 1000;          // v180: tem de bater com MD.MAXQ em src/ui.js (a posição de cada ação dá a semente do sorteio, por isso a lista nunca perde nem troca itens)
 const MAX_CHAMADAS_DIA = 3000;  // v180: teto de chamadas por conta e por dia (Lisboa)
-const MAX_BYTES = 400000; // v195: tamanho da lista (3000 ações ≈ 250 KB)
+const MAX_BYTES = 200000; // v195: tamanho da lista (1000 ações ≈ 80 KB)
 exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req); await clubeDe(uid);
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
