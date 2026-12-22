@@ -241,11 +241,14 @@ function resumo(G, c, semana, vmap) {
   return { jogo, jogos, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
 // v197: «Ver o jogo». Os jogos dos treinadores reais jogam-se com o motor do jogo ao vivo (LiveMatch, ambos os lados com substituições automáticas) em vez da simulação rápida, e o relato fica guardado para o treinador ver ao voltar. Os outros jogos continuam na simulação rápida.
+const VER_ORC_MS = 150000; // v197: orçamento de tempo para os relatos; passado este prazo os jogos que faltam vão pela simulação rápida
 const VER_MAX_LINHAS = 220, VER_GUARDAR_TICKS = 8;
 function jogarComRelato(G, dono, tick) {
   const S = G.S, vmap = new Map(), docs = [];
   const fs = G.weekFixtures(S.week).filter((f) => !f.yt && (dono[f.h] || dono[f.a]));
+  const t0 = Date.now(); let lentos = 0;
   for (const f of fs) {
+    if (Date.now() - t0 > VER_ORC_MS) { lentos++; try { G.simFixture(f); } catch (e) {} continue; }
     try {
       const m = new G.LiveMatch(f); m.aiS = [true, true];
       let n = 0; while (!m.done && n++ < 400) m.step();
@@ -261,14 +264,19 @@ function jogarComRelato(G, dono, tick) {
       if (!f.done) { try { G.simFixture(f); } catch (e2) {} } // o jogo nunca fica por jogar por causa do relato
     }
   }
+  console.log('MUNDO_RELATOS jogos=' + fs.length + ' ms=' + (Date.now() - t0) + ' porSimulacaoRapida=' + lentos);
   return { vmap, docs };
 }
 async function gravarRelatos(docs, tick) {
   const col = dbm().collection('jogos'), db = getFirestore();
   for (let i = 0; i < docs.length; i += 400) { const b = db.batch(); docs.slice(i, i + 400).forEach((x) => b.set(col.doc(x.id), { ...x.d, em: FieldValue.serverTimestamp() })); await b.commit(); }
-  try { // só os últimos jogos ficam guardados
-    const velhos = await col.where('tick', '<', tick - VER_GUARDAR_TICKS + 1).limit(400).get();
-    if (!velhos.empty) { const b = db.batch(); velhos.forEach((d) => b.delete(d.ref)); await b.commit(); }
+  try { // só os últimos jogos ficam guardados: repete até esgotar (máx. 20 voltas de 400)
+    for (let i = 0; i < 20; i++) {
+      const velhos = await col.where('tick', '<', tick - VER_GUARDAR_TICKS + 1).limit(400).get();
+      if (velhos.empty) break;
+      const b = db.batch(); velhos.forEach((d) => b.delete(d.ref)); await b.commit();
+      if (velhos.size < 400) break;
+    }
   } catch (e) { console.error('MUNDO_ALERTA limpar relatos', e && e.message); }
 }
 // hora da jornada em Lisboa: "09:00" ou "20:00" (a função arranca às horas certas; antes das 15:00 é a da manhã)

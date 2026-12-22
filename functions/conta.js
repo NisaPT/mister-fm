@@ -51,7 +51,7 @@ exports.apagarConta = onCall({ region: REGION, timeoutSeconds: 300 }, async (req
     }
     // v167: registo privado do treinador e nome nos históricos de épocas (o nome fica «Treinador»; os campeões e os clubes mantêm-se)
     await m.collection('privado').doc(uid).delete().catch(() => {});
-    try { const js = await m.collection('jogos').where('uid', '==', uid).get(); await Promise.all(js.docs.map((d) => d.ref.delete())); } catch (e) {} // v197: relatos dos jogos («Ver o jogo»)
+    try { const js = await m.collection('jogos').where('uid', '==', uid).get(); await Promise.all(js.docs.map((d) => d.ref.delete())); } catch (e) { console.error('MUNDO_ALERTA apagar relatos de ' + uid, e && e.message); } // v197: relatos dos jogos («Ver o jogo»)
     if (club != null && club >= 0) {
       const hist = await m.collection('historico').get();
       await Promise.all(hist.docs.map((h) => {
