@@ -2458,6 +2458,9 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .verlog .vl b { display: inline-block; min-width: 2.2em; opacity: .7; }
 .verlog .vl-g { font-weight: 700; color: #7be08f; }
 @media (max-height: 420px) { .verlog { max-height: 38vh; } .verb b { font-size: 20px; } }
+/* v200: pergunta de idade e aceitação dos Termos */
+.agerow { display: flex; gap: 8px; flex-wrap: wrap; } .agebtn { flex: 1 1 110px; min-height: 44px; font-weight: 600; } .agebtn.on { background: var(--acc, #2ecc8a); color: #04110a; border-color: transparent; }
+.logincard .tc-r a { color: inherit; text-decoration: underline; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8147,7 +8150,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v200'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8986,6 +8989,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var app = $('#app');
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
+    if (needConsent()) return consentScreen(app);
     if (needLogin()) return loginScreen(app);
     ouroTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
     if (U.screen === 'title') return titleScreen(app);
@@ -9662,6 +9666,25 @@ if (typeof module !== 'undefined') module.exports = G;
     try { if (localStorage.getItem('mfm_guest')) return false; } catch (e) {} // v126: jogar sem conta, só neste aparelho
     if (A.offline) { try { return !localStorage.getItem('mfm_login'); } catch (e) { return true; } }
     return !A.signedIn();
+  }
+  // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
+  // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
+  // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
+  var LEGAL_V = '2026-12-22';
+  function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
+  function needConsent() {
+    if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
+    var c = consentGet(); return c.u13 ? true : c.v !== LEGAL_V || (c.age !== '13-17' && c.age !== '18+');
+  }
+  function consentScreen(app) {
+    var c = consentGet(), u13 = !!c.u13, sel = U.ageSel || '';
+    var ab = function (k, t) { return '<button type="button" class="agebtn' + (sel === k ? ' on' : '') + '" data-act="agepick" data-b="' + k + '" aria-pressed="' + (sel === k) + '">' + t + '</button>'; };
+    app.innerHTML = '<div class="title"><div class="card tcard logincard"><div class="tc-l"><div class="logo logoimg"><img alt="Mister - Treinador Futebol" src="' + logoSrc() + '"><small>2026/27 · ' + APP_V + '</small></div></div><div class="tc-r">' +
+      (u13 ? '<h2 style="margin-top:6px">Ainda não podes jogar</h2><p>O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.</p><p class="dim" style="font-size:11.5px">Neste aparelho só fica guardado que és menor de 13 anos. Para apagar esse registo: <a href="apagar-conta.html" target="_blank" rel="noopener">apagar-conta.html</a>. Contacto: <a href="mailto:nisartspt@gmail.com">nisartspt@gmail.com</a>.</p>'
+        : '<h2 style="margin-top:6px">Antes de jogar</h2><p style="margin:4px 0">Qual é a tua idade?</p><div class="agerow">' + ab('u13', 'Menos de 13') + ab('13-17', '13 a 17') + ab('18+', '18 ou mais') + '</div>' +
+          '<p class="dim" style="font-size:11.5px;margin:10px 0 2px">Ao continuar aceitas os Termos e a Política de privacidade. Não pedimos a data de nascimento.</p><p style="font-size:11.5px;margin:0 0 6px"><a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>' +
+          '<div class="row"><button class="pri" data-act="consent"' + (sel ? '' : ' disabled') + '>Aceitar e continuar</button></div>') +
+      '</div></div></div>';
   }
   var LOGO_SRC = null;
   function logoSrc() { if (LOGO_SRC == null) { var m = /src="(data:image\/[a-z+]+;base64,[^"]+)"/.exec(titleScreen.toString()); LOGO_SRC = m ? m[1] : 'icon-192.png'; } return LOGO_SRC; }
@@ -13820,6 +13843,8 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'lvok': closeOv(); if (H().lvq) { var lv1 = H().lvq.shift(); H().lvd = (H().lvd || []).concat(lv1); } autosaveSoon(); lvPopups(); break;
       case 'lvgo': (function () { var un = document.querySelector('.tzov')&&U.tz&&U.tz.mode==='unlock'; closeOv(); if (un && H().lvq) { var lv2 = H().lvq.shift(); H().lvd = (H().lvd || []).concat(lv2); autosaveSoon(); } gotoTab(d.t); })(); break;
       case 'reload': location.reload(); break;
+      case 'agepick': U.ageSel = d.b; render(); break;
+      case 'consent': if (U.ageSel === 'u13') { try { localStorage.setItem('mfm_consent', JSON.stringify({ u13: 1, t: Date.now() })); } catch (e) {} } else if (U.ageSel === '13-17' || U.ageSel === '18+') { try { localStorage.setItem('mfm_consent', JSON.stringify({ v: LEGAL_V, t: Date.now(), age: U.ageSel })); } catch (e) {} } render(); break;
       case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
       case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { AUTH().logout().then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
@@ -14087,6 +14112,20 @@ if (typeof module !== 'undefined') module.exports = G;
   var LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
   var KEY = 'mister.lang', IDX = { en: 1, es: 2, fr: 3, de: 4 };
   var LEX = [
+    'Ao continuar aceitas os Termos e a Política de privacidade. Não pedimos a data de nascimento.|By continuing you accept the Terms and the Privacy policy. We do not ask for your date of birth.|Al continuar aceptas los Términos y la Política de privacidad. No pedimos la fecha de nacimiento.|En continuant, tu acceptes les Conditions et la Politique de confidentialité. Nous ne demandons pas ta date de naissance.|Wenn du weitermachst, akzeptierst du die Nutzungsbedingungen und die Datenschutzerklärung. Wir fragen nicht nach deinem Geburtsdatum.',
+    'Termos de utilização|Terms of use|Términos de uso|Conditions d\'utilisation|Nutzungsbedingungen',
+    'Política de privacidade|Privacy policy|Política de privacidad|Politique de confidentialité|Datenschutzerklärung',
+    'Neste aparelho só fica guardado que és menor de # anos. Para apagar esse registo:|Only the fact that you are under # is stored on this device. To delete that record:|En este dispositivo solo se guarda que eres menor de # años. Para borrar ese registro:|Seul le fait que tu as moins de # ans est enregistré sur cet appareil. Pour supprimer cet enregistrement :|Auf diesem Gerät wird nur gespeichert, dass du unter # bist. Um diesen Eintrag zu löschen:',
+    'Contacto:|Contact:|Contacto:|Contact :|Kontakt:',
+    'Antes de jogar|Before you play|Antes de jugar|Avant de jouer|Bevor du spielst',
+    'Qual é a tua idade?|How old are you?|¿Cuántos años tienes?|Quel âge as-tu ?|Wie alt bist du?',
+    'Menos de #|Under #|Menos de #|Moins de # ans|Unter #',
+    '# a #|# to #|# a #|# à # ans|# bis #',
+    '# ou mais|# or older|# o más|# ans ou plus|# oder älter',
+    'Aceitar e continuar|Accept and continue|Aceptar y continuar|Accepter et continuer|Akzeptieren und weiter',
+    'Ainda não podes jogar|You can\'t play yet|Todavía no puedes jugar|Tu ne peux pas encore jouer|Du kannst noch nicht spielen',
+    'O Mister é para maiores de # anos. Pede a um adulto ou volta quando tiveres idade.|Mister is for players aged # and over. Ask an adult or come back when you are old enough.|Mister es para mayores de # años. Pídeselo a un adulto o vuelve cuando tengas la edad.|Mister est réservé aux plus de # ans. Demande à un adulte ou reviens quand tu auras l\'âge.|Mister ist ab # Jahren. Frag einen Erwachsenen oder komm wieder, wenn du alt genug bist.',
+    'Não guardámos mais nada sobre ti.|We have not stored anything else about you.|No hemos guardado nada más sobre ti.|Nous n\'avons rien enregistré d\'autre sur toi.|Wir haben nichts weiter über dich gespeichert.',
     'Põe o telemóvel na horizontal|Turn your phone sideways|Pon el móvil en horizontal|Mets ton téléphone à l\'horizontale|Halte dein Handy quer',
     'O Mister joga-se com o ecrã deitado.|Mister is played with the screen sideways.|Mister se juega con la pantalla horizontal.|Mister se joue avec l\'écran à l\'horizontale.|Mister spielt man im Querformat.',
     '3 jogadores. Os 3 são Comuns.|3 players. All 3 are Common.|3 jugadores. Los 3 son Comunes.|3 joueurs. Les 3 sont Communs.|3 Spieler. Alle 3 sind gewöhnlich.',
