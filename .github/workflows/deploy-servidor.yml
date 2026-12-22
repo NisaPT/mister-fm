@@ -1,0 +1,55 @@
+name: Publicar servidor (Cloud Functions + regras do Firestore)
+# Só publica depois de o Nelson aprovar no ambiente «producao» (Settings → Environments → producao → Required reviewers).
+# Sem chave: entra na Google por Workload Identity Federation (ver mister/automatizacao/GUIA-LIGACAO-GOOGLE.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/deploy-servidor.yml']
+concurrency: { group: deploy-servidor, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: CHECK=1 node tools/mk-motor.js
+      - run: cd functions && npm install --no-audit --no-fund
+      - run: cd tests/rules && npm ci --no-audit --no-fund && npm test
+  publicar:
+    needs: testes
+    runs-on: ubuntu-latest
+    environment: producao          # aprovação do Nelson aqui
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - run: cd functions && npm install --no-audit --no-fund
+      # functions/.env não está no git: recria-o a partir do ambiente «producao». Só escreve o que estiver definido.
+      - name: Escrever functions/.env
+        env:
+          MUNDO_SEM_OURO: ${{ vars.MUNDO_SEM_OURO }}
+          ADMOB_AD_UNIT: ${{ vars.ADMOB_AD_UNIT }}
+          ENFORCAR_APPCHECK: ${{ vars.ENFORCAR_APPCHECK }}
+          BONUS_PEPPER: ${{ secrets.BONUS_PEPPER }}
+        run: |
+          : > functions/.env
+          for k in MUNDO_SEM_OURO ADMOB_AD_UNIT ENFORCAR_APPCHECK BONUS_PEPPER; do
+            v="${!k}"; [ -n "$v" ] && printf '%s=%s\n' "$k" "$v" >> functions/.env
+          done
+          echo "Variáveis definidas: $(cut -d= -f1 functions/.env | tr '\n' ' ')"
+      - name: Verificação de segurança (ANUNCIOS_TESTE_UIDS nunca em produção)
+        run: "! grep -q '^ANUNCIOS_TESTE_UIDS' functions/.env"
+      - name: Publicar
+        run: npx -y firebase-tools@14 deploy --only functions,firestore:rules --project mister---futebol --non-interactive
+      - name: Confirmar funções ativas
+        run: npx -y firebase-tools@14 functions:list --project mister---futebol --non-interactive
