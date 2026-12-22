@@ -2432,3 +2432,9 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 }
 @keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){#rotov .rot-i{animation:none!important}}
+
+/* v188: elementos fixos respeitam o recorte da câmara (Android horizontal) */
+.advpop { left: max(14px, env(safe-area-inset-left)); }
+.pzbox { right: max(10px, env(safe-area-inset-right)); top: max(64px, calc(env(safe-area-inset-top) + 10px)); }
+.toast, #toast, #toasts { margin-left: env(safe-area-inset-left); margin-right: env(safe-area-inset-right); }
+@media (max-width: 760px) { .advpop { width: min(360px, calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right))); } }
