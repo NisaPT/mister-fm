@@ -1,5 +1,5 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Mister» com «by Nizart» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -12,7 +12,7 @@
   var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var root = document.createElement('div');
-  root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nizart');
+  root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
   root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
   var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
   var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
@@ -111,9 +111,9 @@
     var x = cx - tot / 2, base = H * .54 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
     frame(t, fs, base, tot);
-    var up = ease((t - 2.4) / .6); // «by Nizart» por baixo do título
+    var up = ease((t - 2.4) / .6); // «by Nisarts» por baixo do título
     g.save(); g.globalAlpha = up; g.fillStyle = '#d6e6f2'; g.shadowColor = 'rgba(150,200,235,.6)'; g.shadowBlur = SB(fs * .1); g.font = 'italic 400 ' + Math.max(14, fs * .42) + 'px ' + SERIF; g.textAlign = 'center';
-    g.fillText('by Nizart', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
+    g.fillText('by Nisarts', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
     // bola a rolar da esquerda para a direita por baixo do nome (r = .5 .. 3.5 s)
     var bu = cl((r - .5) / 3, 0, 1);
     if (bu > 0 && bu < 1) {
