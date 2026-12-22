@@ -837,6 +837,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var app = $('#app');
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
+    if (needConsent()) return consentScreen(app);
     if (needLogin()) return loginScreen(app);
     ouroTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
     if (U.screen === 'title') return titleScreen(app);
@@ -1514,6 +1515,25 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (A.offline) { try { return !localStorage.getItem('mfm_login'); } catch (e) { return true; } }
     return !A.signedIn();
   }
+  // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
+  // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
+  // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
+  var LEGAL_V = '2026-12-22';
+  function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
+  function needConsent() {
+    if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
+    var c = consentGet(); return c.u13 ? true : c.v !== LEGAL_V || (c.age !== '13-17' && c.age !== '18+');
+  }
+  function consentScreen(app) {
+    var c = consentGet(), u13 = !!c.u13, sel = U.ageSel || '';
+    var ab = function (k, t) { return '<button type="button" class="agebtn' + (sel === k ? ' on' : '') + '" data-act="agepick" data-b="' + k + '" aria-pressed="' + (sel === k) + '">' + t + '</button>'; };
+    app.innerHTML = '<div class="title"><div class="card tcard logincard"><div class="tc-l"><div class="logo logoimg"><img alt="Mister - Treinador Futebol" src="' + logoSrc() + '"><small>2026/27 · ' + APP_V + '</small></div></div><div class="tc-r">' +
+      (u13 ? '<h2 style="margin-top:6px">Ainda não podes jogar</h2><p>O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.</p><p class="dim" style="font-size:11.5px">Neste aparelho só fica guardado que és menor de 13 anos. Para apagar esse registo: <a href="apagar-conta.html" target="_blank" rel="noopener">apagar-conta.html</a>. Contacto: <a href="mailto:nisartspt@gmail.com">nisartspt@gmail.com</a>.</p>'
+        : '<h2 style="margin-top:6px">Antes de jogar</h2><p style="margin:4px 0">Qual é a tua idade?</p><div class="agerow">' + ab('u13', 'Menos de 13') + ab('13-17', '13 a 17') + ab('18+', '18 ou mais') + '</div>' +
+          '<p class="dim" style="font-size:11.5px;margin:10px 0 2px">Ao continuar aceitas os Termos e a Política de privacidade. Não pedimos a data de nascimento.</p><p style="font-size:11.5px;margin:0 0 6px"><a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>' +
+          '<div class="row"><button class="pri" data-act="consent"' + (sel ? '' : ' disabled') + '>Aceitar e continuar</button></div>') +
+      '</div></div></div>';
+  }
   var LOGO_SRC = null;
   function logoSrc() { if (LOGO_SRC == null) { var m = /src="(data:image\/[a-z+]+;base64,[^"]+)"/.exec(titleScreen.toString()); LOGO_SRC = m ? m[1] : 'icon-192.png'; } return LOGO_SRC; }
   function loginScreen(app) {
@@ -1669,7 +1689,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
           MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
@@ -1677,6 +1697,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
         if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (c === 'resource-exhausted' && /^Calma/.test(String((e && e.message) || ''))) { MD.flushSoon(600); return; } // v197: o servidor só aceita 1 envio por 0,4 s: repete em silêncio, sem aviso nem recuo
         if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
       });
@@ -5676,6 +5697,8 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'lvok': closeOv(); if (H().lvq) { var lv1 = H().lvq.shift(); H().lvd = (H().lvd || []).concat(lv1); } autosaveSoon(); lvPopups(); break;
       case 'lvgo': (function () { var un = document.querySelector('.tzov')&&U.tz&&U.tz.mode==='unlock'; closeOv(); if (un && H().lvq) { var lv2 = H().lvq.shift(); H().lvd = (H().lvd || []).concat(lv2); autosaveSoon(); } gotoTab(d.t); })(); break;
       case 'reload': location.reload(); break;
+      case 'agepick': U.ageSel = d.b; render(); break;
+      case 'consent': if (U.ageSel === 'u13') { try { localStorage.setItem('mfm_consent', JSON.stringify({ u13: 1, t: Date.now() })); } catch (e) {} } else if (U.ageSel === '13-17' || U.ageSel === '18+') { try { localStorage.setItem('mfm_consent', JSON.stringify({ v: LEGAL_V, t: Date.now(), age: U.ageSel })); } catch (e) {} } render(); break;
       case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
       case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { AUTH().logout().then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
