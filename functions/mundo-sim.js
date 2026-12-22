@@ -144,8 +144,9 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     let idx = -1; const ini = Date.now();
     for (const cmd of (x.lote || []).slice(0, 1000)) {
-      idx++;
-      if (Date.now() - ini > ORC_CONTA_MS || Date.now() > prazo) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; } // v195: orçamento de tempo por conta e global, para uma conta com muitas ações caras nunca derrubar a jornada de todos G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
+      idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
+      // v195: orçamento de tempo por conta e global, para uma conta com muitas ações caras nunca derrubar a jornada de todos
+      if (Date.now() - ini > ORC_CONTA_MS || Date.now() > prazo) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; }
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
