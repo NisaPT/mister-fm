@@ -15744,7 +15744,7 @@ if (typeof module !== 'undefined') module.exports = G;
     { w: .8, s: [[[0, 0], [.8, 0]], [[.4, 0], [.4, 1]]] },
     { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] }
   ];
-  var COL = [['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2'], ['#c9a24a', '#fff3d2']]; // v194: dourado sóbrio (antes arco-íris néon)
+  var COL = [['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff'], ['#a9c4d6', '#f3f9ff']]; // v194: prata gelo sóbrio (antes arco-íris néon)
   var GAP = .27, SK = .12, GT0 = 3.0, GDUR = .62, GSTEP = .14, GEND = GT0 + GSTEP * 6 + GDUR;
   function pathPts(i, lx, ly, fs) {
     return GL[i].s.map(function (st) { return st.map(function (p) { return [lx + (p[0] + (1 - p[1]) * SK) * fs, ly - (1 - p[1]) * fs]; }); });
@@ -15821,7 +15821,7 @@ if (typeof module !== 'undefined') module.exports = G;
     g.save(); g.globalAlpha = k; g.lineJoin = 'round'; g.lineCap = 'round';
     for (s = -1; s <= 1; s += 2) {
       var xe = s < 0 ? x1 : x2, xi = xe - s * ln;
-      g.shadowColor = 'rgba(255,190,60,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#ffc24a'; g.lineWidth = Math.max(2, fs * .03);
+      g.shadowColor = 'rgba(170,210,235,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#bcd3e0'; g.lineWidth = Math.max(2, fs * .03);
       g.beginPath(); g.moveTo(xi, y1); g.lineTo(xe + s * ch, y1); g.lineTo(xe, y1 + ch); g.lineTo(xe, y2 - ch); g.lineTo(xe + s * ch, y2); g.lineTo(xi, y2); g.stroke();
       g.shadowBlur = SB(6); g.shadowColor = 'rgba(80,240,200,.9)'; g.strokeStyle = 'rgba(100,240,210,.8)'; g.lineWidth = Math.max(1.5, fs * .016);
       for (i = 0; i < 2; i++) { var yy = i ? y2 : y1, dy = i ? 1 : -1; g.beginPath(); g.moveTo(xe + s * (-ln - fs * .1), yy + dy * fs * .08); g.lineTo(cx + s * -fs * 1.25 * -1 * -1, yy + dy * fs * .08); g.stroke(); }
@@ -15861,7 +15861,7 @@ if (typeof module !== 'undefined') module.exports = G;
         var ts = s0 + j * (GDUR / 14), age = t - ts; if (age <= 0 || age > .8) continue;
         var pos = strokeUpTo(g, pp, ease((ts - s0) / GDUR), 1); if (!pos) continue;
         var ang = hs(i, j) * 6.283, sp = fs * (.2 + hs(j, i) * .6), al = 1 - age / .8;
-        g.fillStyle = (j % 3 ? 'rgba(180,255,200,' : 'rgba(255,200,90,') + (al * .95).toFixed(3) + ')'; g.beginPath(); g.arc(pos[0] + Math.cos(ang) * sp * age, pos[1] + Math.sin(ang) * sp * age + fs * .8 * age * age, Math.max(1, fs * .02) * (1 + al), 0, 7); g.fill();
+        g.fillStyle = (j % 3 ? 'rgba(180,255,200,' : 'rgba(215,235,250,') + (al * .95).toFixed(3) + ')'; g.beginPath(); g.arc(pos[0] + Math.cos(ang) * sp * age, pos[1] + Math.sin(ang) * sp * age + fs * .8 * age * age, Math.max(1, fs * .02) * (1 + al), 0, 7); g.fill();
       }
     }
     var fe = t - GEND;
