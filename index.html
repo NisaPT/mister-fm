@@ -9670,17 +9670,17 @@ if (typeof module !== 'undefined') module.exports = G;
   // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
   // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
   // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
-  var LEGAL_V = '2026-12';
+  var LEGAL_V = '2026-12-22';
   function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
   function needConsent() {
-    if (!/[?&]gate=1/.test(location.search) && (/[?&]nogate/.test(location.search) || navigator.webdriver)) return false;
+    if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
     var c = consentGet(); return c.u13 ? true : c.v !== LEGAL_V || (c.age !== '13-17' && c.age !== '18+');
   }
   function consentScreen(app) {
     var c = consentGet(), u13 = !!c.u13, sel = U.ageSel || '';
     var ab = function (k, t) { return '<button type="button" class="agebtn' + (sel === k ? ' on' : '') + '" data-act="agepick" data-b="' + k + '" aria-pressed="' + (sel === k) + '">' + t + '</button>'; };
     app.innerHTML = '<div class="title"><div class="card tcard logincard"><div class="tc-l"><div class="logo logoimg"><img alt="Mister - Treinador Futebol" src="' + logoSrc() + '"><small>2026/27 · ' + APP_V + '</small></div></div><div class="tc-r">' +
-      (u13 ? '<h2 style="margin-top:6px">Ainda não podes jogar</h2><p>O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.</p><p class="dim" style="font-size:11px">Não guardámos mais nada sobre ti.</p>'
+      (u13 ? '<h2 style="margin-top:6px">Ainda não podes jogar</h2><p>O Mister é para maiores de 13 anos. Pede a um adulto ou volta quando tiveres idade.</p><p class="dim" style="font-size:11.5px">Neste aparelho só fica guardado que és menor de 13 anos. Para apagar esse registo: <a href="apagar-conta.html" target="_blank" rel="noopener">apagar-conta.html</a>. Contacto: <a href="mailto:nisartspt@gmail.com">nisartspt@gmail.com</a>.</p>'
         : '<h2 style="margin-top:6px">Antes de jogar</h2><p style="margin:4px 0">Qual é a tua idade?</p><div class="agerow">' + ab('u13', 'Menos de 13') + ab('13-17', '13 a 17') + ab('18+', '18 ou mais') + '</div>' +
           '<p class="dim" style="font-size:11.5px;margin:10px 0 6px">Ao continuar aceitas os <a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>. Não pedimos a data de nascimento.</p>' +
           '<div class="row"><button class="pri" data-act="consent"' + (sel ? '' : ' disabled') + '>Aceitar e continuar</button></div>') +
