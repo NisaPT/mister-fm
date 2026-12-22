@@ -32,7 +32,7 @@
     s.connect(f); f.connect(g); g.connect(out || mg); s.start(t0);
   }
   function whistle(t0, d) { tone(2900, t0, d, { type: 'sine', v: 0.35, vib: 38 }); tone(3050, t0, d, { type: 'sine', v: 0.2, vib: 42 }); }
-  // v194: som da intro (6 s). Alinhado com a animação: swell suave, 7 notas (uma por letra) e brilho final. Corre num barramento próprio para poder parar ao saltar.
+  // v194: som da intro (6 s). Alinhado com a animação: swell suave, 6 notas (uma por letra) e brilho final. Corre num barramento próprio para poder parar ao saltar.
   var ib = null;
   function introStop() { try { if (ib && ctx) { ib.gain.cancelScheduledValues(ctx.currentTime); ib.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); } } catch (e) {} ib = null; }
   function introPlay(getT) { // getT(): segundos desde o início da intro (Infinity se já acabou); só toca se o áudio for permitido
@@ -43,8 +43,8 @@
         var t0 = c.currentTime - el, bus = c.createGain(); bus.gain.value = 1; bus.connect(mg); ib = bus;
         var ev = function (at, fn) { if (at >= el - 0.02) fn(t0 + at); }, o = { out: bus };
         ev(0.5, function (t) { noise(t, 3, 700, 0.05, bus); tone(90, t, 3, { type: 'sine', f2: 160, v: 0.14, out: bus }); }); // bola a rolar
-        var N = [392, 440, 494, 587, 659, 784, 880];
-        for (var i = 0; i < 7; i++) (function (i) { ev(0.7 + i * 0.4, function (t) { tone(N[i], t, 0.3, { type: 'triangle', v: 0.22, out: bus }); noise(t, 0.05, 4200, 0.04, bus); }); })(i);
+        var N = [392, 494, 587, 659, 784, 880];
+        for (var i = 0; i < 6; i++) (function (i) { ev(0.7 + i * 0.4, function (t) { tone(N[i], t, 0.3, { type: 'triangle', v: 0.22, out: bus }); noise(t, 0.05, 4200, 0.04, bus); }); })(i);
         ev(3.93, function (t) { [523, 659, 784].forEach(function (f) { tone(f, t, 1.0, { type: 'triangle', v: 0.2, out: bus }); }); tone(500, t, 0.6, { type: 'sine', f2: 2400, v: 0.08, out: bus }); noise(t, 0.7, 3000, 0.06, bus); });
       };
       if (c.state === 'running') go(); else c.resume().then(go, function () {});

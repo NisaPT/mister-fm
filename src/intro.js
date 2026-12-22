@@ -1,9 +1,9 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Nisarts» (criador) em letras grossas que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nizart» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
-  var D = 6.8, FADE0 = 6.2, NAME = 'NISARTS';
+  var D = 6.8, FADE0 = 6.2, NAME = 'MISTER', SERIF = '"Palatino Linotype",Palatino,"Book Antiqua","Iowan Old Style",Georgia,"Noto Serif",serif';
   var q = location.search, force = /[?&]intro=1/.test(q);
   if (!force && (/[?&]nointro/.test(q) || navigator.webdriver)) return;
   var LG = { pt: ['Saltar', 'um jogo de', 'Tocar para jogar'], en: ['Skip', 'a game by', 'Tap to play'], es: ['Saltar', 'un juego de', 'Toca para jugar'], fr: ['Passer', 'un jeu de', 'Touchez pour jouer'], de: ['Überspringen', 'ein Spiel von', 'Zum Spielen tippen'] }, lg = 'pt';
@@ -12,7 +12,7 @@
   var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var root = document.createElement('div');
-  root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
+  root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nizart');
   root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
   var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
   var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
@@ -106,23 +106,23 @@
   // v194: letras que saltam de cima (pop) e depois balançam, com uma bola a rolar por baixo (opção 4 do Diogo). Tempos em segundos reais r = t / SPEED.
   function title(t) {
     var g = ctx, r = t / SPEED, fs = Math.min(W * (W < H ? .4 : .34) / 6.6, H * .16), cx = W / 2, n = NAME.length, i, adv = [], tot = 0, em = fs * 1.39;
-    g.save(); g.font = '900 ' + em + 'px ' + FONT;
-    for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .03; tot += adv[i]; } g.restore();
+    g.save(); g.font = '400 ' + em + 'px ' + SERIF;
+    for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .1; tot += adv[i]; } tot -= em * .1; g.restore();
     var x = cx - tot / 2, base = H * .54 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
     frame(t, fs, base, tot);
-    var up = ease((t - 2.5) / .5);
-    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(13, Math.min(H * .035, fs * .26)) + 'px ' + FONT; g.textAlign = 'center';
-    g.fillText(T[1].toUpperCase().split('').join(String.fromCharCode(8202, 8202, 8202)), cx, base - fs - fs * .62 + (1 - up) * 10); g.restore();
+    var up = ease((t - 2.4) / .6); // «by Nizart» por baixo do título
+    g.save(); g.globalAlpha = up; g.fillStyle = '#d6e6f2'; g.shadowColor = 'rgba(150,200,235,.6)'; g.shadowBlur = SB(fs * .1); g.font = 'italic 400 ' + Math.max(14, fs * .42) + 'px ' + SERIF; g.textAlign = 'center';
+    g.fillText('by Nizart', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
     // bola a rolar da esquerda para a direita por baixo do nome (r = .5 .. 3.5 s)
     var bu = cl((r - .5) / 3, 0, 1);
     if (bu > 0 && bu < 1) {
-      var br = Math.max(7, fs * .17), bx = -W * .1 + bu * W * 1.2, by = base + fs * .28 + br * .2;
+      var br = Math.max(7, fs * .17), bx = -W * .1 + bu * W * 1.2, by = base + fs * 1.15 + br * .2;
       g.save(); g.translate(bx, by); g.rotate(bu * 6.2832 * 3); g.shadowColor = 'rgba(200,235,255,.7)'; g.shadowBlur = SB(br);
       g.fillStyle = '#eef8ff'; g.beginPath(); g.arc(0, 0, br, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#5d7488';
       g.beginPath(); g.arc(0, 0, br * .38, 0, 7); g.fill(); for (i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.2566) * br * .85, Math.sin(i * 1.2566) * br * .85, br * .2, 0, 7); g.fill(); } g.restore();
     }
-    g.save(); g.font = '900 ' + em + 'px ' + FONT; g.textBaseline = 'alphabetic'; g.fillStyle = '#eaf4fb'; g.shadowColor = 'rgba(170,210,235,.65)'; g.shadowBlur = SB(fs * .18);
+    g.save(); g.font = '400 ' + em + 'px ' + SERIF; g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f9fd'; g.shadowColor = 'rgba(190,225,250,.55)'; g.shadowBlur = SB(fs * .12);
     for (i = 0; i < n; i++) {
       var u = (r - (.6 + i * .4)) / .7; if (u <= 0) continue; u = cl(u, 0, 1);
       var p = 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2), bob = 0, ph = (r - 3.2 - i * .15) / 2;
