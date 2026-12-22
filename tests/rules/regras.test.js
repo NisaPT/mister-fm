@@ -91,7 +91,7 @@ test('gravações pessoais: nunca de outra conta nem sem sessão a sério', asyn
 // ---------- só servidor ----------
 test('Ouro, bónus, denúncias e Mundo Livre: o cliente nunca escreve', async () => {
   const db = ctx('u1');
-  for (const p of ['wallets/u1', 'wallets/u1/ledger/a', 'bonus/u1', 'bonus_aparelhos/h', 'bonus_revisao/u1', 'mundo/w1', 'mundo/w1/clubes/1', 'mundo/w1/treinadores/u1', 'mundo/w1/estado/a', 'mundo/w1/publico/a', 'mundo/w1/privado/u1', 'mundo/w1/classificacao/a', 'mundo/w1/historico/1', 'mundo/w1/denuncias/a', 'mundo/w1/reservas/1', 'denuncias_salas/a', 'compras/a', 'anuncios/u1'])
+  for (const p of ['wallets/u1', 'wallets/u1/ledger/a', 'bonus/u1', 'bonus_aparelhos/h', 'bonus_revisao/u1', 'mundo/w1', 'mundo/w1/clubes/1', 'mundo/w1/treinadores/u1', 'mundo/w1/estado/a', 'mundo/w1/publico/a', 'mundo/w1/privado/u1', 'mundo/w1/classificacao/a', 'mundo/w1/historico/1', 'mundo/w1/denuncias/a', 'mundo/w1/reservas/1', 'mundo/w1/jogos/u1_1_0', 'denuncias_salas/a', 'compras/a', 'anuncios/u1'])
     await assertFails(setDoc(doc(db, p), { gold: 99999 }));
 });
 test('Ouro: o dono lê a carteira, os outros não', async () => {
@@ -104,6 +104,13 @@ test('denúncias de nomes e estado do mundo: nem leitura pelo cliente', async ()
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/estado/a')));
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/reservas/1')));
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/privado/outro')));
+});
+
+test('v197: relato do jogo só o dono lê, um a um, e ninguém lista', async () => {
+  await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'mundo/w1/jogos/u1_1_0'), { uid: 'u1', tick: 1, l: [] }));
+  await assertSucceeds(getDoc(doc(ctx('u1'), 'mundo/w1/jogos/u1_1_0')));
+  await assertFails(getDoc(doc(ctx('u2'), 'mundo/w1/jogos/u1_1_0')));
+  await assertFails(getDocs(collection(ctx('u1'), 'mundo/w1/jogos')));
 });
 
 test('M3: quem se junta só mexe em uids e slots, não noutros campos da sala', async () => {

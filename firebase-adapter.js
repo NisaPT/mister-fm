@@ -169,6 +169,7 @@
       return chain.then(function () { return out; });
     },
     privado: function () { var u = auth.currentUser; if (!u) return Promise.resolve(null); return db.doc('mundo/w1/privado/' + u.uid).get().then(function (d) { if (!d.exists) return null; var x = d.data(), b = x.d; return { g: x.g, club: x.club, d: b.toUint8Array ? b.toUint8Array() : b }; }); },
+    jogo: function (id) { return db.doc('mundo/w1/jogos/' + id).get().then(function (d) { return d.exists ? d.data() : null; }); },
     acoes: function (lote, tac) { return fnCall('mundoAcoes', { lote: lote, tac: tac }); },
     classificacao: function (key) { return db.doc('mundo/w1/classificacao/' + key).get().then(function (d) { return d.exists ? d.data() : null; }); },
     historico: function () { return db.collection('mundo/w1/historico').get().then(function (q) { var o = []; q.forEach(function (d) { o.push(d.data()); }); return o.sort(function (x, y) { return y.epoca - x.epoca; }); }); },
