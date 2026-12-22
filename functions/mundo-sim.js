@@ -142,6 +142,8 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
     if (hIdx < 0) { apagar.push(d.ref); continue; }
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
+    // v201: o dia das missões é sempre o do servidor: abre-se aqui antes de repetir as ações (os marcos «missão + dia» ficam em h.dm e no registo do treinador)
+    try { S.turn = hIdx; G.dmDia(hIdx, hojeLisboa()); } catch (e) {}
     let idx = -1; const ini = Date.now();
     for (const cmd of (x.lote || []).slice(0, 1000)) {
       idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
@@ -152,7 +154,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
         E.tot++;
         if (!primitivo(a)) { falhas.push('Ação inválida.'); E.rej++; continue; }
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
-        if (f === 'pzStreak' || f === 'treinoAmigavel') a.splice(0, a.length, hojeLisboa()); // v190: o dia do jogo de treino também é sempre o do servidor
+        if (f === 'pzStreak' || f === 'treinoAmigavel' || f === 'dmDia' || f === 'torneioJovem') a.splice(0, a.length, hojeLisboa()); // v190: o dia do jogo de treino também é sempre o do servidor
         S.turn = hIdx; let r;
         // v191: livres de adultos: quem reservou primeiro ganha; no máximo MAX_LIVRES por jornada (assim um novo não «limpa» o mercado de livres)
         const pidL = Number(a[0]), pL = (f === 'signFree' || f === 'contractNegotiate') ? S.players[pidL] : null; // o ID é sempre numérico; «livre de adulto» decide-se pelo estado do servidor, nunca pelo yth que vem do cliente
@@ -302,6 +304,10 @@ async function publicar(G, antes, dono, resultados, tick, estat, vmap) {
     vistos[o.uid] = { c, r, h, hora };
     const E = estat[o.uid] || {};
     b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
+      // v201: registo «missão + dia» (só o servidor escreve): missões feitas e moedas pagas por dia
+      ...(h.dm && h.dm.d ? { missoes: { [h.dm.d]: { feitas: Object.keys(h.dm.ok || {}), moedas: h.dm.c || 0 } } } : {}),
+      // v201: registo do Torneio Jovem (pontos de evolução pagos por dia; os tetos por jogador estão no motor)
+      ...(h.tj && h.tj.d ? { torneioJovem: { [h.tj.d]: { pontos: h.tj.tot || 0, vitorias: h.tj.w || 0 } } } : {}),
       // v162: contadores do anti-farm do bónus de boas-vindas (functions/bonus.js): jornadas jogadas, ações tentadas/recusadas e negócios executados com outros treinadores reais (por parceiro)
       jornadas: FieldValue.increment(1), acoes: FieldValue.increment(E.tot || 0), acoesRec: FieldValue.increment(E.rej || 0), negHum: FieldValue.increment(E.hum || 0), negPar: Object.fromEntries(Object.entries(E.par || {}).map(([k, n]) => [k, FieldValue.increment(n)])) }, { merge: true });
   });
