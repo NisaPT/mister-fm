@@ -161,7 +161,7 @@
     eu: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('mundo/w1/treinadores/' + u.uid).get().then(function (d) { return d.exists ? d.data() : null; }); },
     escolher: function (club, nome) { return fnCall('mundoEscolher', { club: club, nome: nome }); },
     largar: function () { return fnCall('mundoLargar'); },
-    presenca: function () { return fnCall('mundoPresenca'); },
+    presenca: function (tel) { return fnCall('mundoPresenca', tel ? { tel: tel } : undefined); },
     meta: function () { return db.doc('mundo/w1/publico/meta').get().then(function (d) { return d.exists ? d.data() : null; }); },
     estado: function (meta) {
       var out = [], chain = Promise.resolve(), k;

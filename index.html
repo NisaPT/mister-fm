@@ -4198,10 +4198,14 @@ var G = (function () {
     return out;
   }
   // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v188: arranque do Mundo Livre no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
+  // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
+  function mundoArranque(h) { if (!h || h.lvAll) return false; var m = lvXp(4); if ((h.xp || 0) >= m) return false; h.xp = m; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; }
+  function mundoMigrar() { var n = 0; S.humans.forEach(function (h) { if (mundoArranque(h)) n++; }); return n; } // treinadores do Mundo que entraram antes do nível 4 de arranque
   function mundoAdd(name, club, color) {
     var c = S.clubs[club]; if (!c || c.human >= 0 || c.isB) return false;
     c.human = S.humans.length; c.tac.auto = false; autoLineup(c);
-    var h = newHuman(name, club, color || 0); S.humans.push(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
+    var h = newHuman(name, club, color || 0); S.humans.push(h); mundoArranque(h); ycInit(h); seedEsc(c); c._obj = objective(c); ensureBoard(h);
     msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
     return true;
   }
@@ -8038,7 +8042,7 @@ var G = (function () {
   return {
     newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
-    changeClub: changeClub, addHuman: addHuman, CL_ALLOC: CL_ALLOC,
+    changeClub: changeClub, addHuman: addHuman, mundoMigrar: mundoMigrar, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
     POS: POS, POS_PT: POS_PT, POS_LONG: POS_LONG, ATTR_OUT: ATTR_OUT, ATTR_GK: ATTR_GK, FORMATIONS: FORMATIONS, INS: INS, INS_DEF: INS_DEF, MENT: MENT, WINDOW: WINDOW, WIN_S: WIN_S, WIN_W: WIN_W, winEnd: winEnd, LEAGUE_LAST: LEAGUE_LAST, SEASON_WEEKS: SEASON_WEEKS,
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,
@@ -8057,7 +8061,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v187'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v188'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9645,7 +9649,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Mundo Livre, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.api().presenca().catch(function () {}); MD.more(); } if (U.screen === 'mundo') render(); })
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); } if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
@@ -9687,6 +9691,10 @@ if (typeof module !== 'undefined') module.exports = G;
         };
       });
     },
+    // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
+    telKey: function () { return 'mfm_mdtel_' + (CLD.uid || ''); },
+    telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
+    telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
     MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
@@ -10215,7 +10223,7 @@ if (typeof module !== 'undefined') module.exports = G;
   var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
