@@ -983,6 +983,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function showTz(z, mode) {
     var h = H(), Z = TZ[z], steps = Z.s, feat = null;
     if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + Z.s[0].x + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
+    if (U.mundo && z === 'youth' && (mode === 'first' || mode === 'review')) steps = Z.s.slice(0, 1).concat([{ ic: '🌱', t: 'Torneio Jovem', x: 'Os teus jovens jogam todos os dias! O <b>Torneio Jovem</b> tem 4 jogos curtos contra equipas jovens. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Há limites por dia, semana e mês, e nunca passam o potencial do jogador, por isso aproveita todos os dias. Os pontos gastam-se em <b>Treinos</b>. Começa já o primeiro torneio, no Painel ou aqui na Academia.' }], Z.s.slice(1)); // v201: o tutorial da Academia explica o Torneio Jovem desde o 1.º dia
     if (mode === 'first') { h.tz = h.tz || {}; h.tz[z] = 1; autosaveSoon(); }
     var all = TZ_ORDER.filter(function (k) { return tzOpen(h, k) && !tzSeen(h, k); }).length;
     tzOpenUI({ z: z, i: 0, mode: mode, steps: steps, feat: feat, all: all });
@@ -1631,7 +1632,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -1775,17 +1776,17 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     hojeKey: function () { return 'mfm_mdhoje_' + (CLD.uid || ''); },
     hojeGet: function () { try { var v = JSON.parse(localStorage.getItem(MD.hojeKey()) || 'null'); return v && v.d === MD.dayKey() && v.t ? v.t : {}; } catch (e) { return {}; } },
     visit: function (tab) { if (U.mundo && tab === 'tactics' && !U.mundo.replay) { var hh = H(); if (hh && hh.ms && !hh.ms.off && hh.ms.free && !hh.ms.tac) G.msTac(U.mundo.idx); } if (!U.mundo || { tactics: 1, news: 1, transfers: 1, squad: 1 }[tab] !== 1) return; var t = MD.hojeGet(); if (t[tab]) return; t[tab] = 1; try { localStorage.setItem(MD.hojeKey(), JSON.stringify({ d: MD.dayKey(), t: t })); } catch (e) {} },
+    // v201: «Missões do dia»: 3 missões de FAZER (jogos de treino, olheiro, renovação, instrução, livre) no lugar das tarefas de «ver». Prémio fixo e pequeno em moedas, só no servidor.
+    dm: function () { if (U.mundo && !U.mundo.replay && S()) G.dmDia(U.mundo.idx, MD.dayKey()); },
     hojeCard: function (h, c) {
-      var v = MD.hojeGet(), unread = vm(h).filter(function (m) { return !m.read; }).length, hurt = G.squad(c.id).filter(function (p) { return !p.yth && (p.inj > 0 || p.sus > 0); }).length, L = [];
-      var row = function (tab, ic, txt, done) { if (lockedFeat(tab)) return; L.push({ done: done, h: nxLi(done ? '✅' : ic, txt, { act: ' data-act="tab" data-t="' + tab + '"', cls: done ? 'done' : '' }) }); };
-      row('tactics', '📋', 'Rever a tática e o onze antes da jornada', !!v.tactics);
-      row('news', '📩', unread ? '<b>' + unread + '</b> mensagem' + (unread === 1 ? '' : 'ns') + ' por ler' : 'Mensagens em dia', !unread && !!v.news);
-      row('squad', '🩹', hurt ? '<b>' + hurt + '</b> lesionado' + (hurt === 1 ? '' : 's') + ' ou castigado' + (hurt === 1 ? '' : 's') + ': ver o plantel' : 'Ver o estado do plantel', !!v.squad);
-      row('transfers', '🔁', 'Espreitar o mercado', !!v.transfers);
-      if (!L.length) return '';
+      MD.dm(); var L = G.dmList(h); if (!L.length) return '';
+      var rows = L.map(function (x) {
+        var lk = lockedFeat(x.tab) && x.tab !== 'home';
+        return nxLi(x.done ? '✅' : x.ic, '<b>' + x.t + '</b>' + (x.n > 1 ? ' <span class="dim">' + x.p + '/' + x.n + '</span>' : '') + '<small>' + (x.done ? 'Feito! +' + money(G.DM_COIN) + ' para o clube.' : x.x + ' +' + money(G.DM_COIN)) + '</small>', { act: ' data-act="tab" data-t="' + x.tab + '"', cls: x.done ? 'done' : lk ? 'nolk' : '' });
+      }).join('');
       var n = L.filter(function (x) { return x.done; }).length, nx = MD.proxima();
-      return nxCard('<div class="nx-lis">' + L.map(function (x) { return x.h; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Tudo feito por hoje. ' : '') + 'Próxima jornada ' + MD.nextTxt() + '.</p>',
-        { t: 'O que fazer hoje', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
+      return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
+        { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
     },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer
     jogosJornada: function () {
@@ -2513,7 +2514,9 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
+    if (U.mundo) { var tjc = tjCard(h, d++); if (tjc) w.push(tjc); } // v201: Torneio Jovem diário (desde o dia 1)
     if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
+    if (U.mundo) { var oc = oppCard(h, d++); if (oc) w.push(oc); w.push(mtCard(h, d++)); } // v201
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -2910,6 +2913,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var html = (sub !== 'tor' ? ytBanner() : '') + fmStrip(c) + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
       nxKpi('🏫', 'Nível', lv + '/' + G.AC_MAX, 'gold') + nxKpi('🌱', 'Jovens', yAll.length) + nxKpi('⭐', 'Prontos', ready, ready ? 'hot' : '')) + nxTabs('ysub', sub, tabs).replace('class="nx-tabs"', 'class="nx-tabs t4"') + '<div class="nx-body">';
     if (sub === 'jov') {
+      if (U.mundo) html += tjCard(h, 0);
       if (rqL.length || wtL.length) html += nxCard((rqL.length ? '<p><b class="acc">' + rqL.length + '</b> ' + (rqL.length > 1 ? 'jovens prontos' : 'jovem pronto') + ' para descobrir a raridade:</p><div class="nx-acts rvrow">' + rqL.map(function (p) { return '<button class="pri rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 ' + esc(G.pname(p)) + '</button>'; }).join('') + '</div>' : '') +
         '<p class="nx-sub" style="margin:8px 0 0">A raridade de um jovem fica escondida até ele mostrar o que vale: <b>5 jogos numa época</b> (Juniores ou equipa principal) ou <b>19 anos</b>. Nessa altura recebes um aviso e aparece o botão <b>🔍 Descobrir raridade</b> no cartão dele e na ficha.' + (wtL.length ? ' Ainda à espera: ' + wtL.length + ' (toca em <b>🔒 Raridade</b> para ver o que falta).' : '') + '</p>', { t: 'Raridade dos jovens', ic: '🔍', cls: 'rvinfo' + (rqL.length ? ' hot' : '') });
       var any = 0, k = 0, yv = U.yView || 'cards';
@@ -3957,10 +3961,47 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
     return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
   }
+  // v201: «Relatório do adversário» e «Metas da época» no Painel do Modo Online (só leitura; nada vai para o servidor)
+  function oppCard(h, d) {
+    var R = G.oppReport(S().turn); if (!R) return '';
+    var o = R.opp, fc = { V: 'win', E: 'acc', D: 'loss' }, c = myClub();
+    var body = '<div class="row">' + crest(o, 28) + '<span class="grow"><b>' + esc(o.name) + '</b><br><small class="dim">' + (R.home ? 'Em casa' : 'Fora') + ' · joga em ' + R.form + ', ' + esc(R.ment) + '</small></span><span>' + (R.last.length ? R.last.map(function (x) { return '<b class="' + fc[x] + '">' + x + '</b>'; }).join(' ') : '') + '</span></div>' +
+      (R.det ? R.lines.map(function (l, i) { return '<div class="ab"><span>' + l.n + '</span><i class="abar"><u class="' + (i === 0 ? 'a4' : i === 1 ? 'a3' : 'a2') + '" style="width:' + Math.min(100, l.v) + '%"></u></i><b>' + l.v + '</b></div>'; }).join('') : '<p class="dim" style="margin:6px 0">Sem detalhes: contrata um analista melhor.</p>') +
+      '<p class="acc" style="margin:8px 0 0">💡 ' + esc(R.tip) + '</p><div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Ajustar a tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Relatório completo</button>' : '') + '</div>';
+    return nxCard(body, { t: 'Relatório do adversário', ic: '🔎', d: d, cls: 'h-opp' });
+  }
+  function mtCard(h, d) {
+    var L = G.mtList(h), pos = L[0].pos, lis = L.map(function (x) { return nxLi(x.now ? '✅' : x.ic, esc(x.t) + '<small>' + (x.j ? (x.now ? 'No bom caminho' : 'Ainda por cumprir') : 'A época ainda não começou') + '</small>', { cls: x.now ? 'done' : '' , r: '+' + G.MT_XP + ' XP' }); }).join('');
+    return nxCard('<div class="nx-lis">' + lis + '</div><p class="nx-sub" style="margin:8px 0 0">Contam pelo resultado final da época (não por lugares subidos). Cada meta dá +' + G.MT_XP + ' XP e um selo; sem moedas nem Ouro. Agora: ' + (pos ? pos + 'º' : '—') + '.</p>', { t: 'Metas da época', ic: '🏁', d: d, cls: 'h-mt' });
+  }
+  // v201: Torneio Jovem diário (Modo Online): 4 jogos curtos dos juniores, prémio em pontos de evolução (só o servidor conta de verdade, com os tetos)
+  function tjCard(h, d) {
+    var I = G.tjInfo(S().turn, MD.dayKey()); if (!I) return '';
+    var L = I.last && I.last.d === MD.dayKey() ? I.last : null, body, pill;
+    if (L) {
+      body = '<div class="nx-lis">' + L.j.map(function (x, i) { return nxLi(x.gf > x.ga ? '✅' : x.gf === x.ga ? '➖' : '❌', 'Jogo ' + (i + 1) + ': <b>' + x.gf + '-' + x.ga + '</b> vs ' + esc(x.o) + (x.sc.length ? '<small>⚽ ' + x.sc.map(esc).join(', ') + '</small>' : ''), { r: '' }); }).join('') + '</div>' +
+        '<p class="nx-sub" style="margin:8px 0 0">Ganhaste <b>' + L.tot + ' pontos de evolução</b> para os jovens (' + L.w + ' vitória' + (L.w === 1 ? '' : 's') + '). O próximo torneio abre à meia-noite (Lisboa).</p>' +
+        (L.reg.length ? '<details class="nx-sub"><summary>Registo dos pontos</summary>' + L.reg.map(function (x) { return '<div>+' + x.v + ' · ' + esc(x.n) + ' · jogo ' + x.j + '</div>'; }).join('') + '</details>' : '') +
+        '<div class="nx-acts"><button data-act="tab" data-t="youth">🌱 Gastar pontos na Academia</button></div>';
+      pill = nxPill('Feito', 'on');
+    } else if (!I.ok) {
+      body = nxEmpty('🌱', 'Sem camada jovem suficiente', 'Precisas de ' + I.need + ' juniores aptos (até aos ' + 19 + ' anos). Tens ' + I.eligible + '. Vê a Academia.', '<button class="pri" data-act="tab" data-t="youth">🌱 Abrir a Academia</button>');
+      pill = nxPill('Bloqueado', 'info');
+    } else {
+      body = '<p class="nx-sub" style="margin:0 0 8px">Os teus jovens jogam todos os dias! <b>' + I.N + ' jogos curtos</b> contra equipas jovens da IA. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Limites por dia, semana e mês, nunca acima do potencial. Não conta para a liga. Sem moedas, Ouro nem sorteios.</p><div class="nx-acts"><button class="pri" data-act="tjplay">▶ Jogar o Torneio Jovem</button></div>';
+      pill = nxPill('Hoje', 'hot');
+    }
+    return nxCard(body, { t: 'Torneio Jovem', ic: '🌱', d: d, cls: 'h-tj', r: pill });
+  }
+  function tjPlay() {
+    if (!U.mundo || U.mundo.replay) return; MD.dm();
+    var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
+    render(); toast('Torneio Jovem: +' + r.tot + ' pontos de evolução.');
+  }
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
     var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
-    var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
+    MD.dm(); var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
     var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
     closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
@@ -5656,6 +5697,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
+      case 'tjplay': tjPlay(); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário

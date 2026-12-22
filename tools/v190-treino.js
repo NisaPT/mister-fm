@@ -38,5 +38,5 @@ ok(h.ms && h.ms.treino === 1, 'a missão «jogar 1 jogo de treino» fica cumprid
 // o nome da ação passa na lista permitida do servidor e a data vem do servidor
 ok(/^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G.treinoAmigavel)), 'treinoAmigavel entra na lista permitida (1.º parâmetro hIdx)');
 ok(!/^(ad[A-Z]|mundo)/.test('treinoAmigavel') && !/^(ad[A-Z]|mundo)/.test('treinoJogo'), 'não é recusada pelo filtro NEGADAS');
-const ui = require('fs').readFileSync(__dirname + '/../src/ui.js', 'utf8'); ok(/H: \{ treinoAmigavel: 1,/.test(ui) && !/H: \{[^}]*treinoJogo/.test(ui), 'o cliente regista só treinoAmigavel (treinoJogo não vai para o servidor)');
+const ui = require('fs').readFileSync(__dirname + '/../src/ui.js', 'utf8'); ok(/H: \{ (?:torneioJovem: 1, dmDia: 1, )?treinoAmigavel: 1,/.test(ui) && !/H: \{[^}]*treinoJogo/.test(ui), 'o cliente regista só treinoAmigavel (treinoJogo não vai para o servidor)');
 process.exit(bad ? 1 : 0);
