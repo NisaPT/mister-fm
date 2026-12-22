@@ -24,11 +24,11 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
   await p.waitForSelector('[data-act=mdinfo]', { timeout: 20000 });
   console.log('jogo aberto; botão:', (await p.textContent('[data-act=mdinfo]')).trim());
   const idx = await p.evaluate(() => G.S.humans.findIndex(h => h.club === 300));
-  const r = await p.evaluate((i) => { const ini = JSON.parse(localStorage.getItem('mfm_mdq_u1') || '{"q":[]}').q.length; let ok = 0; for (let k = 0; k < 205; k++) { const x = G.setTix(i, 1 + (k % 5) / 10); if (!x || x.ok !== false) ok++; } return { ok: ok + ini, ls: JSON.parse(localStorage.getItem('mfm_mdq_u1')).q.length, tix: G.S.clubs[300].bal }; }, idx);
+  const r = await p.evaluate((i) => { const ini = JSON.parse(localStorage.getItem('mfm_mdq_u1') || '{"q":[]}').q.length; let ok = 0; for (let k = 0; k < 3005; k++) { const x = G.setTix(i, 1 + (k % 5) / 10); if (!x || x.ok !== false) ok++; } return { ok: ok + ini, ls: JSON.parse(localStorage.getItem('mfm_mdq_u1')).q.length, tix: G.S.clubs[300].bal }; }, idx);
   const T = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; }; let bad = 0;
-  T(r.ok === 200 && r.ls === 200, 'só 200 ações aplicadas e guardadas (aplicadas ' + r.ok + ', guardadas ' + r.ls + ')');
+  T(r.ok === 3000 && r.ls === 3000, 'só 3000 ações aplicadas e guardadas (aplicadas ' + r.ok + ', guardadas ' + r.ls + ')');
   const antes = await p.evaluate((i) => { const t = G.S.clubs[300].bal; const x = G.scoutNow(i); return { x: x && x.ok, t, d: G.S.clubs[300].bal }; }, idx);
-  T(antes.x === false && antes.t === antes.d, 'a 201.ª (scoutNow) é recusada antes de aplicar: o saldo não muda');
+  T(antes.x === false && antes.t === antes.d, 'a 3001.ª (scoutNow) é recusada antes de aplicar: o saldo não muda');
   T(!errs.length, 'sem erros JS');
   console.log(bad ? 'FALHAS' : 'tudo OK'); await b.close(); process.exit(bad ? 1 : 0);
 })();

@@ -1620,7 +1620,7 @@ var APP_V='v194'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         var hid = !!MD.H[n]; // lista fixa: algumas funções já vêm embrulhadas pelo diário da espera e a assinatura não se lê
         if (!hid && !MD.EXTRA[n]) return;
         G[n] = function () {
-          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && MD.cheia(m, n) && (!hid || a[0] === m.idx)) { toast('Chegaste ao limite de ações desta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Limite de ações desta jornada atingido. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
+          var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Muitas ações seguidas nesta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Muitas ações seguidas nesta jornada. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
           if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
           if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
@@ -1633,12 +1633,9 @@ var APP_V='v194'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
     telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
-    MAXT: 400, // igual a MAX_ACOES_TOTAL em functions/mundo.js (teto de tudo, incluindo as ações livres)
-    LIVRES: { rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1 }, // fix: escolher as cartas das recompensas de nível não conta para o limite de MAXQ (igual a LIVRES em functions/mundo.js)
-    cheia: function (m, n) { if (Object.prototype.hasOwnProperty.call(MD.LIVRES, n)) return m.q.length >= MD.MAXT; var c = 0; m.q.forEach(function (x) { if (!Object.prototype.hasOwnProperty.call(MD.LIVRES, x.f)) c++; }); return c >= MD.MAXQ || m.q.length >= MD.MAXT; },
+    MAXQ: 3000, // v195: já não há limite por jogada; isto é só um teto técnico contra listas gigantes (igual a MAX_ACOES em functions/mundo.js)
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
-    rec: function (f, a) { var m = U.mundo; if (MD.cheia(m, f)) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
+    rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
     flushSoon: function (ms) { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, ms || 1500); }, // só para repetir depois de falhar
