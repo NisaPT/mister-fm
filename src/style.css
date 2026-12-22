@@ -2284,7 +2284,7 @@ body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !im
 .shop-it .si-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .shop-it .si-t small { opacity: .75; white-space: normal; }
 .shop-it .si-p { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #d9b865; color: #111; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* v149 Mundo Livre */
+/* v149 Modo Online */
 .mdl { display: grid; gap: 8px; margin-top: 10px; }
 .mdc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(22, 32, 46, .6); }
 .mdi { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -2412,7 +2412,7 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 .modal.fsm { height: auto !important; max-height: 90dvh; align-self: center; }
 .fsm .nx-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fsm .nx-kpi { padding: 6px 8px; min-width: 0; }
 .nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
-/* v176: "O que fazer hoje" (Mundo Livre) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
+/* v176: "O que fazer hoje" (Modo Online) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
 .nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
 .nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
 @container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }

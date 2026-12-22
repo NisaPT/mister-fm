@@ -18,5 +18,5 @@ O identificador do aparelho é o ID de instalação do Firebase (muda ao desinst
 - `npm audit --omit=dev` em `functions/`: 8 avisos **moderados**, todos transitivos de `firebase-admin` (`@google-cloud/storage`, `retry-request`, `teeny-request`). Não há correção sem atualizar o `firebase-admin` para outra versão maior; fica para a revisão da Tânia e do Hugo.
 - `app/`: o `npm audit` não correu (sem ficheiro de bloqueio; correr `npm install` em `app/` e depois `npm audit`). O Firebase JS está fixo em 10.12.2 na app e no site.
 
-## B6: dados públicos no Mundo Livre
+## B6: dados públicos no Modo Online
 `mundo/{w}/clubes` e `classificacao` mostram `uid` e nome do treinador a qualquer conta com sessão. É público no jogo e a política de privacidade já diz que o nome de treinador é visível a todos. Não se muda.
