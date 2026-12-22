@@ -701,7 +701,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cloudFlush(); else if (U.screen === 'title') render(); });
   window.addEventListener('pagehide', cloudFlush);
   function saveGame(title, force) {
-    if (U.mundo || (S() && S().mundo)) { if (U.mundo) MD.flushSoon(); return Promise.resolve(true); } // o mundo vive no servidor: não se grava como jogo pessoal
+    if (U.mundo || (S() && S().mundo)) { if (U.mundo) { MD.save(); MD.flushSoon(); } return Promise.resolve(true); } // o mundo vive no servidor: não se grava como jogo pessoal
     if (U.wmode) { WP.put(WP.capture()); return Promise.resolve(true); }
     var s = S();
     if (!s.saveId) s.saveId = 'g' + Date.now().toString(36);
@@ -1645,10 +1645,23 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
     telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    MAXQ: 1000, // v195: já não há limite por jogada; isto é só um teto técnico contra listas gigantes (igual a MAX_ACOES em functions/mundo.js)
+    MAXQ: 200, // v196b: igual ao que o servidor PUBLICADO aceita (MAX_ACOES=200 e 100 KB). Voltar a 1000 só depois de o Hugo publicar functions/mundo.js (v195, MAX_ACOES=1000)
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
     rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
-    save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },
+    save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q, tac: S() ? MD.tacOf() : null })); } catch (e) {} }, // v198: guarda também a tática (formação, mentalidade, onze, instruções): o servidor tem-na, mas o jogo reabre com o estado da última jornada e ela perdia-se
+    // v198: repõe a tática guardada neste aparelho (mesmos campos que o servidor aplica em aplicarTacCompleta)
+    applyTac: function (club, t) {
+      var c = S().clubs[club]; if (!c || !t || typeof t !== 'object') return;
+      if (typeof t.form === 'string' && MD_FORMS.indexOf(t.form) >= 0) c.tac.form = t.form;
+      if (t.ment === 'def' || t.ment === 'bal' || t.ment === 'att') c.tac.ment = t.ment;
+      if (t.ins && typeof t.ins === 'object') ['press', 'width', 'tempo', 'line', 'pass'].forEach(function (k) { var v = t.ins[k]; if (v === 0 || v === 1 || v === 2) c.tac.ins[k] = v; });
+      var mine = function (i) { var p = S().players[i]; return Number.isInteger(i) && p && p.club === club; };
+      if (Array.isArray(t.xi) && t.xi.length === c.tac.xi.length && t.xi.every(function (i) { return i === -1 || mine(i); })) {
+        c.tac.xi = t.xi.slice(); if (Array.isArray(t.subs) && t.subs.length <= 12 && t.subs.every(mine)) c.tac.subs = t.subs.filter(function (i) { return c.tac.xi.indexOf(i) < 0; }); c.tac.auto = !!t.auto;
+      }
+      if (t.sp && typeof t.sp === 'object') { c.tac.sp = c.tac.sp || { pen: -1, fk: -1, cor: -1 }; ['pen', 'fk', 'cor'].forEach(function (k) { if (Number.isInteger(t.sp[k]) && (t.sp[k] === -1 || mine(t.sp[k]))) c.tac.sp[k] = t.sp[k]; }); }
+      try { if (c.tac.auto || !(c.tac.xi || []).some(function (i) { return i >= 0; })) G.autoLineup(c); else G.validateLineup(c); } catch (e) { G.autoLineup(c); }
+    },
     tacOf: function () { var c = S().clubs[U.mundo.club], t = c.tac; return { form: t.form, ment: t.ment, ins: t.ins, xi: t.xi, subs: t.subs, sp: t.sp, auto: !!t.auto }; },
     flushSoon: function (ms) { if (MD.ft) clearTimeout(MD.ft); MD.ft = setTimeout(MD.flush, ms || 1500); }, // só para repetir depois de falhar
     // v180: envio imediato; se já há um envio a correr, junta-se e envia de novo logo a seguir com tudo
@@ -1656,7 +1669,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
           MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
@@ -1664,6 +1677,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
         if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
       });
       return MD.fly;
@@ -1786,10 +1800,11 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           MD.uiApply(S().humans[idx]); // v195: tutoriais e avisos já vistos neste aparelho
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
-          var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
+          var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
@@ -5798,7 +5813,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'fmore': (function () { var g = document.querySelector('.nx-search .nx-fgrid'), on = g && g.hidden; U.fMore = !!on; if (g) g.hidden = !on; var b = document.querySelector('.nx-more'); if (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-expanded', !!on); } })(); break;
       case 'fclear': U.filt = { sort: (U.filt || {}).sort }; render(); break;
       case 'autoxi': G.autoLineup(myClub()); render(); break;
-      case 'ment': myClub().tac.ment = d.m; render(); break;
+      case 'ment': myClub().tac.ment = d.m; autosaveSoon(); render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
       // v113: o botão Gravar grava já (neste aparelho e na conta, sem esperar pelo ritmo normal de 60 s) e só diz 'gravado' quando terminou
       case 'save': (function () {
