@@ -7,7 +7,7 @@ var G = (function () {
   var S = null; // estado do jogo
 
   // ---------- utilitários ----------
-  // v180: no Mundo Livre cada ação do dia tem uma semente (conta + jornada + posição): o mesmo pedido dá sempre o mesmo resultado, no aparelho e no servidor (não se repete a jogada até sair bem)
+  // v180: no Modo Online cada ação do dia tem uma semente (conta + jornada + posição): o mesmo pedido dá sempre o mesmo resultado, no aparelho e no servidor (não se repete a jogada até sair bem)
   var RS = null;
   function seedRnd(k) { if (k == null) { RS = null; return; } var h = 1779033703 ^ String(k).length; for (var i = 0; i < String(k).length; i++) { h = Math.imul(h ^ String(k).charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } RS = h >>> 0; }
   function rnd() { if (RS === null) return Math.random(); RS = (RS + 0x6D2B79F5) >>> 0; var t = RS; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -110,7 +110,7 @@ var G = (function () {
   function gameDay(s, w, d) { return Math.round(Date.UTC(s, 7, 8 + (w - 1) * 6 + (d || 0)) / DAY_MS); }
   function today() { return S._dref != null ? S._dref : gameDay(S.season, S.week, S.humans && S.humans.length === 1 ? (S.dayNow || 0) : 0); }
   function seasonDay0() { return gameDay(S.season, 1, 0); }
-  // v161: Mundo Livre com 2 jornadas por dia (S.ritmo2): o calendário das idades corre a metade da velocidade (S.rb = dia em que começou), obras duram o dobro
+  // v161: Modo Online com 2 jornadas por dia (S.ritmo2): o calendário das idades corre a metade da velocidade (S.rb = dia em que começou), obras duram o dobro
   // em semanas de jogo e a evolução anual dos seniores vale metade por época: tudo o que não é jogo anda ao ritmo de antes por dia real.
   function RT() { return S && S.ritmo2 ? 2 : 1; }
   // v161: ao ligar o ritmo duplo num mundo que já existia, os contratos em curso passam a durar o dobro das épocas que faltam (o mesmo tempo real). Corre uma vez (S.rb).
@@ -475,7 +475,7 @@ var G = (function () {
   function escPlace(c, age) { var e = escForAge(age); return escOpen(c, e) ? e : null; }
   function moveIdx(p, to, yth) {
     if (p.club >= 0 && p.club !== to && S.clubs[p.club] && S.clubs[p.club].human >= 0) { var oc = S.clubs[p.club]; oc.tac.xi = oc.tac.xi.map(function (x) { return x === p.id ? -1 : x; }); oc.tac.subs = oc.tac.subs.filter(function (x) { return x !== p.id; }); }
-    if (to < 0 && p.club >= 0 && S.ritmo2 && S.clubs[p.club] && S.clubs[p.club].human >= 0) p.dispEp = S.season; else if (to >= 0) delete p.dispEp; // v163: o que o treinador dispensa fica protegido da poda (Mundo Livre)
+    if (to < 0 && p.club >= 0 && S.ritmo2 && S.clubs[p.club] && S.clubs[p.club].human >= 0) p.dispEp = S.season; else if (to >= 0) delete p.dispEp; // v163: o que o treinador dispensa fica protegido da poda (Modo Online)
     if (p.club !== to) { delete p.w0; delete p.cy0; delete p.jn; } // v181: o contrato guardado e a marca de troca só valem no mesmo clube
     idxDel(p); p.club = to; if (to >= 0) p.pros = null;
     if (to < 0) p.yth = 0; else if (yth !== undefined) p.yth = yth ? 1 : 0;
@@ -516,7 +516,7 @@ var G = (function () {
     S.clubs.forEach(function (c) { c._obj = objective(c); });
     return S;
   }
-  // v149 Mundo Livre: catálogo estático dos clubes (sem aleatoriedade), para o ecrã de escolha. Os ids batem com newWorld (mesma ordem dos dados).
+  // v149 Modo Online: catálogo estático dos clubes (sem aleatoriedade), para o ecrã de escolha. Os ids batem com newWorld (mesma ordem dos dados).
   function worldCatalog() {
     var out = [];
     DATA_.leagues.forEach(function (L) {
@@ -531,8 +531,8 @@ var G = (function () {
     });
     return out;
   }
-  // v150 Mundo Livre (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
-  // v190: jogos de treino (Mundo Livre, PR C). 3 por dia (dia de Lisboa), sem efeito em tabela, calendário, estatísticas nem clubes da IA.
+  // v150 Modo Online (servidor): juntar e tirar um treinador de um mundo já a andar (assignHumans só serve para o início)
+  // v190: jogos de treino (Modo Online, PR C). 3 por dia (dia de Lisboa), sem efeito em tabela, calendário, estatísticas nem clubes da IA.
   // treinoAmigavel é a AÇÃO (entra na lista do servidor): valores fixos, sem aleatoriedade, só nos titulares do teu clube, sem moedas, Ouro nem caixas.
   // treinoJogo/treinoRivais só lêem: o resultado é só para mostrar, simulado numa fotografia das duas táticas que é reposta no fim (o mundo fica igual, byte a byte).
   var TR = { N: 3, XP: 4, XPDIA: 12, XPNV: 10, RUST: 1, MOR: 1, FIT: 4, FITMIN: 65 };
@@ -569,7 +569,7 @@ var G = (function () {
     var nm = function (id) { var p = S.players[id]; return p ? pname(p) : ''; };
     return { me: c.name, opp: o.name, hg: r.hg, ag: r.ag, gol: r.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return { min: e.min, side: e.side, p: nm(e.p), as: e.as != null ? nm(e.as) : '' }; }) };
   }
-  // v189: missões de arranque do Mundo Livre (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
+  // v189: missões de arranque do Modo Online (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
   // (As 20 cartas de juniores deixaram de existir na v123, por isso não há missão «escolher os 7 juniores».) As marcas ficam em h.ms e são postas pelas próprias ações do motor, por isso o servidor repete-as e o resultado é o mesmo no aparelho e no servidor. XP fixo por missão (MS_XP), sem moedas.
   var MS_XP = 4;
   var MS = [
@@ -583,7 +583,7 @@ var G = (function () {
   function msMark(h, k) { if (!msOn(h) || h.ms[k]) return false; h.ms[k] = 1; coachXp(h, MS_XP, 'Missão de arranque'); return true; }
   function msList(h) { return !msOn(h) ? [] : MS.map(function (m) { return { k: m.k, ic: m.ic, t: m.t, x: m.x, tab: m.tab, done: !!h.ms[m.k], open: !m.need || !!h.ms[m.need] }; }); }
   function msTac(hIdx) { var h = S.humans[hIdx]; if (!msOn(h) || !h.ms.free) return { ok: false }; return { ok: msMark(h, 'tac') }; }
-  // v188: arranque do Mundo Livre no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
+  // v188: arranque do Modo Online no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
   // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
   function mundoArranque(h) { if (!h || h.lvAll || h.ms) return false; var m = lvXp(4); if ((h.xp || 0) >= m) { h.ms = { off: 1 }; return false; } h.xp = m; h.ms = {}; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; } // h.ms = missões de arranque (v189); {off:1} = já tinha nível 4+, não as vê
   function mundoMigrar() { var n = 0; S.humans.forEach(function (h) { if (mundoArranque(h)) n++; }); return n; } // treinadores do Mundo que entraram antes do nível 4 de arranque
@@ -594,7 +594,7 @@ var G = (function () {
     msg(h, 'Bem-vindo ao ' + c.name + '!', 'A direção dá-te as boas-vindas. Objetivo para esta época: <b>' + objective(c).txt + '</b>. Orçamento para transferências: <b>' + money(budget(c)) + '</b>. Boa sorte, mister!');
     return true;
   }
-  // v153 Mundo Livre (fase 3): os clientes não recebem os dados privados dos outros treinadores.
+  // v153 Modo Online (fase 3): os clientes não recebem os dados privados dos outros treinadores.
   // mundoPublico: estado do mundo com cada treinador real reduzido ao que é público (nome, clube, cor, títulos, épocas).
   // mundoPrivado/mundoSetPrivado: o registo completo de UM treinador (mensagens, vigilância, olheiros, direção, academia...), que só o próprio lê.
   function mundoPublico() {
@@ -1711,7 +1711,7 @@ var G = (function () {
     S.humans.forEach(function (h) { (h.msgs || []).forEach(function (m) { if (m.id >= first) { m.s = S.season; m.w = S.week; m.dy = m.k != null ? m.d : 0; } }); });
     S.dayNow = 0; ageSweep(); // v81: aniversários da semana nova
   }
-  // v161: Mundo Livre com 2 jornadas por dia (S.ritmo2): treino e olheiros mantêm o ritmo de 1 semana por dia real. Só avança numa das duas jornadas.
+  // v161: Modo Online com 2 jornadas por dia (S.ritmo2): treino e olheiros mantêm o ritmo de 1 semana por dia real. Só avança numa das duas jornadas.
   function ritmoDia() { return !S.ritmo2 || S.week % 2 === 0; }
   function endWeek0() {
     // depois de todos os jogos da semana
@@ -1731,7 +1731,7 @@ var G = (function () {
       if (p.rust > 0 && p.inj === 0) p.rust--;
       p.mor += (70 + (pc ? 8 * lvOfClub(pc) + skOfClub(pc, 'man', 'R') : 0) - p.mor) * 0.05 + (pc ? (stfAb(pc, 'ass') - 8) * 0.04 : 0);
     }
-    if (ritmoDia()) youthGrowth(); // v161: no Mundo Livre (2 jornadas por dia) o treino dos juniores anda 1x por dia, como antes
+    if (ritmoDia()) youthGrowth(); // v161: no Modo Online (2 jornadas por dia) o treino dos juniores anda 1x por dia, como antes
     if (S.week === 25) develop(0.5);
     if (S.week === 40) S.humans.forEach(function (h) {
       var exp = squad(h.club).filter(function (p) { return p.cy <= S.season; });
@@ -1769,7 +1769,7 @@ var G = (function () {
 
   // ---------- desenvolvimento ----------
   function develop(mult) {
-    mult = mult / RT(); // v161: Mundo Livre: as idades correm a metade, por isso a evolução por época também
+    mult = mult / RT(); // v161: Modo Online: as idades correm a metade, por isso a evolução por época também
     var mx = {}, k, p;
     for (k in S.players) { p = S.players[k]; if (p.club >= 0 && !p.yth && (p.ap || 0) > (mx[p.club] || 0)) mx[p.club] = p.ap; }
     for (k in S.players) {
@@ -1991,7 +1991,7 @@ var G = (function () {
     prunePool();
     S._dref = null;
   }
-  // v163: poda de jogadores livres sem valor no fim de cada época (só Mundo Livre, S.ritmo2). Nunca apaga: quem tem contrato (club >= 0), emprestados,
+  // v163: poda de jogadores livres sem valor no fim de cada época (só Modo Online, S.ritmo2). Nunca apaga: quem tem contrato (club >= 0), emprestados,
   // olheiros/experiência, quem tem prémios, raridade >= 3 (lendários, pa >= 161), quem aparece em ofertas, negociações, cláusulas, mercado recente, hall of fame
   // ou vigilância dos treinadores, nem o que um treinador dispensou há menos de PODA.prot épocas (p.dispEp).
   var PODA = { porFaixa: 3, faixa: 10, kids: [165, 75, 60], idadeMax: 32, prot: 3 }; // kids: máximo de juniores livres por classe de raridade (Comum, Raro, Épico): a mistura 55/25/20 fica como no mundo sem poda
@@ -2853,7 +2853,7 @@ var G = (function () {
     prar: { ic: '⏰', n: '1 semana de obras', d: 'Relógio da Construção de 1 semana: tira 1 semana a uma obra. Fica no inventário.' }
   };
   var PZ_KEYS = ['m10', 'm5', 'm25', 'clk', 'pts', 'm50', 'cwk'], PZ_CAP = { wk: 6, se: 2, st: 7 };
-  function pzWk() { return S.ritmo2 ? 3 : PZ_CAP.wk; } // v161: no Mundo Livre (2 jornadas por dia) o teto de caixas dos objetivos semanais baixa para metade (Pedro)
+  function pzWk() { return S.ritmo2 ? 3 : PZ_CAP.wk; } // v161: no Modo Online (2 jornadas por dia) o teto de caixas dos objetivos semanais baixa para metade (Pedro)
   var PZ_GOALS = {
     win: { g: 'r', w: 3, m: 1, t: 'Ganhar pelo menos 1 jogo', f: function (s) { return s.w >= 1; } },
     unb: { g: 'r', w: 2, m: 0, t: 'Não perder nenhum jogo', f: function (s) { return s.l === 0; } },
@@ -3107,7 +3107,7 @@ var G = (function () {
     return { ok: true, ids: ps.map(function (p) { return p.id; }) };
   }
   // ---------- v153/v162: recompensas por anúncio (só na app Android; ver tabRewards em ui.js e functions/anuncios.js) ----------
-  // O jogador só vê o anúncio se quiser a recompensa. v162: sem packs. Cada vídeo dá dinheiro do jogo (15% da TV semanal, entre 500 e 20 000 €, até 3 por dia; 2 no Mundo Livre)
+  // O jogador só vê o anúncio se quiser a recompensa. v162: sem packs. Cada vídeo dá dinheiro do jogo (15% da TV semanal, entre 500 e 20 000 €, até 3 por dia; 2 no Modo Online)
   // ou, só a solo, +10% de ataque/defesa no próximo jogo (até 3 por dia). O Ouro (1 por dia) é creditado só pelo servidor. Contagens e crédito oficiais: servidor (dia de Lisboa);
   // aqui fica só a contagem do aparelho (data local), usada sem conta/ligação. Quem comprou "sem anúncios" recebe o mesmo sem ver anúncios.
   var AD_CFG = { cashPct: 0.15, cashMin: 500, cashMax: 20000, cashDay: 3, cashDayMundo: 2, buffsDay: 3, buff: 0.1, goldDay: 1 };
@@ -3122,11 +3122,11 @@ var G = (function () {
     var v = adCashAmt(c); c.bal += v; led(c, 'prize', v); if (!srv) a.cs++;
     return { ok: true, v: v, txt: 'Recebeste ' + money(v) + ' do vídeo.' };
   }
-  // v162: usado pelo servidor do Mundo Livre (mundo-sim.js) ao aplicar os vídeos do dia; nunca vem do cliente
+  // v162: usado pelo servidor do Modo Online (mundo-sim.js) ao aplicar os vídeos do dia; nunca vem do cliente
   function adCashClub(c) { var v = adCashAmt(c); c.bal += v; led(c, 'prize', v); return v; }
   function adBuff(hIdx, k, srv) {
     var h = S.humans[hIdx], a = adState(h); if (k !== 'att' && k !== 'def') return { ok: false, txt: 'Bónus inválido.' };
-    if (S.mundo) return { ok: false, txt: 'Os bónus de anúncio não existem no Mundo Livre.' };
+    if (S.mundo) return { ok: false, txt: 'Os bónus de anúncio não existem no Modo Online.' };
     if (!srv && a.bf >= AD_CFG.buffsDay) return { ok: false, txt: 'Já usaste os bónus de hoje. Volta amanhã.' };
     S.clubs[h.club].buff = { k: k, v: AD_CFG.buff }; if (!srv) a.bf++;
     return { ok: true, txt: 'Bónus ativo: +' + Math.round(AD_CFG.buff * 100) + '% de ' + (k === 'att' ? 'ataque' : 'defesa') + ' no próximo jogo.' };
