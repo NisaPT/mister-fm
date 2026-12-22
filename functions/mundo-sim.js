@@ -240,8 +240,8 @@ function resumo(G, c, semana, vmap) {
   const t = G.standings(c.lg, c.grp), pos = t.findIndex((r) => r.id === c.id) + 1;
   return { jogo, jogos, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
-// v197: «Ver o jogo». Os jogos dos treinadores reais jogam-se com o motor do jogo ao vivo (LiveMatch, ambos os lados com substituições automáticas) em vez da simulação rápida, e o relato fica guardado para o treinador ver ao voltar. Os outros jogos continuam na simulação rápida.
-const VER_ORC_MS = 150000; // v197: orçamento de tempo para os relatos; passado este prazo os jogos que faltam vão pela simulação rápida
+// v199: «Ver o jogo». Os jogos dos treinadores reais jogam-se com o motor do jogo ao vivo (LiveMatch, ambos os lados com substituições automáticas) em vez da simulação rápida, e o relato fica guardado para o treinador ver ao voltar. Os outros jogos continuam na simulação rápida.
+const VER_ORC_MS = 150000; // v199: orçamento de tempo para os relatos; passado este prazo os jogos que faltam vão pela simulação rápida
 const VER_MAX_LINHAS = 220, VER_GUARDAR_TICKS = 8;
 function jogarComRelato(G, dono, tick) {
   const S = G.S, vmap = new Map(), docs = [];

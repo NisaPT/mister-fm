@@ -1,4 +1,4 @@
-// v197: testa o ecrã «Ver o jogo» (relato guardado pelo servidor) sem servidor: node tools/v197-ver-ui.js
+// v199: testa o ecrã «Ver o jogo» (relato guardado pelo servidor) sem servidor: node tools/v199-ver-ui.js
 // Usa uma cópia temporária do index.html que expõe o objeto MD (só para o teste; o jogo real não o expõe).
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), os = require('os');
 require('./_land');

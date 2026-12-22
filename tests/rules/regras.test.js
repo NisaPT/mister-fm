@@ -106,7 +106,7 @@ test('denúncias de nomes e estado do mundo: nem leitura pelo cliente', async ()
   await assertFails(getDoc(doc(ctx('u1'), 'mundo/w1/privado/outro')));
 });
 
-test('v197: relato do jogo só o dono lê, um a um, e ninguém lista', async () => {
+test('v199: relato do jogo só o dono lê, um a um, e ninguém lista', async () => {
   await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'mundo/w1/jogos/u1_1_0'), { uid: 'u1', tick: 1, l: [] }));
   await assertSucceeds(getDoc(doc(ctx('u1'), 'mundo/w1/jogos/u1_1_0')));
   await assertFails(getDoc(doc(ctx('u2'), 'mundo/w1/jogos/u1_1_0')));

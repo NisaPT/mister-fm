@@ -1,4 +1,4 @@
-var APP_V='v197'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1698,7 +1698,7 @@ var APP_V='v197'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       try { localStorage.setItem(MD.sumKey(), JSON.stringify({ d: MD.dayKey(), l: l })); } catch (e) {}
     },
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
-    // v197: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
+    // v199: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
     verAuto: function (nv) {
       var id = null; (nv || []).forEach(function (x) { (x.jogos || []).forEach(function (j) { if (j.ver) id = j.ver; }); });
       if (!id) return;
@@ -1710,7 +1710,7 @@ var APP_V='v197'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       MD.api().jogo(id).then(function (d) {
         if (!d || !d.l || !d.l.length) { if (!auto) toast('Este jogo já não está disponível para ver.', true); return; }
         MD.verShow(d);
-      }).catch(function () { if (!auto) toast('Não consegui abrir o jogo. Tenta de novo.', true); });
+      }).catch(function (e) { if (!auto) toast(e && e.code === 'permission-denied' ? 'Este jogo já não está disponível para ver.' : 'Não consegui abrir o jogo. Tenta de novo.', true); }); // jogo apagado (mais de 8 jornadas): a regra recusa em vez de «não existe»
     },
     verStop: function () { if (MD.verT) { clearInterval(MD.verT); MD.verT = null; } MD.ver = null; },
     verShow: function (d) {

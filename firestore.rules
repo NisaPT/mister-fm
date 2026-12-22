@@ -33,7 +33,7 @@ service cloud.firestore {
     match /mundo/{w}/estado/{id} { allow read, write: if false; } // estado completo: só o servidor
     match /mundo/{w}/publico/{id} { allow read: if signedIn() && exists(/databases/$(database)/documents/mundo/$(w)/treinadores/$(request.auth.uid)); allow write: if false; } // cópia do mundo sem os dados privados dos treinadores
     match /mundo/{w}/privado/{uid} { allow read: if ownerOk(uid); allow write: if false; } // registo do próprio treinador
-    // v197: relato dos jogos de cada treinador (Ver o jogo): só o dono lê, um a um (sem listar); escrever é só do servidor
+    // v199: relato dos jogos de cada treinador (Ver o jogo): só o dono lê, um a um (sem listar); escrever é só do servidor
     match /mundo/{w}/jogos/{id} { allow get: if signedIn() && resource.data.uid == request.auth.uid; allow list, write: if false; }
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
