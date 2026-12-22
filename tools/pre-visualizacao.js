@@ -23,7 +23,11 @@ window.MISTER_AUTH={ready:ok({uid:'u1'}),user:function(){return{uid:'u1',name:'T
    res[pid]='eu';last=n;return ok({ok:true})}}};
 var db={doc:function(){return{get:function(){return ok({exists:false})},collection:function(){return{doc:function(){return{get:function(){return ok({exists:false})},set:function(){return ok()}}},get:function(){return ok({empty:true,docs:[]})}}}}},collection:function(){return{get:function(){return ok({empty:true,docs:[],forEach:function(){}})}}}};
 window.claude={use:function(n){return ok(n==='db'?db:{id:function(){return ok('u1')}})}};
-window.addEventListener('load',function(){var t=0,iv=setInterval(function(){t++;var a=document.querySelector('[data-act=mdopen]');if(a){a.click();clearInterval(iv);setTimeout(function(){var b=document.querySelector('[data-act=mdplay]');if(b)b.click()},800)}if(t>40)clearInterval(iv)},500)});
+function entrar(){var a=document.querySelector('[data-act=mdopen]'),b=document.querySelector('[data-act=mdplay]');if(b){b.click();return}if(a)a.click()}
+function dentro(){return !!document.querySelector('[data-act=mdinfo],.h-treino,.nx-home')}
+function botao(){var d=document.createElement('button');d.textContent='▶ Abrir Mundo Livre (teste)';d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483647;padding:12px 16px;font:700 16px sans-serif;background:#2fbf71;color:#04210f;border:0;border-radius:10px';d.onclick=function(){entrar();setTimeout(entrar,1200);setTimeout(entrar,2600)};document.body.appendChild(d);setInterval(function(){d.style.display=dentro()?'none':'block'},700)}
+function arranque(){botao();var t=0,iv=setInterval(function(){t++;if(dentro()||t>120){clearInterval(iv);return}entrar()},1000)}
+if(document.readyState==='complete')arranque();else window.addEventListener('load',arranque);
 })();</script>`;
 html = html.replace('<head>', '<head>' + mock);
 html = html.replace(/(<title>[^<]*<\/title>)/, '$1<meta name="claude:search" content="Pré-visualização de teste de um jogo de futebol manager (Mister) no modo Mundo Livre. Joga-se no ecrã com um servidor simulado no próprio aparelho: Painel, mercado de livres, missões e jogos de treino. Aspeto de aplicação de jogo escura.">');
