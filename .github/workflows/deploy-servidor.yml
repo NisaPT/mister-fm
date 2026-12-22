@@ -34,6 +34,9 @@ jobs:
       ADMOB_AD_UNIT: ${{ vars.ADMOB_AD_UNIT }}
       ENFORCAR_APPCHECK: ${{ vars.ENFORCAR_APPCHECK }}
       BONUS_PEPPER: ${{ secrets.BONUS_PEPPER }}
+      LOJA_DESLIGADA: ${{ vars.LOJA_DESLIGADA }}
+      SEM_APPCHECK_VAR: ${{ vars.BONUS_SEM_APPCHECK }}
+      SEM_APPCHECK_SEGREDO: ${{ secrets.BONUS_SEM_APPCHECK }}
       TESTE_VAR: ${{ vars.ANUNCIOS_TESTE_UIDS }}
       TESTE_SEGREDO: ${{ secrets.ANUNCIOS_TESTE_UIDS }}
     steps:
@@ -45,6 +48,8 @@ jobs:
           set -e
           [ -z "$TESTE_VAR" ] && [ -z "$TESTE_SEGREDO" ] || { echo "ANUNCIOS_TESTE_UIDS existe (variável ou segredo): apagar antes de publicar"; exit 1; }
           [ -z "$(git ls-files 'functions/.env*')" ] || { echo "functions/.env* está no git: remover"; exit 1; }
+          [ -z "$SEM_APPCHECK_VAR" ] && [ -z "$SEM_APPCHECK_SEGREDO" ] || { echo "BONUS_SEM_APPCHECK existe: desliga o App Check, apagar antes de publicar"; exit 1; }
+          if [ -z "$ADMOB_AD_UNIT" ] && [ "$LOJA_DESLIGADA" != "true" ]; then echo "ADMOB_AD_UNIT vazio. Na v1 sem anúncios, definir a variável LOJA_DESLIGADA=true no ambiente producao (admobSSV continua a recusar tudo)"; exit 1; fi
           [ -n "$BONUS_PEPPER" ] || { echo "BONUS_PEPPER vazio: definir no segredo do ambiente producao"; exit 1; }
           [ "$ENFORCAR_APPCHECK" = "true" ] || { echo "ENFORCAR_APPCHECK tem de ser true"; exit 1; }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
