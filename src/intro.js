@@ -1,8 +1,9 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Nisarts» (criador) em letras de néon desenhadas à mão. Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
-  var D = 6.8, FADE0 = 6.2, NAME = 'NISARTS';
+  var D = 6.8, FADE0 = 6.2, NAME = 'MISTER', SERIF = '"Palatino Linotype",Palatino,"Book Antiqua","Iowan Old Style",Georgia,"Noto Serif",serif';
   var q = location.search, force = /[?&]intro=1/.test(q);
   if (!force && (/[?&]nointro/.test(q) || navigator.webdriver)) return;
   var LG = { pt: ['Saltar', 'um jogo de', 'Tocar para jogar'], en: ['Skip', 'a game by', 'Tap to play'], es: ['Saltar', 'un juego de', 'Toca para jugar'], fr: ['Passer', 'un jeu de', 'Touchez pour jouer'], de: ['Überspringen', 'ein Spiel von', 'Zum Spielen tippen'] }, lg = 'pt';
@@ -33,33 +34,7 @@
   var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   // jogadores: [x, y, equipa] normalizados no relvado
   var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
-  var GL = [
-    { w: .8, s: [[[0, 1], [0, 0], [.8, 1], [.8, 0]]] },
-    { w: 0, s: [[[0, 0], [0, 1]]] },
-    { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] },
-    { w: .8, s: [[[0, 1], [.4, 0], [.8, 1]], [[.16, .66], [.64, .66]]] },
-    { w: .8, s: [[[0, 1], [0, 0], [.58, 0], [.8, .12], [.8, .38], [.58, .5], [0, .5]], [[.42, .5], [.8, 1]]] },
-    { w: .8, s: [[[0, 0], [.8, 0]], [[.4, 0], [.4, 1]]] },
-    { w: .8, s: [[[.8, .06], [.12, .06], [0, .18], [0, .38], [.12, .5], [.68, .5], [.8, .62], [.8, .82], [.68, .94], [0, .94]]] }
-  ];
-  var COL = [['#5dff8a', '#c9ffd8'], ['#46f0b4', '#c4fff0'], ['#3fd0ff', '#d2f6ff'], ['#58e6ff', '#d8fbff'], ['#b8f05a', '#f4ffc8'], ['#ffd45a', '#fff2c4'], ['#ffb02e', '#ffe6b0']];
-  var GAP = .27, SK = .12, GT0 = 3.0, GDUR = .62, GSTEP = .14, GEND = GT0 + GSTEP * 6 + GDUR;
-  function pathPts(i, lx, ly, fs) {
-    return GL[i].s.map(function (st) { return st.map(function (p) { return [lx + (p[0] + (1 - p[1]) * SK) * fs, ly - (1 - p[1]) * fs]; }); });
-  }
-  function plen(sts) { var tot = 0, i, j; for (i = 0; i < sts.length; i++) for (j = 1; j < sts[i].length; j++) tot += Math.hypot(sts[i][j][0] - sts[i][j - 1][0], sts[i][j][1] - sts[i][j - 1][1]); return tot; }
-  function strokeUpTo(g, sts, pr, nodraw) { // desenha os traços até à fração pr e devolve a ponta
-    var tot = plen(sts), i, j, head = null, rem = pr * tot;
-    for (i = 0; i < sts.length && rem > 0; i++) {
-      if (!nodraw) { g.beginPath(); g.moveTo(sts[i][0][0], sts[i][0][1]); } head = sts[i][0];
-      for (j = 1; j < sts[i].length; j++) {
-        var a = sts[i][j - 1], b = sts[i][j], sl = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (rem >= sl) { if (!nodraw) g.lineTo(b[0], b[1]); rem -= sl; head = b; } else { var k = rem / sl; head = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; if (!nodraw) g.lineTo(head[0], head[1]); rem = 0; break; }
-      }
-      if (!nodraw) g.stroke();
-    }
-    return head;
-  }
+  var GEND = 4.4; // instante (tempo da animação) do clarão final
   function pitch(t) {
     var p = pr, g = ctx, i, a = ease(t / .8);
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(14,70,45,.35)'; g.fillRect(p.x, p.y, p.w, p.h);
@@ -114,12 +89,12 @@
     g.restore();
   }
   function frame(t, fs, base, tot) { // moldura tecnológica: cantos dourados que fecham, linhas e miras
-    var g = ctx, cx = W / 2, k = ease((t - 1.9) / 1.1), x1 = cx - tot / 2 - fs * .55 - (1 - k) * W * .3, x2 = cx + tot / 2 + fs * .55 + (1 - k) * W * .3, y1 = base - fs - fs * .3, y2 = base + fs * .3, ch = fs * .22, ln = fs * .55, i, s;
+    var g = ctx, cx = W / 2, k = ease((t - .6) / 1.1), x1 = cx - tot / 2 - fs * .55 - (1 - k) * W * .3, x2 = cx + tot / 2 + fs * .55 + (1 - k) * W * .3, y1 = base - fs - fs * .3, y2 = base + fs * .3, ch = fs * .22, ln = fs * .55, i, s;
     if (k <= 0) return;
     g.save(); g.globalAlpha = k; g.lineJoin = 'round'; g.lineCap = 'round';
     for (s = -1; s <= 1; s += 2) {
       var xe = s < 0 ? x1 : x2, xi = xe - s * ln;
-      g.shadowColor = 'rgba(255,190,60,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#ffc24a'; g.lineWidth = Math.max(2, fs * .03);
+      g.shadowColor = 'rgba(170,210,235,.9)'; g.shadowBlur = SB(10); g.strokeStyle = '#bcd3e0'; g.lineWidth = Math.max(2, fs * .03);
       g.beginPath(); g.moveTo(xi, y1); g.lineTo(xe + s * ch, y1); g.lineTo(xe, y1 + ch); g.lineTo(xe, y2 - ch); g.lineTo(xe + s * ch, y2); g.lineTo(xi, y2); g.stroke();
       g.shadowBlur = SB(6); g.shadowColor = 'rgba(80,240,200,.9)'; g.strokeStyle = 'rgba(100,240,210,.8)'; g.lineWidth = Math.max(1.5, fs * .016);
       for (i = 0; i < 2; i++) { var yy = i ? y2 : y1, dy = i ? 1 : -1; g.beginPath(); g.moveTo(xe + s * (-ln - fs * .1), yy + dy * fs * .08); g.lineTo(cx + s * -fs * 1.25 * -1 * -1, yy + dy * fs * .08); g.stroke(); }
@@ -128,43 +103,54 @@
     [[cx, y1 - fs * .08], [cx, y2 + fs * .08], [x1 + ln * .6, (y1 + y2) / 2], [x2 - ln * .6, (y1 + y2) / 2]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] - m, c[1]); g.lineTo(c[0] + m, c[1]); g.moveTo(c[0], c[1] - m); g.lineTo(c[0], c[1] + m); g.stroke(); });
     g.restore();
   }
+  // v194: letras que saltam de cima (pop) e depois balançam, com uma bola a rolar por baixo (opção 4 do Diogo). Tempos em segundos reais r = t / SPEED.
   function title(t) {
-    var g = ctx, fs = Math.min(W * .44 / 6.6, H * .21), cx = W / 2, n = GL.length, i, adv = [], tot = 0;
-    for (i = 0; i < n; i++) { adv[i] = (GL[i].w + GAP) * fs; tot += adv[i]; }
-    tot -= GAP * fs; var x0 = cx - tot / 2 - SK * fs / 2, base = H * .54 + fs * .5, lw = fs * .17, x = x0, lx = [];
-    frame(t, fs, base, tot + SK * fs);
-    var up = ease((t - 2.5) / .5);
-    g.save(); g.globalAlpha = up; g.fillStyle = '#d8fff0'; g.shadowColor = 'rgba(100,255,190,.8)'; g.shadowBlur = SB(fs * .12); g.font = '700 ' + Math.max(15, H * .05, fs * .19) + 'px ' + FONT; g.textAlign = 'center';
-    g.fillText(T[1].toUpperCase().split('').join(String.fromCharCode(8202, 8202, 8202)), cx, base - fs - fs * .62 + (1 - up) * 10); g.restore();
-    g.lineCap = 'round'; g.lineJoin = 'round';
+    var g = ctx, r = t / SPEED, fs = Math.min(W * (W < H ? .52 : .34) / 6.6, H * .16), cx = W / 2, n = NAME.length, i, adv = [], tot = 0, em = fs * 1.39;
+    g.save(); g.font = '400 ' + em + 'px ' + SERIF;
+    for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .1; tot += adv[i]; } tot -= em * .1; g.restore();
+    var x = cx - tot / 2, base = H * .46 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
-    var pass, hx = [];
-    for (pass = lite ? 1 : 0; pass < 4; pass++) for (i = 0; i < n; i++) {
-      var st = GT0 + i * GSTEP, pr2 = ease((t - st) / GDUR); if (pr2 <= 0) continue;
-      var fl = t - st - GDUR; fl = fl < 0 ? 1 : (fl < .3 ? (hs(i, Math.floor(t * 30)) > .35 ? 1 : .4) : 1); // acende com tremeluzir
-      var pts = pathPts(i, lx[i], base, fs);
-      g.save(); g.globalAlpha = fl;
-      if (pass === 0) { g.strokeStyle = COL[i][0]; g.globalAlpha = fl * .5; g.lineWidth = lw * 1.8; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .3); }
-      else if (pass === 1) { g.strokeStyle = '#02100c'; g.lineWidth = lw * 1.3; }
-      else if (pass === 2) { g.strokeStyle = COL[i][0]; g.lineWidth = lw * .85; g.shadowColor = COL[i][0]; g.shadowBlur = SB(fs * .08); }
-      else { g.strokeStyle = COL[i][1]; g.lineWidth = lw * .3; }
-      var h = strokeUpTo(g, pts, pr2); if (pass === 2) hx[i] = [h, pr2];
-      g.restore();
+    var dk = ease((t - .4) / 1); // v194: escurece suavemente o fundo atrás do nome (jogadores/círculos não ficam por baixo do texto)
+    if (dk > 0) { var dcy = base + fs * .1, dg = g.createRadialGradient(cx, dcy, 0, cx, dcy, tot * .75); dg.addColorStop(0, 'rgba(2,10,14,' + (.78 * dk).toFixed(3) + ')'); dg.addColorStop(.6, 'rgba(2,10,14,' + (.55 * dk).toFixed(3) + ')'); dg.addColorStop(1, 'rgba(2,10,14,0)'); g.save(); g.translate(cx, dcy); g.scale(1, Math.max(.3, fs * 1.9 / (tot * .75))); g.translate(-cx, -dcy); g.fillStyle = dg; g.beginPath(); g.arc(cx, dcy, tot * .75, 0, 7); g.fill(); g.restore(); }
+    frame(t, fs, base, tot);
+    var up = ease((t - 2.4) / .6); // «by Nisarts» por baixo do título
+    g.save(); g.globalAlpha = up; g.fillStyle = '#eef6fc'; g.shadowColor = 'rgba(2,10,16,.9)'; g.shadowBlur = SB(fs * .12); g.font = 'italic 400 ' + Math.max(15, fs * .48) + 'px ' + SERIF; g.textAlign = 'center';
+    g.fillText('by Nisarts', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
+    // v194: halo suave atrás do nome (cresce com as letras que aterram)
+    var landed = cl((r - .6) / 2.4, 0, 1), cyT = base - fs * .5;
+    if (landed > 0) { g.save(); g.globalCompositeOperation = 'lighter'; var hr = tot * .62, hg = g.createRadialGradient(cx, cyT, 0, cx, cyT, hr); var pul = .85 + .15 * Math.sin(r * 2.2); hg.addColorStop(0, 'rgba(170,215,245,' + (.2 * landed * pul).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(170,215,245,0)'); g.fillStyle = hg; g.save(); g.translate(cx, cyT); g.scale(1, .5); g.translate(-cx, -cyT); g.beginPath(); g.arc(cx, cyT, hr, 0, 7); g.fill(); g.restore(); g.restore(); }
+    // bola a rolar da esquerda para a direita por baixo do nome (r = .5 .. 3.5 s)
+    var bu = cl((r - .5) / 3, 0, 1);
+    if (bu > 0 && bu < 1) {
+      var br = Math.max(7, fs * .17), bx = -W * .1 + bu * W * 1.2, by = base + fs * 1.15 + br * .2;
+      g.save(); g.translate(bx, by); g.rotate(bu * 6.2832 * 3); g.shadowColor = 'rgba(200,235,255,.7)'; g.shadowBlur = SB(br);
+      g.fillStyle = '#eef8ff'; g.beginPath(); g.arc(0, 0, br, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#5d7488';
+      g.beginPath(); g.arc(0, 0, br * .38, 0, 7); g.fill(); for (i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.2566) * br * .85, Math.sin(i * 1.2566) * br * .85, br * .2, 0, 7); g.fill(); } g.restore();
     }
+    g.save(); g.font = '400 ' + em + 'px ' + SERIF; g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f9fd'; g.shadowColor = 'rgba(190,225,250,.6)'; g.shadowBlur = SB(fs * .2);
     for (i = 0; i < n; i++) {
-      var s0 = GT0 + i * GSTEP, e = t - s0;
-      if (e > 0 && e < GDUR + .1 && hx[i] && hx[i][0] && hx[i][1] < 1) { var hp = hx[i][0], rg = g.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], lw * 1.6); rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(160,255,200,0)'); g.fillStyle = rg; g.beginPath(); g.arc(hp[0], hp[1], lw * 1.6, 0, 7); g.fill(); }
-      var pp = pathPts(i, lx[i], base, fs);
-      for (var j = 0; j < (lite ? 5 : 14); j++) {
-        var ts = s0 + j * (GDUR / 14), age = t - ts; if (age <= 0 || age > .8) continue;
-        var pos = strokeUpTo(g, pp, ease((ts - s0) / GDUR), 1); if (!pos) continue;
-        var ang = hs(i, j) * 6.283, sp = fs * (.2 + hs(j, i) * .6), al = 1 - age / .8;
-        g.fillStyle = (j % 3 ? 'rgba(180,255,200,' : 'rgba(255,200,90,') + (al * .95).toFixed(3) + ')'; g.beginPath(); g.arc(pos[0] + Math.cos(ang) * sp * age, pos[1] + Math.sin(ang) * sp * age + fs * .8 * age * age, Math.max(1, fs * .02) * (1 + al), 0, 7); g.fill();
-      }
+      var u = (r - (.6 + i * .4)) / .7; if (u <= 0) continue; u = cl(u, 0, 1);
+      var p = 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2), bob = 0, ph = (r - 3.2 - i * .15) / 2;
+      if (ph > 0) bob = -em * .08 * (.5 - .5 * Math.cos(6.2832 * ph));
+      g.save(); g.globalAlpha = Math.min(1, u * 3); g.translate(lx[i] + adv[i] / 2, base - fs * .5 + bob - (1 - p) * em * 1.2); g.rotate(-.35 * (1 - p)); g.scale(.4 + .6 * p, .4 + .6 * p);
+      g.textAlign = 'center'; g.fillText(NAME[i], 0, fs * .5); g.restore();
     }
-    var fe = t - GEND;
+    g.restore();
+    function star(x, y, sz, a) { g.fillStyle = 'rgba(235,246,255,' + a.toFixed(3) + ')'; g.beginPath(); g.moveTo(x, y - sz); g.quadraticCurveTo(x, y, x + sz * .28, y); g.quadraticCurveTo(x, y, x, y + sz); g.quadraticCurveTo(x, y, x - sz * .28, y); g.quadraticCurveTo(x, y, x, y - sz); g.fill(); g.beginPath(); g.moveTo(x - sz * .7, y); g.quadraticCurveTo(x, y, x, y + sz * .2); g.quadraticCurveTo(x, y, x + sz * .7, y); g.quadraticCurveTo(x, y, x, y - sz * .2); g.quadraticCurveTo(x, y, x - sz * .7, y); g.fill(); }
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (i = 0; i < n; i++) { // faíscas de luz quando cada letra aterra
+      var ag = r - (.6 + i * .4 + .45); if (ag <= 0 || ag > .9) continue;
+      for (var k = 0; k < 6; k++) { var an = hs(i, k) * 6.2832 - 1.5, dd = fs * (.25 + hs(k, i) * .6) * ag / .9; star(lx[i] + adv[i] / 2 + Math.cos(an) * dd, base - fs * .5 + Math.sin(an) * dd * .8, fs * (.05 + .08 * hs(i, k + 9)), (1 - ag / .9) * .9); }
+    }
+    var mo = ease((r - 2.2) / .8); // luzinhas a orbitar suavemente à volta do nome
+    if (mo > 0) for (i = 0; i < (lite ? 8 : 20); i++) {
+      var ph2 = i / 20 * 6.2832 + r * (.35 + hs(i, 5) * .25) * (i % 2 ? 1 : -1), tw2 = .4 + .6 * Math.abs(Math.sin(r * 2.6 + i * 1.7));
+      star(cx + Math.cos(ph2) * tot * (.56 + hs(i, 2) * .08), cyT + Math.sin(ph2) * fs * (.85 + hs(i, 3) * .3), fs * (.04 + .07 * hs(i, 7)), mo * tw2 * .8);
+    }
+    g.restore();
+    var fe = t - GEND, cy = base - fs / 2;
     if (fe > 0 && fe < .9) { // clarão final
-      var kk = fe / .9, cy = base - fs / 2; g.save(); g.globalCompositeOperation = 'lighter';
+      var kk = fe / .9; g.save(); g.globalCompositeOperation = 'lighter';
       g.strokeStyle = 'rgba(150,255,210,' + (.6 * (1 - kk)).toFixed(3) + ')'; g.lineWidth = fs * .04 * (1 - kk) + 1; g.beginPath(); g.ellipse(cx, cy, tot * (.15 + kk * .8), fs * (.3 + kk * 1.1), 0, 0, 7); g.stroke();
       var lg = g.createLinearGradient(cx - tot, 0, cx + tot, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,' + (.85 * (1 - kk)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = lg; g.fillRect(cx - tot, cy - fs * .01 * (1 - kk) - 1, tot * 2, fs * .02 * (1 - kk) + 2); g.restore();
@@ -174,7 +160,7 @@
     var g = ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     var bg = g.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, Math.max(W, H) * .7); bg.addColorStop(0, '#0b2a26'); bg.addColorStop(1, '#030a10');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    pitch(t); radar(t); players(t); particles(t, cl((t - GT0) / 1.5, 0, 1));
+    pitch(t); radar(t); players(t); particles(t, cl((t - 3) / 1.5, 0, 1));
     var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .4, W / 2, H / 2, Math.max(W, H) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     title(t);
     root.style.opacity = t > FADE0 ? Math.max(0, 1 - (t - FADE0) / (D - FADE0)) : 1;
@@ -182,7 +168,7 @@
 
   var done = 0, raf = 0, t0 = 0;
   function end() {
-    if (done) return; done = 1; cancelAnimationFrame(raf); removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
+    if (done) return; done = 1; cancelAnimationFrame(raf); try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
   function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
@@ -192,7 +178,8 @@
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
     gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
-  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); }
+  function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
+  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
   function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
   sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
   root.addEventListener('click', press);
@@ -210,5 +197,5 @@
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
-  } else raf = requestAnimationFrame(tick);
+  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
 })();

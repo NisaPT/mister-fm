@@ -14,3 +14,10 @@ Os parâmetros dos sons (frequências, durações, volumes) são dedicados ao do
 | buy | contratação concluída | criado por código |
 
 Regras: sem música; volume baixo (ganho mestre 0,16); só arranca depois de um toque; botão de ligar/desligar em Opções.
+
+## v194: som da introdução
+| Som | Quando toca | Origem |
+|---|---|---|
+| intro | 6 s de abertura: swell grave, 7 notas (uma por letra do nome) e brilho final | criado por código (`introPlay` em `src/audio.js`) |
+
+Mesmas regras: sem ficheiros de áudio, domínio público (CC0 1.0), volume baixo (mesmo ganho mestre), desligado em Opções → Sons. Só toca se o browser permitir áudio (no «Tocar para jogar» ou quando já foi permitido); se não permitir, a intro corre em silêncio, sem atrasos.
