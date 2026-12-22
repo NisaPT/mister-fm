@@ -359,3 +359,5 @@ v135: movimento refeito com base na ideia do FM 2D (posição base + alcance por
 - Onde o sistema não deixa bloquear (browser normal, iPhone): em telemóvel na vertical (largura ≤ 600 px) aparece um aviso por cima de tudo, «Põe o telemóvel na horizontal» (`#rotov`, traduzido). PC e tablets não são afetados.
 - Os ecrãs verticais ficam no código (servem tablets e janelas estreitas), mas no telemóvel já não se veem.
 - Testes: `node tools/v184-horizontal.js`; os testes de ecrã vertical (`390x844`, `360x640`) usam `require('./_land')` que desliga o aviso com `localStorage.mfm_portrait=1` (só para testes).
+
+v201: Modo Online abre direto no jogo quando já há equipa (MD.auto em MD.open/MD.load, sem o menu intermédio «Abrir o jogo / Largar clube»). O resumo «Desde a tua última visita» continua no Painel, dispensável. «Largar clube» passou para Opções (painel «Clube no Modo Online», com confirmação; MD.leaveGame). No Modo Online a barra superior esconde 💾 e as setas ◀ ▶ (as setas só andam no histórico de separadores; gravação é automática); no «Jogar sozinho» ficam. Teste: node tools/v201-online-direto.js (tel, hor, pc).
