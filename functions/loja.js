@@ -109,7 +109,7 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
   if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis.');
-  if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Mundo Livre o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
+  if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Modo Online o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
   // registo pendente/entregue: o Ouro sai e a linha fica 'pendente' até a app confirmar a entrega (confirmarEntrega); pendentes antigos são os casos para o apoio resolver
   const ref = crypto.randomBytes(10).toString('hex');
   return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id, entrega: 'pendente' }, ref), ref };
@@ -219,7 +219,7 @@ exports.mundoNomeClube = onCall({ region: REGION, enforceAppCheck: require('./ap
   if (badName(nome)) throw new HttpsError('invalid-argument', 'Esse nome não é permitido. Escolhe outro.');
   const db = getFirestore(), tRef = db.doc('mundo/' + MUNDO + '/treinadores/' + uid), wRef = db.doc('wallets/' + uid);
   return db.runTransaction(async (tx) => {
-    const t = await tx.get(tRef); if (!t.exists || t.data().club == null || t.data().club < 0) throw new HttpsError('failed-precondition', 'Não tens clube no Mundo Livre.');
+    const t = await tx.get(tRef); if (!t.exists || t.data().club == null || t.data().club < 0) throw new HttpsError('failed-precondition', 'Não tens clube no Modo Online.');
     const cRef = db.doc('mundo/' + MUNDO + '/clubes/' + t.data().club), c = await tx.get(cRef), cd = c.exists ? c.data() : {};
     if (cd.uid !== uid) throw new HttpsError('permission-denied', 'Esse clube não é teu.');
     if (cd.nomePedido) throw new HttpsError('failed-precondition', 'Já tens uma mudança de nome à espera do próximo jogo.');

@@ -144,7 +144,7 @@ exports.anuncioReclamar = onCall({ region: REGION, enforceAppCheck: require('./a
     if (!r[P.tipo]) throw new HttpsError('resource-exhausted', 'Já usaste todos os vídeos de hoje. Volta amanhã.');
     if (P.modo === 'mundo') { // o Mundo Livre só aceita quem tem clube
       const t = await tx.get(db.doc('mundo/' + MUNDO + '/treinadores/' + uid));
-      if (!t.exists || !(t.data().club >= 0)) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube no Mundo Livre.');
+      if (!t.exists || !(t.data().club >= 0)) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube no Modo Online.');
     }
     d[P.tipo]++;
     let ouro = 0, gold = null;

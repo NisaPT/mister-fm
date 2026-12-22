@@ -130,7 +130,9 @@ async function aplicarNomes(G, resultados, pos) {
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
+const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = 400000; // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
 async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
+  const prazo = Date.now() + ORC_TOTAL_MS;
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G), livres = {};
   // v191: reservas de livres (functions/mundo.js mundoReservar): ficam até ao fim do passo e libertam-se depois de o mundo ser gravado (aplicadas ou falhadas)
   const reservas = {}; (await dbm().collection('reservas').get()).forEach((d) => { reservas[d.id] = d.data().uid; apagar.push(d.ref); });
@@ -140,9 +142,11 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
     if (hIdx < 0) { apagar.push(d.ref); continue; }
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
-    let idx = -1;
-    for (const cmd of (x.lote || []).slice(0, 300)) {
+    let idx = -1; const ini = Date.now();
+    for (const cmd of (x.lote || []).slice(0, 1000)) {
       idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
+      // v195: orçamento de tempo por conta e global, para uma conta com muitas ações caras nunca derrubar a jornada de todos
+      if (Date.now() - ini > ORC_CONTA_MS || Date.now() > prazo) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; }
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
@@ -157,7 +161,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
           if (reservas[String(pidL)] && reservas[String(pidL)] !== uid) { falhas.push('Outro treinador reservou esse jogador primeiro.'); E.rej++; continue; }
           if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
         }
-        if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
+        if (Object.prototype.hasOwnProperty.call(perm, f) && perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
         else if (EXTRA[f] && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
           const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
@@ -173,7 +177,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     G.seedRnd(null); S.turn = 0;
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
     (resultados[uid] = resultados[uid] || []).push('Ações do dia: ' + feitas + ' feita(s)' + (falhas.length ? ', ' + falhas.length + ' recusada(s).' : '.'));
-    falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
+    falhas.length = Math.min(falhas.length, 20); falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
     apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
   }
 }
