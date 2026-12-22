@@ -41,7 +41,7 @@ Module._load = function (r, ...a) {
   const rapido = await falha('u2', livres[5]); ok(rapido && /Calma/.test(rapido.message), 'pedidos seguidos em menos de 2 s recusados');
   // 3) passo: ações repetem-se; a reserva da conta 1 ganha, a conta 2 não leva o livre da conta 1; máx. 3 livres por jornada
   const me1 = W0.clubs[100 + 31].bal, outros = [livres[0], livres[1], livres[2]];
-  store.set(B + '/acoes/u2', { lote: [{ f: 'signFree', a: [livres[0], 2000, 2, false] }, { f: 'signFree', a: [livres[3], 2000, 2, false] }], tac: null });
+  store.set(B + '/acoes/u2', { lote: [{ f: 'signFree', a: [String(livres[0]), 2000, 2, true] }, { f: 'signFree', a: [livres[3], 2000, 2, false] }], tac: null });
   store.set(B + '/acoes/u1', { lote: [livres[0], livres[1], livres[2], livres[4]].map((id) => ({ f: 'signFree', a: [id, 2000, 2, false] })), tac: null });
   const r = await sim._passo({ slot: 'teste' }); ok(r.ok, 'passo corre');
   const W1 = buf(), c1 = W1.clubs[131].id, c2 = W1.clubs[162].id, dono = (id) => W1.players[id].club;
@@ -53,6 +53,8 @@ Module._load = function (r, ...a) {
   ok(/reservou esse jogador primeiro/.test(msgs) && /3 livres por jornada/.test(msgs), 'mensagens claras: ' + msgs.slice(0, 220));
   ok([...store.keys()].filter((k) => k.startsWith(B + '/reservas/')).length === 0, 'reservas libertadas no fim do passo');
   ok(W1.week === W0.week + 1, 'só a jornada fez andar o relógio (semana ' + W0.week + ' → ' + W1.week + ')');
-  // 4) livre já contratado: nova reserva é possível mas a ação falha com a mensagem do motor
+  // 4) cliente alterado: yth=true e ID em texto não fogem à reserva nem ao teto
+  // (coberto abaixo)
+  // 4b) livre já contratado: nova reserva é possível mas a ação falha com a mensagem do motor
   process.exit(bad ? 1 : 0);
 })();

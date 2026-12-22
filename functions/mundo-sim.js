@@ -151,9 +151,10 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
         if (f === 'pzStreak' || f === 'treinoAmigavel') a.splice(0, a.length, hojeLisboa()); // v190: o dia do jogo de treino também é sempre o do servidor
         S.turn = hIdx; let r;
         // v191: livres de adultos: quem reservou primeiro ganha; no máximo MAX_LIVRES por jornada (assim um novo não «limpa» o mercado de livres)
-        const livre = (f === 'signFree' && !a[3]) || (f === 'contractNegotiate' && a[2] === 'free'); // signFree (v1 sem Ouro) e a negociação de contrato de um livre (com Ouro)
+        const pidL = Number(a[0]), pL = (f === 'signFree' || f === 'contractNegotiate') ? S.players[pidL] : null; // o ID é sempre numérico; «livre de adulto» decide-se pelo estado do servidor, nunca pelo yth que vem do cliente
+        const livre = !!pL && pL.club < 0 && !pL.yth && (f === 'signFree' || (f === 'contractNegotiate' && a[2] === 'free')); // signFree (v1 sem Ouro) e a negociação de contrato de um livre (com Ouro)
         if (livre) {
-          if (reservas[String(a[0])] && reservas[String(a[0])] !== uid) { falhas.push('Outro treinador reservou esse jogador primeiro.'); E.rej++; continue; }
+          if (reservas[String(pidL)] && reservas[String(pidL)] !== uid) { falhas.push('Outro treinador reservou esse jogador primeiro.'); E.rej++; continue; }
           if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
         }
         if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
