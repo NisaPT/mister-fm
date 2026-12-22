@@ -105,15 +105,18 @@
   }
   // v194: letras que saltam de cima (pop) e depois balançam, com uma bola a rolar por baixo (opção 4 do Diogo). Tempos em segundos reais r = t / SPEED.
   function title(t) {
-    var g = ctx, r = t / SPEED, fs = Math.min(W * (W < H ? .4 : .34) / 6.6, H * .16), cx = W / 2, n = NAME.length, i, adv = [], tot = 0, em = fs * 1.39;
+    var g = ctx, r = t / SPEED, fs = Math.min(W * (W < H ? .52 : .34) / 6.6, H * .16), cx = W / 2, n = NAME.length, i, adv = [], tot = 0, em = fs * 1.39;
     g.save(); g.font = '400 ' + em + 'px ' + SERIF;
     for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .1; tot += adv[i]; } tot -= em * .1; g.restore();
-    var x = cx - tot / 2, base = H * .54 + fs * .5, lx = [];
+    var x = cx - tot / 2, base = H * .46 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
     frame(t, fs, base, tot);
     var up = ease((t - 2.4) / .6); // «by Nisarts» por baixo do título
-    g.save(); g.globalAlpha = up; g.fillStyle = '#d6e6f2'; g.shadowColor = 'rgba(150,200,235,.6)'; g.shadowBlur = SB(fs * .1); g.font = 'italic 400 ' + Math.max(14, fs * .42) + 'px ' + SERIF; g.textAlign = 'center';
+    g.save(); g.globalAlpha = up; g.fillStyle = '#eef6fc'; g.shadowColor = 'rgba(2,10,16,.9)'; g.shadowBlur = SB(fs * .12); g.font = 'italic 400 ' + Math.max(15, fs * .48) + 'px ' + SERIF; g.textAlign = 'center';
     g.fillText('by Nisarts', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
+    // v194: halo suave atrás do nome (cresce com as letras que aterram)
+    var landed = cl((r - .6) / 2.4, 0, 1), cyT = base - fs * .5;
+    if (landed > 0) { g.save(); g.globalCompositeOperation = 'lighter'; var hr = tot * .62, hg = g.createRadialGradient(cx, cyT, 0, cx, cyT, hr); var pul = .85 + .15 * Math.sin(r * 2.2); hg.addColorStop(0, 'rgba(170,215,245,' + (.2 * landed * pul).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(170,215,245,0)'); g.fillStyle = hg; g.save(); g.translate(cx, cyT); g.scale(1, .5); g.translate(-cx, -cyT); g.beginPath(); g.arc(cx, cyT, hr, 0, 7); g.fill(); g.restore(); g.restore(); }
     // bola a rolar da esquerda para a direita por baixo do nome (r = .5 .. 3.5 s)
     var bu = cl((r - .5) / 3, 0, 1);
     if (bu > 0 && bu < 1) {
@@ -122,13 +125,25 @@
       g.fillStyle = '#eef8ff'; g.beginPath(); g.arc(0, 0, br, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#5d7488';
       g.beginPath(); g.arc(0, 0, br * .38, 0, 7); g.fill(); for (i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.2566) * br * .85, Math.sin(i * 1.2566) * br * .85, br * .2, 0, 7); g.fill(); } g.restore();
     }
-    g.save(); g.font = '400 ' + em + 'px ' + SERIF; g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f9fd'; g.shadowColor = 'rgba(190,225,250,.55)'; g.shadowBlur = SB(fs * .12);
+    g.save(); g.font = '400 ' + em + 'px ' + SERIF; g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f9fd'; g.shadowColor = 'rgba(190,225,250,.6)'; g.shadowBlur = SB(fs * .2);
     for (i = 0; i < n; i++) {
       var u = (r - (.6 + i * .4)) / .7; if (u <= 0) continue; u = cl(u, 0, 1);
       var p = 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2), bob = 0, ph = (r - 3.2 - i * .15) / 2;
       if (ph > 0) bob = -em * .08 * (.5 - .5 * Math.cos(6.2832 * ph));
       g.save(); g.globalAlpha = Math.min(1, u * 3); g.translate(lx[i] + adv[i] / 2, base - fs * .5 + bob - (1 - p) * em * 1.2); g.rotate(-.35 * (1 - p)); g.scale(.4 + .6 * p, .4 + .6 * p);
       g.textAlign = 'center'; g.fillText(NAME[i], 0, fs * .5); g.restore();
+    }
+    g.restore();
+    function star(x, y, sz, a) { g.fillStyle = 'rgba(235,246,255,' + a.toFixed(3) + ')'; g.beginPath(); g.moveTo(x, y - sz); g.quadraticCurveTo(x, y, x + sz * .28, y); g.quadraticCurveTo(x, y, x, y + sz); g.quadraticCurveTo(x, y, x - sz * .28, y); g.quadraticCurveTo(x, y, x, y - sz); g.fill(); g.beginPath(); g.moveTo(x - sz * .7, y); g.quadraticCurveTo(x, y, x, y + sz * .2); g.quadraticCurveTo(x, y, x + sz * .7, y); g.quadraticCurveTo(x, y, x, y - sz * .2); g.quadraticCurveTo(x, y, x - sz * .7, y); g.fill(); }
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (i = 0; i < n; i++) { // faíscas de luz quando cada letra aterra
+      var ag = r - (.6 + i * .4 + .45); if (ag <= 0 || ag > .9) continue;
+      for (var k = 0; k < 6; k++) { var an = hs(i, k) * 6.2832 - 1.5, dd = fs * (.25 + hs(k, i) * .6) * ag / .9; star(lx[i] + adv[i] / 2 + Math.cos(an) * dd, base - fs * .5 + Math.sin(an) * dd * .8, fs * (.05 + .08 * hs(i, k + 9)), (1 - ag / .9) * .9); }
+    }
+    var mo = ease((r - 2.2) / .8); // luzinhas a orbitar suavemente à volta do nome
+    if (mo > 0) for (i = 0; i < (lite ? 8 : 20); i++) {
+      var ph2 = i / 20 * 6.2832 + r * (.35 + hs(i, 5) * .25) * (i % 2 ? 1 : -1), tw2 = .4 + .6 * Math.abs(Math.sin(r * 2.6 + i * 1.7));
+      star(cx + Math.cos(ph2) * tot * (.56 + hs(i, 2) * .08), cyT + Math.sin(ph2) * fs * (.85 + hs(i, 3) * .3), fs * (.04 + .07 * hs(i, 7)), mo * tw2 * .8);
     }
     g.restore();
     var fe = t - GEND, cy = base - fs / 2;
