@@ -15811,6 +15811,8 @@ if (typeof module !== 'undefined') module.exports = G;
     for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .1; tot += adv[i]; } tot -= em * .1; g.restore();
     var x = cx - tot / 2, base = H * .46 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
+    var dk = ease((t - .4) / 1); // v194: escurece suavemente o fundo atrás do nome (jogadores/círculos não ficam por baixo do texto)
+    if (dk > 0) { var dcy = base + fs * .1, dg = g.createRadialGradient(cx, dcy, 0, cx, dcy, tot * .75); dg.addColorStop(0, 'rgba(2,10,14,' + (.78 * dk).toFixed(3) + ')'); dg.addColorStop(.6, 'rgba(2,10,14,' + (.55 * dk).toFixed(3) + ')'); dg.addColorStop(1, 'rgba(2,10,14,0)'); g.save(); g.translate(cx, dcy); g.scale(1, Math.max(.3, fs * 1.9 / (tot * .75))); g.translate(-cx, -dcy); g.fillStyle = dg; g.beginPath(); g.arc(cx, dcy, tot * .75, 0, 7); g.fill(); g.restore(); }
     frame(t, fs, base, tot);
     var up = ease((t - 2.4) / .6); // «by Nisarts» por baixo do título
     g.save(); g.globalAlpha = up; g.fillStyle = '#eef6fc'; g.shadowColor = 'rgba(2,10,16,.9)'; g.shadowBlur = SB(fs * .12); g.font = 'italic 400 ' + Math.max(15, fs * .48) + 'px ' + SERIF; g.textAlign = 'center';
@@ -15896,7 +15898,7 @@ if (typeof module !== 'undefined') module.exports = G;
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
-  } else { raf = requestAnimationFrame(tick); snd(); }
+  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
 })();
 </script>
 <script>/* v193: efeitos sonoros do Mister (MisterSom).
