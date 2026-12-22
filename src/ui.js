@@ -1669,7 +1669,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flush(); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
           MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
@@ -1677,6 +1677,7 @@ var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
         if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (c === 'resource-exhausted' && /^Calma/.test(String((e && e.message) || ''))) { MD.flushSoon(600); return; } // v197: o servidor só aceita 1 envio por 0,4 s: repete em silêncio, sem aviso nem recuo
         if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
       });
