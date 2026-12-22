@@ -1,4 +1,4 @@
-var APP_V='v198'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v199'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1712,6 +1712,44 @@ var APP_V='v198'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       try { localStorage.setItem(MD.sumKey(), JSON.stringify({ d: MD.dayKey(), l: l })); } catch (e) {}
     },
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
+    // v199: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
+    verAuto: function (nv) {
+      var id = null; (nv || []).forEach(function (x) { (x.jogos || []).forEach(function (j) { if (j.ver) id = j.ver; }); });
+      if (!id) return;
+      var go = function (n) { if (!U.mundo || U.screen !== 'game' || document.querySelector('.ov')) { if (n < 3 && U.mundo) setTimeout(function () { go(n + 1); }, 1500); return; } MD.verOpen(id, true); };
+      setTimeout(function () { go(0); }, 900);
+    },
+    verOpen: function (id, auto) {
+      if (!MD.api() || !MD.api().jogo) return;
+      MD.api().jogo(id).then(function (d) {
+        if (!d || !d.l || !d.l.length) { if (!auto) toast('Este jogo já não está disponível para ver.', true); return; }
+        MD.verShow(d);
+      }).catch(function (e) { if (!auto) toast(e && e.code === 'permission-denied' ? 'Este jogo já não está disponível para ver.' : 'Não consegui abrir o jogo. Tenta de novo.', true); }); // jogo apagado (mais de 8 jornadas): a regra recusa em vez de «não existe»
+    },
+    verStop: function () { if (MD.verT) { clearInterval(MD.verT); MD.verT = null; } MD.ver = null; },
+    verShow: function (d) {
+      MD.verStop(); closeOv();
+      var v = MD.ver = { d: d, i: 0, sp: 1, sc: [0, 0] };
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" id="verov"><div class="modal verm" data-stop="1"><button class="x sm" data-act="verclose" aria-label="Fechar">✕</button>' +
+        '<p class="dim verc">' + esc(d.comp || '') + (d.pen ? ' · penáltis ' + esc(d.pen) : '') + '</p>' +
+        '<div class="verb"><span class="vert">' + esc(d.h) + '</span><b id="versc">0 - 0</b><span class="vert">' + esc(d.a) + '</span></div>' +
+        '<div class="verlog" id="verlog" aria-live="polite"></div>' +
+        '<div class="row"><button class="sm" data-act="verfast" id="verfast">⏩ x1</button><span class="grow"></span><button class="sm" data-act="verend">⏭ Ir para o resultado</button><button class="sm pri" data-act="verclose">Fechar</button></div></div></div>');
+      MD.verT = setInterval(function () { MD.verStep(); }, 650);
+      MD.verStep();
+    },
+    verLine: function (x) { var ic = ({ g: '⚽', y: '🟨', r: '🟥', i: '🩹', sb: '🔁', sv: '🧤', ch: '🔥', ms: '💨' })[x[3]] || (x[3] === 'k' ? '📣' : '•'); return '<p class="vl vl-' + esc(x[3]) + '"><b>' + (x[3] === 'k' && !x[0] ? '' : x[0] + '\u2019') + '</b> ' + ic + ' ' + esc(x[1]) + '</p>'; },
+    verStep: function (all) {
+      var v = MD.ver, log = $('#verlog'); if (!v || !log) return MD.verStop();
+      var n = all ? v.d.l.length : v.sp;
+      for (var k = 0; k < n && v.i < v.d.l.length; k++) {
+        var x = v.d.l[v.i++]; log.insertAdjacentHTML('beforeend', MD.verLine(x));
+        if (x[3] === 'g' && (x[2] === 0 || x[2] === 1)) v.sc[x[2]]++;
+      }
+      log.scrollTop = log.scrollHeight;
+      var fin = v.i >= v.d.l.length, sc = $('#versc'); if (sc) sc.textContent = fin ? v.d.hg + ' - ' + v.d.ag : v.sc[0] + ' - ' + v.sc[1];
+      if (fin) { if (MD.verT) { clearInterval(MD.verT); MD.verT = null; } }
+    },
     // v176: "O que fazer hoje" (ideia 2 do Bruno): rotina diária no Modo Online. Só UI; guarda neste aparelho que separadores já abriste hoje (hora de Lisboa)
     hojeKey: function () { return 'mfm_mdhoje_' + (CLD.uid || ''); },
     hojeGet: function () { try { var v = JSON.parse(localStorage.getItem(MD.hojeKey()) || 'null'); return v && v.d === MD.dayKey() && v.t ? v.t : {}; } catch (e) { return {}; } },
@@ -1740,7 +1778,7 @@ var APP_V='v198'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     markSeen: function () { var r = (MD.me && MD.me.recentes) || [], t = r.reduce(function (m, x) { return Math.max(m, x.tick || 0); }, MD.seen()); try { localStorage.setItem(MD.seenKey(), String(t)); } catch (e) {} },
     when: function (x) { try { return new Date(x.em).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (x.hora || ''); } catch (e) { return x.hora || ''; } },
     jornadaHtml: function (x) {
-      var js = x.jogos && x.jogos.length ? x.jogos.map(function (j) { return '<span class="res ' + j.r + '">' + j.r + '</span> ' + esc(j.txt) + (j.comp ? ' <small class="dim">' + esc(j.comp) + '</small>' : ''); }).join('<br>') : esc(x.jogo || 'Sem jogo.');
+      var js = x.jogos && x.jogos.length ? x.jogos.map(function (j) { return '<span class="res ' + j.r + '">' + j.r + '</span> ' + esc(j.txt) + (j.comp ? ' <small class="dim">' + esc(j.comp) + '</small>' : '') + (j.ver ? ' <button class="sm" data-act="mdver" data-id="' + esc(j.ver) + '">▶ Ver o jogo</button>' : ''); }).join('<br>') : esc(x.jogo || 'Sem jogo.');
       return '<p style="margin:4px 0"><b>' + esc(MD.when(x)) + '</b><br>' + js + '<br><small class="dim">' + x.pos + 'º de ' + x.de + ' · ' + x.pts + ' pts</small>' + (x.propostas || []).map(function (t) { return '<br><small class="dim">' + esc(t) + '</small>'; }).join('') + '</p>';
     },
     resumoCard: function (l) { return l.length ? nxCard('<div class="nx-lis">' + l.map(MD.jornadaHtml).join('') + '</div><div class="nx-acts"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div>', { t: 'Desde a tua última visita', ic: '📰', n: l.length, d: 2, cls: 'h-sum' }) : ''; },
@@ -1772,6 +1810,7 @@ var APP_V='v198'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = MD.uiGet().tab || 'home'; U.msgSel = null; U.autoOn = false; render(); // v195: volta ao separador onde ficaste
+          MD.verAuto(U.mundo && U.mundo.novas);
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
     check: function () {
@@ -5536,6 +5575,10 @@ var APP_V='v198'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'mdnotif': MD.notif(); break;
       case 'mdplay': MD.play(); break;
       case 'mddismiss': MD.dismissResumo(); render(); break;
+      case 'mdver': MD.verOpen(t.getAttribute('data-id')); break;
+      case 'verclose': MD.verStop(); closeOv(); break;
+      case 'verend': MD.verStep(true); break;
+      case 'verfast': if (MD.ver) { MD.ver.sp = MD.ver.sp === 1 ? 3 : MD.ver.sp === 3 ? 8 : 1; var vf = $('#verfast'); if (vf) vf.textContent = '⏩ x' + MD.ver.sp; } break;
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;

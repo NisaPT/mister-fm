@@ -228,21 +228,61 @@ async function aplicarPropostas(G, dono, resultados) {
 }
 
 // todos os jogos do clube numa semana (liga + taças): v161, com 2 jornadas por dia pode haver até 4 jogos num dia
-function resumo(G, c, semana) {
+function resumo(G, c, semana, vmap) {
   const S = G.S, fs = S.fx.filter((x) => x.w === semana && x.done && (x.h === c.id || x.a === c.id));
   const jogos = fs.map((f) => {
     const casa = f.h === c.id, gf = casa ? f.hg : f.ag, ga = casa ? f.ag : f.hg, adv = S.clubs[casa ? f.a : f.h].name;
     let comp = ''; try { comp = G.compName(f); } catch (e) {}
-    return { comp, r: gf > ga ? 'V' : gf < ga ? 'D' : 'E', txt: (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.' };
+    const ver = vmap && vmap.get(f) && vmap.get(f)[c.id];
+    return { comp, ...(ver ? { ver } : {}), r: gf > ga ? 'V' : gf < ga ? 'D' : 'E', txt: (gf > ga ? 'Vitória ' : gf < ga ? 'Derrota ' : 'Empate ') + gf + '-' + ga + ' ' + (casa ? 'em casa com ' : 'fora com ') + adv + '.' };
   });
   const jogo = jogos.length ? jogos.map((j) => j.txt).join(' ') : 'Sem jogo esta semana.';
   const t = G.standings(c.lg, c.grp), pos = t.findIndex((r) => r.id === c.id) + 1;
   return { jogo, jogos, pos, de: t.length, pts: (t[pos - 1] || {}).pts || 0 };
 }
+// v199: «Ver o jogo». Os jogos dos treinadores reais jogam-se com o motor do jogo ao vivo (LiveMatch, ambos os lados com substituições automáticas) em vez da simulação rápida, e o relato fica guardado para o treinador ver ao voltar. Os outros jogos continuam na simulação rápida.
+const VER_ORC_MS = 150000; // v199: orçamento de tempo para os relatos; passado este prazo os jogos que faltam vão pela simulação rápida
+const VER_MAX_LINHAS = 220, VER_GUARDAR_TICKS = 8;
+function jogarComRelato(G, dono, tick) {
+  const S = G.S, vmap = new Map(), docs = [];
+  const fs = G.weekFixtures(S.week).filter((f) => !f.yt && (dono[f.h] || dono[f.a]));
+  const t0 = Date.now(); let lentos = 0;
+  for (const f of fs) {
+    if (Date.now() - t0 > VER_ORC_MS) { lentos++; try { G.simFixture(f); } catch (e) {} continue; }
+    try {
+      const m = new G.LiveMatch(f); m.aiS = [true, true];
+      let n = 0; while (!m.done && n++ < 400) m.step();
+      if (!m.done) m.finish();
+      G.applyResult(f, m.result());
+      let comp = ''; try { comp = G.compName(f); } catch (e) {}
+      const log = m.log.filter((x) => x.k !== 'fl').slice(0, VER_MAX_LINHAS).map((x) => [x.m, String(x.t).slice(0, 160), x.s, x.k, x.c]);
+      const base = { tick, semana: S.week, epoca: S.season, comp, h: S.clubs[f.h].name, a: S.clubs[f.a].name, hid: f.h, aid: f.a, hg: f.hg, ag: f.ag, pen: f.pt || null, st: m.stats ? { sh: m.stats.sh, on: m.stats.on, pos: m.stats.pos.map((x) => Math.round(x)) } : null, l: log };
+      const ids = {};
+      [f.h, f.a].forEach((cid) => { if (dono[cid] && !ids[dono[cid].uid]) { ids[dono[cid].uid] = 1; const id = dono[cid].uid + '_' + tick + '_' + docs.length; docs.push({ id, d: { ...base, uid: dono[cid].uid, club: +cid } }); const o = vmap.get(f) || {}; o[cid] = id; vmap.set(f, o); } });
+    } catch (e) {
+      console.error('MUNDO_ALERTA relato do jogo', e && e.message);
+      if (!f.done) { try { G.simFixture(f); } catch (e2) {} } // o jogo nunca fica por jogar por causa do relato
+    }
+  }
+  console.log('MUNDO_RELATOS jogos=' + fs.length + ' ms=' + (Date.now() - t0) + ' porSimulacaoRapida=' + lentos);
+  return { vmap, docs };
+}
+async function gravarRelatos(docs, tick) {
+  const col = dbm().collection('jogos'), db = getFirestore();
+  for (let i = 0; i < docs.length; i += 400) { const b = db.batch(); docs.slice(i, i + 400).forEach((x) => b.set(col.doc(x.id), { ...x.d, em: FieldValue.serverTimestamp() })); await b.commit(); }
+  try { // só os últimos jogos ficam guardados: repete até esgotar (máx. 20 voltas de 400)
+    for (let i = 0; i < 20; i++) {
+      const velhos = await col.where('tick', '<', tick - VER_GUARDAR_TICKS + 1).limit(400).get();
+      if (velhos.empty) break;
+      const b = db.batch(); velhos.forEach((d) => b.delete(d.ref)); await b.commit();
+      if (velhos.size < 400) break;
+    }
+  } catch (e) { console.error('MUNDO_ALERTA limpar relatos', e && e.message); }
+}
 // hora da jornada em Lisboa: "09:00" ou "20:00" (a função arranca às horas certas; antes das 15:00 é a da manhã)
 function horaJornada() { try { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', hour12: false }).format(new Date()) % 24; return h < 15 ? '09:00' : '20:00'; } catch (e) { return '20:00'; } }
 
-async function publicar(G, antes, dono, resultados, tick, estat) {
+async function publicar(G, antes, dono, resultados, tick, estat, vmap) {
   const S = G.S, db = getFirestore(), semanaJogada = antes.week, grupos = {}, b = db.batch();
   const vistos = {};
   const hora = horaJornada(), antigos = {};
@@ -256,7 +296,7 @@ async function publicar(G, antes, dono, resultados, tick, estat) {
       const L = S.leagues[c.lg], rows = G.standings(c.lg, c.grp).map((r) => ({ id: r.id, n: S.clubs[r.id].name, j: r.j, v: r.v, e: r.e, d: r.d, gm: r.gm, gs: r.gs, pts: r.pts, h: S.clubs[r.id].human >= 0 ? 1 : 0 }));
       b.set(dbm().collection('classificacao').doc(k), { lg: c.lg, grp: c.grp, nome: L.name + (L.groups.length > 1 && L.groupNames ? ' (' + L.groupNames[c.grp] + ')' : ''), rows, semana: S.week, epoca: S.season });
     }
-    const r = resumo(G, c, semanaJogada);
+    const r = resumo(G, c, semanaJogada, vmap);
     const ultimo = { tick, hora, semana: semanaJogada, epoca: antes.season, jogo: r.jogo, jogos: r.jogos, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [], em: Date.now() };
     const recentes = [ultimo].concat(antigos[o.uid] || []).filter((x, i, a) => a.findIndex((y) => y.tick === x.tick) === i).slice(0, 8);
     vistos[o.uid] = { c, r, h, hora };
@@ -302,13 +342,13 @@ async function passo(opc) {
     const existia = await carregar(G, meta);
     G.ritmoLigar(); // v161: 2 jornadas por dia: treino/olheiros/obras/idades/contratos ao ritmo de antes por dia real (ver RT, adayOf e ritmoDia no motor). Só migra uma vez.
     const dono = await sincronizar(G, avisos), t1 = Date.now();
-    const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
+    let relatos = null; const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
     if (jogar) {
       await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
-      if (existia) G.endWeek(); // se o mundo ainda não existia, só se cria
+      if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); } // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
-    if (jogar) await publicar(G, antes, dono, resultados, ((meta && meta.tick) || 0) + (existia ? 1 : 0), estat);
+    if (jogar) { const tkp = ((meta && meta.tick) || 0) + (existia ? 1 : 0); await publicar(G, antes, dono, resultados, tkp, estat, relatos && relatos.vmap); if (relatos && relatos.docs.length) { try { await gravarRelatos(relatos.docs, tkp); } catch (e) { console.error('MUNDO_ALERTA gravar relatos', e && e.message); } } }
     const w = await gravar(G, meta, ((meta && meta.tick) || 0) + (jogar && existia ? 1 : 0), dono, jogar && slot ? slot : null);
     for (const f of posGravar) { try { await f(); } catch (e) { console.error('MUNDO_ALERTA pós-gravação', e && e.message); } }
     for (const r of acoesApagar.concat(videosApagar)) { try { await r.delete(); } catch (e) { console.error('MUNDO_ALERTA vídeos por apagar', e && e.message); } }
