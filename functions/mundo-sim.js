@@ -11,6 +11,7 @@ if (!getApps().length) initializeApp();
 
 const MUNDO = 'w1', REGION = 'europe-west1', PARTE = 900000; // bytes por documento (limite do Firestore: 1 MiB)
 const MAX_PROPOSTAS_SEMANA = 2, BANDA = [0.8, 3];
+const MAX_LIVRES = 3; // v191: livres contratados (signFree de adultos) por treinador e jornada; tem de bater com MAX_RESERVAS em functions/mundo.js
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
@@ -130,7 +131,9 @@ async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
 async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
-  const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G);
+  const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G), livres = {};
+  // v191: reservas de livres (functions/mundo.js mundoReservar): ficam até ao fim do passo e libertam-se depois de o mundo ser gravado (aplicadas ou falhadas)
+  const reservas = {}; (await dbm().collection('reservas').get()).forEach((d) => { reservas[d.id] = d.data().uid; apagar.push(d.ref); });
   for (const d of snap.docs) {
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
     if (clube == null) { apagar.push(d.ref); continue; }
@@ -147,6 +150,13 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
         // a data do prémio diário é sempre a do servidor (Lisboa), nunca a que o aparelho mandou
         if (f === 'pzStreak' || f === 'treinoAmigavel') a.splice(0, a.length, hojeLisboa()); // v190: o dia do jogo de treino também é sempre o do servidor
         S.turn = hIdx; let r;
+        // v191: livres de adultos: quem reservou primeiro ganha; no máximo MAX_LIVRES por jornada (assim um novo não «limpa» o mercado de livres)
+        const pidL = Number(a[0]), pL = (f === 'signFree' || f === 'contractNegotiate') ? S.players[pidL] : null; // o ID é sempre numérico; «livre de adulto» decide-se pelo estado do servidor, nunca pelo yth que vem do cliente
+        const livre = !!pL && pL.club < 0 && !pL.yth && (f === 'signFree' || (f === 'contractNegotiate' && a[2] === 'free')); // signFree (v1 sem Ouro) e a negociação de contrato de um livre (com Ouro)
+        if (livre) {
+          if (reservas[String(pidL)] && reservas[String(pidL)] !== uid) { falhas.push('Outro treinador reservou esse jogador primeiro.'); E.rej++; continue; }
+          if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
+        }
         if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
         else if (EXTRA[f] && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
@@ -156,7 +166,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
           if (outro && outro.human >= 0 && !(r && r.ok === false) && dono[outro.id] && dono[outro.id].uid !== uid) { E.hum++; E.par[dono[outro.id].uid] = (E.par[dono[outro.id].uid] || 0) + 1; }
         }
         else { falhas.push('Ação não permitida (' + String(f).slice(0, 30) + ').'); E.rej++; continue; }
-        feitas++;
+        feitas++; if (livre && !(r && (r.ok === false || r.state === 'error' || r.state === 'broken' || r.state === 'dead' || r.state === 'pay'))) livres[uid] = (livres[uid] || 0) + 1;
         if (r && r.ok === false && r.txt) falhas.push(String(r.txt).replace(/<[^>]+>/g, '').slice(0, 140));
       } catch (e) { falhas.push('Falhou: ' + String(f).slice(0, 30)); E.rej++; }
     }

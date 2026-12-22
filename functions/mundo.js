@@ -172,6 +172,27 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
   return { ok: true, n: limpo.length };
 });
 
+// v191: reservar um jogador livre ANTES de o contratar. Primeiro a pedir ganha (transação em reservas/{pid}); só depois de aceite o cliente contrata.
+// A reserva ganha à IA (as ações repetem-se antes de a IA mexer no mercado) e liberta-se no passo da jornada (aplicada ou falhada, functions/mundo-sim.js).
+// 3 reservas ativas por treinador (repõe a cada jornada). O servidor não diz quem tem a reserva. Quem é livre e quem tem dinheiro confirma-se de novo no passo.
+const MAX_RESERVAS = 3;
+exports.mundoReservar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  const uid = uidDe(req), club = await clubeDe(uid), pid = Number(req.data && req.data.pid);
+  if (!Number.isInteger(pid) || pid < 0 || pid > 1e6) throw new HttpsError('invalid-argument', 'Jogador inválido.');
+  const db = getFirestore(), col = dbm().collection('reservas'), rRef = col.doc(String(pid)), tRef = dbm().collection('treinadores').doc(uid);
+  const m = await dbm().collection('estado').doc('meta').get(), tick = m.exists ? (m.data().tick || 0) : 0;
+  await db.runTransaction(async (tx) => {
+    const [r, t, minhas] = await Promise.all([tx.get(rRef), tx.get(tRef), tx.get(col.where('uid', '==', uid))]);
+    const ult = t.exists && t.data().resEm && t.data().resEm.toMillis ? t.data().resEm.toMillis() : 0;
+    if (Date.now() - ult < 2000) throw new HttpsError('resource-exhausted', 'Calma: tenta outra vez daqui a um instante.');
+    if (r.exists) { if (r.data().uid === uid) return; throw new HttpsError('already-exists', 'Outro treinador já o contratou ou reservou.'); }
+    if (minhas.size >= MAX_RESERVAS) throw new HttpsError('resource-exhausted', 'Já tens ' + MAX_RESERVAS + ' livres reservados para esta jornada. Volta depois das 09:00 ou das 20:00.');
+    tx.set(rRef, { uid, club, tick, em: FieldValue.serverTimestamp() });
+    tx.set(tRef, { resEm: FieldValue.serverTimestamp() }, { merge: true });
+  });
+  return { ok: true };
+});
+
 // Todos os dias: clubes sem treinador ativo há INATIVO_DIAS voltam à IA.
 exports.mundoInatividade = onSchedule({ region: REGION, schedule: 'every day 05:00', timeZone: 'Europe/Lisbon' }, async () => {
   const db = getFirestore(), corte = new Date(Date.now() - INATIVO_DIAS * 86400e3), aviso = new Date(Date.now() - AVISO_DIAS * 86400e3);

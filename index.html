@@ -8134,7 +8134,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v190'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v191'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11180,7 +11180,15 @@ if (typeof module !== 'undefined') module.exports = G;
     try { return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: cur }).format(v); } catch (e) { return eurFmt(v); }
   }
   function ctNeg(gold, pay) { G.setSignFee(signFeeOn(), FEATURES.signFeeHidden); return G.contractNegotiate(S().turn, U.ct.pid, ctC(), U.ct.mode, U.ct.oid, gold, pay); }
-  function ctGo(gold) { ctResult(ctNeg(gold, null), gold); }
+  function ctGo(gold) {
+    // v191: um livre no Mundo Livre reserva-se no servidor antes de negociar (primeiro a pedir ganha, máx. 3 por jornada)
+    if (U.mundo && !U.mundo.replay && U.ct && U.ct.mode === 'free' && U.ct.resOk !== U.ct.pid) {
+      var pid = U.ct.pid; if (U.mundo.busyRes) return; U.mundo.busyRes = 1; toast('A reservar o jogador…');
+      MD.api().reservar(pid).then(function () { if (U.mundo) U.mundo.busyRes = 0; if (U.ct && U.ct.pid === pid) { U.ct.resOk = pid; ctGo(gold); } }, function (e) { if (U.mundo) U.mundo.busyRes = 0; toast((e && e.message) || 'Não consegui reservar o jogador. Tenta outra vez.', true); });
+      return;
+    }
+    ctResult(ctNeg(gold, null), gold);
+  }
   // pede ao servidor o preço e mostra o aviso antes de gastar; se aceitar, cobra (atómico) e chama again(pay); se a assinatura falhar, devolve (refund)
   function signPayAsk(pr, again, cancel) {
     SHOPAPI.signPrice(pr).then(function (q) {
@@ -13803,7 +13811,12 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'sign': (function () {
         var p = S().players[+d.p], fee = +d.fee, wage = Math.round(+$('#wagein').value), yrs = +$('#yrsin').value, c = myClub(), yth = !!($('#ydst') && $('#ydst').value === '1');
         if (yth && G.youthRoom(c, p)) return toast(G.youthRoom(c, p), true);
-        if (fee === 0 && p.club < 0) { var r = G.signFree(S().turn, p.id, wage, yrs, yth); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } return; }
+        if (fee === 0 && p.club < 0) {
+          var doFree = function () { var r = G.signFree(S().turn, p.id, wage, yrs, yth); toast(r.txt, !r.ok); if (r.ok) { closeOv(); render(); } };
+          // v191: no Mundo Livre os livres de adultos reservam-se no servidor primeiro (primeiro a pedir ganha, máx. 3 por jornada); só depois de aceite se contrata
+          if (U.mundo && !yth && !U.mundo.replay) { if (U.mundo.busyRes) return; U.mundo.busyRes = 1; toast('A reservar ' + G.pname(p) + '…'); MD.api().reservar(p.id).then(function () { if (!U.mundo) return; U.mundo.busyRes = 0; doFree(); }, function (e) { if (U.mundo) U.mundo.busyRes = 0; toast((e && e.message) || 'Não consegui reservar o jogador. Tenta outra vez.', true); }); return; }
+          return doFree();
+        }
         if (c.bal < fee) return toast('Não tens dinheiro suficiente.', true);
         if (!yth && !G.contractOK(p, wage, c.id)) return toast(G.fullName(p) + ' recusa: quer pelo menos ' + money(G.wageDemand(p, c.id)) + '/semana.', true);
         G.completeTransfer(p.id, c.id, fee, yth ? G.youthWage(p) : wage, yrs, yth); toast('🎉 ' + G.fullName(p) + ' é reforço do ' + c.name + '!'); closeOv(); render();

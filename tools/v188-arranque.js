@@ -8,6 +8,7 @@ ok(['transfers', 'youth', 'dress'].every((k) => G.featOpen(h, k)) && !G.featOpen
 ok(!(h.lvq && h.lvq.length) && !(h.rwq && h.rwq.length), 'sem cartas de recompensa nem popups de nível');
 // migração: abaixo do 4 sobe, acima fica, lvAll fica
 G.mundoAdd('Velho', cl[1].id, 1); G.mundoAdd('Forte', cl[2].id, 2); G.mundoAdd('Todos', cl[3].id, 3);
+S.humans.slice(1).forEach((x) => delete x.ms); // como quem entrou antes do arranque (sem h.ms)
 S.humans[1].xp = 3; S.humans[2].xp = 500; S.humans[3].xp = 0; S.humans[3].lvAll = 1;
 const wk = S.week, n = G.mundoMigrar();
 ok(n === 1 && G.coachLv(S.humans[1]) === 4, 'migração sobe quem estava abaixo (' + n + ')');
