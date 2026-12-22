@@ -1,4 +1,4 @@
-var APP_V='v191'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v192'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1733,6 +1733,7 @@ var APP_V='v191'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           G.load(txt); var idx = -1; S().humans.forEach(function (h, i) { if (h.club === club) idx = i; });
           if (idx < 0) throw new Error('O teu clube ainda está a entrar no mundo. Volta daqui a 15 minutos.');
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
+          G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = []; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) q = sv.q; } catch (e) {}
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
