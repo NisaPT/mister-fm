@@ -1,6 +1,6 @@
 # 2. Lista de verificação da Play Console
 
-Marca à medida que fazes. Tudo o que abaixo é "só o Nelson pode fazer" exige a tua conta Google. Fontes oficiais conferidas a 15/12/2026; **confirma sempre nas páginas da Google antes de avançares, estas regras mudam.**
+**Versão 1 (Play Store): sem anúncios e sem compras na app.** Tudo o que abaixo reflete isso; a ficha está em [04](04-textos-da-loja.md). Marca à medida que fazes. Tudo o que abaixo é "só o Nelson pode fazer" exige a tua conta Google. Fontes oficiais conferidas a 15/12/2026; **confirma sempre nas páginas da Google antes de avançares, estas regras mudam.**
 
 ## A. Conta de programador
 - [ ] Taxa única de **25 US$** (paga com cartão, sem renovação anual).
@@ -20,40 +20,38 @@ Marca à medida que fazes. Tudo o que abaixo é "só o Nelson pode fazer" exige 
 | Item | Resposta provável para o Mister | Notas |
 |---|---|---|
 | **Política de privacidade** | URL público da política | Ver [03](03-politica-de-privacidade.md): é preciso publicá-la num endereço público |
-| **Acesso à app** | "Partes da app restritas por login" | O jogo **obriga a entrar com Google**. Os revisores da Google precisam de entrar: ver aviso abaixo |
-| **Anúncios** | **Sim, contém anúncios** | Vídeos recompensados opcionais (Google AdMob, v162): dinheiro do jogo, 1 Ouro por dia e bónus a solo. Marcar «Contém anúncios» e declarar o **ID de publicidade** (ver D). Consentimento UMP antes do 1.º anúncio |
-| **Classificação de conteúdo** | Questionário IARC | Futebol de gestão, sem violência, sem apostas com dinheiro real, sem compras. Esperado: PEGI 3 / Todos (com anúncios e itens pagos, o questionário pergunta por ambos: responde que sim). Mas responde **tu**, com verdade, no questionário |
+| **Acesso à app** | "Partes da app restritas por login" | O login Google é **opcional** («Jogar sem conta» joga-se logo), mas a **gravação na nuvem e o jogo online** só funcionam com conta. Como há funcionalidades atrás de login, a Google pede credenciais de teste: ver aviso abaixo |
+| **Anúncios** | **Não, não contém anúncios** | A v1 não leva AdMob nem Play Billing (`app/variante.json` com `loja:false`). Não declarar ID de publicidade (ver D e o aviso AD_ID) |
+| **Classificação de conteúdo** | Questionário IARC | Futebol de gestão, sem violência, sem apostas com dinheiro real, **sem anúncios e sem compras**. Responde «não» a compras digitais e a anúncios. Atenção à pergunta sobre **interação entre utilizadores** (salas online com nomes de treinador visíveis aos outros): responde com verdade conforme o que a app permite. Esperado: PEGI 3 / Todos, mas responde **tu** e confirma o resultado |
 | **Público-alvo** | **13+** ou 16+ (não crianças) | Escolher "crianças" ativa a política Famílias, com muito mais exigências (SDKs certificados, etc.). Como há login Google, não apontar a menores de 13 |
 | **Notícias / COVID / Governo / Saúde / Financeiro** | Não | "Financeiro" não: o dinheiro é fictício dentro do jogo |
 | **Segurança dos dados** | Ver secção D | |
 | **Eliminação de conta** | Sim, dentro da app e por URL | Já existe: *Opções → Conta → Apagar conta* e a página `apagar-conta.html` (URL: `https://nisapt.github.io/mister-fm/apagar-conta.html`). A Google exige as duas |
-| **Compras na app** | Sim (Ouro Mister e «sem anúncios») | Ver [08](08-compras-na-app.md). Os vídeos recompensados não são compras: dão dinheiro do jogo e 1 Ouro por dia (limite global de 1000 Ouro grátis em 50 dias). Já não há packs por vídeo |
+| **Compras na app** | **Não** | Não criar produtos nem perfil de pagamentos para a v1. A loja de Ouro e os vídeos recompensados estão desligados na app (ver [08](08-compras-na-app.md), só para uma versão futura). O Ouro grátis (bónus de boas-vindas, login diário, conquistas) não é compra |
 
-**Aviso importante sobre o login:** se a revisão não conseguir entrar, a app é rejeitada. Em "Acesso à app" a Google pede credenciais de teste. Com login **só com Google** não há como dar uma conta com palavra-passe sem criares uma conta Google só para isso (aceitável: cria `mister.revisao@gmail.com` ou semelhante, **sem verificação em dois passos**, e dá as credenciais nesse formulário). Alternativa melhor: ativar o login por email/palavra-passe (já existe no código, `emailLogin: false` em `firebase-config.js`; liga-se com `true` e ativando "Email/palavra-passe" na consola Firebase). Isso mudaria o jogo na web (aparece uma opção nova), por isso **não o fiz**; decide tu.
+**Aviso importante sobre o login:** o login é opcional, mas o jogo online e a nuvem precisam dele; se a revisão não conseguir testá-los, pode rejeitar. Em "Acesso à app" a Google pede credenciais de teste. Com login **só com Google** não há como dar uma conta com palavra-passe sem criares uma conta Google só para isso (aceitável: cria `mister.revisao@gmail.com` ou semelhante, **sem verificação em dois passos**, e dá as credenciais nesse formulário). Alternativa melhor: ativar o login por email/palavra-passe (já existe no código, `emailLogin: false` em `firebase-config.js`; liga-se com `true` e ativando "Email/palavra-passe" na consola Firebase). Isso mudaria o jogo na web (aparece uma opção nova), por isso **não o fiz**; decide tu.
 
-## D. Segurança dos dados (resposta sugerida)
+## D. Segurança dos dados (resposta sugerida para a v1, sem anúncios nem compras)
 A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta, de acordo com o código (`firebase-adapter.js`, `firestore.rules`):
 
 | Tipo de dado | Recolhido? | Finalidade | Partilhado com terceiros? | Opcional? |
 |---|---|---|---|---|
-| Endereço de email | Sim (login Google) | Gestão da conta, funcionalidade da app | Não | Não (login obrigatório) |
-| Nome | Sim (nome da conta Google) | Gestão da conta | Não | Não |
-| Identificadores de utilizador (uid do Firebase) | Sim | Gestão da conta, funcionalidade | Não | Não |
-| Fotografia de perfil | Lida da conta Google para mostrar o avatar | Funcionalidade | Não | Não |
-| **Identificadores de dispositivo ou outros** (Firebase installation ID, guardado só como hash 12 meses) | Sim, desde a v161 (bónus de boas-vindas) | Prevenção de fraude e abuso | Não (prestador de serviços: Firebase) | Não |
-| Conteúdo gerado pelo utilizador / dados do jogo (jogos gravados, nome de treinador, salas) | Sim | Funcionalidade (gravação na nuvem, jogo online) | Não | Não |
-| **Identificador de publicidade (Android Advertising ID)** | Sim (pelo Google AdMob SDK) | Publicidade ou marketing, prevenção de fraude, análise | **Sim**, com a Google AdMob | Sim: depende do consentimento UMP; sem consentimento, anúncios não personalizados |
-| Interações com a app / diagnóstico (dados do SDK de anúncios: IP, modelo, idioma, vídeos vistos) | Sim | Publicidade, prevenção de fraude | Sim, com a Google AdMob | Sim |
-| Histórico de compras | Sim (confirmação da Google Play: produto e conta) | Funcionalidade | Não | Não |
-| Localização, contactos, ficheiros, fotos, áudio, histórico de pesquisa, dados de cartão | **Não** | | | |
+| Endereço de email | Sim, só se entrares com Google | Gestão da conta, funcionalidade | Não | **Sim** (podes jogar sem conta) |
+| Nome | Sim (nome da conta Google) | Gestão da conta | Não | Sim |
+| Identificadores de utilizador (uid do Firebase) | Sim, com conta | Gestão da conta, funcionalidade | Não | Sim |
+| Fotografia de perfil | Lida da conta Google para o avatar | Funcionalidade | Não | Sim |
+| **Identificadores de dispositivo ou outros** (Firebase installation ID, guardado só como hash 12 meses) | Sim, com conta, no bónus de boas-vindas (v161) | Prevenção de fraude e abuso | Não (prestador de serviços: Firebase) | Sim (só com conta) |
+| Conteúdo gerado pelo utilizador / dados do jogo (jogos gravados na nuvem, nome de treinador, salas) | Sim, com conta | Funcionalidade (gravação na nuvem, jogo online) | Não | Sim |
+| Localização, contactos, ficheiros, fotos, áudio, histórico de pesquisa, **dados de cartão e histórico de compras**, **ID de publicidade** | **Não** | | | |
 
+- **Opcional:** em todas as linhas com conta, marca «Os utilizadores podem optar por não fornecer estes dados» (o jogo funciona sem conta, só neste aparelho).
 - **Encriptado em trânsito:** Sim (HTTPS/Firebase).
-- **Pedido de eliminação:** Sim (dentro da app e por `apagar-conta.html`).
-- O Firebase (Google) trata os dados em nome do Mister: segundo a Google, isso é *prestador de serviços*, **não** conta como "partilha". Mas confirma na ajuda da Play Console ("Dados do utilizador").
-- **v161:** a linha «Identificadores de dispositivo» é nova: declara-a em *Segurança dos dados → Identificadores de dispositivo ou outros*, finalidade «Prevenção de fraude, segurança e conformidade». Atualiza também a política publicada (privacidade.html) antes de enviar a versão.
-- Avisos push: o código tem suporte mas `vapidKey` está vazia, ou seja, **não está ativo**. Se o ativares um dia, passa a recolher "identificadores de dispositivo" (token FCM) e tens de atualizar esta declaração e a política.
-- **Anúncios (v162):** na Segurança dos dados, o AdMob conta como **partilha** (não como prestador de serviços): declarar o ID de publicidade e os dados do SDK como partilhados para «Publicidade ou marketing». Guardamos também, por conta, a contagem diária de vídeos e os registos de verificação (SSV), apagados com a conta.
-- Não há Firebase Analytics nem Crashlytics no código: se um dia os acrescentares, atualiza a declaração.
+- **Pedido de eliminação:** Sim (dentro da app, em *Opções → Conta → Apagar conta*, e por `apagar-conta.html`). Ao apagar, apaga-se a conta e os jogos da nuvem; fica só o hash do aparelho até 12 meses (limite de 2 contas por instalação). Diz isto na política e não declares «dados apagados na totalidade» sem confirmar.
+- O Firebase (Google) trata os dados em nome do Mister: *prestador de serviços*, **não** conta como "partilha". Confirma na ajuda da Play Console ("Dados do utilizador").
+- Avisos push: `vapidKey` vazia, **não está ativo**. Se ativares, passa a recolher o token FCM e tens de atualizar esta declaração e a política.
+- Não há Firebase Analytics nem Crashlytics: se um dia os acrescentares, atualiza a declaração.
+- **Anúncios e compras (só versão futura):** se ligares `loja:true`, voltam as linhas do AdMob (ID de publicidade e dados do SDK, **partilhados**, finalidade «Publicidade ou marketing») e do histórico de compras, e a ficha passa a «Contém anúncios» e «Compras na app».
+- **Antes de enviar o `.aab` (risco de rejeição):** abre o `AndroidManifest.xml` final (Play Console → Qualidade → Android vitals, ou `bundletool dump manifest`) e confirma que **não** há `com.google.android.gms.permission.AD_ID` nem `APPLICATION_ID` do AdMob. Se houver, a declaração «sem anúncios/ID de publicidade» não bate com o pacote.
 
 ## E. Requisitos técnicos atuais (conferidos)
 - **API alvo mínima:** novas apps e atualizações têm de ter como alvo **Android 16 (API 36) ou superior desde 31/08/2026** ([Google](https://support.google.com/googleplay/android-developer/answer/11926878)). Há possibilidade de prorrogação até 01/11/2026 (já passou); hoje, qualquer app nova tem de ser API 36+.
@@ -64,4 +62,5 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 ## F. Antes de submeter, rever a política da Google
 - [ ] Propriedade intelectual / marcas: ver [06](06-marcas-registadas.md).
 - [ ] "Funcionalidade mínima" para TWA: o jogo é uma app completa e funciona offline (service worker), por isso cumpre. Mas o login Google tem de funcionar dentro da app (ver [07](07-login-google-e-firebase-na-twa.md)).
+- [ ] **Política de privacidade publicada** (`privacidade.html`) e igual à v1: sem «contém anúncios» nem «compras na app», com login opcional, nuvem, hash do aparelho e eliminação de conta. O URL tem de abrir sem login.
 - [ ] Capturas e textos sem referências a "grátis"/"nº 1" sem prova, sem logótipos de terceiros (ver 05 e 06).
