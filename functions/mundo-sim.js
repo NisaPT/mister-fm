@@ -4,6 +4,7 @@
 // classificações, histórico e avisos. Os onzes são automáticos (autoLineup).
 const zlib = require('zlib');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
@@ -35,7 +36,11 @@ const estado = () => dbm().collection('estado');
 const publico = () => dbm().collection('publico');
 const privado = () => dbm().collection('privado');
 
-function motor() { delete require.cache[require.resolve('./motor/engine.js')]; return require('./motor/engine.js'); } // motor limpo em cada passo
+function motor() { // motor limpo em cada passo
+  const id = require.resolve('./motor/engine.js'); delete require.cache[id];
+  module.children = module.children.filter((m) => m.id !== id); // v201: sem isto o Node guardava o mundo inteiro de cada passo anterior e uma instância que junta vários treinadores ficava sem memória
+  return require('./motor/engine.js');
+}
 
 async function carregar(G, meta) {
   if (!meta) { G.newWorld(); G.rarCheck(true); const S = G.S; S.rq61 = 1; S.f7 = 1; S.tzm = 1; return false; }
@@ -73,6 +78,9 @@ async function gravar(G, antigo, tick, dono, slot) {
 async function sincronizar(G, avisos) {
   const S = G.S, snap = await dbm().collection('clubes').get(), dono = {};
   snap.forEach((d) => { if (d.data().uid) dono[+d.id] = { uid: d.data().uid, nome: d.data().nome || 'Treinador' }; });
+  // v201: o clube mudou de treinador sem o mundo ter passado por «sem treinador» (um largou-o e outro escolheu-o logo): o registo que lá está é do anterior e nunca pode passar para o novo
+  const registo = {}; (await privado().get()).forEach((d) => { registo[d.id] = d.data().club; });
+  Object.keys(dono).forEach((c) => { if (S.clubs[c] && S.clubs[c].human >= 0 && registo[dono[c].uid] !== +c) G.mundoDrop(+c); });
   Object.keys(dono).forEach((c, i) => { if (S.clubs[c] && S.clubs[c].human < 0) { if (!G.mundoAdd(dono[c].nome, +c, i % 8)) avisos.push('não deu para juntar ' + dono[c].nome + ' ao clube ' + c); } });
   S.clubs.forEach((c) => { if (c.human >= 0 && !dono[c.id]) G.mundoDrop(c.id); });
   const n4 = G.mundoMigrar(); if (n4) avisos.push('arranque no nível 4: ' + n4 + ' treinador(es)'); // v188: quem entrou antes do arranque no nível 4 sobe ao nível 4 (nunca desce)
@@ -360,7 +368,27 @@ async function passo(opc) {
 }
 exports._passo = passo;
 
-// A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
+// v201: entrada imediata. O jogo chama isto logo a seguir a escolher o clube (e outra vez ao abrir, se ainda faltar): junta o treinador ao mundo na hora, sem jogar.
+// Quem já está no mundo recebe a resposta sem abrir o estado. Se outro passo estiver a correr, espera por ele (e esse passo pode já trazer este treinador).
+const ENTRAR_TENTATIVAS = 14, ENTRAR_ESPERA_MS = 3000;
+async function jaEntrou(uid, club) {
+  const [m, p] = await Promise.all([estado().doc('meta').get(), privado().doc(uid).get()]);
+  return m.exists && (m.data().humanos || []).indexOf(club) >= 0 && p.exists && p.data().club === club;
+}
+exports.mundoEntrar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF, memory: '2GiB', timeoutSeconds: 120, concurrency: 10, maxInstances: 3 }, async (req) => {
+  const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar no Modo Online.');
+  const t = await dbm().collection('treinadores').doc(uid).get(), club = t.exists ? t.data().club : null;
+  if (club == null || club < 0) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube.');
+  for (let i = 0; i < ENTRAR_TENTATIVAS; i++) {
+    if (await jaEntrou(uid, club)) return { ok: true };
+    const r = await passo({ jogar: false });
+    if (r.ok) { console.log('Mundo Livre entrar:', JSON.stringify(r)); return { ok: true }; }
+    await new Promise((ok) => setTimeout(ok, ENTRAR_ESPERA_MS));
+  }
+  throw new HttpsError('unavailable', 'A jornada está a ser jogada agora. Tenta de novo daqui a um instante.');
+});
+
+// Rede de segurança do mundoEntrar, a cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).
 exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const m = await estado().doc('meta').get(), snap = await dbm().collection('clubes').get(), want = [];

@@ -160,6 +160,7 @@
     clubes: function () { return db.collection('mundo/w1/clubes').get().then(function (q) { var o = {}; q.forEach(function (d) { o[d.id] = d.data(); }); return o; }); },
     eu: function () { var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.')); return db.doc('mundo/w1/treinadores/' + u.uid).get().then(function (d) { return d.exists ? d.data() : null; }); },
     escolher: function (club, nome) { return fnCall('mundoEscolher', { club: club, nome: nome }); },
+    entrar: function () { return fnCall('mundoEntrar'); }, // v201: junta já o treinador ao mundo
     largar: function () { return fnCall('mundoLargar'); },
     presenca: function (tel) { return fnCall('mundoPresenca', tel ? { tel: tel } : undefined); },
     meta: function () { return db.doc('mundo/w1/publico/meta').get().then(function (d) { return d.exists ? d.data() : null; }); },
