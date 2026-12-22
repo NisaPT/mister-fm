@@ -1636,7 +1636,7 @@ var APP_V='v194'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     MAXQ: 200, // igual a MAX_ACOES em functions/mundo.js
     MAXT: 400, // igual a MAX_ACOES_TOTAL em functions/mundo.js (teto de tudo, incluindo as ações livres)
     LIVRES: { rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1 }, // fix: escolher as cartas das recompensas de nível não conta para o limite de MAXQ (igual a LIVRES em functions/mundo.js)
-    cheia: function (m, n) { if (MD.LIVRES[n]) return m.q.length >= MD.MAXT; var c = 0; m.q.forEach(function (x) { if (!MD.LIVRES[x.f]) c++; }); return c >= MD.MAXQ || m.q.length >= MD.MAXT; },
+    cheia: function (m, n) { if (Object.prototype.hasOwnProperty.call(MD.LIVRES, n)) return m.q.length >= MD.MAXT; var c = 0; m.q.forEach(function (x) { if (!Object.prototype.hasOwnProperty.call(MD.LIVRES, x.f)) c++; }); return c >= MD.MAXQ || m.q.length >= MD.MAXT; },
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
     rec: function (f, a) { var m = U.mundo; if (MD.cheia(m, f)) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q })); } catch (e) {} },

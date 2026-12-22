@@ -141,7 +141,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     if (hIdx < 0) { apagar.push(d.ref); continue; }
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     let idx = -1;
-    for (const cmd of (x.lote || []).slice(0, 300)) {
+    for (const cmd of (x.lote || []).slice(0, 400)) {
       idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
@@ -157,7 +157,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
           if (reservas[String(pidL)] && reservas[String(pidL)] !== uid) { falhas.push('Outro treinador reservou esse jogador primeiro.'); E.rej++; continue; }
           if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
         }
-        if (perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
+        if (Object.prototype.hasOwnProperty.call(perm, f) && perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
         else if (EXTRA[f] && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
           const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;

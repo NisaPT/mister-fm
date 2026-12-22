@@ -148,7 +148,7 @@ const MAX_BYTES = 100000;
 exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req); await clubeDe(uid);
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
-  if (lote.length > MAX_ACOES_TOTAL || lote.filter((c) => c && !LIVRES[c.f]).length > MAX_ACOES || JSON.stringify(d).length > MAX_BYTES) throw new HttpsError('invalid-argument', 'Ações a mais para uma jornada.');
+  if (lote.length > MAX_ACOES_TOTAL || lote.filter((c) => c && !Object.prototype.hasOwnProperty.call(LIVRES, c.f)).length > MAX_ACOES || JSON.stringify(d).length > MAX_BYTES) throw new HttpsError('invalid-argument', 'Ações a mais para uma jornada.');
   const limpo = lote.filter((c) => c && typeof c.f === 'string' && c.f.length < 40 && Array.isArray(c.a)).map((c) => ({ f: c.f, a: c.a }));
   if (limpo.length !== lote.length) throw new HttpsError('invalid-argument', 'Ação inválida.');
   const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
