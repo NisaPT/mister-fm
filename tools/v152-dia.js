@@ -20,7 +20,7 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
     window.claude = { use: (n) => ok(n === 'db' ? db : { id: () => ok('u1') }) };
   }, [b64, pb64]);
   await p.goto('file://' + process.cwd() + '/index.html'); await p.waitForTimeout(1500);
-  await p.click('[data-act=mdopen]'); await p.waitForSelector('[data-act=mdplay]'); await p.click('[data-act=mdplay]');
+  await p.click('[data-act=mdopen]'); await p.waitForSelector('.t-act', { timeout: 8000 });
   await p.waitForSelector('[data-act=mdinfo]', { timeout: 20000 });
   console.log('jogo aberto; botão:', (await p.textContent('[data-act=mdinfo]')).trim());
   const idx = await p.evaluate(() => G.S.humans.findIndex(h => h.club === 300)); console.log('idx', idx);
