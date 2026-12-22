@@ -36,6 +36,7 @@ service cloud.firestore {
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
+    match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
     // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (6 letras nas salas novas; 5 nas antigas); listar é proibido.
     // Salas criadas antes desta versão não têm "uids": ficam como estavam até acabarem.

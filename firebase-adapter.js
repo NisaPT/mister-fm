@@ -173,6 +173,7 @@
     classificacao: function (key) { return db.doc('mundo/w1/classificacao/' + key).get().then(function (d) { return d.exists ? d.data() : null; }); },
     historico: function () { return db.collection('mundo/w1/historico').get().then(function (q) { var o = []; q.forEach(function (d) { o.push(d.data()); }); return o.sort(function (x, y) { return y.epoca - x.epoca; }); }); },
     tatica: function (t) { return fnCall('mundoTatica', t); },
+    reservar: function (pid) { return fnCall('mundoReservar', { pid: pid }); }, // v191: reserva de um livre antes de o contratar (primeiro a pedir ganha)
     proposta: function (pid, fee) { return fnCall('mundoProposta', { pid: pid, fee: fee }); },
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
