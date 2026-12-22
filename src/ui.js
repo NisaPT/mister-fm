@@ -1,4 +1,4 @@
-var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v190'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1611,7 +1611,7 @@ var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -2418,6 +2418,7 @@ var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
+    if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -3844,6 +3845,24 @@ var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- transferências (v66: Mercado redesenhado com os componentes nx-*, reutilizáveis nos outros menus) ----------
   // Componentes: nxHead (título + estado + números), nxTabs (separadores com ícone e contador), nxCard (cartão), nxKpi, nxChip (filtro de ligar/desligar),
   // nxSeg (escolha única), nxEmpty (estado vazio com ação), nxPlayer (cartão de jogador), nxPill (estado).
+  // v190: cartão «Jogo de treino» (Mundo Livre): 3 por dia, só no aparelho; o resultado é só para mostrar (não entra em tabela, calendário nem estatísticas)
+  function trCard(h, d) {
+    var I = G.treinoInfo(S().turn, MD.dayKey()) || { n: 0, left: 0, xp: false }, R = I.left ? G.treinoRivais(S().turn) : [], dots = '';
+    for (var i = 0; i < G.TR.N; i++) dots += i < I.n ? '○' : '●';
+    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga contra um clube da IA com a tua tática e o teu onze. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
+      '<div class="nx-lis">' + (I.left ? R.map(function (x) { return nxLi('🤝', '<b>' + esc(x.k) + '</b>: ' + esc(x.n) + '<small>Força ' + x.s.toString().replace('.', ',') + '</small>', { act: ' data-act="trplay" data-o="' + x.id + '"', cls: 'nolk' }); }).join('') : nxLi('🌙', 'Já fizeste os ' + G.TR.N + ' de hoje<small>Repõe à meia-noite (hora de Lisboa).</small>')) + '</div>' +
+      '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
+    return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
+  }
+  function trPlay(o) {
+    var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
+    var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
+    var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
+    var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
+    closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
+      (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
+      '<p class="dim" style="margin:0 0 10px">Só para treinar: não conta para nenhuma tabela. Forma −' + G.TR.FIT + ', moral +' + G.TR.MOR + (a.xp ? ', +' + a.xp + ' XP' : '') + '. Restam ' + a.left + ' hoje. O servidor só aceita ' + G.TR.N + ' por dia.</p><div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
+  }
   function nxPill(txt, cls) { return '<span class="nx-pill ' + (cls || '') + '">' + txt + '</span>'; }
   function nxKpi(ic, label, val, cls) { return '<div class="nx-kpi ' + (cls || '') + '"><i aria-hidden="true">' + ic + '</i><span><small>' + label + '</small><b>' + val + '</b></span></div>'; }
   function nxCard(body, o) { o = o || {}; return '<section class="nx-card ' + (o.cls || '') + '" style="--d:' + (o.d || 0) + '">' + (o.t ? '<header class="nx-ch"><h3>' + (o.ic ? '<i aria-hidden="true">' + o.ic + '</i>' : '') + o.t + (o.n != null ? ' <span class="nx-n">' + o.n + '</span>' : '') + '</h3>' + (o.r || '') + '</header>' : '') + (o.sub ? '<p class="nx-sub">' + o.sub + '</p>' : '') + body + '</section>'; }
@@ -5520,6 +5539,7 @@ var APP_V='v189'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
+      case 'trplay': trPlay(d.o); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário
