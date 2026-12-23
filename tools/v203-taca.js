@@ -1,4 +1,4 @@
-// v203: Taça do Mundo (onda 2, peça 1). Uso: node tools/v203-taca.js
+// v204: Taça do Mundo (onda 2, peça 1). Uso: node tools/v203-taca.js
 const G = require('../src/engine.js'); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
 function mundo(nh) {
   G.seedRnd('mundo-teste'); G.newWorld(); G.rarCheck(true); const S = G.S; S.rq61 = 1; S.f7 = 1; S.tzm = 1; G.seedRnd('mundo-teste2'); S.ritmo2 = 1; S.rb = 0;
