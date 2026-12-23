@@ -127,6 +127,15 @@ async function aplicarNomes(G, resultados, pos) {
     pos.push(async () => { if (!r.ok) await require('./loja').devolverNomeClube(x.uid, x.nomeRef); await d.ref.update(Object.assign({ nomePedido: FieldValue.delete(), nomeRef: FieldValue.delete() }, r.ok ? { nome2: x.nomePedido } : {})); });
   }
 }
+// v203: jogos da Taça do Mundo entre contas contam como «negócio entre treinadores reais» (E.hum e E.par, os mesmos contadores do anti-farm do bónus): duas contas do mesmo dono
+// a combinarem um onze fraco ficam com muitos jogos contra o mesmo parceiro e vão para revisão humana (sem banimento automático).
+function taçaPares(G, dono, estat) {
+  const T = G.S.tm; if (!T || !T.lr || T.lr.j !== T.j) return;
+  T.lr.m.forEach(([a, b]) => {
+    const A = dono[a], B = dono[b]; if (!A || !B || A.uid === B.uid) return;
+    [[A.uid, B.uid], [B.uid, A.uid]].forEach(([u, v]) => { const E = estat[u] = estat[u] || { tot: 0, rej: 0, hum: 0, par: {} }; E.hum++; E.par[v] = (E.par[v] || 0) + 1; });
+  });
+}
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
@@ -351,7 +360,7 @@ async function passo(opc) {
     let relatos = null; const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
     if (jogar) {
       await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
-      if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); } // se o mundo ainda não existia, só se cria
+      if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); taçaPares(G, dono, estat); } // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
     if (jogar) { const tkp = ((meta && meta.tick) || 0) + (existia ? 1 : 0); await publicar(G, antes, dono, resultados, tkp, estat, relatos && relatos.vmap); if (relatos && relatos.docs.length) { try { await gravarRelatos(relatos.docs, tkp); } catch (e) { console.error('MUNDO_ALERTA gravar relatos', e && e.message); } } }
@@ -364,7 +373,7 @@ async function passo(opc) {
     await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
-exports._passo = passo;
+exports._passo = passo; exports._tacaPares = taçaPares;
 
 // A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).

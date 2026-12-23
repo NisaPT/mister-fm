@@ -684,6 +684,78 @@ var G = (function () {
     MT.forEach(function (m) { if (!m.f(c, r, pos)) return; Z.ok[m.k] = 1; h.sel.push({ s: S.season, k: m.k }); if (h.sel.length > 60) h.sel.shift(); coachXp(h, MT_XP, 'Meta de época'); });
     var n = Object.keys(Z.ok).length; if (n) msg(h, '🎯 Metas da época', 'Cumpriste ' + n + ' de ' + MT.length + ' metas da época (+' + n * MT_XP + ' XP e selo' + (n === 1 ? '' : 's') + ').');
   }
+  // v203 (onda 2, peça 1): Taça do Mundo, eliminatórias entre os treinadores reais do Mundo Livre (só com S.ritmo2). Corre dentro de endWeek0, nas mesmas jornadas das 09:00/20:00
+  // (sem passo extra de servidor): sorteio, 1.ª ronda 2 jornadas depois (1 dia de aviso) e uma ronda de 2 em 2 dias; entre edições 4 dias. Resultado só do jogo (xgPair + prolongamento + penaltis),
+  // sem lesões, cartões, cansaço nem estatísticas: a taça nunca mexe nos jogadores. Regra do Pedro (parecer): prémio FIXO por ronda e igual para toda a gente, o maior (final) muito abaixo
+  // do prémio de ganhar a liga mais baixa (~9.600 €); quem perde fica só com XP (consolação), nada de Ouro, aleatório com valor, packs ou aceleração paga; o servidor decide tudo (semente por edição e ronda).
+  // Valores PROVISÓRIOS, a confirmar pelo Pedro: TM_PZ (por ronda ganha, indexado pelo nº de equipas ainda vivas), TM_XP e TM_XPC.
+  var TM_PZ = { 2: 150, 4: 100, 8: 70, 16: 50, 32: 30 }, TM_XP = 2, TM_XPC = 8, TM_MIN = 4, TM_MAX = 32, TM_GAP = 8, TM_RD = 4, TM_NOME = 'Taça do Mundo';
+  function tmRn(n) { return n === 2 ? 'Final' : n === 4 ? 'Meias-finais' : n === 8 ? 'Quartos de final' : n === 16 ? 'Oitavos de final' : '16-avos de final'; }
+  function tmMatch(a, b, key) { // {a,b,ga,gb,et,pen,w,wo}: a e b são ids de clube
+    var A = S.clubs[a], B = S.clubs[b]; seedRnd(key);
+    if (A.human < 0 || B.human < 0) return { a: a, b: b, ga: 0, gb: 0, wo: 1, w: A.human >= 0 ? a : B.human >= 0 ? b : (rnd() < 0.5 ? a : b) };
+    var ko = KO_; KO_ = true;
+    try {
+      validateLineup(A); validateLineup(B);
+      var xg = xgPair(teamStrength(lineupOf(A), A.tac.form, A.tac.ment, A.tac.ins), teamStrength(lineupOf(B), B.tac.form, B.tac.ment, B.tac.ins), true), ga = poisson(xg[0]), gb = poisson(xg[1]), et = 0, pen = null, w;
+      if (ga === gb) { et = 1; ga += poisson(xg[0] * 0.33); gb += poisson(xg[1] * 0.33); }
+      if (ga === gb) { var pr = penalties(A, B); pen = pr.txt; w = pr.w; } else w = ga > gb ? a : b;
+      return { a: a, b: b, ga: ga, gb: gb, et: et, pen: pen, w: w };
+    } finally { KO_ = ko; }
+  }
+  function tmWeek() {
+    if (!S.ritmo2) return;
+    var T = S.tm || (S.tm = { ed: 0, j: 0, st: 0, next: 4, pl: {}, hist: [] }); T.j++;
+    if (T.j < T.next) return;
+    var rs0 = RS;
+    try { if (!T.st) tmDraw(T); else tmRound(T); } finally { RS = rs0; }
+  }
+  function tmDraw(T) {
+    var all = S.clubs.filter(function (c) { return c.human >= 0 && !c.isB; }).map(function (c) { return c.id; });
+    if (all.length < TM_MIN) { T.next = T.j + TM_RD; return; }
+    T.ed++; seedRnd('tm|' + T.ed);
+    var n = Math.min(TM_MAX, Math.pow(2, Math.floor(Math.log(all.length) / Math.LN2)));
+    all = shuffle(all).sort(function (a, b) { return (T.pl[a] || 0) - (T.pl[b] || 0); }); // quem ficou de fora da edição anterior tem prioridade
+    var ent = shuffle(all.slice(0, n)), out = all.slice(n);
+    ent.forEach(function (id) { T.pl[id] = T.ed; });
+    T.st = 1; T.b = ent; T.res = []; T.next = T.j + 2;
+    ent.forEach(function (id, i) { msg(S.humans[S.clubs[id].human], '🏆 ' + TM_NOME + ': sorteio', 'Edição ' + T.ed + ' com ' + n + ' treinadores. Primeira ronda (' + tmRn(n) + ') amanhã: <b>' + S.clubs[id].name + '</b> contra <b>' + S.clubs[ent[i ^ 1]].name + '</b>. Prémio fixo por ronda ganha; quem perde ganha XP. Joga o onze e a tática que tiveres nessa altura.'); });
+    out.forEach(function (id) { msg(S.humans[S.clubs[id].human], '🏆 ' + TM_NOME, 'Esta edição tem ' + n + ' lugares e ficaste de fora. Na próxima edição tens prioridade.'); });
+  }
+  function tmRound(T) {
+    var n = T.b.length, nx = [], res = [];
+    for (var i = 0; i < n; i += 2) {
+      var m = tmMatch(T.b[i], T.b[i + 1], 'tm|' + T.ed + '|' + n + '|' + T.b[i] + '|' + T.b[i + 1]); res.push(m); nx.push(m.w);
+      [m.a, m.b].forEach(function (id) {
+        var c = S.clubs[id], h = c.human >= 0 ? S.humans[c.human] : null; if (!h) return;
+        var won = m.w === id, side = id === m.a, other = S.clubs[side ? m.b : m.a], pz = won && !m.wo ? TM_PZ[n] || 0 : 0;
+        var sc = (side ? m.ga + '-' + m.gb : m.gb + '-' + m.ga) + (m.et ? ' (prolongamento)' : '') + (m.pen ? ', penáltis ' + (side ? m.pen : m.pen.split('-').reverse().join('-')) : '');
+        if (pz) { c.bal += pz; led(c, 'prize', pz); }
+        if (!m.wo) coachXp(h, TM_XP, TM_NOME);
+        msg(h, '🏆 ' + TM_NOME + ': ' + tmRn(n), (m.wo ? (won ? other.name + ' já não tem treinador: passas por falta de comparência.' : 'Ficaste sem clube: eliminado.') : (won ? 'Vitória' : 'Derrota') + ' contra <b>' + other.name + '</b> (' + sc + ').') + (pz ? ' Prémio: <b>' + money(pz) + '</b>.' : '') + (m.wo ? '' : ' +' + TM_XP + ' XP.'));
+      });
+    }
+    T.lr = { j: T.j, m: res.filter(function (m) { return !m.wo; }).map(function (m) { return [m.a, m.b]; }) }; // jogos desta jornada (o servidor conta-os como «negócios» entre contas para o anti-farm)
+    T.res.push({ n: n, m: res.map(function (m) { return [m.a, m.b, m.ga, m.gb, m.w, m.et ? 1 : 0, m.pen || '']; }) });
+    if (nx.length > 1) {
+      T.b = nx; T.next = T.j + TM_RD;
+      nx.forEach(function (id, k) { var c = S.clubs[id]; if (c.human >= 0) msg(S.humans[c.human], '🏆 ' + TM_NOME + ': próxima ronda', tmRn(nx.length) + ' daqui a 2 dias: <b>' + c.name + '</b> contra <b>' + S.clubs[nx[k ^ 1]].name + '</b>.'); });
+      return;
+    }
+    var ch = S.clubs[nx[0]], fin = res[0], runner = fin.a === ch.id ? fin.b : fin.a;
+    ch.hist.push({ s: S.season, t: TM_NOME }); // vitrine do clube, sem trophyXp (150 XP seria como um título de liga)
+    if (ch.human >= 0) { var hh = S.humans[ch.human]; hh.trophies.push({ s: S.season, t: TM_NOME, club: ch.name }); coachXp(hh, TM_XPC, TM_NOME + ': campeão'); }
+    T.hist.unshift({ ed: T.ed, s: S.season, w: ch.id, f: runner }); if (T.hist.length > 10) T.hist.pop();
+    newsAll('🏆 ' + TM_NOME + ': ' + ch.name + ' é campeão!', '<b>' + ch.name + '</b> venceu a edição ' + T.ed + ' da ' + TM_NOME + ' (final contra ' + S.clubs[runner].name + ', ' + fin.ga + '-' + fin.gb + (fin.pen ? ', penáltis ' + fin.pen : '') + ').');
+    T.st = 0; T.next = T.j + TM_GAP; T.b = []; T.res = [];
+  }
+  // dados para o ecrã: a minha ronda (adversário e quando), a edição em curso e os campeões
+  function tmInfo(hIdx) {
+    var T = S.tm, h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!T || !c || !S.ritmo2) return null;
+    var o = { on: !!T.st, ed: T.ed, hist: (T.hist || []).map(function (x) { return { ed: x.ed, s: x.s, w: S.clubs[x.w].name, f: S.clubs[x.f].name }; }), prz: TM_PZ, xp: TM_XP, next: Math.max(0, T.next - T.j) };
+    if (T.st) { var i = T.b.indexOf(c.id); o.n = T.b.length; o.rn = tmRn(T.b.length); o.alive = i >= 0; if (i >= 0) o.opp = S.clubs[T.b[i ^ 1]].name; o.pz = TM_PZ[T.b.length] || 0; o.res = (T.res || []).map(function (r) { return { n: tmRn(r.n), m: r.m.map(function (m) { return { a: S.clubs[m[0]].name, b: S.clubs[m[1]].name, ga: m[2], gb: m[3], w: m[4] === m[0] ? 0 : 1, et: m[5], pen: m[6], me: m[0] === c.id || m[1] === c.id }; }) }; }); }
+    return o;
+  }
   // v188: arranque do Modo Online no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
   // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
   function mundoArranque(h) { if (!h || h.lvAll || h.ms) return false; var m = lvXp(4); if ((h.xp || 0) >= m) { h.ms = { off: 1 }; return false; } h.xp = m; h.ms = {}; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; } // h.ms = missões de arranque (v189); {off:1} = já tinha nível 4+, não as vê
@@ -1819,6 +1891,7 @@ var G = (function () {
     weekFixtures(S.week).forEach(function (f) { applyResult(f, quickSim(f)); });
     Object.keys(S.cups).forEach(function (k) { advanceCup(S.cups[k]); });
     advanceCL(); advanceEU('EL'); advanceEU('ECL'); advanceSUC(); advancePO();
+    tmWeek(); // v203: Taça do Mundo (só Mundo Livre)
     // finanças, recuperação
     S.clubs.forEach(function (c) { var tvb = c.human >= 0 ? Math.round(c.tv * (1 + skOfClub(c, 'com', 'L') / 100)) : c.tv; c.bal += tvb - wageBill(c.id) - (c.human >= 0 ? upkeep(c) : 0); if (c.human >= 0) { led(c, 'tv', tvb); led(c, 'wages', -(wageBill(c.id) - staffBill(c.id))); led(c, 'staff', -staffBill(c.id)); led(c, 'upkeep', -upkeep(c)); } });
     ctWeek(); projWeek();
@@ -4542,7 +4615,7 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
-    torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
+    tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
