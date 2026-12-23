@@ -8352,7 +8352,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10092,17 +10092,29 @@ if (typeof module !== 'undefined') module.exports = G;
     },
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
     // v199: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
-    verAuto: function (nv) {
-      var id = null; (nv || []).forEach(function (x) { (x.jogos || []).forEach(function (j) { if (j.ver) id = j.ver; }); });
-      if (!id) return;
-      var go = function (n) { if (!U.mundo || U.screen !== 'game' || document.querySelector('.ov')) { if (n < 3 && U.mundo) setTimeout(function () { go(n + 1); }, 1500); return; } MD.verOpen(id, true); };
+    // v206: o jogo só deixa de ser «novo» depois de o abrires (mfm_mdver_<uid>), e a abertura automática espera até 60 s por tutoriais e avisos abertos (antes desistia ao fim de 4,5 s e o jogador só via o resultado)
+    verKey: function () { return 'mfm_mdver_' + (CLD.uid || ''); },
+    verSeen: function () { try { return +localStorage.getItem(MD.verKey()) || 0; } catch (e) { return 0; } },
+    verMark: function (t) { try { if (t > MD.verSeen()) localStorage.setItem(MD.verKey(), String(t)); } catch (e) {} },
+    verUltimo: function () { // o jogo mais recente com relato guardado (do servidor): { id, tick }
+      var r = ((MD.me && MD.me.recentes) || []).slice().sort(function (a, b) { return (b.tick || 0) - (a.tick || 0); }), o = null;
+      r.forEach(function (x) { if (!o) (x.jogos || []).forEach(function (j) { if (j.ver) o = { id: j.ver, tick: x.tick || 0 }; }); });
+      return o;
+    },
+    verAuto: function () {
+      var u = MD.verUltimo(); if (!u || u.tick <= MD.verSeen()) return;
+      var m = U.mundo, go = function (n) {
+        if (!U.mundo || U.mundo !== m) return;
+        if (U.screen !== 'game' || document.querySelector('.ov')) { if (n < 40) setTimeout(function () { go(n + 1); }, 1500); return; }
+        MD.verOpen(u.id, true, u.tick);
+      };
       setTimeout(function () { go(0); }, 900);
     },
-    verOpen: function (id, auto) {
+    verOpen: function (id, auto, tick) {
       if (!MD.api() || !MD.api().jogo) return;
       MD.api().jogo(id).then(function (d) {
         if (!d || !d.l || !d.l.length) { if (!auto) toast('Este jogo já não está disponível para ver.', true); return; }
-        MD.verShow(d);
+        MD.verMark(tick || (d && d.tick) || 0); MD.verShow(d);
       }).catch(function (e) { if (!auto) toast(e && e.code === 'permission-denied' ? 'Este jogo já não está disponível para ver.' : 'Não consegui abrir o jogo. Tenta de novo.', true); }); // jogo apagado (mais de 8 jornadas): a regra recusa em vez de «não existe»
     },
     verStop: function () { if (MD.verT) { clearInterval(MD.verT); MD.verT = null; } MD.ver = null; },
@@ -10201,7 +10213,7 @@ if (typeof module !== 'undefined') module.exports = G;
           if (MD.poll) clearInterval(MD.poll); MD.poll = setInterval(MD.check, 60000);
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = MD.uiGet().tab || 'home'; U.msgSel = null; U.autoOn = false; render(); // v195: volta ao separador onde ficaste
-          MD.verAuto(U.mundo && U.mundo.novas);
+          MD.verAuto();
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
     check: function () {
@@ -10233,6 +10245,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var nv = MD.novas(), rs = MD.resumo();
     if (nv.length) h += MD.novasHtml(nv);
     else if (rs.length) h += '<div class="panel"><h3>Desde a tua última visita</h3>' + rs.map(MD.jornadaHtml).join('') + '<div class="row"><button class="sm" data-act="mddismiss">Dispensar resumo</button></div></div>';
+    else if (u && MD.verUltimo()) h += '<div class="panel"><h3>Último jogo</h3>' + MD.jornadaHtml(u) + '</div>';
     else if (u) h += '<p>' + esc(u.jogo) + ' <span class="dim">· ' + u.pos + 'º de ' + u.de + ' · ' + u.pts + ' pts · semana ' + u.semana + '</span></p>' + (u.propostas || []).map(function (x) { return '<p class="dim">Proposta: ' + esc(x) + '</p>'; }).join('');
     h += '<div class="row"><label class="dim">Formação</label><select id="mdform">' + MD_FORMS.map(function (f) { return '<option' + (f === tt.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
       '<label class="dim">Mentalidade</label><select id="mdment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === tt.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select><button class="sm pri" data-act="mdtac">Guardar tática</button></div>';
@@ -10882,7 +10895,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
-    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
+    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
     if (U.mundo) { var tjc = tjCard(h, d++); if (tjc) w.push(tjc); } // v201: Torneio Jovem diário (desde o dia 1)
     if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
@@ -11586,7 +11599,7 @@ if (typeof module !== 'undefined') module.exports = G;
     pendingConfirm = fn; closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal" style="width:min(460px,94vw)"><p style="font-size:16px">' + text + '</p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" data-act="confirmyes">' + (yes || 'Sim') + '</button></div></div></div>');
   }
-  function closeOv() { if (U.tz || document.querySelector('.tzov')) tzClose(); document.querySelectorAll('.ov').forEach(function (o) { o.remove(); }); }
+  function closeOv() { if (U.tjv) { tjStop(); U.tjv = null; } if (U.tz || document.querySelector('.tzov')) tzClose(); document.querySelectorAll('.ov').forEach(function (o) { o.remove(); }); }
 
   // ---------- tática ----------
   var SLOTXY = { GK: [[50, 92]], DL: [[13, 72]], DR: [[87, 72]], DC: [[50, 76]], MC: [[50, 52]], ML: [[13, 45]], MR: [[87, 45]], HM: [[50, 62]], WL: [[13, 24]], WR: [[87, 24]], AM: [[50, 32]], ST: [[50, 12]] };
@@ -12404,7 +12417,37 @@ if (typeof module !== 'undefined') module.exports = G;
   function tjPlay() {
     if (!U.mundo || U.mundo.replay) return; MD.dm();
     var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
-    render(); toast('Torneio Jovem: +' + r.tot + ' pontos de evolução.');
+    render(); tjView(r.res); // v202: os jogos vêem-se a acontecer (minuto a minuto), em vez de só aparecer o resultado
+  }
+  // v202: Torneio Jovem ao vivo. O resultado vem do motor (o servidor repete-o e confere os pontos); aqui só se mostra o jogo a decorrer,
+  // com os minutos dos golos tirados de uma semente própria (só visual, não mexe no sorteio do jogo).
+  var TJV_MIN = 30;
+  function tjMins(dia, i, n) { var x = 7, k; for (k = 0; k < dia.length; k++) x = (x * 31 + dia.charCodeAt(k)) % 2147483647; x = (x * 31 + i * 97 + n) % 2147483647 || 1; var o = []; while (n-- > 0) { x = (x * 48271) % 2147483647; o.push(1 + (x % (TJV_MIN - 1))); } return o.sort(function (a, b) { return a - b; }); }
+  function tjView(res) {
+    if (!res || !res.j || !res.j.length) return; tjStop();
+    var ev = res.j.map(function (x, i) { var a = tjMins(res.d, i, x.gf), b = tjMins(res.d, i + 50, x.ga), e = [];
+      a.forEach(function (m, k) { e.push({ m: m, me: 1, n: x.sc[k] || 'Golo' }); }); b.forEach(function (m) { e.push({ m: m, me: 0, n: x.o }); });
+      return e.sort(function (p, q) { return p.m - q.m; }); });
+    U.tjv = { res: res, ev: ev, i: 0, m: 0, spd: 450, t: null };
+    tjDraw(); tjGo();
+  }
+  function tjStop() { if (U.tjv && U.tjv.t) { clearInterval(U.tjv.t); U.tjv.t = null; } }
+  function tjGo() { var V = U.tjv; if (!V) return; tjStop(); V.t = setInterval(function () { if (!U.tjv) return tjStop(); if (V.m >= TJV_MIN) { tjStop(); } else V.m++; tjDraw(); }, V.spd); }
+  function tjDraw() {
+    var V = U.tjv, ov = document.querySelector('.ov.tjv'); if (!V) return;
+    var R = V.res, g = R.j[V.i], done = V.m >= TJV_MIN, last = V.i >= R.j.length - 1, E = V.ev[V.i].filter(function (e) { return e.m <= V.m; });
+    var a = E.filter(function (e) { return e.me; }).length, b = E.length - a, me = (S() && myClub() && myClub().name) || 'O teu clube';
+    var feed = E.slice().reverse().map(function (e) { return '<li>' + e.m + '\' · ' + (e.me ? '⚽ <b>' + esc(e.n) + '</b>' : '<span class="dim">⚽ golo do ' + esc(e.n) + '</span>') + '</li>'; }).join('');
+    var html = '<div class="modal" style="width:min(460px,94vw)" data-stop="1"><h3>🌱 Torneio Jovem · jogo ' + (V.i + 1) + '/' + R.j.length + '</h3>' +
+      '<p style="font-size:22px;text-align:center;margin:8px 0 2px"><b>' + esc(me) + ' ' + a + ' – ' + b + ' ' + esc(g.o) + '</b></p>' +
+      '<p class="dim" style="text-align:center;margin:0 0 8px">' + (done ? 'Fim do jogo' : '⏱ ' + V.m + '\'') + '</p>' +
+      '<ul style="margin:0 0 10px;padding-left:18px;min-height:64px;max-height:30vh;overflow:auto">' + (feed || '<li class="dim">À espera do primeiro golo…</li>') + '</ul>' +
+      (done && last ? '<p class="dim" style="margin:0 0 10px">Ganhaste <b>' + R.tot + ' pontos de evolução</b> para os jovens (' + R.w + ' vitória' + (R.w === 1 ? '' : 's') + '). Gasta-os na Academia.</p>' : '') +
+      '<div class="row"><button data-act="tjskip">' + (done ? '' : '⏩ Ir ao fim do jogo') + '</button><span class="grow"></span>' +
+      (done ? '<button class="pri" data-act="' + (last ? 'closeov' : 'tjnext') + '">' + (last ? 'Continuar' : 'Próximo jogo ▶') + '</button>' : '<button data-act="tjall">⏭ Só o resumo</button>') + '</div></div>';
+    if (!ov) { document.body.insertAdjacentHTML('beforeend', '<div class="ov tjv" role="dialog" aria-modal="true" aria-label="Torneio Jovem ao vivo">' + html + '</div>'); }
+    else ov.innerHTML = html;
+    var sk = document.querySelector('.ov.tjv [data-act="tjskip"]'); if (sk && done) sk.remove();
   }
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
@@ -14111,6 +14154,9 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'tjvsub': tjvDec({ t: 'sub', out: +document.getElementById('tjv-out').value, in: +document.getElementById('tjv-in').value }); break;
       case 'tjvform': tjvDec({ t: 'form', v: document.getElementById('tjv-form').value }); break;
       case 'tjvment': tjvDec({ t: 'ment', v: d.k }); break;
+      case 'tjskip': if (U.tjv) { U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;
+      case 'tjnext': if (U.tjv) { U.tjv.i++; U.tjv.m = 0; tjDraw(); tjGo(); } break;
+      case 'tjall': if (U.tjv) { U.tjv.i = U.tjv.res.j.length - 1; U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário
