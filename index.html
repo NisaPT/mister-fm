@@ -9986,10 +9986,12 @@ if (typeof module !== 'undefined') module.exports = G;
     uiPut: function (f) { try { var v = MD.uiGet(); f(v); localStorage.setItem(MD.uiKey(), JSON.stringify(v)); } catch (e) {} },
     uiSave: function () {
       if (!U.mundo || U.mundo.replay || !S()) return; var h = H(); if (!h) return;
+      var uj = JSON.stringify(MD.uiOf()); if (uj !== MD.uiSent) { MD.uiSent = uj; MD.flushSoon(800); } // v209: só vai para a conta quando muda
       MD.uiPut(function (v) { v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
     },
+    uiOf: function () { var h = H(); return h ? { tz: h.tz || {}, tut: h.tut || {} } : null; }, // v209: o que vai para a conta
     uiApply: function (h) {
-      var v = MD.uiGet(); h.tz = Object.assign({}, h.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, v.tut || {});
+      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
       if (h.lvq && v.lvd) h.lvq = h.lvq.filter(function (l) { return v.lvd.indexOf(l) < 0; });
     },
     // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
@@ -10021,7 +10023,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
           MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
