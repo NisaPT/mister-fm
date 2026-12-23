@@ -1,4 +1,4 @@
-var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1602,6 +1602,69 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
+  // ---------- v206: aviso 3 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
+  // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
+  var JN = {
+    ID0: 71000, DIAS: 14, HORAS: [[9, 0], [20, 0]], ANTES: 3,
+    pl: function () { try { return window.Capacitor.registerPlugin('LocalNotifications'); } catch (e) { return null; } },
+    ok: function () { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && JN.pl()); },
+    on: function () { try { return localStorage.getItem('mfm_avisojogo') !== '0'; } catch (e) { return true; } },
+    clube: function () { try { return localStorage.getItem('mfm_mundoclube') === '1'; } catch (e) { return false; } },
+    setClube: function (v) { try { localStorage.setItem('mfm_mundoclube', v ? '1' : '0'); } catch (e) {} JN.sync(true); },
+    perm: 'prompt',
+    // instante (ms) em que são h:m em Lisboa no dia y-mo-d
+    lis: function (y, mo, d, h, m) {
+      var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+      var off = function (t) { var p = {}; f.formatToParts(new Date(t)).forEach(function (x) { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60000) * 60000; };
+      var g = Date.UTC(y, mo, d, h, m); var t = g - off(g); return g - off(t);
+    },
+    // lista de avisos: [{ id, at (ms), h, m }] para os próximos dias (a partir de "agora")
+    plano: function (agora) {
+      var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: 'numeric', day: 'numeric' }), p = {}, out = [], i, j, base;
+      f.formatToParts(new Date(agora)).forEach(function (x) { p[x.type] = +x.value; });
+      base = Date.UTC(p.year, p.month - 1, p.day);
+      for (i = 0; i <= JN.DIAS; i++) for (j = 0; j < JN.HORAS.length; j++) {
+        var dt = new Date(base + i * 86400000), jogo = JN.lis(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), JN.HORAS[j][0], JN.HORAS[j][1]), at = jogo - JN.ANTES * 60000;
+        if (at > agora + 5000) out.push({ id: JN.ID0 + i * 2 + j, at: at, h: JN.HORAS[j][0] });
+      }
+      return out.slice(0, JN.DIAS * 2);
+    },
+    check: function () { var P = JN.pl(); return P.checkPermissions().then(function (r) { JN.perm = r && r.display || 'prompt'; return JN.perm; }, function () { return 'denied'; }); },
+    cancelAll: function (P) {
+      return P.getPending().then(function (r) { var l = ((r && r.notifications) || []).filter(function (n) { return n.id >= JN.ID0 && n.id < JN.ID0 + 100; }).map(function (n) { return { id: n.id }; }); return l.length ? P.cancel({ notifications: l }) : null; });
+    },
+    // põe os avisos de acordo com o estado: tem clube no Mundo, interruptor ligado e permissão dada. Em qualquer outro caso apaga os que existirem.
+    sync: function (pedir) {
+      if (!JN.ok()) return Promise.resolve(false);
+      var P = JN.pl();
+      return JN.cancelAll(P).then(function () {
+        if (!JN.on() || !JN.clube()) return false;
+        return JN.check().then(function (pm) { return pm === 'prompt' && pedir ? P.requestPermissions().then(function (r) { JN.perm = r && r.display || 'denied'; return JN.perm; }) : pm; }).then(function (pm) {
+          if (pm !== 'granted') return false;
+          return Promise.resolve(P.createChannel && P.createChannel({ id: 'jogo', name: 'Hora do jogo', description: 'Aviso 3 minutos antes da jornada (09:00 e 20:00)', importance: 4, visibility: 1, vibration: true })).catch(function () {}).then(function () {
+            var pl = JN.plano(Date.now()); if (!pl.length) return false;
+            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 3 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
+          });
+        });
+      }).catch(function () { return false; });
+    },
+    set: function (v) {
+      try { localStorage.setItem('mfm_avisojogo', v ? '1' : '0'); } catch (e) {}
+      JN.sync(true).then(function (ok) {
+        if (v && JN.clube() && !ok && JN.perm === 'denied') toast('Os avisos estão bloqueados no telemóvel. Ativa-os em Definições → Apps → Mister → Notificações.', true);
+        else if (v && !JN.clube()) toast('Avisos ligados. Começam quando tiveres um clube no Mundo Livre.');
+        else toast(v ? '🔔 Avisos ligados: 3 minutos antes das 09:00 e das 20:00.' : 'Avisos desligados.');
+        render();
+      });
+      render();
+    },
+    panel: function () {
+      if (!JN.ok()) return '';
+      var on = JN.on(), bloq = on && JN.perm === 'denied';
+      return '<div class="panel"><h3>Avisos da hora do jogo</h3><p class="dim">No Mundo Livre, o telemóvel avisa 3 minutos antes das jornadas das 09:00 e das 20:00 (hora de Lisboa). Os avisos ficam só neste telemóvel.' + (bloq ? ' <b>Estão bloqueados no telemóvel: ativa as notificações do Mister nas definições do Android.</b>' : '') + '</p><div class="row"><button data-act="avisojogo" aria-pressed="' + on + '">' + (on ? '🔔 Avisos ligados (desligar)' : '🔕 Avisos desligados (ligar)') + '</button></div></div>';
+    }
+  };
   var MD = {
     cat: null, taken: {}, me: null, cl: null, hist: null, tac: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
     api: function () { return AUTH() && AUTH().mundo; },
@@ -1610,7 +1673,7 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Modo Online, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; JN.setClube(!!(MD.me && MD.me.club >= 0)); MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.auto = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
@@ -1867,7 +1930,7 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v201: largar o clube a partir do jogo (Opções > Modo Online), com confirmação
     leaveGame: function () {
       if (MD.busy || !U.mundo) return; MD.busy = true;
-      MD.api().largar().then(function () { MD.busy = false; MD.exit(); MD.auto = false; MD.sel = -1; MD.me = null; MD.cl = null; U.screen = 'mundo'; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); });
+      MD.api().largar().then(function () { MD.busy = false; MD.exit(); MD.auto = false; MD.sel = -1; MD.me = null; JN.setClube(false); MD.cl = null; U.screen = 'mundo'; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); });
     },
     report: function (n) { MD.api().denunciar(n, 'nome').then(function () { toast('Denúncia enviada. Obrigado.'); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); }
   };
@@ -4341,7 +4404,7 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); if (JN.ok()) g.insertAdjacentHTML('afterbegin', JN.panel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
       [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
@@ -5708,6 +5771,7 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
@@ -6016,5 +6080,6 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   });
 
   ouroHookInit();
+  JN.sync(true);
   DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).then(function () { if (U.screen === 'title') render(); });
 })();
