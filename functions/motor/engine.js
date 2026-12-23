@@ -569,6 +569,14 @@ var G = (function () {
     var nm = function (id) { var p = S.players[id]; return p ? pname(p) : ''; };
     return { me: c.name, opp: o.name, hg: r.hg, ag: r.ag, gol: r.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return { min: e.min, side: e.side, p: nm(e.p), as: e.as != null ? nm(e.as) : '' }; }) };
   }
+  // v209: treino AO VIVO. Mesmo ecrã de jogo ao vivo, com cópias das duas táticas (o que mudares no jogo não toca no clube) e sem nada a aplicar no fim: o prémio (XP fixo) já foi dado por treinoAmigavel no apito inicial, por isso o resultado não vale nada e não há segredo a guardar.
+  function treinoLive(ix, oppId) {
+    var h = S.humans[ix], c = h && S.clubs[h.club], o = S.clubs[oppId]; if (!c || !o || o.human >= 0 || o.isB || o.id === c.id) return null;
+    var snap = JSON.stringify([c.tac, o.tac]), ko = KO_, M, cp = function (k) { return Object.assign({}, k, { tac: JSON.parse(JSON.stringify(k.tac)) }); };
+    try { validateLineup(c); autoLineup(o); M = new LiveMatch({ h: c.id, a: o.id, comp: 'TR', w: S.week, ko: false, n: true, tr: true, rn: 'Jogo de treino' }, [cp(c), cp(o)]); }
+    finally { var t = JSON.parse(snap); c.tac = t[0]; o.tac = t[1]; KO_ = ko; }
+    return M;
+  }
   // v189: missões de arranque do Modo Online (só para quem entrou abaixo do nível 4, h.ms sem off). Cada uma abre a seguinte; todas «fora do relógio» (não mexem em S.week).
   // (As 20 cartas de juniores deixaram de existir na v123, por isso não há missão «escolher os 7 juniores».) As marcas ficam em h.ms e são postas pelas próprias ações do motor, por isso o servidor repete-as e o resultado é o mesmo no aparelho e no servidor. XP fixo por missão (MS_XP), sem moedas.
   var MS_XP = 4;
@@ -4576,6 +4584,7 @@ var G = (function () {
   }
   function compName(f) {
     if (f.comp === 'YT') return 'Torneio de espera · juniores' + (f.rn ? ' – ' + f.rn : '');
+    if (f.comp === 'TR') return 'Jogo de treino · não conta para a tabela';
     if (f.comp === 'CL') return 'Grande Taça Europeia' + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'SUC') return 'Supertaça Continental';
     if (f.comp.indexOf('SUP_') === 0) return SUP_NAME[f.comp.slice(4)];
@@ -4642,7 +4651,7 @@ var G = (function () {
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjAplicarVivo: tjAplicarVivo, yOppPick: yOppPick, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
-    msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
+    msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
