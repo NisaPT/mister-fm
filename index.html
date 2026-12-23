@@ -8326,7 +8326,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11573,7 +11573,7 @@ if (typeof module !== 'undefined') module.exports = G;
     pendingConfirm = fn; closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal" style="width:min(460px,94vw)"><p style="font-size:16px">' + text + '</p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" data-act="confirmyes">' + (yes || 'Sim') + '</button></div></div></div>');
   }
-  function closeOv() { if (U.tz || document.querySelector('.tzov')) tzClose(); document.querySelectorAll('.ov').forEach(function (o) { o.remove(); }); }
+  function closeOv() { if (U.tjv) { tjStop(); U.tjv = null; } if (U.tz || document.querySelector('.tzov')) tzClose(); document.querySelectorAll('.ov').forEach(function (o) { o.remove(); }); }
 
   // ---------- tática ----------
   var SLOTXY = { GK: [[50, 92]], DL: [[13, 72]], DR: [[87, 72]], DC: [[50, 76]], MC: [[50, 52]], ML: [[13, 45]], MR: [[87, 45]], HM: [[50, 62]], WL: [[13, 24]], WR: [[87, 24]], AM: [[50, 32]], ST: [[50, 12]] };
@@ -12353,7 +12353,37 @@ if (typeof module !== 'undefined') module.exports = G;
   function tjPlay() {
     if (!U.mundo || U.mundo.replay) return; MD.dm();
     var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
-    render(); toast('Torneio Jovem: +' + r.tot + ' pontos de evolução.');
+    render(); tjView(r.res); // v202: os jogos vêem-se a acontecer (minuto a minuto), em vez de só aparecer o resultado
+  }
+  // v202: Torneio Jovem ao vivo. O resultado vem do motor (o servidor repete-o e confere os pontos); aqui só se mostra o jogo a decorrer,
+  // com os minutos dos golos tirados de uma semente própria (só visual, não mexe no sorteio do jogo).
+  var TJV_MIN = 30;
+  function tjMins(dia, i, n) { var x = 7, k; for (k = 0; k < dia.length; k++) x = (x * 31 + dia.charCodeAt(k)) % 2147483647; x = (x * 31 + i * 97 + n) % 2147483647 || 1; var o = []; while (n-- > 0) { x = (x * 48271) % 2147483647; o.push(1 + (x % (TJV_MIN - 1))); } return o.sort(function (a, b) { return a - b; }); }
+  function tjView(res) {
+    if (!res || !res.j || !res.j.length) return; tjStop();
+    var ev = res.j.map(function (x, i) { var a = tjMins(res.d, i, x.gf), b = tjMins(res.d, i + 50, x.ga), e = [];
+      a.forEach(function (m, k) { e.push({ m: m, me: 1, n: x.sc[k] || 'Golo' }); }); b.forEach(function (m) { e.push({ m: m, me: 0, n: x.o }); });
+      return e.sort(function (p, q) { return p.m - q.m; }); });
+    U.tjv = { res: res, ev: ev, i: 0, m: 0, spd: 450, t: null };
+    tjDraw(); tjGo();
+  }
+  function tjStop() { if (U.tjv && U.tjv.t) { clearInterval(U.tjv.t); U.tjv.t = null; } }
+  function tjGo() { var V = U.tjv; if (!V) return; tjStop(); V.t = setInterval(function () { if (!U.tjv) return tjStop(); if (V.m >= TJV_MIN) { tjStop(); } else V.m++; tjDraw(); }, V.spd); }
+  function tjDraw() {
+    var V = U.tjv, ov = document.querySelector('.ov.tjv'); if (!V) return;
+    var R = V.res, g = R.j[V.i], done = V.m >= TJV_MIN, last = V.i >= R.j.length - 1, E = V.ev[V.i].filter(function (e) { return e.m <= V.m; });
+    var a = E.filter(function (e) { return e.me; }).length, b = E.length - a, me = (S() && myClub() && myClub().name) || 'O teu clube';
+    var feed = E.slice().reverse().map(function (e) { return '<li>' + e.m + '\' · ' + (e.me ? '⚽ <b>' + esc(e.n) + '</b>' : '<span class="dim">⚽ golo do ' + esc(e.n) + '</span>') + '</li>'; }).join('');
+    var html = '<div class="modal" style="width:min(460px,94vw)" data-stop="1"><h3>🌱 Torneio Jovem · jogo ' + (V.i + 1) + '/' + R.j.length + '</h3>' +
+      '<p style="font-size:22px;text-align:center;margin:8px 0 2px"><b>' + esc(me) + ' ' + a + ' – ' + b + ' ' + esc(g.o) + '</b></p>' +
+      '<p class="dim" style="text-align:center;margin:0 0 8px">' + (done ? 'Fim do jogo' : '⏱ ' + V.m + '\'') + '</p>' +
+      '<ul style="margin:0 0 10px;padding-left:18px;min-height:64px;max-height:30vh;overflow:auto">' + (feed || '<li class="dim">À espera do primeiro golo…</li>') + '</ul>' +
+      (done && last ? '<p class="dim" style="margin:0 0 10px">Ganhaste <b>' + R.tot + ' pontos de evolução</b> para os jovens (' + R.w + ' vitória' + (R.w === 1 ? '' : 's') + '). Gasta-os na Academia.</p>' : '') +
+      '<div class="row"><button data-act="tjskip">' + (done ? '' : '⏩ Ir ao fim do jogo') + '</button><span class="grow"></span>' +
+      (done ? '<button class="pri" data-act="' + (last ? 'closeov' : 'tjnext') + '">' + (last ? 'Continuar' : 'Próximo jogo ▶') + '</button>' : '<button data-act="tjall">⏭ Só o resumo</button>') + '</div></div>';
+    if (!ov) { document.body.insertAdjacentHTML('beforeend', '<div class="ov tjv" role="dialog" aria-modal="true" aria-label="Torneio Jovem ao vivo">' + html + '</div>'); }
+    else ov.innerHTML = html;
+    var sk = document.querySelector('.ov.tjv [data-act="tjskip"]'); if (sk && done) sk.remove();
   }
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
@@ -14055,6 +14085,9 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
       case 'tjplay': tjPlay(); break;
+      case 'tjskip': if (U.tjv) { U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;
+      case 'tjnext': if (U.tjv) { U.tjv.i++; U.tjv.m = 0; tjDraw(); tjGo(); } break;
+      case 'tjall': if (U.tjv) { U.tjv.i = U.tjv.res.j.length - 1; U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário
