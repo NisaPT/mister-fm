@@ -9911,6 +9911,7 @@ if (typeof module !== 'undefined') module.exports = G;
     $('#delok').oninput = function () { $('#delgo').disabled = this.value.trim().toUpperCase() !== 'APAGAR'; };
   }
   function wipeLocal() {
+    try { JN.limpar(); } catch (e) {}
     return new Promise(function (res) {
       try { if (DB.db) DB.db.close(); } catch (e) {}
       try { var r = indexedDB.deleteDatabase('mister-fm'); r.onsuccess = r.onerror = r.onblocked = function () { res(); }; } catch (e) { res(); }
@@ -9941,6 +9942,8 @@ if (typeof module !== 'undefined') module.exports = G;
     clube: function () { try { return localStorage.getItem('mfm_mundoclube') === '1'; } catch (e) { return false; } },
     setClube: function (v) { try { localStorage.setItem('mfm_mundoclube', v ? '1' : '0'); } catch (e) {} JN.sync(true); },
     perm: 'prompt',
+    // apaga os avisos agendados (apagar conta / terminar sessão)
+    limpar: function () { try { localStorage.setItem('mfm_mundoclube', '0'); } catch (e) {} if (!JN.ok()) return Promise.resolve(); var P = JN.pl(); return JN.cancelAll(P).catch(function () {}); },
     // instante (ms) em que são h:m em Lisboa no dia y-mo-d
     lis: function (y, mo, d, h, m) {
       var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -9972,7 +9975,7 @@ if (typeof module !== 'undefined') module.exports = G;
           if (pm !== 'granted') return false;
           return Promise.resolve(P.createChannel && P.createChannel({ id: 'jogo', name: 'Hora do jogo', description: 'Aviso 10 minutos antes da jornada (09:00 e 20:00)', importance: 4, visibility: 1, vibration: true })).catch(function () {}).then(function () {
             var pl = JN.plano(Date.now()); if (!pl.length) return false;
-            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 10 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
+            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 10 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', isExactNotification: false, schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
           });
         });
       }).catch(function () { return false; });
@@ -10001,7 +10004,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Modo Online, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; JN.setClube(!!(MD.me && MD.me.club >= 0)); MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
+      var euErro = false; Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { euErro = true; return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; if (!euErro) JN.setClube(!!(MD.me && MD.me.club >= 0)); /* v206: se a rede falhar não se mexe nos avisos */ MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.auto = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
@@ -14155,7 +14158,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'agepick': U.ageSel = d.b; render(); break;
       case 'consent': if (U.ageSel === 'u13') { try { localStorage.setItem('mfm_consent', JSON.stringify({ u13: 1, t: Date.now() })); } catch (e) {} } else if (U.ageSel === '13-17' || U.ageSel === '18+') { try { localStorage.setItem('mfm_consent', JSON.stringify({ v: LEGAL_V, t: Date.now(), age: U.ageSel })); } catch (e) {} } render(); break;
       case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
-      case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { AUTH().logout().then(function () { location.reload(); }); }); break;
+      case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { JN.limpar().then(function () { return AUTH().logout(); }).then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
       case 'delacctgo': accountDelete(); break;
       case 'elogin': case 'ecreate': (function () { var em = ($('#lem') || {}).value || '', pw = ($('#lpw') || {}).value || ''; if (!em || !pw) return toast('Escreve o email e a palavra-passe.', true); AUTH().loginEmail(em.trim(), pw, a === 'ecreate').then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); })(); break;

@@ -26,6 +26,7 @@ let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m)
   ok(l.sched[1] && new Date(l.sched[1].schedule.at).toISOString() === '2026-12-24T08:50:00.000Z', 'segundo aviso 08:50 do dia seguinte');
   ok(l.sched[0] && /10 minutos/.test(l.sched[0].title) && l.sched[0].channelId === 'jogo', 'texto e canal');
   ok(l.cancelled.includes(71003) && !l.cancelled.includes(5), 'cancela só os avisos antigos do Mister (71003) e não os de outros ids');
+  ok(l.sched.every((x) => x.isExactNotification === false), 'avisos inexatos (sem alarme exato)');
   ok(new Set(l.sched.map((x) => x.id)).size === 28, 'ids únicos');
   // 2) Verão (Lisboa = UTC+1): 2026-07-10
   pg = await corre('2026-07-10T05:00:00Z', { mfm_mundoclube: '1' }, 'granted', true);
