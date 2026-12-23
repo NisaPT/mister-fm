@@ -16,7 +16,7 @@ const contas = [
   { uid: 'sem-datas', metadata: {} },                                                             // sem datas: nunca apagar
 ];
 const auth = { listUsers: async () => ({ users: contas, pageToken: undefined }) };
-const corre = (extra) => { const apagadas = []; return m._limparInativas(Object.assign({ agora: AGORA, auth, db: {}, apagar: async (db, uid) => { apagadas.push(uid); } }, extra)).then((r) => ({ r, apagadas })); };
+const corre = (extra) => { const apagadas = []; return m._limparInativas(Object.assign({ agora: AGORA, auth, db: {}, excecoes: new Set(), temCompra: async () => false, apagar: async (db, uid) => { apagadas.push(uid); } }, extra)).then((r) => ({ r, apagadas })); };
 
 test('inativas: por defeito é simulação e não apaga nada', async () => {
   delete process.env.INATIVAS_APAGAR;
@@ -34,6 +34,24 @@ test('inativas: INATIVAS_APAGAR=sim liga o modo real; outro valor mantém a simu
 });
 test('inativas: limite por corrida e uma falha não pára as outras', async () => {
   assert.deepEqual((await corre({ simular: false, max: 1 })).apagadas, ['velha']);
-  const r = await m._limparInativas({ agora: AGORA, auth, db: {}, simular: false, apagar: async (db, uid) => { if (uid === 'velha') throw new Error('x'); } });
+  const r = await m._limparInativas({ agora: AGORA, auth, db: {}, excecoes: new Set(), temCompra: async () => false, simular: false, apagar: async (db, uid) => { if (uid === 'velha') throw new Error('x'); } });
   assert.equal(r.falhas, 1); assert.equal(r.apagadas, 1);
+});
+test('inativas: contas com compra e contas de exceção nunca são apagadas', async () => {
+  const a = await corre({ simular: false, temCompra: async (db, uid) => uid === 'velha' });
+  assert.deepEqual(a.apagadas, ['limite-fora']); assert.equal(a.r.comCompra, 1);
+  const b = await corre({ simular: false, excecoes: new Set(['limite-fora']) });
+  assert.deepEqual(b.apagadas, ['velha']); assert.equal(b.r.excecoes, 1);
+  const c = await corre({ simular: false, temCompra: async () => { throw new Error('x'); } }); // na dúvida não apaga
+  assert.deepEqual(c.apagadas, []); assert.equal(c.r.falhas, 2);
+});
+test('inativas: o limite conta só as apagadas com sucesso', async () => {
+  const apagadas = [];
+  const r = await m._limparInativas({ agora: AGORA, auth, db: {}, excecoes: new Set(), temCompra: async () => false, simular: false, max: 1, apagar: async (db, uid) => { if (uid === 'velha') throw new Error('x'); apagadas.push(uid); } });
+  assert.deepEqual(apagadas, ['limite-fora']); assert.equal(r.falhas, 1); assert.equal(r.apagadas, 1);
+});
+test('inativas: avisa quando o teto de páginas é atingido', async () => {
+  const erros = []; const e0 = console.error; console.error = (...a) => erros.push(a.join(' '));
+  try { await m._limparInativas({ agora: AGORA, auth: { listUsers: async () => ({ users: [], pageToken: 'seguinte' }) }, db: {}, excecoes: new Set(), temCompra: async () => false, simular: true }); } finally { console.error = e0; }
+  assert.ok(erros.some((x) => /teto/.test(x)));
 });
