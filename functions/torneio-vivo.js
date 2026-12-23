@@ -98,7 +98,7 @@ exports.tjvIniciar = onCall({ region: REGION, enforceAppCheck: ENF, memory: '2Gi
 const ultLeitura = new Map(); // limite por conta e por instância: 1 leitura por segundo
 exports.tjvJogar = onCall({ region: REGION, enforceAppCheck: ENF, memory: '1GiB', timeoutSeconds: 30, maxInstances: 20 }, async (req) => {
   const uid = uidDe(req), B = bancada(), ref = sessRef(uid), d = req.data || {};
-  const agora = Date.now(); if (agora - (ultLeitura.get(uid) || 0) < 900) throw new HttpsError('resource-exhausted', 'Calma: um pedido por segundo.'); ultLeitura.set(uid, agora); if (ultLeitura.size > 2000) ultLeitura.clear();
+  const agora = Date.now(); if (!d.dec && agora - (ultLeitura.get(uid) || 0) < 900) throw new HttpsError('resource-exhausted', 'Calma: um pedido por segundo.'); ultLeitura.set(uid, agora); if (ultLeitura.size > 2000) ultLeitura.clear();
   const snap = await ref.get(); if (!snap.exists) throw new HttpsError('not-found', 'Não tens um Torneio Jovem aberto.');
   let sess = snap.data(); if (sess.fechado) return { ok: true, fechado: true, jogos: resultadosTodos(B, sess).map((r) => ({ o: r.o, gf: r.gf, ga: r.ga })) };
   let s = situacao(B, sess, uid, agora);
