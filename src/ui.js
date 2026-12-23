@@ -1,4 +1,4 @@
-var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v202'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1162,6 +1162,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     sm[0].textContent = (100 - r) + '%'; sm[1].textContent = r + '%'; inp.style.setProperty('--bg', skBg(r));
     fx[0].textContent = '◀ ' + skSideTxt(h, d, 'L', v); fx[1].textContent = skSideTxt(h, d, 'R', v) + ' ▶';
   }
+  function localYmdUI() { var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
   function lvPopups() {
     var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.ov')) return;
     var h = H(); if (!h) return;
@@ -1173,7 +1174,8 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (G.ycCur(h)) { return showYc(); }
     if (G.rwCur(h)) { return showRw(); }
-    G.pzStreak(S().turn); if (G.pzCur(h)) { return showPz(); }
+    var pzk = localYmdUI(); if (U.pzS !== S() || U.pzD !== pzk) { U.pzS = S(); U.pzD = pzk; G.pzStreak(S().turn); } // v202: uma vez por dia e por mundo (cada chamada contava como ação no Modo Online)
+    if (G.pzCur(h)) { return showPz(); }
     tzAuto();
   }
   // ---------- v54: celebração de contratação (carta animada com faíscas) ----------
@@ -1182,6 +1184,7 @@ var APP_V='v201'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function sgPopups() {
     var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.sgov, .rvov')) return;
     if (ON.code && s.turn !== ON.slot) return;
+    var hs = s.humans[s.turn]; if (!hs || !hs.sgq || !hs.sgq.length) return; // v202: sem fila não chama G.sgTake (no Modo Online cada chamada ia para a lista de ações e enchia as 200 da jornada só com renders)
     var id = G.sgTake(s.turn); if (id == null) return;
     var p = s.players[id]; autosaveSoon();
     plAnim(p, p.trial ? 'trial' : 'sign'); // v72: a mesma animação lenta da raridade
