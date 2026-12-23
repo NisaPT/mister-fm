@@ -1,4 +1,4 @@
-var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1603,7 +1603,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
-  // ---------- v209: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // ---------- v211: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
   // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
   // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
   var JN = {
@@ -1724,10 +1724,12 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     uiPut: function (f) { try { var v = MD.uiGet(); f(v); localStorage.setItem(MD.uiKey(), JSON.stringify(v)); } catch (e) {} },
     uiSave: function () {
       if (!U.mundo || U.mundo.replay || !S()) return; var h = H(); if (!h) return;
+      var uj = JSON.stringify(MD.uiOf()); if (uj !== MD.uiSent) { MD.uiSent = uj; MD.flushSoon(800); } // v209: só vai para a conta quando muda
       MD.uiPut(function (v) { v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
     },
+    uiOf: function () { var h = H(); return h ? { tz: h.tz || {}, tut: h.tut || {} } : null; }, // v209: o que vai para a conta
     uiApply: function (h) {
-      var v = MD.uiGet(); h.tz = Object.assign({}, h.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, v.tut || {});
+      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
       if (h.lvq && v.lvd) h.lvq = h.lvq.filter(function (l) { return v.lvd.indexOf(l) < 0; });
     },
     // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
@@ -1759,10 +1761,10 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
-          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
+          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
           toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
@@ -1906,16 +1908,18 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
           // v153: o mundo vem sem os dados privados dos outros treinadores; o teu registo vem à parte
-          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; })]);
+          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; }), api.acoesLer ? api.acoesLer().catch(function () { return null; }) : null]);
         }).then(function (r) {
           var txt = r[0], pvTxt = r[1];
           G.load(txt); var idx = -1; S().humans.forEach(function (h, i) { if (h.club === club) idx = i; });
           if (idx < 0) throw new Error('O teu clube ainda está a entrar no mundo. Volta daqui a 15 minutos.');
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           MD.uiApply(S().humans[idx]); // v195: tutoriais e avisos já vistos neste aparelho
+          if (!MD.uiGet().tz && MD.me && (MD.me.recentes || []).length) S().humans[idx].tzOld = 1; // v209: aparelho ou browser sem registo local mas treinador que já jogou jornadas: não repete os tutoriais
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
+          var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(q[i].a) === JSON.stringify(c.a); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
@@ -2300,6 +2304,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.screen = 'match'; render();
   }
   function wtEnd() {
+    if (U.live && U.live.ytm === 'tr') return trEnd();
     var L = U.live, M = L.m, a = M.score[0], b = M.score[1], win = a > b || (a === b && !!M.pens && M.pens.w === M.side[0].id), perf = {}, det = {};
     if (L.ytm === 'yt') {
       Object.keys(M.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det[id] = { g: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.p === n; }).length, a: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.as === n; }).length, rt: M.rt[id] || 6 }; });
@@ -4051,7 +4056,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function trCard(h, d) {
     var I = G.treinoInfo(S().turn, MD.dayKey()) || { n: 0, left: 0, xp: false }, R = I.left ? G.treinoRivais(S().turn) : [], dots = '';
     for (var i = 0; i < G.TR.N; i++) dots += i < I.n ? '○' : '●';
-    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga contra um clube da IA com a tua tática e o teu onze. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
+    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga <b>ao vivo</b> contra um clube da IA: vês as duas equipas, mudas a tática e fazes substituições. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
       '<div class="nx-lis">' + (I.left ? R.map(function (x) { return nxLi('🤝', '<b>' + esc(x.k) + '</b>: ' + esc(x.n) + '<small>Força ' + x.s.toString().replace('.', ',') + '</small>', { act: ' data-act="trplay" data-o="' + x.id + '"', cls: 'nolk' }); }).join('') : nxLi('🌙', 'Já fizeste os ' + G.TR.N + ' de hoje<small>Repõe à meia-noite (hora de Lisboa).</small>')) + '</div>' +
       '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
     return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
@@ -4123,12 +4128,20 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     else ov.innerHTML = html;
     var sk = document.querySelector('.ov.tjv [data-act="tjskip"]'); if (sk && done) sk.remove();
   }
+  // v209: o jogo de treino abre o ecrã de jogo ao vivo (equipas em campo, tática, substituições). O prémio (+XP fixo) é dado já no apito inicial por treinoAmigavel; o resultado não vale nada.
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
-    var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
+    var M = G.treinoLive(S().turn, +o); if (!M) return toast('Adversário inválido.', true);
     MD.dm(); var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
-    var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
-    closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
+    closeOv(); U.trRes = a;
+    U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: 'tr' };
+    U.screen = 'match'; render();
+  }
+  function trEnd() {
+    var L = U.live, M = L.m, a = U.trRes || { left: 0, xp: 0 }, nm = function (id) { var p = S().players[id]; return p ? G.pname(p) : ''; };
+    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</span></li>'; }).join('');
+    stopLoop(L); U.live = null; U.trRes = null; U.screen = 'game'; autosaveSoon(); render();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(M.side[0].name) + ' ' + M.score[0] + ' – ' + M.score[1] + ' ' + esc(M.side[1].name) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
       '<p class="dim" style="margin:0 0 10px">Só para treinar: não conta para nenhuma tabela. Forma −' + G.TR.FIT + ', moral +' + G.TR.MOR + (a.xp ? ', +' + a.xp + ' XP' : '') + '. Restam ' + a.left + ' hoje. O servidor só aceita ' + G.TR.N + ' por dia.</p><div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
   }

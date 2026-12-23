@@ -37,6 +37,7 @@ service cloud.firestore {
     match /mundo/{w}/jogos/{id} { allow get: if signedIn() && resource.data.uid == request.auth.uid; allow list, write: if false; }
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/acoes/{uid} { allow read: if ownerOk(uid); allow write: if false; } // v210: o dono lê as suas ações e tática pendentes para as repor ao abrir; escrever é só do servidor (mundoAcoes)
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
