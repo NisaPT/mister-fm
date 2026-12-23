@@ -8326,7 +8326,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v207'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10067,34 +10067,29 @@ if (typeof module !== 'undefined') module.exports = G;
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
     // v199: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
     // v206: o jogo só deixa de ser «novo» depois de o abrires (mfm_mdver_<uid>), e a abertura automática espera até 60 s por tutoriais e avisos abertos (antes desistia ao fim de 4,5 s e o jogador só via o resultado)
-    // v207: a chave usa sempre um uid real; sem uid não há abertura automática (antes a chave podia ficar «mfm_mdver_» vazia e o jogo parecia por ver)
-    verKey: function (uid) { uid = uid || CLD.uid; return uid ? 'mfm_mdver_' + uid : ''; },
-    verSeen: function (key) { key = key || MD.verKey(); if (!key) return 0; try { return +localStorage.getItem(key) || 0; } catch (e) { return 0; } },
-    verMark: function (t, key) { key = key || MD.verKey(); if (!key) return; try { if (t > MD.verSeen(key)) localStorage.setItem(key, String(t)); } catch (e) {} },
+    verKey: function () { return 'mfm_mdver_' + (CLD.uid || ''); },
+    verSeen: function () { try { return +localStorage.getItem(MD.verKey()) || 0; } catch (e) { return 0; } },
+    verMark: function (t) { try { if (t > MD.verSeen()) localStorage.setItem(MD.verKey(), String(t)); } catch (e) {} },
     verUltimo: function () { // o jogo mais recente com relato guardado (do servidor): { id, tick }
       var r = ((MD.me && MD.me.recentes) || []).slice().sort(function (a, b) { return (b.tick || 0) - (a.tick || 0); }), o = null;
       r.forEach(function (x) { if (!o) (x.jogos || []).forEach(function (j) { if (j.ver) o = { id: j.ver, tick: x.tick || 0 }; }); });
       return o;
     },
     verAuto: function () {
-      var key = MD.verKey(); if (!key) return; // sem uid ainda: não abre sozinho
-      var u = MD.verUltimo(); if (!u || u.tick <= MD.verSeen(key)) return;
+      var u = MD.verUltimo(); if (!u || u.tick <= MD.verSeen()) return;
       var m = U.mundo, go = function (n) {
         if (!U.mundo || U.mundo !== m) return;
         if (U.screen !== 'game' || document.querySelector('.ov')) { if (n < 40) setTimeout(function () { go(n + 1); }, 1500); return; }
-        if (u.tick <= MD.verSeen(key)) return; // entretanto já o viste
-        MD.verOpen(u.id, true, u.tick, key);
+        MD.verOpen(u.id, true, u.tick);
       };
       setTimeout(function () { go(0); }, 900);
     },
-    verOpen: function (id, auto, tick, key) {
+    verOpen: function (id, auto, tick) {
       if (!MD.api() || !MD.api().jogo) return;
-      key = key || MD.verKey(); var antes = MD.verSeen(key);
-      if (auto && tick) MD.verMark(tick, key); // marca já, com a chave de quando abriu: sair e voltar durante o pedido não o reabre
       MD.api().jogo(id).then(function (d) {
         if (!d || !d.l || !d.l.length) { if (!auto) toast('Este jogo já não está disponível para ver.', true); return; }
-        MD.verMark(tick || (d && d.tick) || 0, key); MD.verShow(d);
-      }).catch(function (e) { if (auto && tick && key) { try { if (antes) localStorage.setItem(key, String(antes)); else localStorage.removeItem(key); } catch (x) {} } if (!auto) toast(e && e.code === 'permission-denied' ? 'Este jogo já não está disponível para ver.' : 'Não consegui abrir o jogo. Tenta de novo.', true); }); // jogo apagado (mais de 8 jornadas): a regra recusa em vez de «não existe»
+        MD.verMark(tick || (d && d.tick) || 0); MD.verShow(d);
+      }).catch(function (e) { if (!auto) toast(e && e.code === 'permission-denied' ? 'Este jogo já não está disponível para ver.' : 'Não consegui abrir o jogo. Tenta de novo.', true); }); // jogo apagado (mais de 8 jornadas): a regra recusa em vez de «não existe»
     },
     verStop: function () { if (MD.verT) { clearInterval(MD.verT); MD.verT = null; } MD.ver = null; },
     verShow: function (d) {
