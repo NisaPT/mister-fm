@@ -8326,7 +8326,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v204'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8337,7 +8337,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Modo Online ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
   // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
   // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
-  var LOJA = !(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === false) && !/[?&]loja=0(&|$)/.test(String(location.search || ''));
+  var LOJA = !!(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === true); // v205: DESLIGADA por defeito em todo o lado (site, PWA e app); só o firebase-config.js a liga (loja: true; no servidor LOJA_ON=1). Sem atalhos por URL
   var FEATURES = { packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
@@ -9350,7 +9350,7 @@ if (typeof module !== 'undefined') module.exports = G;
     BONUS.ret = Date.now(); bonusPedir('a');
   }
   function bonusPedir(parte) {
-    var A = AUTH(); if (!A || !A.bonus || !shopRemote() || BONUS.busy) return;
+    var A = AUTH(); if (!LOJA || !A || !A.bonus || !shopRemote() || BONUS.busy) return; // v203: sem loja não se pede nem se mostra Ouro
     BONUS.busy = true;
     A.bonus.tutorial(parte).then(function (r) {
       BONUS.st = r; if (r.gold != null) SHOP.bal = r.gold;
@@ -9360,13 +9360,13 @@ if (typeof module !== 'undefined') module.exports = G;
     }, function () {}).then(function () { BONUS.busy = false; if (U.tab === 'shop') render(); });
   }
   // uma vez por sessão, com conta: vê se já pode receber a 2.ª parte
-  function bonusVer() { if (BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
+  function bonusVer() { if (!LOJA || BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
   // v183: Ouro grátis por login diário (sequência) e por conquistas. Quem paga é só o servidor (functions/ouro-diario.js); aqui só se pede e se mostra.
   // Não depende da Loja: o Ouro vai para a carteira da conta mesmo com a Loja escondida (FEATURES.shop = false).
   var OURO = { st: null, busy: false, ts: 0, dia: '', tsC: 0 };
   var OURO_CQ = [['liga', '🏆', 'Primeiro título de liga', 25], ['taca', '🥇', 'Ganhar uma taça', 15], ['subida', '⬆️', 'Subir de divisão', 20], ['invicta', '🛡️', 'Época invicta na liga', 30], ['bola', '⚽', 'Bola de Ouro com um jogador teu', 30], ['epocas10', '📅', '10 épocas no mesmo jogo', 40], ['europeu', '🌍', 'Título europeu', 100]];
   // só o treinador deste aparelho, com conta Google: a solo (1 treinador) ou o teu lugar no jogo online; hotseat e Modo Online ficam de fora
-  function ouroDono(i) { var s = S(); return !!(s && s.humans && s.humans[i] && !s.mundo && shopRemote() && (s.online ? ON.slot === i : s.humans.length === 1)); }
+  function ouroDono(i) { var s = S(); return !!(LOJA && s && s.humans && s.humans[i] && !s.mundo && shopRemote() && (s.online ? ON.slot === i : s.humans.length === 1)); }
   function ouroTick() {
     var A = AUTH(); if (!A || !A.bonus || !A.bonus.login || OURO.busy || !S() || !S().humans || !ouroDono(S().turn)) return;
     var now = Date.now(), h = H(), pend = (h.ouroEv || []).filter(function (id) { return (h.ouroOk || []).indexOf(id) < 0; });
@@ -9401,7 +9401,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</div>' + lista + '</div>';
   }
   function bonusCard() {
-    var r = BONUS.st; if (!shopRemote() || !r || r.estado === 'sem-a') return '';
+    var r = BONUS.st; if (!LOJA || !shopRemote() || !r || r.estado === 'sem-a') return '';
     var t = r.estado === 'ja' || (r.a && r.b) ? '✅ Já recebeste os 100 Ouro de boas-vindas.' : r.estado === 'retido' ? '⏳ Os 60 Ouro da 2.ª parte estão em revisão. Não tens de fazer nada.' : r.estado === 'recusado' ? 'A 2.ª parte do bónus não foi atribuída.' :
       '✅ 40 Ouro recebidos. Os outros <b>60 Ouro</b> chegam depois de <b>' + (r.diasMax || 7) + ' dias</b> (' + (r.dias || 0) + '/' + (r.diasMax || 7) + ') e <b>' + (r.jornadasMax || 10) + ' jornadas no Modo Online</b> (' + (r.jornadas || 0) + '/' + (r.jornadasMax || 10) + ').';
     return '<p class="nx-sub">🎁 ' + t + '</p>';
@@ -9410,7 +9410,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
-      ouroCard() + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
+      (LOJA ? ouroCard() : '') + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
   }
