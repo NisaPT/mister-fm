@@ -640,6 +640,32 @@ var G = (function () {
     msg(h, '🌱 Torneio Jovem', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
     return { ok: true, tot: res.tot, res: res };
   }
+  // v207: Torneio Jovem AO VIVO. Os 4 jogos são jogados no servidor (functions/torneio-vivo.js: semente secreta, só decisões do treinador) e chegam aqui só como
+  // «o que cada jovem fez»: pts[id] = 1 por jogar + 1 se marcou, assistiu ou foi o homem do jogo (máx. 2 por jogo). Aplicam-se os mesmos tetos do Torneio Jovem normal (por jogador, por clube, nunca acima do potencial),
+  // por isso jogar ao vivo nunca dá mais pontos do que simular. O dia vem do servidor e conta uma só vez (h.tj).
+  function tjAplicarVivo(hIdx, dia, jogos) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || (h.tj && dia < h.tj.d)) return { ok: false, txt: 'Dia inválido.' };
+    if (h.tj && h.tj.d === dia) return { ok: false, txt: 'Já jogaste o Torneio Jovem de hoje.' };
+    if (!Array.isArray(jogos) || !jogos.length) return { ok: false, txt: 'Sem jogos.' };
+    var res = { d: dia, j: [], g: {}, reg: [], tot: 0, w: 0, live: 1 };
+    jogos.slice(0, TJ.N).forEach(function (jg, g) {
+      Object.keys(jg.pts || {}).forEach(function (id) {
+        var p = S.players[id]; if (!p || p.club !== c.id || !p.yth || p.age > YT_MAXA) return;
+        var raw = Math.max(0, Math.min(2, Math.floor(Number(jg.pts[id]) || 0))), t = tjCaps(p, dia), room = Math.min(TJ.DIA - t.dn, TJ.SEM - t.wn, TJ.MES - t.mn, TJ.CLUBE - res.tot);
+        if (p.ca >= Math.min(p.pa, rarCap(p))) room = 0;
+        var v = Math.max(0, Math.min(raw, room)); if (v <= 0) return;
+        t.dn += v; t.wn += v; t.mn += v; res.tot += v; res.g[p.id] = (res.g[p.id] || 0) + v;
+        p.ypt = Math.round(((p.ypt || 0) + v) * 10) / 10; p.ylast = v;
+        var L = p.ypl || (p.ypl = []), e = L[0]; if (e && e.s === S.season && e.w === S.week && e.t === 'Torneio Jovem') e.v = Math.round((e.v + v) * 10) / 10; else { L.unshift({ s: S.season, w: S.week, v: v, t: 'Torneio Jovem' }); if (L.length > 25) L.pop(); }
+        res.reg.push({ p: p.id, n: pname(p), j: g + 1, v: v });
+      });
+      res.j.push({ o: String(jg.o || 'Equipa jovem').slice(0, 40), gf: Math.max(0, Math.min(30, jg.gf | 0)), ga: Math.max(0, Math.min(30, jg.ga | 0)), sc: [] });
+    });
+    res.w = res.j.filter(function (x) { return x.gf > x.ga; }).length; h.tj = res;
+    msg(h, '🌱 Torneio Jovem ao vivo', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
+    return { ok: true, tot: res.tot, res: res };
+  }
   // v201 (onda 1 das atividades diárias): missões do dia de «fazer» (no lugar das de «ver»), no Modo Online. Fora do relógio: não mexem em S.week.
   // 3 por dia: sempre «2 jogos de treino» + 2 de 4 que rodam com o dia. Prémio fixo e pequeno em moedas do clube (nunca Ouro, caixas, sorteio ou XP), teto diário
   // (DM_CAP) e cada missão paga uma só vez por dia. As marcas são postas pelas próprias ações do motor (o servidor repete-as) e o dia vem do servidor (ação dmDia).
@@ -4615,7 +4641,7 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
-    tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
+    tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjAplicarVivo: tjAplicarVivo, yOppPick: yOppPick, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
