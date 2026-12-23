@@ -1791,6 +1791,18 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
         { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
     },
+    // v203: Taça do Mundo (onda 2, peça 1): cartão no Painel do Mundo Livre. Só leitura: o sorteio, os jogos e os prémios são do servidor.
+    tmCard: function (h) {
+      var o = G.tmInfo(U.mundo.idx); if (!o) return '';
+      var dias = function (j) { var d = Math.max(1, Math.ceil(j / 2)); return d === 1 ? 'amanhã' : 'daqui a ' + d + ' dias'; }, rows = '';
+      if (o.on) {
+        rows += nxLi('🏆', o.alive ? '<b>' + o.rn + ': contra ' + esc(o.opp) + '</b><small>Joga ' + dias(o.next) + '. Ganhar: +' + money(o.pz) + '. Perder: +' + o.xp + ' XP.</small>' : '<b>Estás fora desta edição</b><small>' + o.rn + ' ' + dias(o.next) + '.</small>', { cls: 'wrap' });
+        var last = o.res && o.res.length ? o.res[o.res.length - 1] : null;
+        if (last) rows += nxLi('📋', '<b>' + esc(last.n) + '</b>' + last.m.map(function (m) { return '<small' + (m.me ? ' style="color:var(--acc,#6ee7a8)"' : '') + '>' + esc(m.a) + ' ' + m.ga + '-' + m.gb + ' ' + esc(m.b) + (m.pen ? ' (pen. ' + esc(m.pen) + ')' : m.et ? ' (prol.)' : '') + '</small>'; }).join(''), { cls: 'wrap' });
+      } else rows += nxLi('⏳', '<b>Próxima edição ' + dias(o.next) + '</b><small>Até 32 treinadores; quem ficar de fora tem prioridade.</small>', { cls: 'wrap' });
+      if (o.hist.length) rows += nxLi('👑', '<b>Último campeão: ' + esc(o.hist[0].w) + '</b><small>Edição ' + o.hist[0].ed + ', final contra ' + esc(o.hist[0].f) + '.</small>', { cls: 'wrap' });
+      return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">Prémio fixo por ronda ganha (' + money(o.prz[32]) + ' a ' + money(o.prz[2]) + '), igual para todos e sempre abaixo de ganhar a liga. Sem Ouro, sorteios nem nada que se compre. Não há lesões nem cartões.</p>', { t: 'Taça do Mundo', ic: '🏆', n: o.on ? 'Ed. ' + o.ed : '', d: 0 });
+    },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer
     jogosJornada: function () {
       var s = S(), m = U.mundo; if (!s || !m) return [];
@@ -2514,6 +2526,7 @@ var APP_V='v205'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     // para fazer
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
+    if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
