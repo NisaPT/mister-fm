@@ -8335,7 +8335,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v210'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9995,10 +9995,12 @@ if (typeof module !== 'undefined') module.exports = G;
     uiPut: function (f) { try { var v = MD.uiGet(); f(v); localStorage.setItem(MD.uiKey(), JSON.stringify(v)); } catch (e) {} },
     uiSave: function () {
       if (!U.mundo || U.mundo.replay || !S()) return; var h = H(); if (!h) return;
+      var uj = JSON.stringify(MD.uiOf()); if (uj !== MD.uiSent) { MD.uiSent = uj; MD.flushSoon(800); } // v209: só vai para a conta quando muda
       MD.uiPut(function (v) { v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
     },
+    uiOf: function () { var h = H(); return h ? { tz: h.tz || {}, tut: h.tut || {} } : null; }, // v209: o que vai para a conta
     uiApply: function (h) {
-      var v = MD.uiGet(); h.tz = Object.assign({}, h.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, v.tut || {});
+      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
       if (h.lvq && v.lvd) h.lvq = h.lvq.filter(function (l) { return v.lvd.indexOf(l) < 0; });
     },
     // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
@@ -10030,10 +10032,10 @@ if (typeof module !== 'undefined') module.exports = G;
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
+      MD.fly = MD.api().acoes(m.q, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
         if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
-          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
+          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
           toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
@@ -10177,16 +10179,18 @@ if (typeof module !== 'undefined') module.exports = G;
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
           // v153: o mundo vem sem os dados privados dos outros treinadores; o teu registo vem à parte
-          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; })]);
+          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; }), api.acoesLer ? api.acoesLer().catch(function () { return null; }) : null]);
         }).then(function (r) {
           var txt = r[0], pvTxt = r[1];
           G.load(txt); var idx = -1; S().humans.forEach(function (h, i) { if (h.club === club) idx = i; });
           if (idx < 0) throw new Error('O teu clube ainda está a entrar no mundo. Volta daqui a 15 minutos.');
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           MD.uiApply(S().humans[idx]); // v195: tutoriais e avisos já vistos neste aparelho
+          if (!MD.uiGet().tz && MD.me && (MD.me.recentes || []).length) S().humans[idx].tzOld = 1; // v209: aparelho ou browser sem registo local mas treinador que já jogou jornadas: não repete os tutoriais
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
+          var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(q[i].a) === JSON.stringify(c.a); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual

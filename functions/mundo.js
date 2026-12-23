@@ -159,9 +159,14 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
     if (n > MAX_CHAMADAS_DIA) throw new HttpsError('resource-exhausted', 'Limite diário de gravações atingido. Volta amanhã.');
     // v180: só se aceita uma lista que continue a já guardada (mesmas ações, mesma ordem); senão não se podia "refazer" uma jogada com um cliente alterado
     const ant = Array.isArray(o.lote) ? o.lote : [];
-    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
+    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant, tac: o.tac && typeof o.tac === 'object' ? o.tac : null }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
     tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
   });
+  // v209: tutoriais e avisos já vistos ficam também na conta (treinadores/{uid}.ui), para voltarem em qualquer aparelho ou browser. Só chaves curtas com valor 1, no máximo 40 por grupo.
+  try {
+    const ui = d.ui && typeof d.ui === 'object' ? d.ui : null, limpa = (o) => { const r = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, 40).forEach((k) => { if (/^[A-Za-z0-9_-]{1,24}$/.test(k) && o[k]) r[k] = 1; }); return r; };
+    if (ui) await dbm().collection('treinadores').doc(uid).set({ ui: { tz: limpa(ui.tz), tut: limpa(ui.tut) } }, { merge: true });
+  } catch (e) { /* não bloqueia a gravação das ações */ }
   // v188: telemetria: quanto tempo desde a entrada até à 1.ª contratação registada (tel.contratou = {em, minutos}); só uma vez, nunca bloqueia a gravação
   if (limpo.some((c) => CONTRATAR.indexOf(c.f) >= 0)) {
     try {
