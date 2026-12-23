@@ -1,4 +1,4 @@
-var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2234,6 +2234,7 @@ var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.screen = 'match'; render();
   }
   function wtEnd() {
+    if (U.live && U.live.ytm === 'tr') return trEnd();
     var L = U.live, M = L.m, a = M.score[0], b = M.score[1], win = a > b || (a === b && !!M.pens && M.pens.w === M.side[0].id), perf = {}, det = {};
     if (L.ytm === 'yt') {
       Object.keys(M.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det[id] = { g: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.p === n; }).length, a: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.as === n; }).length, rt: M.rt[id] || 6 }; });
@@ -3985,7 +3986,7 @@ var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function trCard(h, d) {
     var I = G.treinoInfo(S().turn, MD.dayKey()) || { n: 0, left: 0, xp: false }, R = I.left ? G.treinoRivais(S().turn) : [], dots = '';
     for (var i = 0; i < G.TR.N; i++) dots += i < I.n ? '○' : '●';
-    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga contra um clube da IA com a tua tática e o teu onze. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
+    var body = '<p class="nx-sub" style="margin:0 0 8px">Joga <b>ao vivo</b> contra um clube da IA: vês as duas equipas, mudas a tática e fazes substituições. <b>Não conta</b> para a tabela, o calendário nem as estatísticas, e os dias não andam.' + (I.xp ? '' : ' (Já não dás XP aqui: só até ao nível ' + G.TR.XPNV + '.)') + '</p>' +
       '<div class="nx-lis">' + (I.left ? R.map(function (x) { return nxLi('🤝', '<b>' + esc(x.k) + '</b>: ' + esc(x.n) + '<small>Força ' + x.s.toString().replace('.', ',') + '</small>', { act: ' data-act="trplay" data-o="' + x.id + '"', cls: 'nolk' }); }).join('') : nxLi('🌙', 'Já fizeste os ' + G.TR.N + ' de hoje<small>Repõe à meia-noite (hora de Lisboa).</small>')) + '</div>' +
       '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
     return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
@@ -4057,12 +4058,20 @@ var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     else ov.innerHTML = html;
     var sk = document.querySelector('.ov.tjv [data-act="tjskip"]'); if (sk && done) sk.remove();
   }
+  // v209: o jogo de treino abre o ecrã de jogo ao vivo (equipas em campo, tática, substituições). O prémio (+XP fixo) é dado já no apito inicial por treinoAmigavel; o resultado não vale nada.
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
-    var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
+    var M = G.treinoLive(S().turn, +o); if (!M) return toast('Adversário inválido.', true);
     MD.dm(); var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
-    var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
-    closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
+    closeOv(); U.trRes = a;
+    U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: 'tr' };
+    U.screen = 'match'; render();
+  }
+  function trEnd() {
+    var L = U.live, M = L.m, a = U.trRes || { left: 0, xp: 0 }, nm = function (id) { var p = S().players[id]; return p ? G.pname(p) : ''; };
+    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</span></li>'; }).join('');
+    stopLoop(L); U.live = null; U.trRes = null; U.screen = 'game'; autosaveSoon(); render();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(M.side[0].name) + ' ' + M.score[0] + ' – ' + M.score[1] + ' ' + esc(M.side[1].name) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
       '<p class="dim" style="margin:0 0 10px">Só para treinar: não conta para nenhuma tabela. Forma −' + G.TR.FIT + ', moral +' + G.TR.MOR + (a.xp ? ', +' + a.xp + ' XP' : '') + '. Restam ' + a.left + ' hoje. O servidor só aceita ' + G.TR.N + ' por dia.</p><div class="row"><span class="grow"></span><button class="pri" data-act="closeov">Continuar</button></div></div></div>');
   }
