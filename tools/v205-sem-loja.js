@@ -1,16 +1,16 @@
-// v203: teste da variante «sem loja nem anúncios». Uso: node tools/v203-sem-loja.js [index.html] [pasta de capturas]
+// v205: teste da variante «sem loja nem anúncios». Uso: node tools/v205-sem-loja.js [index.html] [pasta de capturas]
 const { chromium } = require('playwright'); const path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const file = 'file://' + path.resolve(process.argv[2] || 'index.html'), out = process.argv[3] || '/tmp/v203'; require('fs').mkdirSync(out, { recursive: true });
+const file = 'file://' + path.resolve(process.argv[2] || 'index.html'), out = process.argv[3] || '/tmp/v205'; require('fs').mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
-  for (const [nm, W, H, q] of [['tel', 390, 844, ''], ['hor', 844, 390, ''], ['pc', 1280, 800, ''], ['app-nativa', 390, 844, '?loja=1'], ['hor-com-loja', 844, 390, '?loja=1']]) {
-    const sem = q === '' || nm === 'app-nativa', mob = W < 900 || H < 500;
+  for (const [nm, W, H, q] of [['tel', 390, 844, ''], ['hor', 844, 390, ''], ['pc', 1280, 800, ''], ['app-nativa', 390, 844, '']]) {
+    const sem = q === '', mob = W < 900 || H < 500;
     const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'pt-PT', hasTouch: mob, isMobile: mob }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
     if (nm === 'tel' || nm === 'app-nativa') await pg.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, registerPlugin: () => null, getPlatform: () => 'android' }; });
     await pg.addInitScript(() => { try { localStorage.setItem('mfm_portrait', '1'); } catch (e) {} }); await pg.route(/gstatic\.com|googleapis\.com/, r => r.abort()); await pg.goto(file + q); await sleep(2000);
     await pg.evaluate(() => { const g = document.querySelector('[data-act=guest]'); g && g.click(); }); await sleep(400);
-    await pg.evaluate(() => document.querySelector('[data-act=hmsolo]').click()); await sleep(300); await pg.evaluate(() => document.querySelector('[data-act=newgame]').click()); await sleep(300);
+    await pg.waitForSelector('[data-act=hmsolo]', { timeout: 20000 }); await pg.evaluate(() => document.querySelector('[data-act=hmsolo]').click()); await sleep(300); await pg.evaluate(() => document.querySelector('[data-act=newgame]').click()); await sleep(300);
     await pg.selectOption('[data-i="0"][data-f="lg"]', 'POR1'); await sleep(150);
     const cl = await pg.$eval('[data-i="0"][data-f="club"]', e => [...e.options].map(o => o.text)); await pg.selectOption('[data-i="0"][data-f="club"]', { label: cl.find(x => /Bracara/.test(x)) });
     await pg.click('text=Começar ▶'); await pg.waitForSelector('text=Começar a minha vez', { timeout: 60000 });

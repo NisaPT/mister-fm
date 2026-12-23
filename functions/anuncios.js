@@ -66,6 +66,7 @@ exports.anuncioEstado = onCall({ region: REGION, enforceAppCheck: require('./app
 
 // 1) Pedido: cria o nonce que liga o vídeo ao pedido. Ainda não conta nada.
 exports.anuncioPedir = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidAnuncio(req), tipo = String((req.data && req.data.tipo) || ''), modo = String((req.data && req.data.modo) || '');
   if ((tipo !== 'din' && tipo !== 'buf') || !ehModo(modo)) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   if (tipo === 'buf' && !LIM.buf[modo]) throw new HttpsError('failed-precondition', 'Os bónus de ataque e defesa só existem no jogo a solo.');
@@ -126,6 +127,7 @@ async function revalidarSemAnuncios(db, uid) {
 }
 // 3) O jogo pede a recompensa. Devolve { pendente: true } enquanto o SSV não chegou (o jogo repete); o que conta e credita é decidido aqui.
 exports.anuncioReclamar = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidAnuncio(req), anon = anonimo(req), nonce = String((req.data && req.data.nonce) || '');
   if (!/^[a-f0-9]{32}$/.test(nonce)) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   const db = getFirestore(), pRef = db.doc('anuncios_pend/' + nonce), aRef = db.doc('anuncios/' + uid), wRef = db.doc('wallets/' + uid), hoje = hojeLisboa();
