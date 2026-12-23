@@ -1602,11 +1602,11 @@ var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
-  // ---------- v206: aviso 3 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // ---------- v206: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
   // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
   // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
   var JN = {
-    ID0: 71000, DIAS: 14, HORAS: [[9, 0], [20, 0]], ANTES: 3,
+    ID0: 71000, DIAS: 14, HORAS: [[9, 0], [20, 0]], ANTES: 10,
     pl: function () { try { return window.Capacitor.registerPlugin('LocalNotifications'); } catch (e) { return null; } },
     ok: function () { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && JN.pl()); },
     on: function () { try { return localStorage.getItem('mfm_avisojogo') !== '0'; } catch (e) { return true; } },
@@ -1642,9 +1642,9 @@ var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         if (!JN.on() || !JN.clube()) return false;
         return JN.check().then(function (pm) { return pm === 'prompt' && pedir ? P.requestPermissions().then(function (r) { JN.perm = r && r.display || 'denied'; return JN.perm; }) : pm; }).then(function (pm) {
           if (pm !== 'granted') return false;
-          return Promise.resolve(P.createChannel && P.createChannel({ id: 'jogo', name: 'Hora do jogo', description: 'Aviso 3 minutos antes da jornada (09:00 e 20:00)', importance: 4, visibility: 1, vibration: true })).catch(function () {}).then(function () {
+          return Promise.resolve(P.createChannel && P.createChannel({ id: 'jogo', name: 'Hora do jogo', description: 'Aviso 10 minutos antes da jornada (09:00 e 20:00)', importance: 4, visibility: 1, vibration: true })).catch(function () {}).then(function () {
             var pl = JN.plano(Date.now()); if (!pl.length) return false;
-            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 3 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
+            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 10 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
           });
         });
       }).catch(function () { return false; });
@@ -1654,7 +1654,7 @@ var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       JN.sync(true).then(function (ok) {
         if (v && JN.clube() && !ok && JN.perm === 'denied') toast('Os avisos estão bloqueados no telemóvel. Ativa-os em Definições → Apps → Mister → Notificações.', true);
         else if (v && !JN.clube()) toast('Avisos ligados. Começam quando tiveres um clube no Mundo Livre.');
-        else toast(v ? '🔔 Avisos ligados: 3 minutos antes das 09:00 e das 20:00.' : 'Avisos desligados.');
+        else toast(v ? '🔔 Avisos ligados: 10 minutos antes das 09:00 e das 20:00.' : 'Avisos desligados.');
         render();
       });
       render();
@@ -1662,7 +1662,7 @@ var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     panel: function () {
       if (!JN.ok()) return '';
       var on = JN.on(), bloq = on && JN.perm === 'denied';
-      return '<div class="panel"><h3>Avisos da hora do jogo</h3><p class="dim">No Mundo Livre, o telemóvel avisa 3 minutos antes das jornadas das 09:00 e das 20:00 (hora de Lisboa). Os avisos ficam só neste telemóvel.' + (bloq ? ' <b>Estão bloqueados no telemóvel: ativa as notificações do Mister nas definições do Android.</b>' : '') + '</p><div class="row"><button data-act="avisojogo" aria-pressed="' + on + '">' + (on ? '🔔 Avisos ligados (desligar)' : '🔕 Avisos desligados (ligar)') + '</button></div></div>';
+      return '<div class="panel"><h3>Avisos da hora do jogo</h3><p class="dim">No Mundo Livre, o telemóvel avisa 10 minutos antes das jornadas das 09:00 e das 20:00 (hora de Lisboa). Os avisos ficam só neste telemóvel.' + (bloq ? ' <b>Estão bloqueados no telemóvel: ativa as notificações do Mister nas definições do Android.</b>' : '') + '</p><div class="row"><button data-act="avisojogo" aria-pressed="' + on + '">' + (on ? '🔔 Avisos ligados (desligar)' : '🔕 Avisos desligados (ligar)') + '</button></div></div>';
     }
   };
   var MD = {
