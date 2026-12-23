@@ -1498,6 +1498,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx-li > i { font-style: normal; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: rgba(0, 0, 0, .28); }
 .nx-li.pl > i { background: none; width: auto; } .nx-li.pl > i .pos { font-size: 10px; }
 .nx-li > span { min-width: 0; overflow-wrap: anywhere; } .nx-li small { display: block; color: var(--dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nx-li.wrap small { white-space: normal; overflow: visible; text-overflow: clip; }
 .nx-li > em { font-style: normal; color: var(--dim); font-size: 18px; } .nx-li > b { font-size: 13px; white-space: nowrap; }
 .nx-li.hot { border-color: rgba(240, 181, 43, .45); background: rgba(240, 181, 43, .07); } .nx-li.bad { border-color: rgba(255, 107, 90, .45); background: rgba(255, 107, 90, .07); }
 .nx-li.unr { color: #9fd0ff; font-weight: 700; } .nx-li.me { border-color: rgba(217, 184, 101, .45); }
@@ -4253,7 +4254,7 @@ var G = (function () {
       if (p.fit > TR.FITMIN) p.fit = Math.max(TR.FITMIN, p.fit - TR.FIT);
     });
     var xp = 0; if (coachLv(h) < TR.XPNV && t.xp + TR.XP <= TR.XPDIA) { t.xp += TR.XP; xp = TR.XP; coachXp(h, xp, 'Jogo de treino'); }
-    msMark(h, 'treino');
+    msMark(h, 'treino'); dmMark(h, 'tr');
     return { ok: true, n: t.n, left: TR.N - t.n, xp: xp };
   }
   function treinoStr(c) { var s = squad(c.id).filter(function (p) { return !p.yth; }).map(function (p) { return p.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11); return s.length ? s.reduce(function (a, b) { return a + b; }, 0) / s.length : 0; }
@@ -4286,6 +4287,179 @@ var G = (function () {
   function msMark(h, k) { if (!msOn(h) || h.ms[k]) return false; h.ms[k] = 1; coachXp(h, MS_XP, 'Missão de arranque'); return true; }
   function msList(h) { return !msOn(h) ? [] : MS.map(function (m) { return { k: m.k, ic: m.ic, t: m.t, x: m.x, tab: m.tab, done: !!h.ms[m.k], open: !m.need || !!h.ms[m.need] }; }); }
   function msTac(hIdx) { var h = S.humans[hIdx]; if (!msOn(h) || !h.ms.free) return { ok: false }; return { ok: msMark(h, 'tac') }; }
+  // v201: Torneio Jovem diário (Modo Online, versão mínima). 1 por dia (dia de Lisboa, o servidor impõe o seu), 4 jogos curtos dos teus juniores (≤ 19 anos, aptos) contra equipas jovens da IA, resumido.
+  // Prémio: pontos de evolução (a moeda dos jovens, p.ypt; gastam-se em Treinos) e nada mais: sem moedas, Ouro, sorteio nem caixas. Cada jogo dá 1 a quem joga e +1 a quem marca, assiste ou é o homem do jogo.
+  // Tetos do Pedro (por jogador: 2 por dia, 6 por semana, 20 por mês; por clube 16 por dia) e nunca acima do potencial. O resultado depende só do dia, do clube e dos jogadores (semente local, o resto do mundo não é tocado):
+  // não mexe em S.week, tabelas, calendário nem estatísticas dos jogadores. Fica por fazer: ver os jogos, atributo-foco (não há atributos por jogador, só pontos de evolução) e retorno decrescente.
+  var TJ = { N: 4, DIA: 2, SEM: 6, MES: 20, CLUBE: 16 };
+  function tjSem(dia) { var a = dia.split('-'); return Math.floor(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 864e5 / 7); }
+  function tjElig(c) { return juniors(c.id).filter(function (p) { return p.club === c.id && p.age <= YT_MAXA && !(p.inj > 0) && !p.trial && !(p.own >= 0 && p.own !== c.id); }); }
+  function tjCaps(p, dia) {
+    var t = p.tjc || (p.tjc = { d: '', dn: 0, w: -1, wn: 0, m: '', mn: 0 }), w = tjSem(dia), m = dia.slice(0, 7);
+    if (t.d !== dia) { t.d = dia; t.dn = 0; } if (t.w !== w) { t.w = w; t.wn = 0; } if (t.m !== m) { t.m = m; t.mn = 0; }
+    return t;
+  }
+  function tjInfo(ix, dia) { var h = S.humans[ix], c = h && S.clubs[h.club]; if (!c) return null; var e = tjElig(c).length; return { done: !!(h.tj && h.tj.d === dia), eligible: e, need: ytN(), ok: e >= ytN(), last: h.tj || null, N: TJ.N }; }
+  function torneioJovem(hIdx, dia) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || (h.tj && dia < h.tj.d)) return { ok: false, txt: 'Dia inválido.' };
+    if (h.tj && h.tj.d === dia) return { ok: false, txt: 'Já jogaste o Torneio Jovem de hoje. O próximo abre à meia-noite (hora de Lisboa).' };
+    var el = tjElig(c), N = ytN(); if (el.length < N) return { ok: false, txt: 'Precisas de ' + N + ' juniores aptos (até aos ' + YT_MAXA + ' anos). Tens ' + el.length + '. Abre a Academia.' };
+    var rs0 = RS, res = { d: dia, j: [], g: {}, reg: [], tot: 0, w: 0 };
+    try {
+      seedRnd('tj|' + dia + '|' + c.id);
+      var ys = yPickPref(el, null, N), bs = el.filter(function (p) { return ys.indexOf(p) < 0; }).sort(function (a, b) { return b.ca - a.ca; }).slice(0, ESC[JUN].nb || 0), excl = [];
+      var avg = function (a) { return a.reduce(function (t, p) { return t + p.ca; }, 0) / a.length; }, mine = avg(ys);
+      for (var g = 0; g < TJ.N; g++) {
+        var oc = yOppPick(c, excl); if (oc) excl.push(oc.id);
+        var oy = oc ? escList(oc.id, JUN).sort(function (a, b) { return b.ca - a.ca; }).slice(0, N) : [];
+        var sa = mine + acE(c) * 0.8 + (stfAb(c, 'yth') - 8) * 0.4, sb = (oc && oy.length >= Math.min(7, N) ? avg(oy) : mine * clamp(1 + ((oc ? oc.rep : c.rep) - c.rep) / 120, 0.82, 1.22)) + (oc ? acE(oc) : 5) * 0.8;
+        var r = clamp(sa / sb, 0.62, 1.5), gf = Math.min(7, poisson(1.35 * Math.pow(r, 1.7))), ga = Math.min(7, poisson(1.35 * Math.pow(1 / r, 1.7))), sc = [], as = [];
+        for (var i = 0; i < gf; i++) {
+          var sp = wpick(ys, ys.map(function (x) { return Y_GW[x.pos] || 1; })); sc.push(sp);
+          if (rnd() < 0.7) { var rest = ys.filter(function (x) { return x !== sp; }), q = wpick(rest, rest.map(function (x) { return Y_AW[x.pos] || 1; })); if (q) as.push(q); }
+        }
+        var best = null, bv = -1, play = ys.slice();
+        ys.forEach(function (p) {
+          var gg = sc.filter(function (x) { return x === p; }).length, aa = as.filter(function (x) { return x === p; }).length;
+          p._tjr = clamp(6.1 + (gf - ga) * 0.18 + gg * 0.9 + aa * 0.55 + (rnd() - 0.5) * 1.3 + (p.pos === 'GK' && ga === 0 ? 0.6 : 0), 4.5, 10); p._tjx = gg || aa ? 1 : 0;
+          if (p._tjr > bv) { bv = p._tjr; best = p; }
+        });
+        if (best) best._tjx = 1;
+        if (g % 2 === 1) play = play.concat(bs); // os suplentes jogam o 2.º e o 4.º jogo
+        play.forEach(function (p) {
+          var raw = 1 + (p._tjx || 0), t = tjCaps(p, dia), room = Math.min(TJ.DIA - t.dn, TJ.SEM - t.wn, TJ.MES - t.mn, TJ.CLUBE - res.tot);
+          if (p.ca >= Math.min(p.pa, rarCap(p))) room = 0;
+          var v = Math.max(0, Math.min(raw, room)); if (v <= 0) return;
+          t.dn += v; t.wn += v; t.mn += v; res.tot += v; res.g[p.id] = (res.g[p.id] || 0) + v;
+          p.ypt = Math.round(((p.ypt || 0) + v) * 10) / 10; p.ylast = v;
+          var L = p.ypl || (p.ypl = []), e = L[0]; if (e && e.s === S.season && e.w === S.week && e.t === 'Torneio Jovem') e.v = Math.round((e.v + v) * 10) / 10; else { L.unshift({ s: S.season, w: S.week, v: v, t: 'Torneio Jovem' }); if (L.length > 25) L.pop(); }
+          res.reg.push({ p: p.id, n: pname(p), j: g + 1, v: v });
+        });
+        ys.forEach(function (p) { delete p._tjr; delete p._tjx; });
+        res.j.push({ o: oc ? oc.name : 'Equipa jovem', gf: gf, ga: ga, sc: sc.map(pname) });
+      }
+    } finally { RS = rs0; }
+    res.w = res.j.filter(function (x) { return x.gf > x.ga; }).length; h.tj = res;
+    msg(h, '🌱 Torneio Jovem', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
+    return { ok: true, tot: res.tot, res: res };
+  }
+  // v201 (onda 1 das atividades diárias): missões do dia de «fazer» (no lugar das de «ver»), no Modo Online. Fora do relógio: não mexem em S.week.
+  // 3 por dia: sempre «2 jogos de treino» + 2 de 4 que rodam com o dia. Prémio fixo e pequeno em moedas do clube (nunca Ouro, caixas, sorteio ou XP), teto diário
+  // (DM_CAP) e cada missão paga uma só vez por dia. As marcas são postas pelas próprias ações do motor (o servidor repete-as) e o dia vem do servidor (ação dmDia).
+  // Valores provisórios do Pedro: ≤ 1% do saldo da divisão mais baixa por dia (saldo inicial 56.000 €); o Pedro baixou para 50 € e 150 €/dia (150/450 € dava +80% do ganho semanal de um clube pequeno); falta confirmar com o saldo e o ganho reais.
+  var DM_COIN = 50, DM_CAP = 150;
+  var DM = [
+    { k: 'tr', ic: '🤝', t: 'Joga 2 jogos de treino', n: 2, tab: 'home', x: 'No Painel, cartão «Jogo de treino».' },
+    { k: 'scout', ic: '🔭', t: 'Manda 1 olheiro procurar talentos', n: 1, tab: 'youth', x: 'Na Academia, escolhe uma cidade.' },
+    { k: 'renew', ic: '📝', t: 'Renova 1 contrato', n: 1, tab: 'squad', x: 'No Plantel, abre um jogador e negoceia a renovação.' },
+    { k: 'pi', ic: '🎯', t: 'Dá 1 instrução individual', n: 1, tab: 'tactics', x: 'Na Tática, muda o papel de um jogador do onze.' },
+    { k: 'free', ic: '✍️', t: 'Contrata 1 jogador livre', n: 1, tab: 'transfers', x: 'No Mercado, procura jogadores sem clube.' }
+  ];
+  function dmPick(dia) { var o = ['scout', 'renew', 'pi', 'free'], t = 0, i; for (i = 0; i < dia.length; i++) t += dia.charCodeAt(i); return ['tr', o[t % 4], o[(t + 1 + (Math.floor(t / 4) % 3)) % 4]].filter(function (k, i, a) { return a.indexOf(k) === i; }); }
+  function dmDia(hIdx, dia) { // ação: abre o dia das missões (o servidor troca sempre o dia pelo seu)
+    var h = S.humans[hIdx]; if (!h) return { ok: false, txt: 'Sem treinador.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, txt: 'Dia inválido.' };
+    if (h.dm && dia <= h.dm.d) return { ok: false, same: true, txt: '' };
+    h.dm = { d: dia, l: dmPick(dia), p: {}, ok: {}, c: 0 }; return { ok: true };
+  }
+  function dmMark(h, k) {
+    var D = h && h.dm; if (!D || D.l.indexOf(k) < 0 || D.ok[k]) return false;
+    var m = DM.filter(function (x) { return x.k === k; })[0]; D.p[k] = (D.p[k] || 0) + 1; if (D.p[k] < m.n) return true;
+    D.ok[k] = 1; var c = S.clubs[h.club], pay = Math.min(DM_COIN, DM_CAP - D.c);
+    if (c && pay > 0) { c.bal += pay; D.c += pay; led(c, 'prize', pay); }
+    msg(h, 'Missão do dia cumprida', m.t + (pay > 0 ? ': +' + money(pay) + ' para o clube.' : '.')); return true;
+  }
+  function dmList(h) { var D = h && h.dm; if (!D) return []; return D.l.map(function (k) { var m = DM.filter(function (x) { return x.k === k; })[0]; return { k: k, ic: m.ic, t: m.t, x: m.x, tab: m.tab, n: m.n, p: Math.min(m.n, D.p[k] || 0), done: !!D.ok[k] }; }); }
+  // metas de época (resultado absoluto, nunca «subir X lugares»): avaliadas no fim da época com a tabela final. Prémio: XP pequeno e um selo (sem moedas, Ouro nem caixas).
+  var MT_XP = 6;
+  function mtN(c) { var n = (S.leagues[c.lg].groups[c.grp || 0] || []).length; return Math.max(1, Math.min(8, Math.floor(n / 2))); }
+  var MT = [
+    { k: 'top', ic: '🎯', t: function (c) { return 'Acabar a liga no top ' + mtN(c); }, f: function (c, r, pos) { return pos <= mtN(c); } },
+    { k: 'win', ic: '💪', t: function () { return 'Ganhar mais de metade dos jogos da liga'; }, f: function (c, r) { return r && r.j > 0 && r.v * 2 > r.j; } },
+    { k: 'def', ic: '🧱', t: function () { return 'Sofrer menos de 1 golo por jogo na liga'; }, f: function (c, r) { return r && r.j > 0 && r.gs < r.j; } }
+  ];
+  function mtList(h) { // estado ao vivo (a tabela da liga) + o que já foi pago nesta época
+    var c = S.clubs[h.club], t = standings(c.lg, c.grp), pos = t.findIndex(function (r) { return r.id === c.id; }) + 1, r = t[pos - 1], Z = h.mt && h.mt.s === S.season ? h.mt : { ok: {} };
+    return MT.map(function (m) { return { k: m.k, ic: m.ic, t: m.t(c), now: !!(r && m.f(c, r, pos)), paid: !!Z.ok[m.k], pos: pos, j: r ? r.j : 0 }; });
+  }
+  function mtSeasonEnd(h, c, t, pos) {
+    var r = t[pos - 1], Z = h.mt = { s: S.season, ok: {} }; h.sel = h.sel || [];
+    MT.forEach(function (m) { if (!m.f(c, r, pos)) return; Z.ok[m.k] = 1; h.sel.push({ s: S.season, k: m.k }); if (h.sel.length > 60) h.sel.shift(); coachXp(h, MT_XP, 'Meta de época'); });
+    var n = Object.keys(Z.ok).length; if (n) msg(h, '🎯 Metas da época', 'Cumpriste ' + n + ' de ' + MT.length + ' metas da época (+' + n * MT_XP + ' XP e selo' + (n === 1 ? '' : 's') + ').');
+  }
+  // v203 (onda 2, peça 1): Taça do Mundo, eliminatórias entre os treinadores reais do Mundo Livre (só com S.ritmo2). Corre dentro de endWeek0, nas mesmas jornadas das 09:00/20:00
+  // (sem passo extra de servidor): sorteio, 1.ª ronda 2 jornadas depois (1 dia de aviso) e uma ronda de 2 em 2 dias; entre edições 4 dias. Resultado só do jogo (xgPair + prolongamento + penaltis),
+  // sem lesões, cartões, cansaço nem estatísticas: a taça nunca mexe nos jogadores. Regra do Pedro (parecer): prémio FIXO por ronda e igual para toda a gente, o maior (final) muito abaixo
+  // do prémio de ganhar a liga mais baixa (~9.600 €); quem perde fica só com XP (consolação), nada de Ouro, aleatório com valor, packs ou aceleração paga; o servidor decide tudo (semente por edição e ronda).
+  // Valores PROVISÓRIOS, a confirmar pelo Pedro: TM_PZ (por ronda ganha, indexado pelo nº de equipas ainda vivas), TM_XP e TM_XPC.
+  var TM_PZ = { 2: 150, 4: 100, 8: 70, 16: 50, 32: 30 }, TM_XP = 2, TM_XPC = 8, TM_MIN = 4, TM_MAX = 32, TM_GAP = 8, TM_RD = 4, TM_NOME = 'Taça do Mundo';
+  function tmRn(n) { return n === 2 ? 'Final' : n === 4 ? 'Meias-finais' : n === 8 ? 'Quartos de final' : n === 16 ? 'Oitavos de final' : '16-avos de final'; }
+  function tmMatch(a, b, key) { // {a,b,ga,gb,et,pen,w,wo}: a e b são ids de clube
+    var A = S.clubs[a], B = S.clubs[b]; seedRnd(key);
+    if (A.human < 0 || B.human < 0) return { a: a, b: b, ga: 0, gb: 0, wo: 1, w: A.human >= 0 ? a : B.human >= 0 ? b : (rnd() < 0.5 ? a : b) };
+    var ko = KO_; KO_ = true;
+    try {
+      validateLineup(A); validateLineup(B);
+      var xg = xgPair(teamStrength(lineupOf(A), A.tac.form, A.tac.ment, A.tac.ins), teamStrength(lineupOf(B), B.tac.form, B.tac.ment, B.tac.ins), true), ga = poisson(xg[0]), gb = poisson(xg[1]), et = 0, pen = null, w;
+      if (ga === gb) { et = 1; ga += poisson(xg[0] * 0.33); gb += poisson(xg[1] * 0.33); }
+      if (ga === gb) { var pr = penalties(A, B); pen = pr.txt; w = pr.w; } else w = ga > gb ? a : b;
+      return { a: a, b: b, ga: ga, gb: gb, et: et, pen: pen, w: w };
+    } finally { KO_ = ko; }
+  }
+  function tmWeek() {
+    if (!S.ritmo2) return;
+    var T = S.tm || (S.tm = { ed: 0, j: 0, st: 0, next: 4, pl: {}, hist: [] }); T.j++;
+    if (T.j < T.next) return;
+    var rs0 = RS;
+    try { if (!T.st) tmDraw(T); else tmRound(T); } finally { RS = rs0; }
+  }
+  function tmDraw(T) {
+    var all = S.clubs.filter(function (c) { return c.human >= 0 && !c.isB; }).map(function (c) { return c.id; });
+    if (all.length < TM_MIN) { T.next = T.j + TM_RD; return; }
+    T.ed++; seedRnd('tm|' + T.ed);
+    var n = Math.min(TM_MAX, Math.pow(2, Math.floor(Math.log(all.length) / Math.LN2)));
+    all = shuffle(all).sort(function (a, b) { return (T.pl[a] || 0) - (T.pl[b] || 0); }); // quem ficou de fora da edição anterior tem prioridade
+    var ent = shuffle(all.slice(0, n)), out = all.slice(n);
+    ent.forEach(function (id) { T.pl[id] = T.ed; });
+    T.st = 1; T.b = ent; T.res = []; T.next = T.j + 2;
+    ent.forEach(function (id, i) { msg(S.humans[S.clubs[id].human], '🏆 ' + TM_NOME + ': sorteio', 'Edição ' + T.ed + ' com ' + n + ' treinadores. Primeira ronda (' + tmRn(n) + ') amanhã: <b>' + S.clubs[id].name + '</b> contra <b>' + S.clubs[ent[i ^ 1]].name + '</b>. Prémio fixo por ronda ganha; quem perde ganha XP. Joga o onze e a tática que tiveres nessa altura.'); });
+    out.forEach(function (id) { msg(S.humans[S.clubs[id].human], '🏆 ' + TM_NOME, 'Esta edição tem ' + n + ' lugares e ficaste de fora. Na próxima edição tens prioridade.'); });
+  }
+  function tmRound(T) {
+    var n = T.b.length, nx = [], res = [];
+    for (var i = 0; i < n; i += 2) {
+      var m = tmMatch(T.b[i], T.b[i + 1], 'tm|' + T.ed + '|' + n + '|' + T.b[i] + '|' + T.b[i + 1]); res.push(m); nx.push(m.w);
+      [m.a, m.b].forEach(function (id) {
+        var c = S.clubs[id], h = c.human >= 0 ? S.humans[c.human] : null; if (!h) return;
+        var won = m.w === id, side = id === m.a, other = S.clubs[side ? m.b : m.a], pz = won && !m.wo ? TM_PZ[n] || 0 : 0;
+        var sc = (side ? m.ga + '-' + m.gb : m.gb + '-' + m.ga) + (m.et ? ' (prolongamento)' : '') + (m.pen ? ', penáltis ' + (side ? m.pen : m.pen.split('-').reverse().join('-')) : '');
+        if (pz) { c.bal += pz; led(c, 'prize', pz); }
+        if (!m.wo) coachXp(h, TM_XP, TM_NOME);
+        msg(h, '🏆 ' + TM_NOME + ': ' + tmRn(n), (m.wo ? (won ? other.name + ' já não tem treinador: passas por falta de comparência.' : 'Ficaste sem clube: eliminado.') : (won ? 'Vitória' : 'Derrota') + ' contra <b>' + other.name + '</b> (' + sc + ').') + (pz ? ' Prémio: <b>' + money(pz) + '</b>.' : '') + (m.wo ? '' : ' +' + TM_XP + ' XP.'));
+      });
+    }
+    T.lr = { j: T.j, m: res.filter(function (m) { return !m.wo; }).map(function (m) { return [m.a, m.b]; }) }; // jogos desta jornada (o servidor conta-os como «negócios» entre contas para o anti-farm)
+    T.res.push({ n: n, m: res.map(function (m) { return [m.a, m.b, m.ga, m.gb, m.w, m.et ? 1 : 0, m.pen || '']; }) });
+    if (nx.length > 1) {
+      T.b = nx; T.next = T.j + TM_RD;
+      nx.forEach(function (id, k) { var c = S.clubs[id]; if (c.human >= 0) msg(S.humans[c.human], '🏆 ' + TM_NOME + ': próxima ronda', tmRn(nx.length) + ' daqui a 2 dias: <b>' + c.name + '</b> contra <b>' + S.clubs[nx[k ^ 1]].name + '</b>.'); });
+      return;
+    }
+    var ch = S.clubs[nx[0]], fin = res[0], runner = fin.a === ch.id ? fin.b : fin.a;
+    ch.hist.push({ s: S.season, t: TM_NOME }); // vitrine do clube, sem trophyXp (150 XP seria como um título de liga)
+    if (ch.human >= 0) { var hh = S.humans[ch.human]; hh.trophies.push({ s: S.season, t: TM_NOME, club: ch.name }); coachXp(hh, TM_XPC, TM_NOME + ': campeão'); }
+    T.hist.unshift({ ed: T.ed, s: S.season, w: ch.id, f: runner }); if (T.hist.length > 10) T.hist.pop();
+    newsAll('🏆 ' + TM_NOME + ': ' + ch.name + ' é campeão!', '<b>' + ch.name + '</b> venceu a edição ' + T.ed + ' da ' + TM_NOME + ' (final contra ' + S.clubs[runner].name + ', ' + fin.ga + '-' + fin.gb + (fin.pen ? ', penáltis ' + fin.pen : '') + ').');
+    T.st = 0; T.next = T.j + TM_GAP; T.b = []; T.res = [];
+  }
+  // dados para o ecrã: a minha ronda (adversário e quando), a edição em curso e os campeões
+  function tmInfo(hIdx) {
+    var T = S.tm, h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!T || !c || !S.ritmo2) return null;
+    var o = { on: !!T.st, ed: T.ed, hist: (T.hist || []).map(function (x) { return { ed: x.ed, s: x.s, w: S.clubs[x.w].name, f: S.clubs[x.f].name }; }), prz: TM_PZ, xp: TM_XP, next: Math.max(0, T.next - T.j) };
+    if (T.st) { var i = T.b.indexOf(c.id); o.n = T.b.length; o.rn = tmRn(T.b.length); o.alive = i >= 0; if (i >= 0) o.opp = S.clubs[T.b[i ^ 1]].name; o.pz = TM_PZ[T.b.length] || 0; o.res = (T.res || []).map(function (r) { return { n: tmRn(r.n), m: r.m.map(function (m) { return { a: S.clubs[m[0]].name, b: S.clubs[m[1]].name, ga: m[2], gb: m[3], w: m[4] === m[0] ? 0 : 1, et: m[5], pen: m[6], me: m[0] === c.id || m[1] === c.id }; }) }; }); }
+    return o;
+  }
   // v188: arranque do Modo Online no nível 4 de treinador (Mercado, Academia e Balneário abertos à entrada; os tutoriais dessas zonas abrem na 1.ª visita).
   // Só sobe o XP até ao mínimo do nível 4: não passa por coachXp, por isso não dispara cartas de recompensa nem mensagens de nível; lvAll fica desligado.
   function mundoArranque(h) { if (!h || h.lvAll || h.ms) return false; var m = lvXp(4); if ((h.xp || 0) >= m) { h.ms = { off: 1 }; return false; } h.xp = m; h.ms = {}; h.tel = h.tel || {}; h.tel.nv4 = 1; return true; } // h.ms = missões de arranque (v189); {off:1} = já tinha nível 4+, não as vê
@@ -5421,6 +5595,7 @@ var G = (function () {
     weekFixtures(S.week).forEach(function (f) { applyResult(f, quickSim(f)); });
     Object.keys(S.cups).forEach(function (k) { advanceCup(S.cups[k]); });
     advanceCL(); advanceEU('EL'); advanceEU('ECL'); advanceSUC(); advancePO();
+    tmWeek(); // v203: Taça do Mundo (só Mundo Livre)
     // finanças, recuperação
     S.clubs.forEach(function (c) { var tvb = c.human >= 0 ? Math.round(c.tv * (1 + skOfClub(c, 'com', 'L') / 100)) : c.tv; c.bal += tvb - wageBill(c.id) - (c.human >= 0 ? upkeep(c) : 0); if (c.human >= 0) { led(c, 'tv', tvb); led(c, 'wages', -(wageBill(c.id) - staffBill(c.id))); led(c, 'staff', -staffBill(c.id)); led(c, 'upkeep', -upkeep(c)); } });
     ctWeek(); projWeek();
@@ -5537,7 +5712,7 @@ var G = (function () {
       if (h.seasons.length >= 10) ouroEv(h, 'epocas10');
       h._lv0 = L.tier;
       msg(h, 'Fim de época ' + season + '/' + String(season + 1).slice(2), 'Terminaste a ' + L.name + ' em <b>' + pos + 'º lugar</b>. Objetivo: ' + obj.txt + '. ' + (ok ? 'A direção está <b>muito satisfeita</b> com o teu trabalho!' : 'A direção esperava mais, mas continua a confiar em ti.'));
-      pzSeasonEnd(h, c, pos, ok);
+      pzSeasonEnd(h, c, pos, ok); mtSeasonEnd(h, c, t, pos);
       var okPz = 0.5e6 * DATA_.countries[c.c].coef * (5 - Math.min(4, c.tier)) * ((S.winfT && S.winfT[c.tier]) || 1); c.bal += ok ? okPz : 0; if (ok) led(c, 'prize', okPz);
     });
     // prémios de classificação
@@ -5935,7 +6110,7 @@ var G = (function () {
     var h = S.humans[hIdx], c = S.clubs[h.club]; h.scouts = h.scouts || [];
     if (slot < 0 || slot >= scoutSlots(c)) return { ok: false, txt: 'Não tens esse olheiro. Melhora a rede de olheiros do clube para teres mais.' };
     var reg = regionById(regId); if (!reg) return { ok: false, txt: 'Cidade inválida.' };
-    h.scouts[slot] = { r: regId, f: focus || '', t0: nowT() }; msMark(h, 'scout');
+    h.scouts[slot] = { r: regId, f: focus || '', t0: nowT() }; msMark(h, 'scout'); dmMark(h, 'scout');
     return { ok: true, txt: 'Olheiro enviado para ' + reg.n + '. A primeira lista chega na próxima entrega mensal (despesas de ' + money(scoutCost(c, reg)) + ' por mês).' };
   }
   function scoutRecall(hIdx, slot) { var h = S.humans[hIdx]; h.scouts = h.scouts || []; h.scouts[slot] = null; return { ok: true, txt: 'Olheiro chamado de volta.' }; }
@@ -6941,7 +7116,7 @@ var G = (function () {
     return { f: f, opp: o, home: f.h === c.id, det: det, form: o.tac.form, ment: MENT[o.tac.ment] ? MENT[o.tac.ment].n : '', keys: sq.slice(0, 3).map(function (p) { return { id: p.id, n: fullName(p), pos: p.pos, ca: det ? Math.round(p.ca + noise()) : null }; }), lines: ks.map(function (k) { return { n: k, v: det ? Math.round(avg[k] + noise()) : null }; }), last: last, weak: ks[2], tip: det ? tip : 'Contrata um analista melhor para teres dicas.', gk: (sq.filter(function (p) { return p.pos === 'GK'; })[0] || {}).ca, me: mine.length ? Math.round(teamLevel(c.rep)) : 0, ab: ab };
   }
   function setSP(hIdx, k, pid) { var c = S.clubs[S.humans[hIdx].club]; c.tac.sp = c.tac.sp || { pen: -1, fk: -1, cor: -1 }; c.tac.sp[k] = pid == null ? -1 : pid; return { ok: true }; }
-  function setPI(hIdx, pid, v) { var c = S.clubs[S.humans[hIdx].club]; c.tac.pi = c.tac.pi || {}; if (!v || v === 'bal') delete c.tac.pi[pid]; else { c.tac.pi[pid] = v; msMark(S.humans[hIdx], 'pi'); } return { ok: true }; }
+  function setPI(hIdx, pid, v) { var c = S.clubs[S.humans[hIdx].club]; c.tac.pi = c.tac.pi || {}; if (!v || v === 'bal') delete c.tac.pi[pid]; else { c.tac.pi[pid] = v; msMark(S.humans[hIdx], 'pi'); dmMark(S.humans[hIdx], 'pi'); } return { ok: true }; }
   // ---------- contas do clube e empréstimos ----------
   var LED_CATS = [['tv', 'Televisão e patrocínios', 1], ['gate', 'Bilheteira', 1], ['prize', 'Prémios e bónus', 1], ['sales', 'Vendas de jogadores', 1], ['wages', 'Salários', 0], ['staff', 'Equipa técnica', 0], ['coach', 'Salário do treinador', 0], ['upkeep', 'Instalações', 0], ['buys', 'Compras e contratos', 0], ['other', 'Outros', 0]];
   function led(c, cat, amt) { if (!c || c.human < 0 || !amt) return; c.led = c.led || { s: {}, m: {}, hist: [], tot: 0, snap: c.bal }; c.led.s[cat] = (c.led.s[cat] || 0) + amt; c.led.m[cat] = (c.led.m[cat] || 0) + amt; c.led.tot += amt; }
@@ -7236,7 +7411,7 @@ var G = (function () {
     moveIdx(p, toClub, yth ? 1 : 0); if (yth) { var pe = escPlace(to, p.age); p.esc = pe == null ? JUN : pe; } else delete p.esc;
     p.trial = null; p.pros = null; p.wage = wage; p.cy = S.season + RT() * years; p.listed = false; p.mor = 80;
     p.val = valueOf(p); joinMark(p, to);
-    if (to.human >= 0 && !from && fee === 0 && !yth) msMark(S.humans[to.human], 'free');
+    if (to.human >= 0 && !from && fee === 0 && !yth) { msMark(S.humans[to.human], 'free'); dmMark(S.humans[to.human], 'free'); }
     if (from && from.human >= 0 && fee > 0) msg(S.humans[from.human], pname(p) + ' vendido', fullName(p) + ' foi vendido ao ' + to.name + ' por ' + money(fee) + '.');
     if (from && from.human < 0) autoLineup(from);
     if (fee >= 25e6) newsAll('Transferência milionária!', fullName(p) + ' troca o ' + (from ? from.name : 'desemprego') + ' pelo ' + to.name + ' por ' + money(fee) + '.');
@@ -7708,7 +7883,7 @@ var G = (function () {
       if (mode === 'transfer') { res = executeDeal(o, C); if (!res.ok) return { ok: false, state: 'error', txt: res.txt }; }
       else if (mode === 'free') { completeTransfer(p.id, club.id, 0, C.wage, C.yrs); applyContract(p, club, C, 'sign'); p.xa = 0; p.xg = 0; res = { ok: true, txt: fullName(p) + ' assinou pelo ' + club.name + '!' }; }
       else if (mode === 'pro') { applyContract(p, club, C, 'pro'); var early = promoteDo(p); res = { ok: true, txt: fullName(p) + ' assinou o primeiro contrato profissional (' + money(C.wage) + '/semana até ' + (p.cy + 1) + ') e subiu à equipa principal!' + (early ? ' Subiu antes dos 18: até fazer 18 anos ganha menos 25% de pontos de evolução.' : '') }; }
-      else { applyContract(p, club, C, 'renew'); res = { ok: true, txt: fullName(p) + ' renovou até ' + (p.cy + 1) + '.' }; }
+      else { applyContract(p, club, C, 'renew'); dmMark(h, 'renew'); res = { ok: true, txt: fullName(p) + ' renovou até ' + (p.cy + 1) + '.' }; }
       delete S.neg[key]; return { ok: true, state: 'signed', txt: res.txt };
     }
     n.pat--;
@@ -8144,13 +8319,14 @@ var G = (function () {
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
+    tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
   };
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v200'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v204'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9135,6 +9311,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function showTz(z, mode) {
     var h = H(), Z = TZ[z], steps = Z.s, feat = null;
     if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + Z.s[0].x + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
+    if (U.mundo && z === 'youth' && (mode === 'first' || mode === 'review')) steps = Z.s.slice(0, 1).concat([{ ic: '🌱', t: 'Torneio Jovem', x: 'Os teus jovens jogam todos os dias! O <b>Torneio Jovem</b> tem 4 jogos curtos contra equipas jovens. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Há limites por dia, semana e mês, e nunca passam o potencial do jogador, por isso aproveita todos os dias. Os pontos gastam-se em <b>Treinos</b>. Começa já o primeiro torneio, no Painel ou aqui na Academia.' }], Z.s.slice(1)); // v201: o tutorial da Academia explica o Torneio Jovem desde o 1.º dia
     if (mode === 'first') { h.tz = h.tz || {}; h.tz[z] = 1; autosaveSoon(); }
     var all = TZ_ORDER.filter(function (k) { return tzOpen(h, k) && !tzSeen(h, k); }).length;
     tzOpenUI({ z: z, i: 0, mode: mode, steps: steps, feat: feat, all: all });
@@ -9313,6 +9490,7 @@ if (typeof module !== 'undefined') module.exports = G;
     sm[0].textContent = (100 - r) + '%'; sm[1].textContent = r + '%'; inp.style.setProperty('--bg', skBg(r));
     fx[0].textContent = '◀ ' + skSideTxt(h, d, 'L', v); fx[1].textContent = skSideTxt(h, d, 'R', v) + ' ▶';
   }
+  function localYmdUI() { var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
   function lvPopups() {
     var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.ov')) return;
     var h = H(); if (!h) return;
@@ -9324,7 +9502,8 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     if (G.ycCur(h)) { return showYc(); }
     if (G.rwCur(h)) { return showRw(); }
-    G.pzStreak(S().turn); if (G.pzCur(h)) { return showPz(); }
+    var pzk = localYmdUI(); if (U.pzS !== S() || U.pzD !== pzk) { U.pzS = S(); U.pzD = pzk; G.pzStreak(S().turn); } // v202: uma vez por dia e por mundo (cada chamada contava como ação no Modo Online)
+    if (G.pzCur(h)) { return showPz(); }
     tzAuto();
   }
   // ---------- v54: celebração de contratação (carta animada com faíscas) ----------
@@ -9333,6 +9512,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function sgPopups() {
     var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.sgov, .rvov')) return;
     if (ON.code && s.turn !== ON.slot) return;
+    var hs = s.humans[s.turn]; if (!hs || !hs.sgq || !hs.sgq.length) return; // v202: sem fila não chama G.sgTake (no Modo Online cada chamada ia para a lista de ações e enchia as 200 da jornada só com renders)
     var id = G.sgTake(s.turn); if (id == null) return;
     var p = s.players[id]; autosaveSoon();
     plAnim(p, p.trial ? 'trial' : 'sign'); // v72: a mesma animação lenta da raridade
@@ -9753,13 +9933,13 @@ if (typeof module !== 'undefined') module.exports = G;
   var MD = {
     cat: null, taken: {}, me: null, cl: null, hist: null, tac: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
     api: function () { return AUTH() && AUTH().mundo; },
-    open: function () { if (!FEATURES.mundo) return; U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.load(); render(); },
+    open: function () { if (!FEATURES.mundo) return; U.screen = 'mundo'; MD.err = ''; MD.sel = -1; MD.auto = true; MD.load(); render(); }, // v201: quem já tem equipa entra logo no jogo (MD.auto), sem passar pelo menu intermédio
     load: function () {
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Modo Online, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); } if (U.screen === 'mundo') render(); })
-        .catch(function (e) { MD.loading = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
+      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
+        .catch(function (e) { MD.loading = false; MD.auto = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
       var c = MD.cat[MD.me.club]; if (!c) return;
@@ -9783,7 +9963,7 @@ if (typeof module !== 'undefined') module.exports = G;
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -9817,7 +9997,7 @@ if (typeof module !== 'undefined') module.exports = G;
     telLk: function (k) { if (!U.mundo || !k) return; try { var t = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); t[k] = Math.min(20, (t[k] || 0) + 1); localStorage.setItem(MD.telKey(), JSON.stringify(t)); } catch (e) {} },
     telSend: function () { var t = null; try { t = JSON.parse(localStorage.getItem(MD.telKey()) || 'null'); } catch (e) {} if (!t || !Object.keys(t).length) return MD.api().presenca().catch(function () {}); try { localStorage.removeItem(MD.telKey()); } catch (e) {} return MD.api().presenca({ lk: t }).catch(function () { try { var o = JSON.parse(localStorage.getItem(MD.telKey()) || '{}'); Object.keys(t).forEach(function (k) { o[k] = Math.min(20, (o[k] || 0) + t[k]); }); localStorage.setItem(MD.telKey(), JSON.stringify(o)); } catch (e) {} }); },
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
-    MAXQ: 200, // v196b: igual ao que o servidor PUBLICADO aceita (MAX_ACOES=200 e 100 KB). Voltar a 1000 só depois de o Hugo publicar functions/mundo.js (v195, MAX_ACOES=1000)
+    MAXQ: 1000, // v203: igual ao servidor (functions/mundo.js MAX_ACOES=1000, 200 KB; publicado com os PRs 211/212). A v196b tinha-o em 200 e a v201 encheu a fila com sgTake/pzStreak automáticos; o servidor só aceita listas que continuam a guardada, por isso essas ações não se podem apagar, só dar espaço.
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
     rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q, tac: S() ? MD.tacOf() : null })); } catch (e) {} }, // v198: guarda também a tática (formação, mentalidade, onze, instruções): o servidor tem-na, mas o jogo reabre com o estado da última jornada e ela perdia-se
@@ -9927,17 +10107,29 @@ if (typeof module !== 'undefined') module.exports = G;
     hojeKey: function () { return 'mfm_mdhoje_' + (CLD.uid || ''); },
     hojeGet: function () { try { var v = JSON.parse(localStorage.getItem(MD.hojeKey()) || 'null'); return v && v.d === MD.dayKey() && v.t ? v.t : {}; } catch (e) { return {}; } },
     visit: function (tab) { if (U.mundo && tab === 'tactics' && !U.mundo.replay) { var hh = H(); if (hh && hh.ms && !hh.ms.off && hh.ms.free && !hh.ms.tac) G.msTac(U.mundo.idx); } if (!U.mundo || { tactics: 1, news: 1, transfers: 1, squad: 1 }[tab] !== 1) return; var t = MD.hojeGet(); if (t[tab]) return; t[tab] = 1; try { localStorage.setItem(MD.hojeKey(), JSON.stringify({ d: MD.dayKey(), t: t })); } catch (e) {} },
+    // v201: «Missões do dia»: 3 missões de FAZER (jogos de treino, olheiro, renovação, instrução, livre) no lugar das tarefas de «ver». Prémio fixo e pequeno em moedas, só no servidor.
+    dm: function () { if (U.mundo && !U.mundo.replay && S()) G.dmDia(U.mundo.idx, MD.dayKey()); },
     hojeCard: function (h, c) {
-      var v = MD.hojeGet(), unread = vm(h).filter(function (m) { return !m.read; }).length, hurt = G.squad(c.id).filter(function (p) { return !p.yth && (p.inj > 0 || p.sus > 0); }).length, L = [];
-      var row = function (tab, ic, txt, done) { if (lockedFeat(tab)) return; L.push({ done: done, h: nxLi(done ? '✅' : ic, txt, { act: ' data-act="tab" data-t="' + tab + '"', cls: done ? 'done' : '' }) }); };
-      row('tactics', '📋', 'Rever a tática e o onze antes da jornada', !!v.tactics);
-      row('news', '📩', unread ? '<b>' + unread + '</b> mensagem' + (unread === 1 ? '' : 'ns') + ' por ler' : 'Mensagens em dia', !unread && !!v.news);
-      row('squad', '🩹', hurt ? '<b>' + hurt + '</b> lesionado' + (hurt === 1 ? '' : 's') + ' ou castigado' + (hurt === 1 ? '' : 's') + ': ver o plantel' : 'Ver o estado do plantel', !!v.squad);
-      row('transfers', '🔁', 'Espreitar o mercado', !!v.transfers);
-      if (!L.length) return '';
+      MD.dm(); var L = G.dmList(h); if (!L.length) return '';
+      var rows = L.map(function (x) {
+        var lk = lockedFeat(x.tab) && x.tab !== 'home';
+        return nxLi(x.done ? '✅' : x.ic, '<b>' + x.t + '</b>' + (x.n > 1 ? ' <span class="dim">' + x.p + '/' + x.n + '</span>' : '') + '<small>' + (x.done ? 'Feito! +' + money(G.DM_COIN) + ' para o clube.' : x.x + ' +' + money(G.DM_COIN)) + '</small>', { act: ' data-act="tab" data-t="' + x.tab + '"', cls: x.done ? 'done' : lk ? 'nolk' : '' });
+      }).join('');
       var n = L.filter(function (x) { return x.done; }).length, nx = MD.proxima();
-      return nxCard('<div class="nx-lis">' + L.map(function (x) { return x.h; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Tudo feito por hoje. ' : '') + 'Próxima jornada ' + MD.nextTxt() + '.</p>',
-        { t: 'O que fazer hoje', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
+      return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
+        { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
+    },
+    // v203: Taça do Mundo (onda 2, peça 1): cartão no Painel do Mundo Livre. Só leitura: o sorteio, os jogos e os prémios são do servidor.
+    tmCard: function (h) {
+      var o = G.tmInfo(U.mundo.idx); if (!o) return '';
+      var dias = function (j) { var d = Math.max(1, Math.ceil(j / 2)); return d === 1 ? 'amanhã' : 'daqui a ' + d + ' dias'; }, rows = '';
+      if (o.on) {
+        rows += nxLi('🏆', o.alive ? '<b>' + o.rn + ': contra ' + esc(o.opp) + '</b><small>Joga ' + dias(o.next) + '. Ganhar: +' + money(o.pz) + '. Perder: +' + o.xp + ' XP.</small>' : '<b>Estás fora desta edição</b><small>' + o.rn + ' ' + dias(o.next) + '.</small>', { cls: 'wrap' });
+        var last = o.res && o.res.length ? o.res[o.res.length - 1] : null;
+        if (last) rows += nxLi('📋', '<b>' + esc(last.n) + '</b>' + last.m.map(function (m) { return '<small' + (m.me ? ' style="color:var(--acc,#6ee7a8)"' : '') + '>' + esc(m.a) + ' ' + m.ga + '-' + m.gb + ' ' + esc(m.b) + (m.pen ? ' (pen. ' + esc(m.pen) + ')' : m.et ? ' (prol.)' : '') + '</small>'; }).join(''), { cls: 'wrap' });
+      } else rows += nxLi('⏳', '<b>Próxima edição ' + dias(o.next) + '</b><small>Até 32 treinadores; quem ficar de fora tem prioridade.</small>', { cls: 'wrap' });
+      if (o.hist.length) rows += nxLi('👑', '<b>Último campeão: ' + esc(o.hist[0].w) + '</b><small>Edição ' + o.hist[0].ed + ', final contra ' + esc(o.hist[0].f) + '.</small>', { cls: 'wrap' });
+      return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">Prémio fixo por ronda ganha (' + money(o.prz[32]) + ' a ' + money(o.prz[2]) + '), igual para todos e sempre abaixo de ganhar a liga. Sem Ouro, sorteios nem nada que se compre. Não há lesões nem cartões.</p>', { t: 'Taça do Mundo', ic: '🏆', n: o.on ? 'Ed. ' + o.ed : '', d: 0 });
     },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer
     jogosJornada: function () {
@@ -9997,9 +10189,14 @@ if (typeof module !== 'undefined') module.exports = G;
       var i = $('#mdname'), nm = i ? i.value.trim() : '';
       if (MD.busy || MD.sel < 0) return; if (nm.length < 2) return toast('Escreve o teu nome de treinador (2 a 24 letras).', true);
       MD.name = nm; MD.busy = true; render();
-      MD.api().escolher(MD.sel, nm).then(function () { MD.busy = false; MD.sel = -1; toast('Clube escolhido. Boa sorte, mister!'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui escolher o clube.', true); MD.load(); render(); });
+      MD.api().escolher(MD.sel, nm).then(function () { MD.busy = false; MD.sel = -1; MD.auto = true; toast('Clube escolhido. Boa sorte, mister!'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui escolher o clube.', true); MD.load(); render(); });
     },
     leave: function () { MD.busy = true; render(); MD.api().largar().then(function () { MD.busy = false; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); render(); }); },
+    // v201: largar o clube a partir do jogo (Opções > Modo Online), com confirmação
+    leaveGame: function () {
+      if (MD.busy || !U.mundo) return; MD.busy = true;
+      MD.api().largar().then(function () { MD.busy = false; MD.exit(); MD.auto = false; MD.sel = -1; MD.me = null; MD.cl = null; U.screen = 'mundo'; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); });
+    },
     report: function (n) { MD.api().denunciar(n, 'nome').then(function () { toast('Denúncia enviada. Obrigado.'); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); }
   };
   // v150: painel do clube no Modo Online (tática, último jogo, classificação, histórico, avisos)
@@ -10039,12 +10236,13 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim">Um mundo aberto, sem salas: qualquer pessoa pode entrar e treinar <b>um clube</b> por conta. Só se podem escolher clubes <b>sem treinador real</b>; se um treinador ficar inativo ' + 14 + ' dias, o clube volta à IA. Entre jornadas (09:00 e 20:00) fazes tudo, menos jogar.</p>';
     if (MD.err) h += '<p class="bad">' + esc(MD.err) + '</p>';
     if (MD.loading && !cat.length) h += '<p class="dim">A carregar o mundo…</p>';
+    if (MD.auto && (MD.loading || me >= 0)) { app.innerHTML = h + '<p class="dim">A abrir o teu clube…</p></div>'; return; }
     if (me >= 0 && cat[me]) {
       var c = cat[me], t = MD.me || {};
       h += '<div class="mdgrid"><div class="panel mdclub"><h3>O teu clube</h3><div class="mdhead"><b class="mdname">' + esc(c.name) + '</b>' +
         '<span class="mdchip">' + esc(mdLiga(c)) + '</span><span class="mdchip">Treinador: ' + esc(t.nome || '—') + '</span></div>' +
         mdTeam(t) +
-        '<div class="row mdbtns"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button><button class="sm bad" data-act="mdleave"' + (MD.busy ? ' disabled' : '') + '>Largar clube</button></div></div>' +
+        '<div class="row mdbtns"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button></div></div>' +
         '<div class="mdside">' + mdTable() + mdHist() + '</div></div>';
     } else if (MD.me && MD.me.livreEm && MD.me.livreEm.toMillis && MD.me.livreEm.toMillis() > Date.now()) {
       h += '<p class="dim">Largaste um clube há pouco. Podes escolher outro às ' + new Date(MD.me.livreEm.toMillis()).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
@@ -10487,7 +10685,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>' + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -10656,10 +10854,13 @@ if (typeof module !== 'undefined') module.exports = G;
     }
     // para fazer
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
+    if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); }
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
+    if (U.mundo) { var tjc = tjCard(h, d++); if (tjc) w.push(tjc); } // v201: Torneio Jovem diário (desde o dia 1)
     if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
+    if (U.mundo) { var oc = oppCard(h, d++); if (oc) w.push(oc); w.push(mtCard(h, d++)); } // v201
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
     w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
@@ -11056,6 +11257,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var html = (sub !== 'tor' ? ytBanner() : '') + fmStrip(c) + '<div class="nx nx-youth">' + nxHead('🌱', 'Academia', 'Nível ' + lv + '/' + G.AC_MAX + ' · ' + [J, 2, 1, 0].filter(function (e) { return G.escOpen(c, e); }).map(function (e) { return E[e].n; }).join(', '), rqL.length ? nxPill('<i></i>' + rqL.length + ' raridade' + (rqL.length > 1 ? 's' : '') + ' por descobrir', 'hot') : '',
       nxKpi('🏫', 'Nível', lv + '/' + G.AC_MAX, 'gold') + nxKpi('🌱', 'Jovens', yAll.length) + nxKpi('⭐', 'Prontos', ready, ready ? 'hot' : '')) + nxTabs('ysub', sub, tabs).replace('class="nx-tabs"', 'class="nx-tabs t4"') + '<div class="nx-body">';
     if (sub === 'jov') {
+      if (U.mundo) html += tjCard(h, 0);
       if (rqL.length || wtL.length) html += nxCard((rqL.length ? '<p><b class="acc">' + rqL.length + '</b> ' + (rqL.length > 1 ? 'jovens prontos' : 'jovem pronto') + ' para descobrir a raridade:</p><div class="nx-acts rvrow">' + rqL.map(function (p) { return '<button class="pri rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 ' + esc(G.pname(p)) + '</button>'; }).join('') + '</div>' : '') +
         '<p class="nx-sub" style="margin:8px 0 0">A raridade de um jovem fica escondida até ele mostrar o que vale: <b>5 jogos numa época</b> (Juniores ou equipa principal) ou <b>19 anos</b>. Nessa altura recebes um aviso e aparece o botão <b>🔍 Descobrir raridade</b> no cartão dele e na ficha.' + (wtL.length ? ' Ainda à espera: ' + wtL.length + ' (toca em <b>🔒 Raridade</b> para ver o que falta).' : '') + '</p>', { t: 'Raridade dos jovens', ic: '🔍', cls: 'rvinfo' + (rqL.length ? ' hot' : '') });
       var any = 0, k = 0, yv = U.yView || 'cards';
@@ -12103,10 +12305,47 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="nx-sub" style="margin:8px 0 0">Cada jogo: 🔋 −' + G.TR.FIT + ' de forma nos titulares (não desce de ' + G.TR.FITMIN + '), 😊 +' + G.TR.MOR + ' de moral, ritmo de jogo −' + G.TR.RUST + (I.xp ? ', ⭐ +' + G.TR.XP + ' XP (máx. ' + G.TR.XPDIA + ' por dia)' : '') + '. Sem lesões, moedas nem Ouro.</p>';
     return nxCard(body, { t: 'Jogo de treino', ic: '🤝', d: d, cls: 'h-treino', r: '<span class="nx-pill info" title="Jogos de treino de hoje" aria-label="' + I.left + ' de ' + G.TR.N + ' disponíveis">' + dots + '</span>' });
   }
+  // v201: «Relatório do adversário» e «Metas da época» no Painel do Modo Online (só leitura; nada vai para o servidor)
+  function oppCard(h, d) {
+    var R = G.oppReport(S().turn); if (!R) return '';
+    var o = R.opp, fc = { V: 'win', E: 'acc', D: 'loss' }, c = myClub();
+    var body = '<div class="row">' + crest(o, 28) + '<span class="grow"><b>' + esc(o.name) + '</b><br><small class="dim">' + (R.home ? 'Em casa' : 'Fora') + ' · joga em ' + R.form + ', ' + esc(R.ment) + '</small></span><span>' + (R.last.length ? R.last.map(function (x) { return '<b class="' + fc[x] + '">' + x + '</b>'; }).join(' ') : '') + '</span></div>' +
+      (R.det ? R.lines.map(function (l, i) { return '<div class="ab"><span>' + l.n + '</span><i class="abar"><u class="' + (i === 0 ? 'a4' : i === 1 ? 'a3' : 'a2') + '" style="width:' + Math.min(100, l.v) + '%"></u></i><b>' + l.v + '</b></div>'; }).join('') : '<p class="dim" style="margin:6px 0">Sem detalhes: contrata um analista melhor.</p>') +
+      '<p class="acc" style="margin:8px 0 0">💡 ' + esc(R.tip) + '</p><div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Ajustar a tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Relatório completo</button>' : '') + '</div>';
+    return nxCard(body, { t: 'Relatório do adversário', ic: '🔎', d: d, cls: 'h-opp' });
+  }
+  function mtCard(h, d) {
+    var L = G.mtList(h), pos = L[0].pos, lis = L.map(function (x) { return nxLi(x.now ? '✅' : x.ic, esc(x.t) + '<small>' + (x.j ? (x.now ? 'No bom caminho' : 'Ainda por cumprir') : 'A época ainda não começou') + '</small>', { cls: x.now ? 'done' : '' , r: '+' + G.MT_XP + ' XP' }); }).join('');
+    return nxCard('<div class="nx-lis">' + lis + '</div><p class="nx-sub" style="margin:8px 0 0">Contam pelo resultado final da época (não por lugares subidos). Cada meta dá +' + G.MT_XP + ' XP e um selo; sem moedas nem Ouro. Agora: ' + (pos ? pos + 'º' : '—') + '.</p>', { t: 'Metas da época', ic: '🏁', d: d, cls: 'h-mt' });
+  }
+  // v201: Torneio Jovem diário (Modo Online): 4 jogos curtos dos juniores, prémio em pontos de evolução (só o servidor conta de verdade, com os tetos)
+  function tjCard(h, d) {
+    var I = G.tjInfo(S().turn, MD.dayKey()); if (!I) return '';
+    var L = I.last && I.last.d === MD.dayKey() ? I.last : null, body, pill;
+    if (L) {
+      body = '<div class="nx-lis">' + L.j.map(function (x, i) { return nxLi(x.gf > x.ga ? '✅' : x.gf === x.ga ? '➖' : '❌', 'Jogo ' + (i + 1) + ': <b>' + x.gf + '-' + x.ga + '</b> vs ' + esc(x.o) + (x.sc.length ? '<small>⚽ ' + x.sc.map(esc).join(', ') + '</small>' : ''), { r: '' }); }).join('') + '</div>' +
+        '<p class="nx-sub" style="margin:8px 0 0">Ganhaste <b>' + L.tot + ' pontos de evolução</b> para os jovens (' + L.w + ' vitória' + (L.w === 1 ? '' : 's') + '). O próximo torneio abre à meia-noite (Lisboa).</p>' +
+        (L.reg.length ? '<details class="nx-sub"><summary>Registo dos pontos</summary>' + L.reg.map(function (x) { return '<div>+' + x.v + ' · ' + esc(x.n) + ' · jogo ' + x.j + '</div>'; }).join('') + '</details>' : '') +
+        '<div class="nx-acts"><button data-act="tab" data-t="youth">🌱 Gastar pontos na Academia</button></div>';
+      pill = nxPill('Feito', 'on');
+    } else if (!I.ok) {
+      body = nxEmpty('🌱', 'Sem camada jovem suficiente', 'Precisas de ' + I.need + ' juniores aptos (até aos ' + 19 + ' anos). Tens ' + I.eligible + '. Vê a Academia.', '<button class="pri" data-act="tab" data-t="youth">🌱 Abrir a Academia</button>');
+      pill = nxPill('Bloqueado', 'info');
+    } else {
+      body = '<p class="nx-sub" style="margin:0 0 8px">Os teus jovens jogam todos os dias! <b>' + I.N + ' jogos curtos</b> contra equipas jovens da IA. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Limites por dia, semana e mês, nunca acima do potencial. Não conta para a liga. Sem moedas, Ouro nem sorteios.</p><div class="nx-acts"><button class="pri" data-act="tjplay">▶ Jogar o Torneio Jovem</button></div>';
+      pill = nxPill('Hoje', 'hot');
+    }
+    return nxCard(body, { t: 'Torneio Jovem', ic: '🌱', d: d, cls: 'h-tj', r: pill });
+  }
+  function tjPlay() {
+    if (!U.mundo || U.mundo.replay) return; MD.dm();
+    var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
+    render(); toast('Torneio Jovem: +' + r.tot + ' pontos de evolução.');
+  }
   function trPlay(o) {
     var dia = MD.dayKey(), I = G.treinoInfo(S().turn, dia); if (!I || !I.left) return toast('Já fizeste os ' + G.TR.N + ' jogos de treino de hoje.', true);
     var r = G.treinoJogo(S().turn, +o); if (!r) return toast('Adversário inválido.', true);
-    var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
+    MD.dm(); var a = G.treinoAmigavel(S().turn, dia); if (!a.ok) return toast(a.txt, true);
     var gl = r.gol.map(function (g) { return '<li>' + g.min + '\' · ' + esc(g.p) + (g.as ? ' <span class="dim">(' + esc(g.as) + ')</span>' : '') + ' <span class="dim">' + esc(g.side ? r.opp : r.me) + '</span></li>'; }).join('');
     closeOv(); render(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(r.me) + ' ' + r.hg + ' – ' + r.ag + ' ' + esc(r.opp) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
@@ -12432,6 +12671,10 @@ if (typeof module !== 'undefined') module.exports = G;
     var g = m.querySelector('.grid2'); if (!g) return;
     g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
+    if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
+      [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
+      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Sair para o menu inicial</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
+    }
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
   function tabMenu0(m) {
@@ -13755,6 +13998,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
+      case 'mdleavegame': ask('Largar o teu clube? Volta a ficar livre (IA), perdes o lugar e só podes escolher outro daqui a 24 horas. Esta ação não se desfaz.', 'Largar clube', function () { MD.leaveGame(); }); break;
       case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
       case 'mdreport': ask('Denunciar o nome deste clube ou treinador por ser ofensivo?', 'Denunciar', function () { MD.report(+t.getAttribute('data-n')); }); break;
       case 'mdmore': MD.lim += 60; render(); break;
@@ -13797,6 +14041,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
+      case 'tjplay': tjPlay(); break;
       case 'caltog': if (U.tab === 'fixtures') tabBack(); else gotoTab('fixtures'); break; // v64: o 📅 abre e fecha o calendário
       case 'fxweek': fxWeek(+d.w); break;
       // v82: calendário
