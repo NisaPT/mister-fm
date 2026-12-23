@@ -1,4 +1,4 @@
-var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v206'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1804,7 +1804,7 @@ var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     },
     dismissResumo: function () { try { localStorage.removeItem(MD.sumKey()); } catch (e) {} },
     // v199: «Ver o jogo». O servidor guarda o relato de cada jogo do teu clube (mundo/w1/jogos); ao entrar abre o jogo mais recente que ainda não viste e, nos outros, há o botão «Ver o jogo» nos resumos.
-    // v208: o jogo só deixa de ser «novo» depois de o abrires (mfm_mdver_<uid>), e a abertura automática espera até 60 s por tutoriais e avisos abertos (antes desistia ao fim de 4,5 s e o jogador só via o resultado)
+    // v206: o jogo só deixa de ser «novo» depois de o abrires (mfm_mdver_<uid>), e a abertura automática espera até 60 s por tutoriais e avisos abertos (antes desistia ao fim de 4,5 s e o jogador só via o resultado)
     verKey: function () { return 'mfm_mdver_' + (CLD.uid || ''); },
     verSeen: function () { try { return +localStorage.getItem(MD.verKey()) || 0; } catch (e) { return 0; } },
     verMark: function (t) { try { if (t > MD.verSeen()) localStorage.setItem(MD.verKey(), String(t)); } catch (e) {} },
@@ -2607,7 +2607,7 @@ var APP_V='v208'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
-    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v208: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
+    if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
     if (U.mundo) { var tjc = tjCard(h, d++); if (tjc) w.push(tjc); } // v201: Torneio Jovem diário (desde o dia 1)
     if (U.mundo) w.push(trCard(h, d++)); // v190: jogos de treino (3 por dia)
