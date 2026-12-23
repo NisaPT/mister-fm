@@ -1796,11 +1796,11 @@ var APP_V='v203'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var o = G.tmInfo(U.mundo.idx); if (!o) return '';
       var dias = function (j) { var d = Math.max(1, Math.ceil(j / 2)); return d === 1 ? 'amanhã' : 'daqui a ' + d + ' dias'; }, rows = '';
       if (o.on) {
-        rows += nxLi('🏆', o.alive ? '<b>' + o.rn + ': contra ' + esc(o.opp) + '</b><small>Joga ' + dias(o.next) + ' com o onze e a tática que tiveres. Se ganhares: +' + money(o.pz) + '. Se perderes: +' + o.xp + ' XP.</small>' : '<b>Estás fora desta edição</b><small>' + o.rn + ' ' + dias(o.next) + '. Ganhaste ' + o.xp + ' XP por jogo. A próxima edição abre depois da final.</small>', {});
+        rows += nxLi('🏆', o.alive ? '<b>' + o.rn + ': contra ' + esc(o.opp) + '</b><small>Joga ' + dias(o.next) + '. Ganhar: +' + money(o.pz) + '. Perder: +' + o.xp + ' XP.</small>' : '<b>Estás fora desta edição</b><small>' + o.rn + ' ' + dias(o.next) + '.</small>', { cls: 'wrap' });
         var last = o.res && o.res.length ? o.res[o.res.length - 1] : null;
-        if (last) rows += nxLi('📋', '<b>' + esc(last.n) + '</b>' + last.m.map(function (m) { return '<small' + (m.me ? ' style="color:var(--acc,#6ee7a8)"' : '') + '>' + esc(m.a) + ' ' + m.ga + '-' + m.gb + ' ' + esc(m.b) + (m.pen ? ' (pen. ' + esc(m.pen) + ')' : m.et ? ' (prol.)' : '') + '</small>'; }).join(''), {});
-      } else rows += nxLi('⏳', '<b>Próxima edição ' + dias(o.next) + '</b><small>Entram até 32 treinadores; quem ficar de fora tem prioridade na seguinte.</small>', {});
-      if (o.hist.length) rows += nxLi('👑', '<b>Último campeão: ' + esc(o.hist[0].w) + '</b><small>Edição ' + o.hist[0].ed + ', final contra ' + esc(o.hist[0].f) + '.</small>', {});
+        if (last) rows += nxLi('📋', '<b>' + esc(last.n) + '</b>' + last.m.map(function (m) { return '<small' + (m.me ? ' style="color:var(--acc,#6ee7a8)"' : '') + '>' + esc(m.a) + ' ' + m.ga + '-' + m.gb + ' ' + esc(m.b) + (m.pen ? ' (pen. ' + esc(m.pen) + ')' : m.et ? ' (prol.)' : '') + '</small>'; }).join(''), { cls: 'wrap' });
+      } else rows += nxLi('⏳', '<b>Próxima edição ' + dias(o.next) + '</b><small>Até 32 treinadores; quem ficar de fora tem prioridade.</small>', { cls: 'wrap' });
+      if (o.hist.length) rows += nxLi('👑', '<b>Último campeão: ' + esc(o.hist[0].w) + '</b><small>Edição ' + o.hist[0].ed + ', final contra ' + esc(o.hist[0].f) + '.</small>', { cls: 'wrap' });
       return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">Prémio fixo por ronda ganha (' + money(o.prz[32]) + ' a ' + money(o.prz[2]) + '), igual para todos e sempre abaixo de ganhar a liga. Sem Ouro, sorteios nem nada que se compre. Não há lesões nem cartões.</p>', { t: 'Taça do Mundo', ic: '🏆', n: o.on ? 'Ed. ' + o.ed : '', d: 0 });
     },
     // jogos desta jornada (liga + taças) que o clube ainda vai fazer

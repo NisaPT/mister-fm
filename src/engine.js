@@ -735,6 +735,7 @@ var G = (function () {
         msg(h, '🏆 ' + TM_NOME + ': ' + tmRn(n), (m.wo ? (won ? other.name + ' já não tem treinador: passas por falta de comparência.' : 'Ficaste sem clube: eliminado.') : (won ? 'Vitória' : 'Derrota') + ' contra <b>' + other.name + '</b> (' + sc + ').') + (pz ? ' Prémio: <b>' + money(pz) + '</b>.' : '') + (m.wo ? '' : ' +' + TM_XP + ' XP.'));
       });
     }
+    T.lr = { j: T.j, m: res.filter(function (m) { return !m.wo; }).map(function (m) { return [m.a, m.b]; }) }; // jogos desta jornada (o servidor conta-os como «negócios» entre contas para o anti-farm)
     T.res.push({ n: n, m: res.map(function (m) { return [m.a, m.b, m.ga, m.gb, m.w, m.et ? 1 : 0, m.pen || '']; }) });
     if (nx.length > 1) {
       T.b = nx; T.next = T.j + TM_RD;

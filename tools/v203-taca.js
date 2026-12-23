@@ -41,4 +41,12 @@ ok(S.tm.b.length === 2 && S.tm.b.indexOf(vivos[1]) >= 0 && S.tm.res[0].m[0][4] =
 S = mundo(4); passo(S, 4); const i0 = G.tmInfo(0); ok(i0 && i0.on && i0.n === 4 && i0.opp && i0.pz === 100, 'tmInfo: ronda ' + (i0 && i0.rn) + ', adversário ' + (i0 && i0.opp) + ', prémio ' + (i0 && i0.pz));
 // 9) serialização
 const str = G.serialize(); G.load(str); ok(G.S.tm && G.S.tm.st === 1, 'grava e carrega (S.tm)');
+// 10) anti-farm (Sofia): jogos da taça entre contas contam em E.hum/E.par; mesma conta ou falta de comparência não contam
+{ S = mundo(4); passo(S, 6); const lr = S.tm.lr; ok(lr && lr.j === S.tm.j && lr.m.length === 2, 'T.lr guarda os 2 jogos da ronda');
+  const Module = require('module'), ld = Module._load; Module._load = function (r, ...a) { if (r === 'firebase-admin/firestore') return { getFirestore() {}, FieldValue: {}, Timestamp: {} }; if (r === 'firebase-admin/app') return { initializeApp() {}, getApps: () => [1] }; if (r === 'firebase-admin/messaging') return { getMessaging() {} }; if (r.startsWith('firebase-functions')) return { onSchedule: (o, f) => f, onCall: (o, f) => f, HttpsError: class extends Error {} }; return ld.call(this, r, ...a); };
+  const sim = require('../functions/mundo-sim.js'); Module._load = ld;
+  const dono = {}; S.clubs.filter((c) => c.human >= 0).forEach((c, i) => { dono[c.id] = { uid: 'u' + i }; }); const [x, y] = lr.m[0]; dono[y] = { uid: dono[x].uid }; // mesma conta nos dois lados: não conta
+  const est = {}; sim._tacaPares(S.tm && { S: S, tm: 0 } && { S }, dono, est);
+  const ids = lr.m[1]; ok(est[dono[ids[0]].uid] && est[dono[ids[0]].uid].par[dono[ids[1]].uid] === 1 && est[dono[ids[1]].uid].par[dono[ids[0]].uid] === 1, 'jogo entre 2 contas: E.hum e E.par contados nos dois lados');
+  ok(!est[dono[x].uid] || !est[dono[x].uid].par[dono[x].uid], 'jogo da mesma conta não conta'); }
 console.log(bad ? 'FALHOU ' + bad : 'TUDO OK'); process.exit(bad ? 1 : 0);
