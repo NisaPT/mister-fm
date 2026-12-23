@@ -1,4 +1,4 @@
-var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v210'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1842,7 +1842,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
           // v153: o mundo vem sem os dados privados dos outros treinadores; o teu registo vem à parte
-          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; })]);
+          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; }), api.acoesLer ? api.acoesLer().catch(function () { return null; }) : null]);
         }).then(function (r) {
           var txt = r[0], pvTxt = r[1];
           G.load(txt); var idx = -1; S().humans.forEach(function (h, i) { if (h.club === club) idx = i; });
@@ -1853,6 +1853,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
+          var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length > q.length) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: o servidor tem mais ações do que este aparelho: repõe-nas logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
           q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
