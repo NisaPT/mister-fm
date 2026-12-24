@@ -8335,7 +8335,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v213'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v215'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10049,7 +10049,7 @@ if (typeof module !== 'undefined') module.exports = G;
         G[n] = function () {
           var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Muitas ações seguidas nesta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Muitas ações seguidas nesta jornada. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
           if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
-          var cp = null; if (m && !m.replay) { try { cp = JSON.parse(JSON.stringify(a)); } catch (x) {} } // v211: cópia dos argumentos antes de o motor os poder alterar: a lista enviada tem de ser igual à que o servidor repete
+          var cp = null; if (m && !m.replay) { try { cp = MD.canon(a); } catch (x) {} } // v211: cópia dos argumentos antes de o motor os poder alterar: a lista enviada tem de ser igual à que o servidor repete
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
           if (m && !m.replay) { var rest = cp ? (hid ? cp.slice(1) : cp) : (hid ? a.slice(1) : a); if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
@@ -10077,6 +10077,14 @@ if (typeof module !== 'undefined') module.exports = G;
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
     MAXQ: 1000, // v203: igual ao servidor (functions/mundo.js MAX_ACOES=1000, 200 KB; publicado com os PRs 211/212). A v196b tinha-o em 200 e a v201 encheu a fila com sgTake/pzStreak automáticos; o servidor só aceita listas que continuam a guardada, por isso essas ações não se podem apagar, só dar espaço.
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
+    // v212: cópia com as chaves dos objetos por ordem alfabética, que é a ordem em que o Firestore as devolve: o servidor compara a lista guardada com a enviada em texto, e uma ordem diferente dava «a lista não bate» mesmo com um só aparelho
+    rebase: function () { var api = MD.api(); if (!api.acoesLer) return; api.acoesLer().then(function (x) { if (x && Array.isArray(x.lote)) MD.base = x.lote; }, function () {}); }, // v213: lê o que o servidor guardou, para enviar a mesma forma da próxima vez
+    // v213: diagnóstico sem dados pessoais: código do erro e onde a lista enviada deixa de bater com a do servidor
+    diag: function (c, sent, srv) {
+      var d = c, i = -1; try { if (Array.isArray(srv)) { for (var k = 0; k < Math.max(sent.length, srv.length); k++) { if (!sent[k] || !srv[k] || sent[k].f !== srv[k].f || JSON.stringify(sent[k].a) !== JSON.stringify(srv[k].a)) { i = k; break; } } d += ' · env ' + sent.length + ' / srv ' + srv.length + (i >= 0 ? ' · difere em #' + i + ' ' + String((srv[i] || sent[i] || {}).f || '?') : ' · prefixo igual'); if (i >= 0) { d += ' · ordem ' + (sent[i] && srv[i] && JSON.stringify(MD.canon(sent[i].a)) === JSON.stringify(MD.canon(srv[i].a)) ? 'das chaves' : 'dos valores'); console.warn('MD diag', JSON.stringify(sent[i]), JSON.stringify(srv[i])); } } } catch (x) {}
+      MD.lastDiag = d; return d;
+    },
+    canon: function (v) { if (Array.isArray(v)) return v.map(MD.canon); if (v && typeof v === 'object') { var o = {}; Object.keys(v).sort().forEach(function (k) { if (v[k] !== undefined) o[k] = MD.canon(v[k]); }); return o; } return v === undefined ? null : v; },
     rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q, tac: S() ? MD.tacOf() : null })); } catch (e) {} }, // v198: guarda também a tática (formação, mentalidade, onze, instruções): o servidor tem-na, mas o jogo reabre com o estado da última jornada e ela perdia-se
     // v198: repõe a tática guardada neste aparelho (mesmos campos que o servidor aplica em aplicarTacCompleta)
@@ -10099,14 +10107,17 @@ if (typeof module !== 'undefined') module.exports = G;
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
+      var L = m.q, B = MD.base; // v213: a parte já guardada vai tal como o servidor a devolveu (mesma ordem das chaves), só as ações novas são do aparelho
+      if (B && B.length && B.length <= m.q.length && B.every(function (c, i) { return c.f === m.q[i].f && JSON.stringify(MD.canon(c.a)) === JSON.stringify(MD.canon(m.q[i].a)); })) L = B.concat(m.q.slice(B.length));
+      MD.fly = MD.api().acoes(L, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; MD.adoptN = 0; MD.rebase(); if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
-        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
-          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
-          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
+        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt && (MD.adoptN || 0) < 3) { MD.adoptN = (MD.adoptN || 0) + 1; // v212: no máximo 3 recargas seguidas; antes repetia para sempre e o jogo ficava preso em «A abrir o mundo…»
+          // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
+          MD.base = e.details.lote; var dg = MD.diag(c, L, e.details.lote); MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
+          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor… (' + dg + ')', true);
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
-        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online. (' + (e && e.details && Array.isArray(e.details.lote) ? MD.diag(c, L, e.details.lote) : c + ' · ' + String((e && e.message) || '').slice(0, 60)) + ')', true); return; } // erro permanente: não insiste
         if (c === 'resource-exhausted' && /^Calma/.test(String((e && e.message) || ''))) { MD.flushSoon(600); return; } // v197: o servidor só aceita 1 envio por 0,4 s: repete em silêncio, sem aviso nem recuo
         if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
@@ -10257,10 +10268,10 @@ if (typeof module !== 'undefined') module.exports = G;
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
-          var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(q[i].a) === JSON.stringify(c.a); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
+          var sa = r[2]; MD.base = sa && Array.isArray(sa.lote) ? sa.lote : null; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(MD.canon(q[i].a)) === JSON.stringify(MD.canon(c.a)); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(JSON.parse(JSON.stringify(c.a)))); } catch (e) {} U.mundo.q.push({ f: c.f, a: c.a }); }); // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(MD.canon(c.a))); } catch (e) {} U.mundo.q.push({ f: c.f, a: MD.canon(c.a) }); }); // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
           if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
