@@ -1,4 +1,4 @@
-var APP_V='v215'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v217'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1934,7 +1934,9 @@ var APP_V='v215'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var sa = r[2]; MD.base = sa && Array.isArray(sa.lote) ? sa.lote : null; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(MD.canon(q[i].a)) === JSON.stringify(MD.canon(c.a)); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(MD.canon(c.a))); } catch (e) {} U.mundo.q.push({ f: c.f, a: MD.canon(c.a) }); }); // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          var falhou = [];
+          q.forEach(function (c) { try { var rr = G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(MD.canon(c.a))); if (rr && rr.ok === false) falhou.push(c.f); } catch (e) { falhou.push(c.f); } U.mundo.q.push({ f: c.f, a: MD.canon(c.a) }); });
+          MD.repostas = { n: q.length, falhou: falhou }; if (falhou.length) { try { console.warn('MD repor', q.length, 'ações,', falhou.length, 'não se repetiram:', falhou.join(',')); } catch (x) {} } // v217: ao repor, regista quantas ações não se repetiram (antes falhavam em silêncio) // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
           if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
@@ -1942,6 +1944,7 @@ var APP_V='v215'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = MD.uiGet().tab || 'home'; U.msgSel = null; U.autoOn = false; render(); // v195: volta ao separador onde ficaste
           MD.verAuto();
+          if (MD.repostas && MD.repostas.falhou.length) toast('Ao reabrir, ' + MD.repostas.falhou.length + ' de ' + MD.repostas.n + ' ações não se repetiram (' + MD.repostas.falhou.slice(0, 4).join(', ') + '). Envia-nos esta mensagem.', true); // v217: diagnóstico à vista
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
     check: function () {
