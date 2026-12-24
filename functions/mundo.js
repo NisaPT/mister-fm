@@ -143,12 +143,23 @@ const CONTRATAR = ['signFree', 'trialSign', 'prospectSign', 'contractNegotiate',
 const MAX_ACOES = 1000;          // v180: tem de bater com MD.MAXQ em src/ui.js (a posição de cada ação dá a semente do sorteio, por isso a lista nunca perde nem troca itens)
 const MAX_CHAMADAS_DIA = 3000;  // v180: teto de chamadas por conta e por dia (Lisboa)
 const MAX_BYTES = 200000; // v195: tamanho da lista (1000 ações ≈ 80 KB)
+// v216: forma canónica de uma ação só para COMPARAR: objetos como lista de pares [chave, valor] por ordem alfabética (assim «__proto__» e outras chaves não se perdem) e undefined como null; profundidade máxima 8. O Firestore não garante a ordem das chaves ao ler, por isso a lista guardada e a enviada não se comparam pelo JSON.stringify direto.
+const PROF_MAX = 8;
+const canonA = (v, d = 0) => {
+  if (d > PROF_MAX) throw new HttpsError('invalid-argument', 'Ação com dados demasiado fundos.');
+  if (Array.isArray(v)) return v.map((x) => canonA(x, d + 1));
+  if (v && typeof v === 'object') return { o: Object.keys(v).sort().map((k) => [k, canonA(v[k], d + 1)]) };
+  return v === undefined ? null : v;
+};
+const acaoIgual = (x, y) => x.f === y.f && JSON.stringify(canonA(x.a)) === JSON.stringify(canonA(y.a));
+exports.acaoIgual = acaoIgual;
 exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const uid = uidDe(req); await clubeDe(uid);
   const d = req.data || {}, lote = Array.isArray(d.lote) ? d.lote : [];
   if (lote.length > MAX_ACOES || JSON.stringify(d).length > MAX_BYTES) throw new HttpsError('invalid-argument', 'Ações a mais para uma jornada.');
   const limpo = lote.filter((c) => c && typeof c.f === 'string' && c.f.length < 40 && Array.isArray(c.a)).map((c) => ({ f: c.f, a: c.a }));
   if (limpo.length !== lote.length) throw new HttpsError('invalid-argument', 'Ação inválida.');
+  limpo.forEach((c) => canonA(c.a)); // v216: recusa já dados demasiado fundos (invalid-argument)
   const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // no máximo uma escrita de 0,4 em 0,4 segundos por conta (v180: o cliente envia logo a cada ação) e MAX_CHAMADAS_DIA por dia
   const ref = dbm().collection('acoes').doc(uid);
@@ -159,8 +170,8 @@ exports.mundoAcoes = onCall({ region: REGION, enforceAppCheck: require('./appche
     if (n > MAX_CHAMADAS_DIA) throw new HttpsError('resource-exhausted', 'Limite diário de gravações atingido. Volta amanhã.');
     // v180: só se aceita uma lista que continue a já guardada (mesmas ações, mesma ordem); senão não se podia "refazer" uma jogada com um cliente alterado
     const ant = Array.isArray(o.lote) ? o.lote : [];
-    if (limpo.length < ant.length || ant.some((c, i) => c.f !== limpo[i].f || JSON.stringify(c.a) !== JSON.stringify(limpo[i].a))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant, tac: o.tac && typeof o.tac === 'object' ? o.tac : null }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
-    tx.set(ref, { lote: limpo, tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
+    if (limpo.length < ant.length || ant.some((c, i) => !acaoIgual(c, limpo[i]))) throw new HttpsError('failed-precondition', 'A lista de ações não bate com a guardada.', { lote: ant, tac: o.tac && typeof o.tac === 'object' ? o.tac : null }); // v180: devolve a lista guardada (2.º aparelho na mesma conta adota-a)
+    tx.set(ref, { lote: ant.concat(limpo.slice(ant.length)), tac: d.tac && typeof d.tac === 'object' ? d.tac : null, em: FieldValue.serverTimestamp(), dia, n });
   });
   // v209: tutoriais e avisos já vistos ficam também na conta (treinadores/{uid}.ui), para voltarem em qualquer aparelho ou browser. Só chaves curtas com valor 1, no máximo 40 por grupo.
   try {
