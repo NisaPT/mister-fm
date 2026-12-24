@@ -15,6 +15,10 @@ fs.cpSync(ico, res, { recursive: true });
 console.log('Ícone: adaptativo + antigos copiados de app/icones-android/res');
 // v184: o jogo só funciona na horizontal: a atividade principal abre e fica em horizontal (os dois sentidos, conforme o sensor)
 x = x.replace(/\s+android:screenOrientation="[^"]*"/g, '').replace(/<activity\b/, '<activity android:screenOrientation="sensorLandscape"');
+// v206: avisos locais (10 min antes da jornada). O plugin traz SCHEDULE_EXACT_ALARM, que a Play restringe a apps de alarme/calendário: retira-se. Sem ela os avisos saem em modo "inexato" (podem atrasar uns minutos com o telemóvel em repouso).
+if (!/xmlns:tools=/.test(x)) x = x.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+if (!/SCHEDULE_EXACT_ALARM/.test(x)) x = x.replace('<application', '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"/>\n    <application');
+console.log('AndroidManifest: SCHEDULE_EXACT_ALARM retirada (avisos inexatos, sem declaração de alarmes exatos)');
 fs.writeFileSync(mf, x);
 console.log('AndroidManifest: screenOrientation=sensorLandscape');
 if (vr.loja !== false) console.log('AndroidManifest: AdMob appId', cfg.appId);
