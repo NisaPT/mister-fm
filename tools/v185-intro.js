@@ -11,8 +11,8 @@ ok(/MISTER_IMERSIVO/.test(fs.readFileSync('app/scripts/patch-android.js', 'utf8'
     await pg.route(/gstatic\.com|googleapis\.com/, r => r.abort()); await pg.goto('file://' + path.resolve('index.html') + '?intro=1'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(() => !!document.getElementById('nisIntro')), nm + ': intro aparece');
     const gate = await pg.evaluate(() => /Tocar para jogar/.test(document.getElementById('nisIntro').textContent));
-    ok(gate === touch, nm + ': «Tocar para jogar» ' + (gate ? 'visível' : 'ausente'));
-    if (touch) { await pg.mouse.click(W / 2, H / 2); await pg.waitForTimeout(500); const c = await pg.evaluate(() => window.__c); ok(c.fs >= 1 && c.lock.indexOf('landscape') >= 0, nm + ': toque pediu ecrã inteiro + horizontal ' + JSON.stringify(c)); ok(await pg.evaluate(() => !!document.getElementById('nisIntro')), nm + ': intro continua depois do toque'); }
+    ok(!gate, nm + ': sem «Tocar para jogar» (v212)');
+    if (touch) { await pg.mouse.click(W / 2, H / 2); await pg.waitForTimeout(500); const c = await pg.evaluate(() => window.__c); ok(c.fs === 0, nm + ': toque não pede ecrã inteiro (sem aviso do Chrome, v212) ' + JSON.stringify(c)); ok(await pg.evaluate(() => !document.getElementById('nisIntro')), nm + ': toque fecha a intro (v212)'); }
     await pg.waitForTimeout(6500); ok(await pg.evaluate(() => !document.getElementById('nisIntro')), nm + ': intro termina sozinha');
     ok(!errs.length, nm + ': sem erros JS ' + errs.join('|').slice(0, 100)); await ctx.close();
   }

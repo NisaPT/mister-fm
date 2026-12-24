@@ -175,7 +175,7 @@
   var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
-    gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
+    gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
   function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
   function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
   function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
