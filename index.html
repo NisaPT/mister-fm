@@ -8335,7 +8335,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v218'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10063,11 +10063,12 @@ if (typeof module !== 'undefined') module.exports = G;
     uiSave: function () {
       if (!U.mundo || U.mundo.replay || !S()) return; var h = H(); if (!h) return;
       var uj = JSON.stringify(MD.uiOf()); if (uj !== MD.uiSent) { MD.uiSent = uj; MD.flushSoon(800); } // v209: só vai para a conta quando muda
-      MD.uiPut(function (v) { v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
+      MD.uiPut(function (v) { v.rd = v.rd || {}; (h.msgs || []).forEach(function (m) { if (m.read && m.id != null) v.rd[m.id] = 1; }); var kr = Object.keys(v.rd); if (kr.length > 400) kr.slice(0, kr.length - 400).forEach(function (k) { delete v.rd[k]; }); v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
     },
     uiOf: function () { var h = H(); return h ? { tz: h.tz || {}, tut: h.tut || {} } : null; }, // v209: o que vai para a conta
+    uiSoon: function () { if (MD.uT) return; MD.uT = setTimeout(function () { MD.uT = null; MD.uiSave(); }, 800); }, // v219: grava já as mensagens lidas
     uiApply: function (h) {
-      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
+      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; (h.msgs || []).forEach(function (m) { if (v.rd && v.rd[m.id]) m.read = true; }); h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
       if (h.lvq && v.lvd) h.lvq = h.lvq.filter(function (l) { return v.lvd.indexOf(l) < 0; });
     },
     // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
@@ -10094,6 +10095,7 @@ if (typeof module !== 'undefined') module.exports = G;
       if (t.ment === 'def' || t.ment === 'bal' || t.ment === 'att') c.tac.ment = t.ment;
       if (t.ins && typeof t.ins === 'object') ['press', 'width', 'tempo', 'line', 'pass'].forEach(function (k) { var v = t.ins[k]; if (v === 0 || v === 1 || v === 2) c.tac.ins[k] = v; });
       var mine = function (i) { var p = S().players[i]; return Number.isInteger(i) && p && p.club === club; };
+      try { var fora = (t.xi || []).filter(function (i) { return i !== -1 && !mine(i); }).length; MD.motivos.push('tática: ' + (fora ? fora + ' do onze já não estão no plantel' : 'repôs formação ' + t.form + ' e onze')); } catch (x) {}
       if (Array.isArray(t.xi) && t.xi.length === c.tac.xi.length) { // v218: um jogador que já não está no plantel (contratação que não se repetiu) deixa só o seu lugar vago, em vez de perder o onze todo
         c.tac.xi = t.xi.map(function (i) { return i === -1 || mine(i) ? i : -1; }); if (Array.isArray(t.subs) && t.subs.length <= 12 && t.subs.every(mine)) c.tac.subs = t.subs.filter(function (i) { return c.tac.xi.indexOf(i) < 0; }); c.tac.auto = !!t.auto;
       }
@@ -10779,7 +10781,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var snap = U.lastTab === U.tab ? scrollSnap() : null; U.lastTab = U.tab; // v72: no mesmo menu o ecrã não volta ao topo
     var dk = s.season * 100 + s.week; if (U.dayKey !== dk) { U.dayKey = dk; U.day = 0; }
     if (s.humans.length === 1) G.setDay(U.day || 0);
-    if (U.tab === 'news' && vm(h).length) { var sel = U.msgSel == null ? vm(h)[0] : vm(h).filter(function (x) { return x.id === U.msgSel; })[0]; if (sel) sel.read = true; }
+    if (U.tab === 'news' && vm(h).length) { var sel = U.msgSel == null ? vm(h)[0] : vm(h).filter(function (x) { return x.id === U.msgSel; })[0]; if (sel) { if (!sel.read && U.mundo) MD.uiSoon(); sel.read = true; } }
     var last = s.turn === s.humans.length - 1, hasMatch = G.humanFixtures().length > 0;
     var btn = s.pass != null ? 'Passar a vez a ' + ((s.humans[s.pass] || {}).name || '') : last ? (hasMatch ? 'Jogar jornada' : 'Avançar semana') : 'Concluir a minha vez';
     if (!U.nav) { U.nav = []; U.ni = -1; }
