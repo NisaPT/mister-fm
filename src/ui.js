@@ -1,4 +1,4 @@
-var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v212'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4604,10 +4604,7 @@ var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     window.misterFull = function () {
       try {
         var d = document, el = d.documentElement, isFs = d.fullscreenElement || d.webkitFullscreenElement;
-        if (small() && !isFs && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-          var rq = el.requestFullscreen || el.webkitRequestFullscreen, r;
-          if (rq) { try { r = rq.call(el, { navigationUI: 'hide' }); } catch (e) { r = rq.call(el); } if (r && r.then) r.then(lock, function () {}); else lock(); }
-        }
+        // v212: já não pede ecrã inteiro por código: o Chrome mostrava sempre o aviso «nisapt.github.io – Para sair do ecrã inteiro…». O ecrã inteiro vem da app instalada (manifest fullscreen) ou da app Android.
       } catch (e) {}
       lock();
     };
