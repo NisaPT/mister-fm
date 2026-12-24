@@ -1,4 +1,4 @@
-var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v212'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
