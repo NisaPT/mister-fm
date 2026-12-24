@@ -1,5 +1,5 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: toque/clique em qualquer ponto do ecrã, Esc/Enter/Espaço (sem botão, v212). Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -15,9 +15,7 @@
   root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
   root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
   var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
-  var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
-  sk.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:40px;min-width:84px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(8,14,20,.55);color:#e8f1ea;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer';
-  root.appendChild(cv); root.appendChild(sk);
+  root.appendChild(cv);
   (document.body || document.documentElement).appendChild(root);
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, pr = null;
   function size() {
@@ -177,11 +175,10 @@
   var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
-    gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
+    gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
   function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
   function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
   function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
-  sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };

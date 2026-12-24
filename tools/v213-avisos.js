@@ -1,4 +1,4 @@
-// v211: testa os avisos locais 10 min antes da jornada (app Android simulada com um Capacitor falso). Uso: node tools/v211-avisos.js
+// v213: testa os avisos locais 10 min antes da jornada (app Android simulada com um Capacitor falso). Uso: node tools/v213-avisos.js
 const { chromium } = require('playwright'); const path = require('path');
 const url = 'file://' + path.join(__dirname, '..', 'index.html');
 let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m); if (!c) falhas++; };

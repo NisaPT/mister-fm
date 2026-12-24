@@ -1,4 +1,4 @@
-var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v213'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1603,7 +1603,7 @@ var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
-  // ---------- v211: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // ---------- v213: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
   // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
   // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
   var JN = {
@@ -1712,8 +1712,9 @@ var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         G[n] = function () {
           var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Muitas ações seguidas nesta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Muitas ações seguidas nesta jornada. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
           if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var cp = null; if (m && !m.replay) { try { cp = JSON.parse(JSON.stringify(a)); } catch (x) {} } // v211: cópia dos argumentos antes de o motor os poder alterar: a lista enviada tem de ser igual à que o servidor repete
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
-          if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
+          if (m && !m.replay) { var rest = cp ? (hid ? cp.slice(1) : cp) : (hid ? a.slice(1) : a); if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
         };
       });
@@ -1922,7 +1923,7 @@ var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(q[i].a) === JSON.stringify(c.a); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(JSON.parse(JSON.stringify(c.a)))); } catch (e) {} U.mundo.q.push({ f: c.f, a: c.a }); }); // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
           if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
@@ -4669,10 +4670,7 @@ var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     window.misterFull = function () {
       try {
         var d = document, el = d.documentElement, isFs = d.fullscreenElement || d.webkitFullscreenElement;
-        if (small() && !isFs && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-          var rq = el.requestFullscreen || el.webkitRequestFullscreen, r;
-          if (rq) { try { r = rq.call(el, { navigationUI: 'hide' }); } catch (e) { r = rq.call(el); } if (r && r.then) r.then(lock, function () {}); else lock(); }
-        }
+        // v212: já não pede ecrã inteiro por código: o Chrome mostrava sempre o aviso «nisapt.github.io – Para sair do ecrã inteiro…». O ecrã inteiro vem da app instalada (manifest fullscreen) ou da app Android.
       } catch (e) {}
       lock();
     };

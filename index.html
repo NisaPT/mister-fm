@@ -8335,7 +8335,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v211'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v213'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9940,7 +9940,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
-  // ---------- v211: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // ---------- v213: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
   // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
   // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
   var JN = {
@@ -10049,8 +10049,9 @@ if (typeof module !== 'undefined') module.exports = G;
         G[n] = function () {
           var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Muitas ações seguidas nesta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Muitas ações seguidas nesta jornada. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
           if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var cp = null; if (m && !m.replay) { try { cp = JSON.parse(JSON.stringify(a)); } catch (x) {} } // v211: cópia dos argumentos antes de o motor os poder alterar: a lista enviada tem de ser igual à que o servidor repete
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
-          if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
+          if (m && !m.replay) { var rest = cp ? (hid ? cp.slice(1) : cp) : (hid ? a.slice(1) : a); if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
         };
       });
@@ -10259,7 +10260,7 @@ if (typeof module !== 'undefined') module.exports = G;
           var sa = r[2]; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(q[i].a) === JSON.stringify(c.a); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(JSON.parse(JSON.stringify(c.a)))); } catch (e) {} U.mundo.q.push({ f: c.f, a: c.a }); }); // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
           if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
@@ -13006,10 +13007,7 @@ if (typeof module !== 'undefined') module.exports = G;
     window.misterFull = function () {
       try {
         var d = document, el = d.documentElement, isFs = d.fullscreenElement || d.webkitFullscreenElement;
-        if (small() && !isFs && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-          var rq = el.requestFullscreen || el.webkitRequestFullscreen, r;
-          if (rq) { try { r = rq.call(el, { navigationUI: 'hide' }); } catch (e) { r = rq.call(el); } if (r && r.then) r.then(lock, function () {}); else lock(); }
-        }
+        // v212: já não pede ecrã inteiro por código: o Chrome mostrava sempre o aviso «nisapt.github.io – Para sair do ecrã inteiro…». O ecrã inteiro vem da app instalada (manifest fullscreen) ou da app Android.
       } catch (e) {}
       lock();
     };
@@ -16205,7 +16203,7 @@ if (typeof module !== 'undefined') module.exports = G;
 })();
 </script>
 <script>/* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: toque/clique em qualquer ponto do ecrã, Esc/Enter/Espaço (sem botão, v212). Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -16221,9 +16219,7 @@ if (typeof module !== 'undefined') module.exports = G;
   root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
   root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
   var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
-  var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
-  sk.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:40px;min-width:84px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(8,14,20,.55);color:#e8f1ea;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer';
-  root.appendChild(cv); root.appendChild(sk);
+  root.appendChild(cv);
   (document.body || document.documentElement).appendChild(root);
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, pr = null;
   function size() {
@@ -16383,11 +16379,10 @@ if (typeof module !== 'undefined') module.exports = G;
   var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
-    gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
+    gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
   function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
   function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
   function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
-  sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
