@@ -1,4 +1,4 @@
-var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v220'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3853,7 +3853,7 @@ var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
     if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast('🪙 Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
     }).join('') + '</div>';
@@ -3861,7 +3861,7 @@ var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
       : '<p class="nx-sub">Pagas com o Google Play, com o preço local indicado em cada pacote. O Ouro é entregue de imediato e os reembolsos são tratados pelo Google Play. Ao comprar, aceitas a entrega imediata. O Ouro não se transfere entre contas. Para menores de 18 anos, compra só com autorização de um adulto. Gastaste mais de 50 € num mês? Faz uma pausa.</p>';
     if (FEATURES.packs && remote && SHOP.packsOk == null && !SHOP.pkBusy) { SHOP.pkBusy = true; AUTH().wallet.packsOk().then(function (ok) { SHOP.packsOk = ok; }, function () { SHOP.packsOk = false; }).then(function () { SHOP.pkBusy = false; if (U.tab === 'shop') render(); }); }
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).map(function (it) {
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).map(function (it) {
       return '<button class="shop-it' + (itG(it) > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     if (remote && !BONUS.tried) bonusVer();
@@ -4488,11 +4488,18 @@ var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
+  // v220: nome do clube grátis, 1 vez a cada 30 dias (modos sozinho e com amigos)
+  function clubNomePanel() {
+    var cd = G.nameCool(S().turn, 'club'), when = esc(new Date(cd.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }));
+    return '<div class="panel"><h3>Nome do clube</h3><p class="dim">Mudar o nome do clube é grátis, mas só 1 vez a cada 30 dias. O emblema, as cores e o estádio ficam como estão.</p>' +
+      (cd.ok ? '<div class="row"><input id="clnm" type="text" maxlength="28" autocomplete="off" aria-label="Novo nome do clube" value="' + esc(myClub().name) + '"><button class="pri" data-act="clubnome">Guardar nome</button></div><p class="pnerr" id="clnerr" role="alert"></p>'
+        : '<p class="dim">Já mudaste o nome do clube há pouco. Podes voltar a mudar a <b>' + when + '</b>.</p>') + '</div>';
+  }
   function tabMenu0(m) {
     var free = S().clubs.filter(function (c) { return c.human < 0; });
     m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava automaticamente no fim de cada semana, neste browser. Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
       '<div class="row"><button class="pri" data-act="save">Gravar agora</button><button data-act="export">Exportar ficheiro</button><button data-act="totitle">Sair para o menu inicial</button></div></div>' +
-      '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
+      (S().mundo ? '' : clubNomePanel()) + '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
       free.filter(function (c) { return c.lg === (U.chLg || myClub().lg); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="chclub">Mudar</button></div></div>' +
       (S().humans.length >= 4 ? '' : '<div class="panel"><h3>Juntar mais um treinador</h3><p class="dim">Alguém quer entrar no jogo? Escolhe o nome e o clube.</p><div class="row"><input id="nhname" placeholder="Nome"><select id="nhlg">' + leagueOpts(U.nhLg || 'POR1') + '</select><select id="nhcl">' +
       free.filter(function (c) { return c.lg === (U.nhLg || 'POR1'); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="addhuman">Adicionar</button></div></div>') +
@@ -5955,11 +5962,14 @@ var APP_V='v219'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
+      case 'clubnome': (function () { var i = $('#clnm'), r = G.clubRename(S().turn, i ? i.value : ''); if (!r.ok) { var er = $('#clnerr'); if (er) er.textContent = r.txt; return toast(r.txt, true); } autosaveSoon(); render(); toast('✏️ ' + r.txt); })(); break;
       case 'shopnome': shopNomeGo(); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
-        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">O novo nome aparece em todo o jogo (plantel, tática, jogos, mensagens).</p><div class="pnf"><label class="fld"><span>Nome</span><input id="pnfn" maxlength="20" autocomplete="off" value="' + esc(p.fn) + '"></label><label class="fld"><span>Apelido</span><input id="pnln" maxlength="24" autocomplete="off" value="' + esc(p.ln) + '"></label></div><p class="pnerr" id="pnerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button><button class="pri" data-act="pnsave" data-p="' + p.id + '">Guardar nome</button></div></div></div>');
+        var cd = S().mundo ? { ok: true } : G.nameCool(S().turn, 'player');
+        if (!cd.ok) { document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">Mudar o nome de um jogador é grátis, mas só 1 vez a cada 30 dias.</p><p class="pnerr" role="alert">Já mudaste um nome há pouco. Podes voltar a mudar a <b>' + esc(new Date(cd.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>.</p><div class="row"><span class="grow"></span><button class="pri" data-act="pnback" data-p="' + p.id + '">Fechar</button></div></div></div>'); return; }
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">O novo nome aparece em todo o jogo (plantel, tática, jogos, mensagens).' + (S().mundo ? '' : ' É grátis, mas só podes mudar <b>1 vez a cada 30 dias</b>.') + '</p><div class="pnf"><label class="fld"><span>Nome</span><input id="pnfn" maxlength="20" autocomplete="off" value="' + esc(p.fn) + '"></label><label class="fld"><span>Apelido</span><input id="pnln" maxlength="24" autocomplete="off" value="' + esc(p.ln) + '"></label></div><p class="pnerr" id="pnerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button><button class="pri" data-act="pnsave" data-p="' + p.id + '">Guardar nome</button></div></div></div>');
         var i = $('#pnfn'); if (i) { i.focus(); i.select(); } })(); break;
       case 'pnback': openPlayer(+d.p); break;
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
