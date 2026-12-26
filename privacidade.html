@@ -1,47 +1,79 @@
 <!DOCTYPE html>
-<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de privacidade – Mister</title><link rel="icon" href="favicon.png"><style>body{margin:0;font:16px/1.55 "Segoe UI",Verdana,sans-serif;background:#0e121a;color:#e8ecf4}main{max-width:760px;margin:0 auto;padding:24px 18px 56px}h1{color:#d9b865;font-size:28px;margin:0 0 4px}h2{color:#d9b865;font-size:19px;margin:26px 0 6px}a{color:#d9b865}.dim{color:#8f9bb2}.todo{background:#3b2a10;border:1px solid #d9b865;border-radius:6px;padding:8px 12px}ul{padding-left:22px}nav a{margin-right:14px}</style></head><body><main>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de privacidade – Mister</title><link rel="icon" href="favicon.png"><style>body{margin:0;font:16px/1.55 "Segoe UI",Verdana,sans-serif;background:#0e121a;color:#e8ecf4}main{max-width:760px;margin:0 auto;padding:24px 18px 56px}h1{color:#d9b865;font-size:28px;margin:0 0 4px}h2{color:#d9b865;font-size:19px;margin:26px 0 6px}a{color:#d9b865}.dim{color:#8f9bb2}.todo{background:#3b2a10;border:1px solid #d9b865;border-radius:6px;padding:8px 12px}.pre{background:#d9b865;color:#000;padding:0 4px;border-radius:3px;font-weight:600}ul{padding-left:22px}nav a{margin-right:14px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #343f56;padding:6px 8px;text-align:left;vertical-align:top}th{color:#d9b865}</style></head><body><main>
 <nav><a href="#pt">Português</a><a href="#en">English</a><a href="termos.html">Termos de utilização / Terms</a><a href="apagar-conta.html">Apagar conta / Delete account</a></nav>
-<section id="pt"><h1>Política de privacidade</h1><p class="dim">Última atualização: 22 de dezembro de 2026</p><p class="todo"><b>Por confirmar antes de publicar:</b> a região do Firestore ([CONFIRMAR A REGIÃO] mais abaixo). Este texto é um rascunho técnico, não aconselhamento jurídico.</p>
-<p>O Mister é um jogo de gestão de futebol, gratuito, para jogar sozinho ou com amigos. Esta política explica que dados são tratados e porquê.</p>
-<h2>Quem trata os dados</h2><p>Nelson, programador do Mister. Contacto: nisartspt@gmail.com.</p>
-<h2>Que dados tratamos</h2><ul>
+<section id="pt"><h1>Política de privacidade</h1><p class="dim">Última atualização: [DATA]</p><p class="todo"><b>RASCUNHO – não publicar.</b> Os campos [PREENCHER] (região do Firestore, data) estão por preencher e um advogado tem de rever esta Política antes de publicação. Não é aconselhamento jurídico.</p>
+<h2>1. Quem é o responsável</h2>
+<p>Nelson Nisa, morada: Rua Francisco Carlos Laranjo, N.º 16, 7090-410 Aguiar, contacto: nisartspt@gmail.com. Não temos encarregado de proteção de dados.</p>
+<h2>2. Que dados tratamos</h2>
+<ul>
 <li><b>Conta Google:</b> identificador, email, nome e fotografia de perfil, quando entras com Google.</li>
-<li><b>Jogos gravados:</b> clube, plantel, finanças, calendário, nome de treinador e opções, guardados na tua conta para continuares noutro aparelho. Também ficam no teu aparelho para o jogo funcionar sem internet.</li>
-<li><b>Salas online:</b> o código da sala, o nome de treinador e o estado do jogo ficam guardados na sala e são visíveis para os outros treinadores dela. Se ativares avisos, guardamos o token de notificações do aparelho.</li>
+<li><b>Jogos gravados:</b> clube, plantel, finanças, calendário, nome de treinador e opções, guardados na tua conta e no teu aparelho (para jogar sem internet).</li>
+<li><b>Salas e Modo Online:</b> código da sala, nome de treinador, clube, títulos, classificações e estado do jogo, visíveis para os outros treinadores. Se ativares avisos, guardamos o token de notificações do aparelho (FCM).</li>
+<li><b>Denúncias de nomes:</b> quem denuncia, quem é denunciado e o nome em causa, para moderação.</li>
 <li><b>Anúncios e compras:</b> esta versão do Mister <b>não tem anúncios nem compras na app</b> e não usa o identificador de publicidade. Se uma versão futura os trouxer, atualizamos esta política e pedimos o teu consentimento antes.</li>
-
-<li><b>Identificador do aparelho (só o hash):</b> no bónus de boas-vindas, o Firebase gera um identificador da instalação da app (Firebase installation ID). O servidor guarda apenas um <b>hash</b> irreversível dele, ligado ao hash da tua conta, durante <b>12 meses</b>, só para limitar o bónus a 2 contas por instalação e evitar abusos (fraude). Não é usado para publicidade nem para te seguir. Se apagares a conta, apagamos os dados do bónus ligados a ela, mas o hash do aparelho (com o hash da conta) <b>mantém-se até 12 meses</b>, para o limite de 2 contas por instalação não poder ser contornado apagando e recriando contas.</li><li><b>Dados técnicos</b> tratados pelo Firebase/Google para o serviço funcionar e se manter seguro (por exemplo, endereço IP e registos de ligação).</li></ul>
+<li><b>Bónus de boas-vindas (anti-abuso):</b> o servidor guarda apenas um hash irreversível do identificador de instalação do Firebase, ligado a um hash da tua conta, durante 12 meses, para limitar o bónus a 2 contas por instalação.</li>
+<li><b>Segurança da app:</b> a app Android pede à Google um veredicto de integridade (Play Integrity, via Firebase App Check) para confirmar que o pedido vem da app verdadeira.</li>
+<li><b>Dados técnicos</b> tratados pelo Firebase/Google (por exemplo, IP e registos de ligação).</li>
+</ul>
 <p>Não recolhemos localização, contactos, fotografias, microfone nem dados de saúde. Não vendemos dados.</p>
-<h2>Para que usamos os dados e com que base legal</h2><ul><li>Dar acesso ao jogo, gravar e carregar jogos, e permitir o jogo online (execução do serviço).</li><li>Limitar o bónus de boas-vindas e prevenir fraude (interesse legítimo).</li></ul>
-<h2>Modo Online (jogo partilhado)</h2><p>No Modo Online vários jogadores partilham o mesmo mundo. O <b>nome de treinador</b> que escolhes, o clube, os títulos e as classificações são visíveis para todos os jogadores com sessão iniciada. Não uses o teu nome verdadeiro se não quiseres que apareça. Os nomes passam por um filtro, e qualquer jogador pode denunciar um nome ofensivo; as denúncias são guardadas para revisão. Ao apagar a conta, o teu clube volta a ser da IA e o teu registo de treinador, ações e denúncias são apagados.</p>
-<h2>Idade e aceitação (registo neste aparelho)</h2><p>No primeiro arranque perguntamos a tua faixa de idade (menos de 13, 13 a 17, 18 ou mais), sem pedir a data de nascimento, e pedimos que aceites os Termos e esta política. Guardamos <b>só neste aparelho</b> a faixa, a versão dos textos aceite e a data da aceitação; não são enviados para o servidor. Se indicares menos de 13 anos, só fica guardado esse facto e não podes jogar. Apagas este registo ao apagar a conta ou os dados da app (<a href="apagar-conta.html">apagar-conta.html</a>).</p>
-<h2>Segurança da app (App Check)</h2><p>Para impedir abusos, a app Android pede à Google um veredicto de integridade (Play Integrity, via Firebase App Check) que confirma que o pedido vem da app verdadeira num aparelho legítimo. Não recebemos o teu conteúdo nem identificadores de publicidade por esta via.</p>
-<h2>Com quem partilhamos</h2><p>Firebase (Authentication, Cloud Firestore, Cloud Functions), da Google, trata os dados em nosso nome; os dados estão numa região da União Europeia [CONFIRMAR A REGIÃO]. Não partilhamos com mais ninguém, exceto se a lei o exigir. Alguns tratamentos da Google podem envolver transferências para fora da UE, com as garantias legais aplicáveis.</p>
-<h2>Durante quanto tempo</h2><p>Enquanto a conta existir. Ao apagá-la, os dados são apagados de imediato; a Google pode manter cópias de segurança e registos técnicos até cerca de 180 dias.</p>
-<h2>Os teus direitos e como apagar a conta</h2><p>Podes aceder, corrigir, apagar, limitar, opor-te e pedir a portabilidade dos teus dados. Para apagar a conta e todos os dados: no jogo, <b>Opções → Conta → Apagar conta</b>; ou em <a href="apagar-conta.html">apagar-conta.html</a>; ou escreve para nisartspt@gmail.com. Podes queixar-te à autoridade de proteção de dados (em Portugal, a CNPD, <a href="https://www.cnpd.pt">www.cnpd.pt</a>).</p>
-<h2>Crianças</h2><p>O Mister não se destina a menores de 13 anos e não recolhemos conscientemente dados de crianças. Se achas que uma criança nos deu dados, contacta-nos para os apagarmos. Em alguns países da UE a idade mínima para consentir é superior a 13 anos.</p>
-<h2>Segurança</h2><p>A comunicação é cifrada (HTTPS) e o acesso às gravações é limitado ao próprio utilizador por regras de segurança da base de dados.</p>
-<h2>Alterações</h2><p>Se esta política mudar, atualizamos a data acima e, se for uma mudança importante, avisamos no jogo.</p>
-<h2>Nota</h2><p>O Mister é um jogo independente, sem ligação oficial a clubes, ligas, federações ou jogadores reais.</p></section><hr style="border:0;border-top:1px solid #343f56;margin:36px 0">
-<section id="en" lang="en"><h1>Privacy policy</h1><p class="dim">Last updated: 22 December 2026</p><p class="todo"><b>To confirm before publishing:</b> the Firestore region ([CONFIRM REGION] below). Technical draft, not legal advice.</p>
-<p>Mister is a free football management game to play alone or with friends. This policy explains what data we process and why.</p>
-<h2>Who is responsible</h2><p>Nelson, developer of Mister. Contact: nisartspt@gmail.com.</p>
-<h2>Data we process</h2><ul>
-<li><b>Google account:</b> user ID, email, name and profile picture when you sign in with Google.</li>
-<li><b>Saved games:</b> club, squad, finances, fixtures, coach name and settings, stored in your account so you can continue on another device, and on your device so the game works offline.</li>
-<li><b>Online rooms:</b> room code, coach name and game state are stored in the room and visible to the other coaches in it. If you turn on notifications, we store the device notification token.</li>
+<h2>3. Para quê e com que base legal</h2>
+<table><tr><th>Finalidade</th><th>Base legal (RGPD)</th></tr><tr><td>Conta, jogos gravados, jogo online, notificações</td><td>Execução do contrato (art. 6.º, n.º 1, al. b)</td></tr><tr><td>Prevenir fraude e abuso (bónus, App Check, anti-batota), moderar nomes</td><td>Interesse legítimo (al. f)</td></tr></table>
+<p>Não tomamos decisões automáticas com efeitos jurídicos sobre ti.</p>
+<h2>4. Modo Online: o que os outros veem</h2>
+<p>O nome de treinador, o clube, os títulos e as classificações são visíveis a todas as contas com sessão. Usa um nome que não seja o teu, se preferires. Os nomes passam por um filtro e qualquer jogador pode denunciar. Ao apagar a conta, o teu clube volta à IA e o teu nome passa a «Treinador» nos históricos.</p>
+<h2>5. Com quem partilhamos</h2>
+<ul>
+<li><b>Google (Firebase: Authentication, Firestore, Cloud Functions, Cloud Messaging, App Check) – subcontratante.</b> Dados em <span class="pre">[PREENCHER: região do Firestore, a confirmar na consola; funções em europe-west1 (Bélgica)]</span>.</li>
+<li>Autoridades, quando a lei o exigir. Não partilhamos com mais ninguém.</li>
+</ul>
+<p>Alguns tratamentos da Google podem envolver transferências para fora da UE, com garantias legais (cláusulas contratuais-tipo e/ou Quadro de Privacidade UE-EUA).</p>
+<h2>6. Durante quanto tempo</h2>
+<table><tr><th>Dado</th><th>Prazo</th></tr><tr><td>Conta, jogos, carteira, salas</td><td>Enquanto a conta existir; ao apagá-la, apagados de imediato</td></tr><tr><td>Cópias de segurança e registos técnicos da Google</td><td>Até cerca de 180 dias</td></tr><tr><td>Hash do aparelho do bónus</td><td>Até 12 meses (também depois de apagares a conta, para o limite de 2 contas não ser contornado)</td></tr><tr><td>Denúncias de nomes</td><td>Apagadas com a conta de quem denuncia ou é denunciado</td></tr><tr><td>Contas inativas</td><td>Apagadas ao fim de 24 meses sem entrares com ligação à internet. Contas com compras reais não são apagadas automaticamente: ficam para decisão manual</td></tr></table>
+<h2>7. Os teus direitos e apagar a conta</h2>
+<p>Podes aceder, corrigir, apagar, limitar, opor-te, pedir portabilidade e retirar o consentimento. <b>Apagar conta:</b> no jogo (Opções → Conta → Apagar conta), em <a href="apagar-conta.html">apagar-conta.html</a> ou por email. Respondemos em 1 mês. Podes queixar-te à autoridade de proteção de dados (em Portugal, a CNPD, www.cnpd.pt).</p>
+<h2>8. Crianças e idade</h2>
+<p>O Mister é para maiores de 13 anos (ou da idade mínima do teu país, se superior; em alguns países da UE é 14, 15 ou 16). Pedimos-te que confirmes a idade ao começar e não recolhemos conscientemente dados de crianças abaixo do mínimo. No primeiro arranque perguntamos a tua faixa de idade (menos de 13, 13 a 17, 18 ou mais), sem pedir a data de nascimento, e pedimos que aceites os Termos e esta política. Guardamos <b>só neste aparelho</b> a faixa, a versão dos textos aceite e a data da aceitação; não são enviados para o servidor. Se indicares menos de 13 anos, só fica guardado esse facto e não podes jogar. Apagas este registo ao apagar a conta ou os dados da app (<a href="apagar-conta.html">apagar-conta.html</a>). Se achas que uma criança nos deu dados, escreve-nos e apagamos.</p>
+<h2>9. Segurança</h2>
+<p>Comunicações cifradas (HTTPS); acesso às gravações limitado ao próprio utilizador por regras da base de dados; saldo e bónus só alterados pelo servidor. Em caso de violação de dados, avisamos a CNPD em 72 horas e, se houver risco elevado, avisamos-te.</p>
+<h2>10. Alterações</h2>
+<p>Se esta política mudar, atualizamos a data e, se for importante, avisamos no jogo antes de produzir efeitos.</p>
+<h2>11. Nota</h2>
+<p>Jogo independente, sem ligação oficial a clubes, ligas, federações ou jogadores reais.</p></section><hr style="border:0;border-top:1px solid #343f56;margin:36px 0">
+<section id="en" lang="en"><h1>Privacy policy</h1><p class="dim">Last updated: [DATE]</p><p class="todo"><b>DRAFT – do not publish.</b> The [FILL IN] fields (Firestore region, date) are still empty and a lawyer must review this Policy before publication. Not legal advice.</p>
+<h2>1. Who is responsible</h2>
+<p>Nelson Nisa, address: Rua Francisco Carlos Laranjo, N.º 16, 7090-410 Aguiar, contact: nisartspt@gmail.com. We have no data protection officer.</p>
+<h2>2. What data we process</h2>
+<ul>
+<li><b>Google account:</b> ID, email, name and profile picture when you sign in with Google.</li>
+<li><b>Saved games:</b> club, squad, finances, fixtures, coach name and settings, stored in your account and on your device (to play offline).</li>
+<li><b>Rooms and Online Mode:</b> room code, coach name, club, titles, rankings and game state, visible to other coaches. If you enable notifications we store the device notification token (FCM).</li>
+<li><b>Name reports:</b> who reports, who is reported and the name, for moderation.</li>
 <li><b>Ads and purchases:</b> this version of Mister has <b>no ads and no in-app purchases</b> and does not use the advertising ID. If a future version adds them, we will update this policy and ask for your consent first.</li>
-
-<li><b>Device identifier (hash only):</b> for the welcome bonus, Firebase generates an app installation identifier (Firebase installation ID). The server keeps only an irreversible <b>hash</b> of it, linked to a hash of your account, for <b>12 months</b>, solely to limit the bonus to 2 accounts per installation and prevent abuse (fraud). It is not used for advertising or to track you. If you delete your account we delete the bonus data linked to it, but the device hash (with a hash of the account) is <b>kept for up to 12 months</b> so the 2-accounts-per-installation limit cannot be bypassed by deleting and recreating accounts.</li><li><b>Technical data</b> processed by Firebase/Google to run and secure the service (for example IP address and connection logs).</li></ul>
+<li><b>Welcome bonus (anti-abuse):</b> the server keeps only an irreversible hash of the Firebase installation ID, linked to a hash of your account, for 12 months, to limit the bonus to 2 accounts per installation.</li>
+<li><b>App security:</b> the Android app asks Google for an integrity verdict (Play Integrity, via Firebase App Check) to confirm the request comes from the genuine app.</li>
+<li><b>Technical data</b> processed by Firebase/Google (for example IP and connection logs).</li>
+</ul>
 <p>We do not collect location, contacts, photos, microphone or health data. We do not sell data.</p>
-<h2>Purposes and legal bases</h2><ul><li>Providing the game, cloud saves and online play (performance of the service).</li><li>Limiting the welcome bonus and preventing fraud (legitimate interest).</li></ul>
-<h2>Free World (shared game)</h2><p>In the Free World many players share the same world. The <b>coach name</b> you choose, your club, titles and rankings are visible to all signed-in players. Do not use your real name if you do not want it shown. Names go through a filter and any player can report an offensive name; reports are kept for review. When you delete your account, your club goes back to the AI and your coach record, actions and reports are deleted.</p>
-<h2>Age and acceptance (stored on this device)</h2><p>On first launch we ask for your age band (under 13, 13 to 17, 18 or over), without asking for a date of birth, and ask you to accept the Terms and this policy. We store <b>only on this device</b> the age band, the version of the texts accepted and the date; they are not sent to the server. If you say you are under 13, only that fact is stored and you cannot play. You remove this record by deleting the account or the app data (<a href="apagar-conta.html">apagar-conta.html</a>).</p>
-<h2>App security (App Check)</h2><p>To prevent abuse, the Android app asks Google for an integrity verdict (Play Integrity, through Firebase App Check) confirming that the request comes from the genuine app on a legitimate device. We do not receive your content or advertising identifiers through this.</p>
-<h2>Who receives data</h2><p>Firebase (Authentication, Cloud Firestore, Cloud Functions), by Google, processes data on our behalf; data is stored in an EU region [CONFIRM REGION]. We share with no one else unless required by law. Some Google processing may involve transfers outside the EU under the applicable safeguards.</p>
-<h2>Retention</h2><p>While the account exists. When you delete it, data is deleted immediately; Google may keep backups and technical logs for up to about 180 days.</p>
-<h2>Your rights and deleting your account</h2><p>You can access, correct, delete, restrict, object to and port your data. To delete the account and all data: in the game, <b>Options → Account → Delete account</b>; or at <a href="apagar-conta.html">apagar-conta.html</a>; or email nisartspt@gmail.com. You may complain to your data protection authority (in Portugal, CNPD, <a href="https://www.cnpd.pt">www.cnpd.pt</a>).</p>
-<h2>Children</h2><p>Mister is not directed to children under 13 and we do not knowingly collect their data. If you think a child gave us data, contact us and we will delete it. In some EU countries the minimum age of consent is higher than 13.</p>
-<h2>Security</h2><p>Traffic is encrypted (HTTPS) and access to saves is limited to the user by database security rules.</p>
-<h2>Changes</h2><p>If this policy changes we update the date above and, for important changes, tell you in the game.</p>
-<h2>Note</h2><p>Mister is an independent game with no official connection to real clubs, leagues, federations or players.</p></section></main></body></html>
+<h2>3. Purposes and legal bases</h2>
+<table><tr><th>Purpose</th><th>Legal basis (GDPR)</th></tr><tr><td>Account, saved games, online play, notifications</td><td>Performance of a contract (Art. 6(1)(b))</td></tr><tr><td>Preventing fraud and abuse (bonus, App Check, cheating), moderating names</td><td>Legitimate interests (f)</td></tr></table>
+<p>No automated decisions with legal effects on you.</p>
+<h2>4. Online Mode: what others see</h2>
+<p>Your coach name, club, titles and rankings are visible to all signed-in accounts. Use a name that is not yours if you prefer. Names go through a filter and any player can report. When you delete your account your club returns to the AI and your name becomes "Treinador" in the history.</p>
+<h2>5. Who receives data</h2>
+<ul>
+<li><b>Google (Firebase: Authentication, Firestore, Cloud Functions, Cloud Messaging, App Check) – processor.</b> Data stored in <span class="pre">[FILL IN: Firestore region, confirm in console; functions in europe-west1 (Belgium)]</span>.</li>
+<li>Authorities, when the law requires. No one else.</li>
+</ul>
+<p>Some Google processing may involve transfers outside the EU under legal safeguards (standard contractual clauses and/or EU-US Data Privacy Framework).</p>
+<h2>6. Retention</h2>
+<table><tr><th>Data</th><th>Period</th></tr><tr><td>Account, saved games, wallet, rooms</td><td>While the account exists; deleted immediately on deletion</td></tr><tr><td>Google backups and technical logs</td><td>Up to about 180 days</td></tr><tr><td>Bonus device hash</td><td>Up to 12 months (also after account deletion, so the 2-account limit cannot be bypassed)</td></tr><tr><td>Name reports</td><td>Deleted with the account of the reporter or reported person</td></tr><tr><td>Inactive accounts</td><td>Deleted after 24 months without you signing in with an internet connection. Accounts with real purchases are not deleted automatically: they are left for manual decision</td></tr></table>
+<h2>7. Your rights and deleting your account</h2>
+<p>You can access, correct, delete, restrict, object, port your data and withdraw consent. <b>Delete account:</b> in the game (Options → Account → Delete account), at <a href="apagar-conta.html">apagar-conta.html</a> or by email. We reply within 1 month. You can complain to your data protection authority (in Portugal, CNPD, www.cnpd.pt).</p>
+<h2>8. Children and age</h2>
+<p>Mister is for people aged 13 or over (or the minimum age in your country if higher; in some EU countries it is 14, 15 or 16). We ask you to confirm your age at the start and do not knowingly collect data from children below the minimum. On first launch we ask for your age band (under 13, 13 to 17, 18 or over), without asking for a date of birth, and ask you to accept the Terms and this policy. We store <b>only on this device</b> the age band, the version of the texts accepted and the date; they are not sent to the server. If you say you are under 13, only that fact is stored and you cannot play. You remove this record by deleting the account or the app data (<a href="apagar-conta.html">apagar-conta.html</a>). If you think a child gave us data, write to us and we will delete it.</p>
+<h2>9. Security</h2>
+<p>Encrypted communications (HTTPS); access to saves limited to the user by database rules; balance and bonus changed only by the server. In case of a data breach we notify the CNPD within 72 hours and, if the risk is high, you.</p>
+<h2>10. Changes</h2>
+<p>If this policy changes we update the date and, for important changes, tell you in the game before they take effect.</p>
+<h2>11. Note</h2>
+<p>Independent game, with no official connection to real clubs, leagues, federations or players.</p></section></main></body></html>
