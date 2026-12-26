@@ -1365,15 +1365,15 @@ var G = (function () {
   // Além das obras, cada treinador tem FX_SLOTS faixas (h.fx) para tarefas curtas que acabam nas jornadas (1 ou 2 jornadas, 12 a 24 h). Escolher o que pôr em cada faixa é a decisão.
   // Grátis, sem Ouro nem aceleração paga. O estado vive no mundo e as ações repetem-se no servidor (1.º parâmetro hIdx).
   var FX_SLOTS = 2, FX = {
-    tr: { n: 'Treino de recuperação', ic: '🩹', wk: 1, d: 'Os lesionados do clube recuperam 1 semana e a equipa ganha 6 de condição.' },
+    tr: { n: 'Treino de recuperação', ic: '🩹', wk: 2, d: 'Os lesionados do clube recuperam 1 semana e a equipa ganha 6 de condição.' },
     mo: { n: 'Conversa com o balneário', ic: '🗣️', wk: 1, d: 'A moral da equipa sobe um pouco.' },
-    ol: { n: 'Missão de olheiros', ic: '🔭', wk: 2, d: 'Os olheiros trazem um relatório extra, nas Mensagens.' }
+    ol: { n: 'Missão de olheiros', ic: '🔭', wk: 4, d: 'Os olheiros trazem um relatório extra, nas Mensagens.' }
   };
   function fxList(h) { if (!h.fx) h.fx = []; return h.fx; }
   function faixaIniciar(hIdx, k) {
     var h = S.humans[hIdx]; if (!h) return { ok: false, txt: 'Sem treinador.' };
     if (!S.ritmo2) return { ok: false, txt: 'As faixas só existem no Mundo Livre.' };
-    if (!FX[k]) return { ok: false, txt: 'Tarefa inválida.' };
+    if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(FX, k)) return { ok: false, txt: 'Tarefa inválida.' };
     var L = fxList(h); if (L.length >= FX_SLOTS) return { ok: false, txt: 'As ' + FX_SLOTS + ' faixas estão ocupadas.' };
     if (L.some(function (x) { return x.k === k; })) return { ok: false, txt: 'Essa tarefa já está em curso.' };
     L.push({ k: k, wl: FX[k].wk, w0: FX[k].wk }); return { ok: true, txt: FX[k].ic + ' ' + FX[k].n + ' começou: acaba daqui a ' + FX[k].wk + (FX[k].wk === 1 ? ' jornada.' : ' jornadas.') };
