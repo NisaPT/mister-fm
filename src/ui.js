@@ -2435,8 +2435,8 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
     if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
     if (S().ritmo2) { var fx = h.fx || []; fx.forEach(function (x, i) { var F = G.FX[x.k]; if (F) rows.push(nxLi(F.ic, '<b>' + esc(F.n) + '</b><small>Acaba ' + projTickTxt(Math.max(1, Math.ceil(x.wl - 1e-6))) + '</small>', { act: ' data-act="fxopen"', r: 'Faixa' })); }); if (fx.length < G.FX_SLOTS) rows.push(nxLi('➕', '<b>Faixa livre (' + fx.length + ' de ' + G.FX_SLOTS + ')</b><small>Põe uma tarefa curta a correr: treino, balneário ou olheiros.</small>', { act: ' data-act="fxopen"' })); } // v231
-    if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
-    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
+    if (!pj.length && !sc && !(S().ritmo2 && (h.fx || []).length)) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
+    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc + (S().ritmo2 ? (h.fx || []).length : 0), d: d, cls: 'h-proj' });
   }
   function contSteps() {
     var h = H(), s = S(), c = myClub(), L = [], strip = function (t) { return String(t).replace(/<[^>]+>/g, ''); };
