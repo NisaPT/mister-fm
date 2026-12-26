@@ -311,6 +311,7 @@ async function publicar(G, antes, dono, resultados, tick, estat, vmap) {
     const ultimo = { tick, hora, semana: semanaJogada, epoca: antes.season, jogo: r.jogo, jogos: r.jogos, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [], em: Date.now() };
     const recentes = [ultimo].concat(antigos[o.uid] || []).filter((x, i, a) => a.findIndex((y) => y.tick === x.tick) === i).slice(0, 8);
     vistos[o.uid] = { c, r, h, hora };
+    if (h.fer) b.set(dbm().collection('clubes').doc(String(c.id)), { visto: FieldValue.serverTimestamp(), avisado: false }, { merge: true }); // v234: Modo Férias: o clube não fica livre por inatividade enquanto durar (máx. 14 dias, 1 vez por 30; engine feriasLigar)
     const E = estat[o.uid] || {};
     b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
       // v201: registo «missão + dia» (só o servidor escreve): missões feitas e moedas pagas por dia

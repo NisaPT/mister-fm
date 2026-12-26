@@ -1902,6 +1902,17 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
         { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
     },
+    // v234: Modo Férias (ideia 6): cartão no Painel; escolher dias e (opcional) treino por defeito
+    ferCard: function (h) {
+      if (!G.S.ritmo2) return '';
+      if (h.fer) return nxCard('<p class="nx-sub" style="margin:0 0 8px">Faltam ' + Math.ceil(h.fer.wl / 2) + ' dias. O clube não fica livre por inatividade, as propostas de compra são recusadas e nada é gasto nem renovado por ti.</p><div class="nx-acts"><button data-act="ferstop">Voltar das férias</button></div>', { t: 'Modo Férias ligado', ic: '🏖️', d: 0, cls: 'h-fer' });
+      var cd = Math.ceil((h.ferCd || 0) / 2);
+      return nxCard(nxLi('🏖️', '<b>Vais estar fora uns dias?</b><small>' + (cd ? 'Podes pedir férias outra vez daqui a ' + cd + ' dias.' : 'Mantém o clube sem o perderes, sem vender ninguém.') + '</small>', cd ? { cls: 'wrap' } : { act: ' data-act="feropen"' }), { t: 'Modo Férias', ic: '🏖️', d: 0, cls: 'h-fer' });
+    },
+    ferOpen: function () {
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🏖️ Modo Férias</h2><p>Durante as férias o assistente <b>recusa todas as propostas de compra</b> pelos teus jogadores e o clube <b>não fica livre por inatividade</b>. Não aceita ofertas, não renova contratos nem gasta dinheiro. Só podes pedir de 30 em 30 dias.</p><label class="row"><input type="checkbox" id="fertr" checked> <span>Pôr o treino de recuperação a correr nas faixas</span></label><div class="invb">' + G.FER.dias.map(function (n) { return '<button class="todo2" data-act="ferstart" data-n="' + n + '"><span class="grow"><b>' + n + ' dias</b><br><small class="dim">Acaba depois de ' + (n * 2) + ' jornadas</small></span><span class="dim">›</span></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="closeov">Agora não</button></div></div></div>');
+    },
     // v233: dilemas com prazo (ideia 5): cartão no Painel com 2 opções; se não responderes até à próxima jornada, aplica-se «ignorar»
     dilCard: function (h) {
       var d = h.dil, D = d && typeof d.k === 'string' && Object.prototype.hasOwnProperty.call(G.DIL, d.k) ? G.DIL[d.k] : null; if (!D || !G.S.ritmo2) return '';
@@ -2706,6 +2717,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
+    if (U.mundo && !U.mundo.replay) { var frc = MD.ferCard(h); if (frc) w.push(frc); } // v234
     if (U.mundo && !U.mundo.replay) { var dlc = MD.dilCard(h); if (dlc) w.push(dlc); } // v233
     if (U.mundo && !U.mundo.replay) w.push(MD.temaCard()); // v232
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
@@ -5984,6 +5996,9 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'invdbl': invDone(G.invDbl(S().turn)); break;
       case 'clkopen': clkOpen(d.k); break;
       case 'dilresp': { var rd = G.dilemaResp(S().turn, +d.id, +d.o); toast(rd.txt, !rd.ok); render(); break; } // v233
+      case 'feropen': MD.ferOpen(); break;
+      case 'ferstart': { var tck = document.getElementById('fertr'), rf2 = G.feriasLigar(S().turn, +d.n, tck && tck.checked ? 1 : 0); toast(rf2.txt, !rf2.ok); closeOv(); render(); break; } // v234
+      case 'ferstop': { var rs = G.feriasParar(S().turn); toast(rs.txt, !rs.ok); render(); break; }
       case 'bkopen': bkOpen(); break;
       case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
       case 'fxopen': fxOpen(); break;
