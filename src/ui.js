@@ -1,4 +1,4 @@
-var APP_V='v227'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v228'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2402,6 +2402,31 @@ var APP_V='v227'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     tr.forEach(function (p) { out.push({ ic: '🧪', t: 'Experiência de <b>' + esc(G.fullName(p)) + '</b> terminou: decide', tab: 'squad' }); });
     return out;
   }
+  // v228: botão «Continuar» no Mundo Livre (ideia 1 da Inês/Bruno): leva de decisão em decisão, sem andar pelo calendário. Só UI, com dados que já existem; não muda o servidor.
+  function contSteps() {
+    var h = H(), s = S(), c = myClub(), L = [], strip = function (t) { return String(t).replace(/<[^>]+>/g, ''); };
+    if (!h || !s || !c || !U.mundo || U.mundo.replay) return L;
+    blockers().forEach(function (b, i) { L.push({ k: 'b' + i + strip(b.t).slice(0, 30), tab: b.tab, t: strip(b.t) }); });
+    var offs = tabBadge('transfers'); if (offs) L.push({ k: 'off', tab: 'transfers', t: offs + (offs === 1 ? ' negociação ou proposta à espera' : ' negociações ou propostas à espera') });
+    var sq = G.squad(c.id).filter(function (p) { return !p.yth; }), exp = sq.filter(function (p) { return p.cy === s.season; });
+    if (exp.length) L.push({ k: 'exp', tab: 'squad', t: exp.length + (exp.length === 1 ? ' contrato acaba' : ' contratos acabam') + ' em Junho' });
+    var um = vm(h).filter(function (x) { return !x.read; });
+    if (um.some(function (x) { return /Obras conclu/i.test(x.t || ''); })) L.push({ k: 'obra', tab: 'club', t: 'Obra concluída: começa outra' });
+    if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
+    if (um.length) L.push({ k: 'msg', tab: 'news', t: um.length + (um.length === 1 ? ' mensagem por ler' : ' mensagens por ler') });
+    var hurt = sq.filter(function (p) { return p.inj > 0; }).length, sus = sq.filter(function (p) { return p.sus > 0; }).length;
+    if (hurt || sus) L.push({ k: 'inj', tab: 'tactics', t: 'Rever o onze (' + hurt + ' lesionado' + (hurt === 1 ? '' : 's') + ', ' + sus + ' castigado' + (sus === 1 ? '' : 's') + ')' });
+    if (MD.jogosJornada().length) L.push({ k: 'tac', tab: 'tactics', t: 'Confirmar a tática da jornada' });
+    return L;
+  }
+  function contPend() { var m = U.mundo, d = (m && m.cont && m.cont.tick === m.tick) ? m.cont.d : {}; return contSteps().filter(function (x) { return !d[x.k]; }); }
+  function contBtn() { if (!U.mundo || U.mundo.replay) return ''; var n = contPend().length; return n ? '<button class="pri go2" data-act="mdcont" title="Leva-te à próxima decisão por tomar">▶ Continuar<span class="gx"> (' + n + ')</span></button>' : '<button class="go2" data-act="mdcont" title="Já fizeste tudo o que havia por decidir">✅ Tudo feito</button>'; }
+  function contGo() {
+    var m = U.mundo, L = contPend(); if (!m || m.replay) return;
+    if (!L.length) { toast('✅ Tudo feito. Próxima jornada ' + MD.nextTxt() + '.'); return; }
+    if (!m.cont || m.cont.tick !== m.tick) m.cont = { tick: m.tick, d: {} };
+    var x = L[0], tot = L.length; m.cont.d[x.k] = 1; gotoTab(x.tab); toast('▶ ' + x.t + (tot > 1 ? ' · faltam ' + (tot - 1) : ' · é a última'));
+  }
   function needsAction() {
     var h = H(), s = S(), why = null, rx = /Proposta|Pedido|Quer jogar|experiência|Contrato|contrato|lesion|Convocad|Negócio|Foste|Último aviso|[Dd]ireção|Oferta|oferta|renov|Agente|agente|Transfer|Empréstimo|Torneio/;
     U.naGo = null;
@@ -2458,7 +2483,7 @@ var APP_V='v227'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -5810,6 +5835,7 @@ var APP_V='v227'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'verclose': MD.verStop(); closeOv(); break;
       case 'verend': MD.verStep(true); break;
       case 'verfast': if (MD.ver) { MD.ver.sp = MD.ver.sp === 1 ? 3 : MD.ver.sp === 3 ? 8 : 1; var vf = $('#verfast'); if (vf) vf.textContent = '⏩ x' + MD.ver.sp; } break;
+      case 'mdcont': contGo(); break;
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
