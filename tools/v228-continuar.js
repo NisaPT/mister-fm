@@ -44,6 +44,7 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
   ok(/Próxima jornada/.test(await p.evaluate(() => document.body.innerText)), 'toast «Próxima jornada…»');
   await p.evaluate(() => document.querySelector('[data-act=tab][data-t=home]').click()); await p.waitForTimeout(400); await quieto();
   const pc = await p.evaluate(() => { const c = document.querySelector('.h-proj'); return c ? c.innerText.replace(/\s+/g, ' ') : null; }); ok(!!pc, 'cartão Projetos em curso: ' + pc);
+  const tm = await p.evaluate(() => { const c = document.querySelector('.h-tema'); return c ? c.innerText.replace(/\s+/g, ' ') : null; }); ok(!!tm && !/undefined|NaN/.test(tm), 'cartão Foco de hoje (v232): ' + tm); await p.screenshot({ path: out + '/tema-' + W + 'x' + Hh + '.png' });
   ok(!pc || !/undefined|NaN/.test(pc), 'sem undefined/NaN');
   await p.screenshot({ path: out + '/projetos-' + W + 'x' + Hh + '.png', fullPage: false });
   ok(errs.length === 0, 'sem erros de página ' + errs.slice(0, 2).join(' | '));
