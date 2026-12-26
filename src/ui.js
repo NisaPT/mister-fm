@@ -2062,7 +2062,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       h += '<div class="mdgrid"><div class="panel mdclub"><h3>O teu clube</h3><div class="mdhead"><b class="mdname">' + esc(c.name) + '</b>' +
         '<span class="mdchip">' + esc(mdLiga(c)) + '</span><span class="mdchip">Treinador: ' + esc(t.nome || '—') + '</span></div>' +
         mdTeam(t) +
-        '<div class="row mdbtns"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button></div></div>' +
+        '<div class="row mdbtns"><button class="pri" data-act="mdplay"' + (MD.busy ? ' disabled' : '') + '>▶ Abrir o jogo</button><button data-act="mdpar"' + (MD.busy ? ' disabled' : '') + ' title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button></div></div>' +
         '<div class="mdside">' + mdTable() + mdHist() + '</div></div>';
     } else if (MD.me && MD.me.livreEm && MD.me.livreEm.toMillis && MD.me.livreEm.toMillis() > Date.now()) {
       h += '<p class="dim">Largaste um clube há pouco. Podes escolher outro às ' + new Date(MD.me.livreEm.toMillis()).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
@@ -4579,7 +4579,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
       [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
-      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Sair para o menu inicial</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
+      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Sair para o menu inicial</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
     }
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
@@ -5909,6 +5909,17 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
+      case 'mdpar': (function () { // v235: carreira paralela a solo (ideia 7): o mesmo clube e o mesmo nome num jogo individual novo, sem afetar o Mundo Livre
+        var inG = !!U.mundo, me = inG ? -1 : MD.mine(), cc = inG ? null : (MD.cat || [])[me], cid = inG ? U.mundo.club : (cc && cc.id), cn = inG ? myClub().name : (cc && cc.name), nm = inG ? H().name : ((MD.me && MD.me.nome) || 'Treinador'); if (cid == null) return;
+        ask('Começar uma carreira paralela com o ' + cn + '? É um jogo individual novo e separado: avanças os dias quando quiseres e nada do que fizeres lá conta no Modo Online (o teu clube e o mundo ficam como estão). Fica gravado à parte.', 'Começar carreira', function () {
+          if (inG) { try { MD.flush(); } catch (e) {} MD.exit(); }
+          $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar a tua carreira paralela…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>';
+          setTimeout(function () {
+            G.newWorld(); G.assignHumans([{ name: String(nm).slice(0, 24), club: cid, color: 0 }]); U.world = false; setup = null; U.mundo = null; U.screen = 'handover'; U.tab = 'home';
+            saveGame('Carreira paralela: ' + cn).then(function () { render(); });
+          }, 30);
+        });
+      })(); break;
       case 'mdleavegame': ask('Largar o teu clube? Volta a ficar livre (IA), perdes o lugar e só podes escolher outro daqui a 24 horas. Esta ação não se desfaz.', 'Largar clube', function () { MD.leaveGame(); }); break;
       case 'mdleave': ask('Largar o teu clube? Volta a ficar livre (IA) e só podes escolher outro daqui a 24 horas.', 'Largar clube', function () { MD.leave(); }); break;
       case 'mdreport': ask('Denunciar o nome deste clube ou treinador por ser ofensivo?', 'Denunciar', function () { MD.report(+t.getAttribute('data-n')); }); break;
