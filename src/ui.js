@@ -1,4 +1,4 @@
-var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1504,6 +1504,15 @@ var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + I.ic + ' ' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</h2>' + html + '</div></div>');
   }
+  // v230: dias bancados (ideia 2): escolher a obra a adiantar 1 dia
+  function bkOpen() {
+    var h = H(), c = myClub(), bk = h.bk || 0, pj = (c.proj || []), html;
+    html = '<p>Tens <b>' + bk + ' de ' + G.BANCO.max + '</b> dias bancados. Ganhas 1 a cada jornada (09:00 e 20:00). Cada um adianta <b>1 dia de obras</b> (cerca de 2 horas) numa obra do teu clube. Não mexe na liga nem nos outros treinadores e não se compra.</p>' +
+      (pj.length ? '<div class="invb">' + pj.map(function (p) { var X = G.projInfo(c, p);
+        return '<button class="todo2" data-act="bkuse" data-k="' + p.k + '"' + (bk ? '' : ' disabled') + '><span class="grow"><b>' + esc(X.n) + '</b> <span class="dim">faltam ' + X.left + ' dia' + (X.left === 1 ? '' : 's') + '</span><br><small class="dim">Adianta 1 dia</small></span><span class="dim">›</span></button>'; }).join('') + '</div>'
+        : '<p class="dim">Não há obras em curso. Começa uma em <b>Clube → Instalações</b> e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">Fechar</button></div>';
+    closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>⏩ Dias bancados</h2>' + html + '</div></div>');
+  }
   // v83: Bilhete de nível no estádio (+10% de lugares na hora, sem custos)
   function lvlStadBtn(c) {
     var E = G.lvlStadPlan(c), smax = G.stadMax(c), ex = G.expandPlan(c, 10);
@@ -1701,7 +1710,7 @@ var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -2413,9 +2422,10 @@ var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function projCard(h, c, d) {
     var rows = [], pj = (c.proj || []);
-    pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, p.wl || 1); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
+    pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, Math.ceil((p.wl || 1) - 1e-6)); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
     var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
+    if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
     if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
     return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
   }
@@ -5942,6 +5952,8 @@ var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'invuse': invUse(d.k); break;
       case 'invdbl': invDone(G.invDbl(S().turn)); break;
       case 'clkopen': clkOpen(d.k); break;
+      case 'bkopen': bkOpen(); break;
+      case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
