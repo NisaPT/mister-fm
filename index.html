@@ -16443,7 +16443,7 @@ if (typeof module !== 'undefined') module.exports = G;
   } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
   }
   // v221: vídeo de abertura da marca (intro.mp4, 720p, ~1,9 MB) ANTES do nome e do logo. Falha em silêncio (sem ficheiro, erro, autoplay bloqueado, arranque > 3 s) e passa logo à animação.
-  // Tenta com som (respeita Opções → Sons); se o browser recusar, repete sem som. Tocar no ecrã salta só o vídeo.
+  // O vídeo não tem áudio (v222: sem a voz; os efeitos do original não se separam dela), por isso o autoplay não é bloqueado. Tocar no ecrã salta só o vídeo.
   var vid = null, vdone = 0, vtimer = 0;
   function vend() {
     if (vdone) return; vdone = 1; clearTimeout(vtimer);
@@ -16456,8 +16456,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!v || !v.canPlayType || !v.canPlayType('video/mp4')) return false;
     vid = v; v.src = 'intro.mp4'; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = false; v.disablePictureInPicture = true;
     v.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000';
-    var son = true; try { son = !window.MisterSom || MisterSom.on(); } catch (e) { }
-    v.muted = !son; v.volume = 0.8;
+    v.muted = true;
     cv.style.visibility = 'hidden'; root.insertBefore(v, cv);
     v.addEventListener('ended', vend); v.addEventListener('error', vend);
     v.addEventListener('playing', function () { clearTimeout(vtimer); vtimer = setTimeout(vend, ((v.duration || 10) + 2) * 1000); }); // rede de segurança se o vídeo encravar a meio
