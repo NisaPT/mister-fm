@@ -45,6 +45,9 @@ const buf = zlib.gzipSync(Buffer.from(pub)), b64 = buf.toString('base64'), pb64 
   await p.evaluate(() => document.querySelector('[data-act=tab][data-t=home]').click()); await p.waitForTimeout(400); await quieto();
   const pc = await p.evaluate(() => { const c = document.querySelector('.h-proj'); return c ? c.innerText.replace(/\s+/g, ' ') : null; }); ok(!!pc, 'cartão Projetos em curso: ' + pc);
   const tm = await p.evaluate(() => { const c = document.querySelector('.h-tema'); return c ? c.innerText.replace(/\s+/g, ' ') : null; }); ok(!!tm && !/undefined|NaN/.test(tm), 'cartão Foco de hoje (v232): ' + tm); await p.screenshot({ path: out + '/tema-' + W + 'x' + Hh + '.png' });
+  await p.evaluate(() => { G.S.ritmo2 = 1; const h = G.S.humans.find(h => h.club === 300); const pl = G.squad(300)[0]; h.dil = { id: 4242, k: 'tit', p: pl.id, n: G.pname(pl), wl: 1 }; document.querySelector('[data-act=tab][data-t=home]').click(); }); await p.waitForTimeout(500); await quieto();
+  const dl = await p.evaluate(() => { const c = document.querySelector('.h-dil'); return c ? c.innerText.replace(/\s+/g, ' ') : null; }); ok(!!dl && !/undefined|NaN/.test(dl), 'cartão Dilema (v233): ' + dl); await p.evaluate(() => document.querySelector('.h-dil').scrollIntoView()); await p.screenshot({ path: out + '/dilema-' + W + 'x' + Hh + '.png' });
+  await p.click('[data-act=dilresp][data-o="0"]'); await p.waitForTimeout(400); ok(!(await p.$('.h-dil')), 'responder fecha o cartão');
   ok(!pc || !/undefined|NaN/.test(pc), 'sem undefined/NaN');
   await p.screenshot({ path: out + '/projetos-' + W + 'x' + Hh + '.png', fullPage: false });
   ok(errs.length === 0, 'sem erros de página ' + errs.slice(0, 2).join(' | '));
