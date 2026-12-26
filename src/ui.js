@@ -2425,7 +2425,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, Math.ceil((p.wl || 1) - 1e-6)); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
     var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
-    if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra (não mexe na liga).' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
+    if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
     if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
     return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
   }
@@ -5953,7 +5953,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'invdbl': invDone(G.invDbl(S().turn)); break;
       case 'clkopen': clkOpen(d.k); break;
       case 'bkopen': bkOpen(); break;
-      case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.S.humans[S().turn].bk && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
+      case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
