@@ -1,9 +1,10 @@
-var V = 'mister-v209', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var V = 'mister-v230', SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin) return; // Firebase e CDN vão sempre à rede
+  if (r.method !== 'GET' || u.origin !== location.origin || /\.mp4$/.test(u.pathname)) return; // v221: o vídeo de abertura (pedidos Range) vai direto à rede/cache do browser, sem passar por aqui
+  // // Firebase e CDN vão sempre à rede
   // v126: rede primeiro, mas com tempo limite de 4 s: se a rede for lenta abre a cópia guardada (e a rede continua a atualizá-la)
   e.respondWith(new Promise(function (resolve) {
     var done = false, give = function (x) { if (!done && x) { done = true; resolve(x); return true; } return false; };

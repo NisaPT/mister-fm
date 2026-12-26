@@ -1,5 +1,5 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: botão, toque no ecrã, Esc/Enter/Espaço. Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: toque/clique em qualquer ponto do ecrã, Esc/Enter/Espaço (sem botão, v212). Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
@@ -15,9 +15,7 @@
   root.id = 'nisIntro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Mister, um jogo de Nisarts');
   root.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#04070b;overflow:hidden;touch-action:manipulation;cursor:pointer;transition:opacity .25s';
   var cv = document.createElement('canvas'); cv.style.cssText = 'display:block;width:100%;height:100%';
-  var sk = document.createElement('button'); sk.type = 'button'; sk.textContent = T[0] + ' \u203A';
-  sk.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:40px;min-width:84px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(8,14,20,.55);color:#e8f1ea;font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer';
-  root.appendChild(cv); root.appendChild(sk);
+  root.appendChild(cv);
   (document.body || document.documentElement).appendChild(root);
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, pr = null;
   function size() {
@@ -168,20 +166,21 @@
 
   var done = 0, raf = 0, t0 = 0;
   function end() {
-    if (done) return; done = 1; cancelAnimationFrame(raf); try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
+    if (done) return; done = 1; cancelAnimationFrame(raf); try { vdone = 1; clearTimeout(vtimer); if (vid) { vid.pause(); if (vid.parentNode) vid.parentNode.removeChild(vid); vid = null; } } catch (e) { } try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
-  function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (vid && !vdone) vend(); else end(); } }
   function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(5.6); }
   // v185: «Tocar para jogar» (só em telemóvel/tablet de toque, fora de ecrã inteiro, da app instalada e da app Android): o toque pede ecrã inteiro + horizontal e só então começa a animação
   var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
-    gate = touchSmall && !fsOn && !standalone && !native && !reduced, gb = null;
-  function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
-  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
-  function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
-  sk.addEventListener('click', function (e) { e.stopPropagation(); if (gate) { try { window.misterFull(); } catch (x) {} } end(); });
+    gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
+  // v223: som novo e contínuo (audio.js, introPlay). base 0 = acompanha o vídeo (tempo = vídeo); base 10 = só a animação do nome (vídeo falhou ou foi saltado)
+  function snd(base) { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : base ? (!t0 ? 0 : (performance.now() - t0) / 1000) : (vid && !vdone ? vid.currentTime : 10 + (!t0 ? 0 : (performance.now() - t0) / 1000)); }, base); } catch (e) {} }
+  function sndAnim() { try { if (window.MisterSom && MisterSom.live && MisterSom.live()) return; } catch (e) {} snd(10); }
+  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); sndAnim(); }
+  function press(e) { if (e) e.stopPropagation(); if (vid && !vdone) vend(); else if (gate) begin(); else end(); }
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
@@ -192,10 +191,39 @@
     if (lastN) { var dt = now - lastN; slow = dt > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 6) lite = true; } lastN = now; // aparelho lento: sem brilhos nem partículas a mais
     var r = (now - t0) / 1000; if (r >= REAL) { end(); return; } draw(r * SPEED); raf = requestAnimationFrame(tick);
   }
+  function startAnim() {
+  if (done) return;
   draw(0);
   if (gate) {
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
-  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
+  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') sndAnim(); else addEventListener('load', sndAnim); } // o audio.js carrega depois deste ficheiro: espera pelo load
+  }
+  // v221: vídeo de abertura da marca (intro.mp4, 720p, ~1,9 MB) ANTES do nome e do logo. Falha em silêncio (sem ficheiro, erro, autoplay bloqueado, arranque > 3 s) e passa logo à animação.
+  // O vídeo não tem áudio (v222: sem a voz; os efeitos do original não se separam dela), por isso o autoplay não é bloqueado. Tocar no ecrã salta só o vídeo.
+  var vid = null, vdone = 0, vtimer = 0, vsnd = 0;
+  function vend(ev) {
+    if (vdone) return; vdone = 1; clearTimeout(vtimer);
+    var natural = !!(ev && ev.type === 'ended'), v = vid; vid = null;
+    if (!natural) { try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) { } } // saltado/falhou: o som do vídeo pára e só toca o do nome
+    if (v) { try { v.pause(); } catch (e) { } if (natural) { v.style.transition = 'opacity .4s'; v.style.opacity = 0; setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 450); } else if (v.parentNode) v.parentNode.removeChild(v); }
+    cv.style.visibility = ''; if (!done) startAnim();
+  }
+  function vstart() {
+    var v;
+    try { v = document.createElement('video'); } catch (e) { return false; }
+    if (!v || !v.canPlayType || !v.canPlayType('video/mp4')) return false;
+    vid = v; v.src = 'intro.mp4'; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = false; v.disablePictureInPicture = true;
+    v.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000';
+    v.muted = true;
+    cv.style.visibility = 'hidden'; root.insertBefore(v, cv);
+    v.addEventListener('ended', vend); v.addEventListener('error', vend);
+    v.addEventListener('playing', function () { if (!vsnd) { vsnd = 1; snd(0); } clearTimeout(vtimer); vtimer = setTimeout(vend, ((v.duration || 10) + 2) * 1000); }); // rede de segurança se o vídeo encravar a meio
+    vtimer = setTimeout(vend, 3000); // não arrancou em 3 s: segue para o nome e logo
+    var pp = v.play();
+    if (pp && pp.catch) pp.catch(function () { if (vdone || !vid) return; if (!v.muted) { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(vend); } else vend(); });
+    return true;
+  }
+  if (reduced || !vstart()) startAnim();
 })();

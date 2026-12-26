@@ -37,6 +37,7 @@ service cloud.firestore {
     match /mundo/{w}/jogos/{id} { allow get: if signedIn() && resource.data.uid == request.auth.uid; allow list, write: if false; }
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/acoes/{uid} { allow read: if ownerOk(uid); allow write: if false; } // v210: o dono lê as suas ações e tática pendentes para as repor ao abrir; escrever é só do servidor (mundoAcoes)
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
     match /mundo/{w}/tjvivo/{id} { allow read, write: if false; } // v207: sessão do Torneio Jovem ao vivo (sementes secretas e fotografia do plantel): nem o dono lê
     match /mundo/{w}/tjresultados/{id} { allow read, write: if false; }

@@ -1372,6 +1372,21 @@ var G = (function () {
     return { ok: true, txt: '⏱️ ' + projName(p) + ': menos ' + C.t + ' de obras. Faltam ' + projLeftDays(p) + ' dia' + (projLeftDays(p) === 1 ? '' : 's') + '.' };
   }
 
+  // ---------- v230: dias bancados (ideia 2 do CALENDARIO-NAO-ABORRECER.md, só Mundo Livre) ----------
+  // Cada jornada que passa o treinador ganha 1 «dia bancado» (máx. BANCO.max, h.bk). Gasta-o para adiantar UMA obra do próprio clube em BANCO.day semanas de jogo (1 dia de jogo = 1/6 de semana, ~2 h reais).
+  // Nunca mexe na liga nem nos outros treinadores. Não se compra: sem Ouro e sem anúncios. O saldo vive no estado do mundo e as ações repetem-se no servidor, por isso o servidor valida o saldo.
+  var BANCO = { max: 4, day: 1 / 6 };
+  function bancoWeek() { if (!S.ritmo2) return; S.humans.forEach(function (h) { h.bk = Math.min(BANCO.max, (h.bk || 0) + 1); }); }
+  function bancoDia(hIdx, k) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (!S.ritmo2) return { ok: false, txt: 'Os dias bancados só existem no Mundo Livre.' };
+    if (!((h.bk || 0) >= 1)) return { ok: false, txt: 'Não tens dias bancados. Ganhas 1 por jornada (máx. ' + BANCO.max + ').' };
+    var p = projOf(c, k); if (!p) return { ok: false, txt: 'Não há obras em curso nesse edifício.' };
+    h.bk--; p.wl = Math.round((p.wl - BANCO.day) * 1e6) / 1e6; p.bnk = (p.bnk || 0) + 1;
+    if (p.wl * WEEK_DAYS - dayNow() <= 1e-6) { c.proj = c.proj.filter(function (x) { return x !== p; }); projDone(h, c, p); return { ok: true, done: 1, txt: '⏩ ' + projName(p) + ': obra concluída!' }; }
+    return { ok: true, txt: '⏩ ' + projName(p) + ': adiantaste 1 dia. Faltam ' + projLeftDays(p) + ' dia' + (projLeftDays(p) === 1 ? '' : 's') + '.' };
+  }
+
   // ---------- prémios e multas do clube em cada jogo ----------
   // v112: o prémio por jogo depende só da DIVISÃO (e do país), igual para todos os clubes da mesma divisão; não depende do valor do clube nem das instalações
   // v148: jogo demasiado fácil nas divisões de topo; prémios por jogo cortados (mais nos escalões altos: -58% na 1.ª divisão, -20% nas últimas)
@@ -1928,7 +1943,7 @@ var G = (function () {
     tmWeek(); // v203: Taça do Mundo (só Mundo Livre)
     // finanças, recuperação
     S.clubs.forEach(function (c) { var tvb = c.human >= 0 ? Math.round(c.tv * (1 + skOfClub(c, 'com', 'L') / 100)) : c.tv; c.bal += tvb - wageBill(c.id) - (c.human >= 0 ? upkeep(c) : 0); if (c.human >= 0) { led(c, 'tv', tvb); led(c, 'wages', -(wageBill(c.id) - staffBill(c.id))); led(c, 'staff', -staffBill(c.id)); led(c, 'upkeep', -upkeep(c)); } });
-    ctWeek(); projWeek();
+    ctWeek(); projWeek(); bancoWeek();
     for (var k in S.players) {
       var p = S.players[k];
       var pc = p.club >= 0 ? S.clubs[p.club] : null;
@@ -2841,8 +2856,16 @@ var G = (function () {
   // v84: mudar o nome de um jogador do meu clube (nome e apelido; aparece em todo o jogo porque o nome é calculado de fn/ln)
   var NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]*$/u;
   function cleanName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  // v220: nos modos sozinho e com amigos, mudar o nome do jogador e o nome do clube é grátis, mas só 1 vez a cada 30 dias (por treinador; h.rnP = jogador, h.rnC = clube; relógio real). No Modo Online (mundo) o clube continua a ser pedido ao servidor.
+  var NAME_COOL = 30 * 86400000;
+  function nameCool(hIdx, kind) {
+    var h = S.humans[hIdx], t = h && h[kind === 'club' ? 'rnC' : 'rnP'] || 0, next = t + NAME_COOL, now = Date.now();
+    return { ok: !t || now >= next || t > now + 86400000, next: next };
+  }
+  function nameCoolTxt(c, what) { return 'Só podes mudar o nome ' + what + ' 1 vez a cada 30 dias. Podes voltar a mudar a ' + new Date(c.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'; }
   function renamePlayer(hIdx, pid, fn, ln) {
     var h = S.humans[hIdx], p = S.players[pid]; if (!h || !p) return { ok: false, txt: 'Jogador inválido.' };
+    var cd = S.mundo ? { ok: true } : nameCool(hIdx, 'player'); if (!cd.ok) return { ok: false, txt: nameCoolTxt(cd, 'de um jogador') };
     if (p.club !== h.club && p.own !== h.club) return { ok: false, txt: 'Só podes mudar o nome de jogadores do teu clube.' };
     fn = cleanName(fn); ln = cleanName(ln);
     if (!fn || !ln) return { ok: false, txt: 'Escreve o nome e o apelido.' };
@@ -2850,7 +2873,7 @@ var G = (function () {
     if (!NAME_RE.test(fn) || !NAME_RE.test(ln)) return { ok: false, txt: 'Usa só letras, espaços, hífen e apóstrofo.' };
     if (badName(fn + ' ' + ln)) return { ok: false, txt: 'Esse nome não é permitido. Escolhe outro.' }; // v167: mesmo filtro dos treinadores
     if (fn === p.fn && ln === p.ln) return { ok: false, txt: 'O nome é o mesmo.' };
-    var old = fullName(p); p.fn = fn; p.ln = ln;
+    var old = fullName(p); p.fn = fn; p.ln = ln; if (!S.mundo) h.rnP = Date.now();
     return { ok: true, txt: old + ' passou a chamar-se ' + fullName(p) + '.' };
   }
   function setCaptain(hIdx, pid) { var h = S.humans[hIdx], p = S.players[pid]; if (!p || p.club !== h.club || p.yth) return { ok: false, txt: 'Jogador inválido.' }; h.cap = pid; p.mor = Math.min(100, p.mor + 8); return { ok: true, txt: fullName(p) + ' é o novo capitão.' }; }
@@ -3293,12 +3316,18 @@ var G = (function () {
     var low = n.toLowerCase(); if (S.clubs.some(function (x) { return x.id !== c.id && x.ytb !== c.id && String(x.name).toLowerCase() === low; })) return { ok: false, txt: 'Já existe um clube com esse nome. Escolhe outro.' };
     return { ok: true, name: n };
   }
-  function shopRename(hIdx, t) {
+  // v220: mudar o nome do clube de graça (Opções), 1 vez a cada 30 dias, só fora do Modo Online
+  function clubRename(hIdx, t) {
+    if (S.mundo) return { ok: false, txt: 'No Modo Online o nome do clube pede-se na Loja.' };
+    var cd = nameCool(hIdx, 'club'); if (!cd.ok) return { ok: false, txt: nameCoolTxt(cd, 'do clube') };
+    var r = shopRename(hIdx, t, 'Opções'); if (r.ok) S.humans[hIdx].rnC = Date.now(); return r;
+  }
+  function shopRename(hIdx, t, via) {
     var h = S.humans[hIdx], c = S.clubs[h.club], r = shopRenameCheck(hIdx, t); if (!r.ok) return r;
     var old = c.name; if (!c.on) c.on = old;
     S.clubs.forEach(function (y) { if (y.ytb === c.id && y.name.indexOf(old + ' ') === 0) { if (!y.on) y.on = y.name; y.name = r.name + y.name.slice(old.length); } }); // equipas jovens
     c.name = r.name; if (c.stad === 'Estádio do ' + old) c.stad = 'Estádio do ' + r.name;
-    msg(h, '✏️ O clube mudou de nome', 'O <b>' + old + '</b> passa a chamar-se <b>' + r.name + '</b> (Loja).');
+    msg(h, '✏️ O clube mudou de nome', 'O <b>' + old + '</b> passa a chamar-se <b>' + r.name + '</b> (' + (via || 'Loja') + ').');
     return { ok: true, txt: 'O clube chama-se agora ' + r.name + '.' };
   }
   function shopEvo(hIdx, n) {
@@ -4646,10 +4675,10 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, nameCool: nameCool, clubRename: clubRename, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjAplicarVivo: tjAplicarVivo, yOppPick: yOppPick, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties

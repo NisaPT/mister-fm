@@ -34,21 +34,76 @@
   function whistle(t0, d) { tone(2900, t0, d, { type: 'sine', v: 0.35, vib: 38 }); tone(3050, t0, d, { type: 'sine', v: 0.2, vib: 42 }); }
   // v194: som da intro (6 s). Alinhado com a animação: swell suave, 6 notas (uma por letra) e brilho final. Corre num barramento próprio para poder parar ao saltar.
   var ib = null;
-  function introStop() { try { if (ib && ctx) { ib.gain.cancelScheduledValues(ctx.currentTime); ib.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); } } catch (e) {} ib = null; }
-  function introPlay(getT) { // getT(): segundos desde o início da intro (Infinity se já acabou); só toca se o áudio for permitido
+  var introLive = false;
+  function introStop() { introLive = false; try { if (ib && ctx) { ib.gain.cancelScheduledValues(ctx.currentTime); ib.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); } } catch (e) {} ib = null; }
+  // v225: som da abertura realista, só agudos (sem sintetizador): foguetes de fogo de artifício feitos de ruído filtrado + envolventes + reverberação.
+  // Lançamento (silvo + sopro), rebentamento (estalo seco + corpo + ar), chuva de estalidos (crackle) e eco do espaço (convolução). Nada abaixo de ~700 Hz.
+  // Sincronizado com o vídeo (explosão às 6,0 s) e com o nome (cada letra = um foguete que rebenta; finale às 13,9 s). getT(): segundos desde o início (0 = início do vídeo); base = 10 quando só há a animação do nome. Devolve true se agendou.
+  var INTRO_END = 16.5;
+  function introPlay(getT, base) {
+    base = base || 0;
     try {
-      if (!enabled()) return; var c = ensure(); if (!c) return;
+      if (!enabled()) return false; var c = ensure(); if (!c) return false;
       var go = function () {
-        var el = getT(); if (!(el < 4.5) || c.state !== 'running') return; // acabou, foi saltada ou o browser bloqueou
-        var t0 = c.currentTime - el, bus = c.createGain(); bus.gain.value = 1; bus.connect(mg); ib = bus;
-        var ev = function (at, fn) { if (at >= el - 0.02) fn(t0 + at); }, o = { out: bus };
-        ev(0.5, function (t) { noise(t, 3, 700, 0.05, bus); tone(90, t, 3, { type: 'sine', f2: 160, v: 0.14, out: bus }); }); // bola a rolar
-        var N = [392, 494, 587, 659, 784, 880];
-        for (var i = 0; i < 6; i++) (function (i) { ev(0.7 + i * 0.4, function (t) { tone(N[i], t, 0.3, { type: 'triangle', v: 0.22, out: bus }); noise(t, 0.05, 4200, 0.04, bus); }); })(i);
-        ev(3.93, function (t) { [523, 659, 784].forEach(function (f) { tone(f, t, 1.0, { type: 'triangle', v: 0.2, out: bus }); }); tone(500, t, 0.6, { type: 'sine', f2: 2400, v: 0.08, out: bus }); noise(t, 0.7, 3000, 0.06, bus); });
+        var el = getT() + base; if (!(el < INTRO_END - 0.5) || c.state !== 'running') return false;
+        var t0 = c.currentTime - el, bus = c.createGain(), cp = c.createDynamicsCompressor(), rv = c.createConvolver(), wet = c.createGain();
+        bus.gain.value = 2.6; cp.threshold.value = -10; cp.ratio.value = 5; cp.knee.value = 8; cp.attack.value = 0.002; cp.release.value = 0.2;
+        // reverberação: resposta ao impulso de ruído brilhante a decair (2,4 s, estéreo)
+        var rl = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, rl, c.sampleRate);
+        for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch), pv = 0; for (var i = 0; i < rl; i++) { var w = Math.random() * 2 - 1; d[i] = (w - pv * 0.6) * Math.pow(1 - i / rl, 2.6) * 0.5; pv = w; } }
+        rv.buffer = ir; wet.gain.value = 0.55; rv.connect(wet); wet.connect(cp); bus.connect(cp); cp.connect(mg); ib = bus;
+        var nl = c.sampleRate * 3, nb = c.createBuffer(1, nl, c.sampleRate), nd = nb.getChannelData(0); for (var k0 = 0; k0 < nl; k0++) nd[k0] = Math.random() * 2 - 1; // ruído partilhado
+        var ev = function (at, fn) { if (at >= el - 0.02) fn(Math.max(t0 + at, c.currentTime)); };
+        function nz(t, d, o) { // ruído filtrado: f1→f2, Q, ataque a, volume v, reverb o.w, posição o.pan
+          var sr = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), out = g; sr.buffer = nb; f.type = o.type || 'bandpass'; f.Q.value = o.q || 0.8;
+          f.frequency.setValueAtTime(Math.max(o.f1, 700), t); f.frequency.exponentialRampToValueAtTime(Math.max(o.f2 || o.f1, 700), t + d);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.v, t + (o.a == null ? 0.004 : o.a)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          sr.connect(f); f.connect(g);
+          if (o.pan && c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = o.pan; g.connect(pn); out = pn; }
+          out.connect(bus); var sd = c.createGain(); sd.gain.value = o.w == null ? 0.5 : o.w; out.connect(sd); sd.connect(rv);
+          sr.start(t, Math.random() * 2, d + 0.05);
+        }
+        function launch(t, d, pan) { // foguete a subir: sopro de ar + silvo agudo a subir
+          nz(t, d, { type: 'bandpass', f1: 1400, f2: 6000, q: 1.2, v: 0.22, a: d * 0.85, pan: pan, w: 0.3 });
+          nz(t, d, { type: 'bandpass', f1: 2200, f2: 5200, q: 28, v: 0.14, a: d * 0.8, pan: pan, w: 0.3 });
+        }
+        function crackle(t, dur, n, v, pan) { // chuva de estalidos de faíscas a morrer
+          for (var q = 0; q < n; q++) { var u = Math.pow(Math.random(), 1.6), at = t + u * dur, vv = v * (1 - u * 0.8) * (0.4 + Math.random() * 0.6); nz(at, 0.012 + Math.random() * 0.03, { type: 'bandpass', f1: 2500 + Math.random() * 5500, f2: 2000 + Math.random() * 3000, q: 0.9, v: vv, a: 0.001, pan: pan ? pan + (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 1.2, w: 0.35 }); }
+        }
+        function burst(t, k, pan, n) { // rebentamento: estalo seco + corpo de ruído + ar + faíscas
+          nz(t, 0.07, { type: 'highpass', f1: 2800, f2: 2800, v: 1.0 * k, a: 0.0008, pan: pan, w: 0.7 });
+          nz(t, 0.5, { type: 'bandpass', f1: 2400, f2: 800, q: 0.5, v: 0.8 * k, a: 0.002, pan: pan, w: 0.8 });
+          nz(t, 1.3, { type: 'highpass', f1: 1800, f2: 1800, v: 0.22 * k, a: 0.015, pan: pan, w: 0.9 });
+          crackle(t + 0.1, 0.9 + k, Math.round((n || 28) * k), 0.5 * k, pan);
+        }
+        function drum(t, k) { // tambor seco com corpo (tom que desce 230→120 Hz, ~0,25 s) + ataque de pele e estalo
+          var os = c.createOscillator(), og = c.createGain(); os.type = 'sine'; os.frequency.setValueAtTime(230, t); os.frequency.exponentialRampToValueAtTime(120, t + 0.14);
+          og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.9 * k, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          os.connect(og); og.connect(bus); var sd = c.createGain(); sd.gain.value = 0.25; og.connect(sd); sd.connect(rv); os.start(t); os.stop(t + 0.3);
+          nz(t, 0.12, { type: 'bandpass', f1: 1700, f2: 800, q: 1, v: 0.6 * k, a: 0.002, w: 0.4 });
+          nz(t, 0.03, { type: 'highpass', f1: 3500, f2: 3500, v: 0.35 * k, a: 0.001, w: 0.3 });
+        }
+        function roll(t, v) { // toque curto do rufo
+          var os = c.createOscillator(), og = c.createGain(); os.type = 'sine'; os.frequency.setValueAtTime(210, t); os.frequency.exponentialRampToValueAtTime(150, t + 0.06);
+          og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.5 * v, t + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); os.connect(og); og.connect(bus); os.start(t); os.stop(t + 0.12);
+          nz(t, 0.07, { type: 'bandpass', f1: 2000, f2: 1200, q: 1, v: 0.5 * v, a: 0.001, w: 0.3 });
+        }
+        // --- vídeo (0 a 10 s): poucos sons, só nos momentos fortes ---
+        ev(4.08, function (t) { crackle(t, 0.5, 16, 0.4, 0); nz(t, 0.5, { type: 'highpass', f1: 3000, f2: 3000, v: 0.12, a: 0.05, w: 0.3 }); }); // faíscas elétricas à volta do logo (4,1–4,6 s)
+        ev(4.15, function (t) { drum(t, 0.6); }); ev(4.3, function (t) { drum(t, 0.7); }); ev(4.45, function (t) { drum(t, 1.0); }); // 3 batidas no pico da energia
+        ev(5.2, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 7500, q: 1.5, v: 0.28, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6500, q: 30, v: 0.16, a: 0.9, w: 0.3 }); }); // silvo a subir
+        var rt = 5.2, gp = 0.16; while (rt < 6.08) { (function (x, v) { ev(x, function (t) { roll(t, v); }); })(rt, 0.2 + 0.8 * (rt - 5.2) / 0.9); rt += gp; gp = Math.max(0.035, gp * 0.88); } // rufo de tambor a acelerar até ao clarão
+        ev(6.15, function (t) { drum(t, 1.4); burst(t, 1, 0, 45); }); // clarão: tambor + estalo + estalidos
+        // --- nome e logo (10 a 16 s): foguetes ---
+        ev(9.95, function (t) { launch(t, 0.6, 0); });
+        var PN = [-0.8, -0.45, -0.15, 0.15, 0.45, 0.8];
+        for (var j = 0; j < 6; j++) (function (j) { ev(10.53 + j * 0.35, function (t) { burst(t, 0.4, PN[j], 10); }); })(j); // uma letra, um rebentamento
+        ev(12.95, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 8000, q: 1.5, v: 0.3, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6800, q: 30, v: 0.2, a: 0.9, w: 0.3 }); }); // silvo para o finale
+        ev(13.9, function (t) { drum(t, 1.4); burst(t, 1, 0, 60); }); ev(14.05, function (t) { burst(t, 0.7, -0.6, 30); }); ev(14.15, function (t) { burst(t, 0.7, 0.6, 30); }); // finale
+        introLive = true; return true;
       };
-      if (c.state === 'running') go(); else c.resume().then(go, function () {});
-    } catch (e) {}
+      if (c.state === 'running') return go(); c.resume().then(go, function () {}); return false;
+    } catch (e) { try { console.error('introPlay', e); } catch (x) {} return false; }
   }
   var S = {
     tap: function (t) { tone(1500, t, 0.035, { v: 0.12 }); },
@@ -72,5 +127,5 @@
   }
   // toque discreto nos botões (só em <button> e ligações com data-act, nunca em campos de texto)
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,[data-act]'); if (b && !b.disabled) play('tap'); }, true);
-  window.MisterSom = { play: play, intro: introPlay, introStop: introStop, on: enabled, set: function (v) { setOn(v); if (v) { unlocked = true; play('notif'); } } };
+  window.MisterSom = { play: play, intro: introPlay, introStop: introStop, live: function () { return introLive; }, on: enabled, set: function (v) { setOn(v); if (v) { unlocked = true; play('notif'); } } };
 })();

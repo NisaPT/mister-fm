@@ -65,3 +65,34 @@ test('M2: 2 contas não chegam para trocar o nome; o filtro do servidor sim', as
   assert.equal((await den('u4', 0)).trocado, true);
   assert.equal((await db.doc('rooms/SALA9').get()).data().slots[0].name, 'Treinador 1');
 });
+
+test('v216: mundoAcoes aceita a mesma lista com as chaves dos objetos noutra ordem, não reordena o guardado e recusa o que muda', async () => {
+  await limpar();
+  await db.doc('mundo/w1/treinadores/u1').set({ club: 7, nome: 'Ana' });
+  const chamar = (lote) => fn('mundo').mundoAcoes.run({ auth: { uid: 'u1', token: { ...G } }, data: { lote, tac: null } });
+  const espera = () => new Promise((r) => setTimeout(r, 450)); // o servidor só aceita um envio de 0,4 em 0,4 s
+  const lerLote = async () => (await db.doc('mundo/w1/acoes/u1').get()).data().lote;
+  const termos = { wage: 150, yrs: 5, sign: 0, ab: 0, gb: 0, rc: 0, raise: 0, role: 'star' }; // ordem do ecrã (ctC)
+  const ordenada = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]])), inversa = (o) => Object.fromEntries(Object.keys(o).sort().reverse().map((k) => [k, o[k]]));
+  await chamar([{ f: 'contractNegotiate', a: [23624, termos, 'free', null, false, null] }]); await espera();
+  const guardado = JSON.stringify(await lerLote());
+  await chamar([{ f: 'contractNegotiate', a: [23624, ordenada(termos), 'free', null, false, null] }, { f: 'sgTake', a: [] }]); await espera();
+  await chamar([{ f: 'contractNegotiate', a: [23624, inversa(termos), 'free', null, false, null] }, { f: 'sgTake', a: [] }, { f: 'pzStreak', a: [] }]); await espera();
+  const l = await lerLote();
+  assert.equal(l.length, 3);
+  assert.equal(JSON.stringify([l[0]]), JSON.stringify(JSON.parse(guardado)), 'a parte já guardada não é reordenada'); // a ordem lida é a que o Firestore devolve; o importante é não ser reescrita
+  // conteúdo diferente continua a ser recusado
+  await assert.rejects(() => chamar([{ f: 'contractNegotiate', a: [23624, { ...termos, wage: 999 }, 'free', null, false, null] }, { f: 'sgTake', a: [] }, { f: 'pzStreak', a: [] }]), (e) => e.code === 'failed-precondition');
+});
+
+test('v216: chave __proto__ conta na comparação e dados demasiado fundos são recusados', async () => {
+  const { acaoIgual } = fn('mundo');
+  const x = { f: 'ctAct', a: [JSON.parse('{"__proto__": {"x": 1}, "b": 2}')] }, y = { f: 'ctAct', a: [JSON.parse('{"__proto__": {"x": 2}, "b": 2}')] };
+  assert.equal(acaoIgual(x, x), true);
+  assert.equal(acaoIgual(x, y), false, 'a chave __proto__ não pode ser ignorada');
+  assert.equal(acaoIgual({ f: 'a', a: [{ b: 1, a: undefined }] }, { f: 'a', a: [{ a: null, b: 1 }] }), true);
+  await limpar();
+  await db.doc('mundo/w1/treinadores/u1').set({ club: 7, nome: 'Ana' });
+  let fundo = 1; for (let i = 0; i < 12; i++) fundo = [fundo];
+  await assert.rejects(() => fn('mundo').mundoAcoes.run({ auth: { uid: 'u1', token: { ...G } }, data: { lote: [{ f: 'ctAct', a: [fundo] }], tac: null } }), (e) => e.code === 'invalid-argument');
+});

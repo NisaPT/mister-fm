@@ -1,4 +1,4 @@
-var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1504,6 +1504,15 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + I.ic + ' ' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</h2>' + html + '</div></div>');
   }
+  // v230: dias bancados (ideia 2): escolher a obra a adiantar 1 dia
+  function bkOpen() {
+    var h = H(), c = myClub(), bk = h.bk || 0, pj = (c.proj || []), html;
+    html = '<p>Tens <b>' + bk + ' de ' + G.BANCO.max + '</b> dias bancados. Ganhas 1 a cada jornada (09:00 e 20:00). Cada um adianta <b>1 dia de obras</b> (cerca de 2 horas) numa obra do teu clube. Não mexe na liga nem nos outros treinadores e não se compra.</p>' +
+      (pj.length ? '<div class="invb">' + pj.map(function (p) { var X = G.projInfo(c, p);
+        return '<button class="todo2" data-act="bkuse" data-k="' + p.k + '"' + (bk ? '' : ' disabled') + '><span class="grow"><b>' + esc(X.n) + '</b> <span class="dim">faltam ' + X.left + ' dia' + (X.left === 1 ? '' : 's') + '</span><br><small class="dim">Adianta 1 dia</small></span><span class="dim">›</span></button>'; }).join('') + '</div>'
+        : '<p class="dim">Não há obras em curso. Começa uma em <b>Clube → Instalações</b> e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">Fechar</button></div>';
+    closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>⏩ Dias bancados</h2>' + html + '</div></div>');
+  }
   // v83: Bilhete de nível no estádio (+10% de lugares na hora, sem custos)
   function lvlStadBtn(c) {
     var E = G.lvlStadPlan(c), smax = G.stadMax(c), ex = G.expandPlan(c, 10);
@@ -1583,6 +1592,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     $('#delok').oninput = function () { $('#delgo').disabled = this.value.trim().toUpperCase() !== 'APAGAR'; };
   }
   function wipeLocal() {
+    try { JN.limpar(); } catch (e) {}
     return new Promise(function (res) {
       try { if (DB.db) DB.db.close(); } catch (e) {}
       try { var r = indexedDB.deleteDatabase('mister-fm'); r.onsuccess = r.onerror = r.onblocked = function () { res(); }; } catch (e) { res(); }
@@ -1602,6 +1612,71 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
+  // ---------- v213: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
+  // Avisos locais (plugin @capacitor/local-notifications): agendados no próprio telemóvel, sem servidor e sem enviar dados. Só para quem tem clube no Mundo Livre.
+  // Agenda os próximos 14 dias de cada vez que o jogo abre (as horas de Lisboa são convertidas para a hora do telemóvel, com mudança de hora incluída).
+  var JN = {
+    ID0: 71000, DIAS: 14, HORAS: [[9, 0], [20, 0]], ANTES: 10,
+    pl: function () { try { return window.Capacitor.registerPlugin('LocalNotifications'); } catch (e) { return null; } },
+    ok: function () { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && JN.pl()); },
+    on: function () { try { return localStorage.getItem('mfm_avisojogo') !== '0'; } catch (e) { return true; } },
+    clube: function () { try { return localStorage.getItem('mfm_mundoclube') === '1'; } catch (e) { return false; } },
+    setClube: function (v) { try { localStorage.setItem('mfm_mundoclube', v ? '1' : '0'); } catch (e) {} JN.sync(true); },
+    perm: 'prompt',
+    // apaga os avisos agendados (apagar conta / terminar sessão)
+    limpar: function () { try { localStorage.setItem('mfm_mundoclube', '0'); } catch (e) {} if (!JN.ok()) return Promise.resolve(); var P = JN.pl(); return JN.cancelAll(P).catch(function () {}); },
+    // instante (ms) em que são h:m em Lisboa no dia y-mo-d
+    lis: function (y, mo, d, h, m) {
+      var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+      var off = function (t) { var p = {}; f.formatToParts(new Date(t)).forEach(function (x) { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 60000) * 60000; };
+      var g = Date.UTC(y, mo, d, h, m); var t = g - off(g); return g - off(t);
+    },
+    // lista de avisos: [{ id, at (ms), h, m }] para os próximos dias (a partir de "agora")
+    plano: function (agora) {
+      var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: 'numeric', day: 'numeric' }), p = {}, out = [], i, j, base;
+      f.formatToParts(new Date(agora)).forEach(function (x) { p[x.type] = +x.value; });
+      base = Date.UTC(p.year, p.month - 1, p.day);
+      for (i = 0; i <= JN.DIAS; i++) for (j = 0; j < JN.HORAS.length; j++) {
+        var dt = new Date(base + i * 86400000), jogo = JN.lis(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), JN.HORAS[j][0], JN.HORAS[j][1]), at = jogo - JN.ANTES * 60000;
+        if (at > agora + 5000) out.push({ id: JN.ID0 + i * 2 + j, at: at, h: JN.HORAS[j][0] });
+      }
+      return out.slice(0, JN.DIAS * 2);
+    },
+    check: function () { var P = JN.pl(); return P.checkPermissions().then(function (r) { JN.perm = r && r.display || 'prompt'; return JN.perm; }, function () { return 'denied'; }); },
+    cancelAll: function (P) {
+      return P.getPending().then(function (r) { var l = ((r && r.notifications) || []).filter(function (n) { return n.id >= JN.ID0 && n.id < JN.ID0 + 100; }).map(function (n) { return { id: n.id }; }); return l.length ? P.cancel({ notifications: l }) : null; });
+    },
+    // põe os avisos de acordo com o estado: tem clube no Mundo, interruptor ligado e permissão dada. Em qualquer outro caso apaga os que existirem.
+    sync: function (pedir) {
+      if (!JN.ok()) return Promise.resolve(false);
+      var P = JN.pl();
+      return JN.cancelAll(P).then(function () {
+        if (!JN.on() || !JN.clube()) return false;
+        return JN.check().then(function (pm) { return pm === 'prompt' && pedir ? P.requestPermissions().then(function (r) { JN.perm = r && r.display || 'denied'; return JN.perm; }) : pm; }).then(function (pm) {
+          if (pm !== 'granted') return false;
+          return Promise.resolve(P.createChannel && P.createChannel({ id: 'jogo', name: 'Hora do jogo', description: 'Aviso 10 minutos antes da jornada (09:00 e 20:00)', importance: 4, visibility: 1, vibration: true })).catch(function () {}).then(function () {
+            var pl = JN.plano(Date.now()); if (!pl.length) return false;
+            return P.schedule({ notifications: pl.map(function (x) { return { id: x.id, title: '⚽ Jogo daqui a 10 minutos', body: 'A jornada das ' + (x.h < 10 ? '0' : '') + x.h + ':00 está quase a começar. Confirma a tática e o onze.', channelId: 'jogo', isExactNotification: false, schedule: { at: new Date(x.at), allowWhileIdle: true } }; }) }).then(function () { return true; });
+          });
+        });
+      }).catch(function () { return false; });
+    },
+    set: function (v) {
+      try { localStorage.setItem('mfm_avisojogo', v ? '1' : '0'); } catch (e) {}
+      JN.sync(true).then(function (ok) {
+        if (v && JN.clube() && !ok && JN.perm === 'denied') toast('Os avisos estão bloqueados no telemóvel. Ativa-os em Definições → Apps → Mister → Notificações.', true);
+        else if (v && !JN.clube()) toast('Avisos ligados. Começam quando tiveres um clube no Mundo Livre.');
+        else toast(v ? '🔔 Avisos ligados: 10 minutos antes das 09:00 e das 20:00.' : 'Avisos desligados.');
+        render();
+      });
+      render();
+    },
+    panel: function () {
+      if (!JN.ok()) return '';
+      var on = JN.on(), bloq = on && JN.perm === 'denied';
+      return '<div class="panel"><h3>Avisos da hora do jogo</h3><p class="dim">No Mundo Livre, o telemóvel avisa 10 minutos antes das jornadas das 09:00 e das 20:00 (hora de Lisboa). Os avisos ficam só neste telemóvel.' + (bloq ? ' <b>Estão bloqueados no telemóvel: ativa as notificações do Mister nas definições do Android.</b>' : '') + '</p><div class="row"><button data-act="avisojogo" aria-pressed="' + on + '">' + (on ? '🔔 Avisos ligados (desligar)' : '🔕 Avisos desligados (ligar)') + '</button></div></div>';
+    }
+  };
   var MD = {
     cat: null, taken: {}, me: null, cl: null, hist: null, tac: null, loading: false, sel: -1, busy: false, err: '', q: '', tier: 0, only: true, lim: 60, name: '',
     api: function () { return AUTH() && AUTH().mundo; },
@@ -1610,7 +1685,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!MD.cat) MD.cat = G.worldCatalog();
       MD.loading = true;
       if (BONUS.tried) bonusPedir('b'); // v161: ao entrar no Modo Online, vê se a 2.ª parte do bónus de boas-vindas já pode ser paga
-      Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
+      var euErro = false; Promise.all([MD.api().clubes(), MD.api().eu().catch(function () { euErro = true; return null; })]).then(function (r) { MD.taken = r[0]; MD.me = r[1]; if (!euErro) JN.setClube(!!(MD.me && MD.me.club >= 0)); /* v208: se a rede falhar não se mexe nos avisos */ MD.loading = false; MD.err = ''; if (MD.me && MD.me.club >= 0) { MD.telSend(); MD.more(); if (MD.auto && U.screen === 'mundo') { MD.auto = false; MD.play(); return; } } MD.auto = false; if (U.screen === 'mundo') render(); })
         .catch(function (e) { MD.loading = false; MD.auto = false; MD.err = (e && e.message) || 'Não consegui ler o mundo.'; if (U.screen === 'mundo') render(); });
     },
     more: function () {
@@ -1635,7 +1710,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -1646,8 +1721,9 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         G[n] = function () {
           var a = Array.prototype.slice.call(arguments), m = U.mundo; if (m && !m.replay && m.q.length >= MD.MAXQ && (!hid || a[0] === m.idx)) { toast('Muitas ações seguidas nesta jornada. Espera pela próxima.', true); return { ok: false, txt: 'Muitas ações seguidas nesta jornada. Espera pela próxima.' }; } // v180: recusa ANTES de aplicar, para o ecrã nunca mostrar uma jogada que o servidor não faz
           if (m) G.seedRnd(MD.seed(m.q.length)); // v180: semente da ação (igual à do servidor)
+          var cp = null; if (m && !m.replay) { try { cp = MD.canon(a); } catch (x) {} } // v211: cópia dos argumentos antes de o motor os poder alterar: a lista enviada tem de ser igual à que o servidor repete
           var r; try { r = o.apply(G, a); } finally { if (m) G.seedRnd(null); }
-          if (m && !m.replay) { var rest = hid ? a.slice(1) : a; if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
+          if (m && !m.replay) { var rest = cp ? (hid ? cp.slice(1) : cp) : (hid ? a.slice(1) : a); if ((!hid || a[0] === m.idx) && MD.prim(rest) && !(r && r.ok === false)) MD.rec(n, rest); }
           return r;
         };
       });
@@ -1658,10 +1734,13 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     uiPut: function (f) { try { var v = MD.uiGet(); f(v); localStorage.setItem(MD.uiKey(), JSON.stringify(v)); } catch (e) {} },
     uiSave: function () {
       if (!U.mundo || U.mundo.replay || !S()) return; var h = H(); if (!h) return;
-      MD.uiPut(function (v) { v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
+      var uj = JSON.stringify(MD.uiOf()); if (uj !== MD.uiSent) { MD.uiSent = uj; MD.flushSoon(800); } // v209: só vai para a conta quando muda
+      MD.uiPut(function (v) { v.rd = v.rd || {}; (h.msgs || []).forEach(function (m) { if (m.read && m.id != null) v.rd[m.id] = 1; }); var kr = Object.keys(v.rd); if (kr.length > 400) kr.slice(0, kr.length - 400).forEach(function (k) { delete v.rd[k]; }); v.tz = h.tz || {}; v.tut = h.tut || {}; v.lvd = v.lvd || []; (h.lvd || []).forEach(function (l) { if (v.lvd.indexOf(l) < 0) v.lvd.push(l); }); });
     },
+    uiOf: function () { var h = H(); return h ? { tz: h.tz || {}, tut: h.tut || {} } : null; }, // v209: o que vai para a conta
+    uiSoon: function () { if (MD.uT) return; MD.uT = setTimeout(function () { MD.uT = null; MD.uiSave(); }, 800); }, // v219: grava já as mensagens lidas
     uiApply: function (h) {
-      var v = MD.uiGet(); h.tz = Object.assign({}, h.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, v.tut || {});
+      var v = MD.uiGet(), sv = (MD.me && MD.me.ui) || {}; (h.msgs || []).forEach(function (m) { if (v.rd && v.rd[m.id]) m.read = true; }); h.tz = Object.assign({}, h.tz || {}, sv.tz || {}, v.tz || {}); h.tut = Object.assign({}, h.tut || {}, sv.tut || {}, v.tut || {}); // v209: a conta também lembra os tutoriais
       if (h.lvq && v.lvd) h.lvq = h.lvq.filter(function (l) { return v.lvd.indexOf(l) < 0; });
     },
     // v188: telemetria do arranque (só contagens): toques em separadores ainda bloqueados. Fica no aparelho e vai com a presença (functions/mundo.js mundoPresenca)
@@ -1671,6 +1750,14 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     qKey: function () { return 'mfm_mdq_' + (CLD.uid || ''); },
     MAXQ: 1000, // v203: igual ao servidor (functions/mundo.js MAX_ACOES=1000, 200 KB; publicado com os PRs 211/212). A v196b tinha-o em 200 e a v201 encheu a fila com sgTake/pzStreak automáticos; o servidor só aceita listas que continuam a guardada, por isso essas ações não se podem apagar, só dar espaço.
     seed: function (i) { return (CLD.uid || '') + '|' + U.mundo.tick + '|' + i; },
+    // v212: cópia com as chaves dos objetos por ordem alfabética, que é a ordem em que o Firestore as devolve: o servidor compara a lista guardada com a enviada em texto, e uma ordem diferente dava «a lista não bate» mesmo com um só aparelho
+    rebase: function () { var api = MD.api(); if (!api.acoesLer) return; api.acoesLer().then(function (x) { if (x && Array.isArray(x.lote)) MD.base = x.lote; }, function () {}); }, // v213: lê o que o servidor guardou, para enviar a mesma forma da próxima vez
+    // v213: diagnóstico sem dados pessoais: código do erro e onde a lista enviada deixa de bater com a do servidor
+    diag: function (c, sent, srv) {
+      var d = c, i = -1; try { if (Array.isArray(srv)) { for (var k = 0; k < Math.max(sent.length, srv.length); k++) { if (!sent[k] || !srv[k] || sent[k].f !== srv[k].f || JSON.stringify(sent[k].a) !== JSON.stringify(srv[k].a)) { i = k; break; } } d += ' · env ' + sent.length + ' / srv ' + srv.length + (i >= 0 ? ' · difere em #' + i + ' ' + String((srv[i] || sent[i] || {}).f || '?') : ' · prefixo igual'); if (i >= 0) { d += ' · ordem ' + (sent[i] && srv[i] && JSON.stringify(MD.canon(sent[i].a)) === JSON.stringify(MD.canon(srv[i].a)) ? 'das chaves' : 'dos valores'); console.warn('MD diag', JSON.stringify(sent[i]), JSON.stringify(srv[i])); } } } catch (x) {}
+      MD.lastDiag = d; return d;
+    },
+    canon: function (v) { if (Array.isArray(v)) return v.map(MD.canon); if (v && typeof v === 'object') { var o = {}; Object.keys(v).sort().forEach(function (k) { if (v[k] !== undefined) o[k] = MD.canon(v[k]); }); return o; } return v === undefined ? null : v; },
     rec: function (f, a) { var m = U.mundo; if (m.q.length >= MD.MAXQ) return; m.q.push({ f: f, a: a }); MD.save(); MD.flush(); }, // v180: vai logo para o servidor, sem espera
     save: function () { try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: U.mundo.tick, q: U.mundo.q, tac: S() ? MD.tacOf() : null })); } catch (e) {} }, // v198: guarda também a tática (formação, mentalidade, onze, instruções): o servidor tem-na, mas o jogo reabre com o estado da última jornada e ela perdia-se
     // v198: repõe a tática guardada neste aparelho (mesmos campos que o servidor aplica em aplicarTacCompleta)
@@ -1680,8 +1767,9 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (t.ment === 'def' || t.ment === 'bal' || t.ment === 'att') c.tac.ment = t.ment;
       if (t.ins && typeof t.ins === 'object') ['press', 'width', 'tempo', 'line', 'pass'].forEach(function (k) { var v = t.ins[k]; if (v === 0 || v === 1 || v === 2) c.tac.ins[k] = v; });
       var mine = function (i) { var p = S().players[i]; return Number.isInteger(i) && p && p.club === club; };
-      if (Array.isArray(t.xi) && t.xi.length === c.tac.xi.length && t.xi.every(function (i) { return i === -1 || mine(i); })) {
-        c.tac.xi = t.xi.slice(); if (Array.isArray(t.subs) && t.subs.length <= 12 && t.subs.every(mine)) c.tac.subs = t.subs.filter(function (i) { return c.tac.xi.indexOf(i) < 0; }); c.tac.auto = !!t.auto;
+      try { var fora = (t.xi || []).filter(function (i) { return i !== -1 && !mine(i); }).length; MD.motivos.push('tática: ' + (fora ? fora + ' do onze já não estão no plantel' : 'repôs formação ' + t.form + ' e onze')); } catch (x) {}
+      if (Array.isArray(t.xi) && t.xi.length === c.tac.xi.length) { // v218: um jogador que já não está no plantel (contratação que não se repetiu) deixa só o seu lugar vago, em vez de perder o onze todo
+        c.tac.xi = t.xi.map(function (i) { return i === -1 || mine(i) ? i : -1; }); if (Array.isArray(t.subs) && t.subs.length <= 12 && t.subs.every(mine)) c.tac.subs = t.subs.filter(function (i) { return c.tac.xi.indexOf(i) < 0; }); c.tac.auto = !!t.auto;
       }
       if (t.sp && typeof t.sp === 'object') { c.tac.sp = c.tac.sp || { pen: -1, fk: -1, cor: -1 }; ['pen', 'fk', 'cor'].forEach(function (k) { if (Number.isInteger(t.sp[k]) && (t.sp[k] === -1 || mine(t.sp[k]))) c.tac.sp[k] = t.sp[k]; }); }
       try { if (c.tac.auto || !(c.tac.xi || []).some(function (i) { return i >= 0; })) G.autoLineup(c); else G.validateLineup(c); } catch (e) { G.autoLineup(c); }
@@ -1693,14 +1781,17 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } var m = U.mundo; if (!m || !S()) return Promise.resolve();
       if (MD.fly) { MD.dirty = true; return MD.fly; }
       MD.dirty = false;
-      MD.fly = MD.api().acoes(m.q, MD.tacOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
+      var L = m.q, B = MD.base; // v213: a parte já guardada vai tal como o servidor a devolveu (mesma ordem das chaves), só as ações novas são do aparelho
+      if (B && B.length && B.length <= m.q.length && B.every(function (c, i) { return c.f === m.q[i].f && JSON.stringify(MD.canon(c.a)) === JSON.stringify(MD.canon(m.q[i].a)); })) L = B.concat(m.q.slice(B.length));
+      MD.fly = MD.api().acoes(L, MD.tacOf(), MD.uiOf()).then(function () { MD.fly = null; MD.bo = 0; MD.warned = 0; MD.adoptN = 0; MD.rebase(); if (MD.dirty && U.mundo) MD.flushSoon(550); }, function (e) {
         MD.fly = null; var c = String((e && e.code) || '').replace('functions/', '');
-        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt) { // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
-          MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote })); } catch (x) {}
-          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor…', true);
+        if (c === 'failed-precondition' && e.details && Array.isArray(e.details.lote) && !MD.adopt && (MD.adoptN || 0) < 3) { MD.adoptN = (MD.adoptN || 0) + 1; // v212: no máximo 3 recargas seguidas; antes repetia para sempre e o jogo ficava preso em «A abrir o mundo…»
+          // v180: outro aparelho da mesma conta já gravou ações: adota a lista do servidor e recarrega o mundo (as ações só locais perdem-se, avisa-se)
+          MD.base = e.details.lote; var dg = MD.diag(c, L, e.details.lote); MD.adopt = 1; if (MD.ft) { clearTimeout(MD.ft); MD.ft = null; } try { localStorage.setItem(MD.qKey(), JSON.stringify({ tick: m.tick, q: e.details.lote, tac: e.details.tac && typeof e.details.tac === 'object' ? e.details.tac : null })); } catch (x) {}
+          toast('Outro aparelho já guardou ações neste mundo. A recarregar com a lista do servidor… (' + dg + ')', true);
           setTimeout(function () { MD.adopt = 0; if (U.mundo === m) { MD.exit(); MD.play(); } }, 400); return;
         }
-        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online.', true); return; } // erro permanente: não insiste
+        if (c === 'failed-precondition' || c === 'permission-denied' || c === 'unauthenticated') { MD.bo = 0; toast('Não consegui guardar as tuas ações. Fecha e volta a abrir o Modo Online. (' + (e && e.details && Array.isArray(e.details.lote) ? MD.diag(c, L, e.details.lote) : c + ' · ' + String((e && e.message) || '').slice(0, 60)) + ')', true); return; } // erro permanente: não insiste
         if (c === 'resource-exhausted' && /^Calma/.test(String((e && e.message) || ''))) { MD.flushSoon(600); return; } // v197: o servidor só aceita 1 envio por 0,4 s: repete em silêncio, sem aviso nem recuo
         if (!MD.warned) { MD.warned = 1; toast('Ainda não consegui guardar as tuas ações no servidor. Mantém a app aberta: continuo a tentar.', true); } // v196b: antes falhava em silêncio
         MD.bo = Math.min(60000, MD.bo ? MD.bo * 2 : 1500); MD.flushSoon(MD.bo); // recuo: 1,5 s, 3 s, 6 s … até 60 s
@@ -1840,19 +1931,23 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var n = parts.reduce(function (s, x) { return s + x.length; }, 0), u = new Uint8Array(n), o = 0; parts.forEach(function (x) { u.set(x, o); o += x.length; });
           var gz = function (bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
           // v153: o mundo vem sem os dados privados dos outros treinadores; o teu registo vem à parte
-          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; })]);
+          return Promise.all([gz(u), api.privado().then(function (pv) { return pv && pv.club === club ? gz(pv.d) : null; }), api.acoesLer ? api.acoesLer().catch(function () { return null; }) : null]);
         }).then(function (r) {
           var txt = r[0], pvTxt = r[1];
           G.load(txt); var idx = -1; S().humans.forEach(function (h, i) { if (h.club === club) idx = i; });
           if (idx < 0) throw new Error('O teu clube ainda está a entrar no mundo. Volta daqui a 15 minutos.');
           if (!pvTxt || !G.mundoSetPrivado(idx, pvTxt)) throw new Error('O teu registo de treinador ainda não está pronto. Volta daqui a 15 minutos.');
           MD.uiApply(S().humans[idx]); // v195: tutoriais e avisos já vistos neste aparelho
+          if (!MD.uiGet().tz && MD.me && (MD.me.recentes || []).length) S().humans[idx].tzOld = 1; // v209: aparelho ou browser sem registo local mas treinador que já jogou jornadas: não repete os tutoriais
           G.mundoMigrar(); // v192: o arranque no nível 4 aplica-se já no aparelho a quem ainda não foi migrado pelo servidor (a regra é a mesma e o servidor repete-a na próxima jornada)
           S().mundo = 1; S().turn = idx;
           var q = [], stac = null; try { var sv = JSON.parse(localStorage.getItem(MD.qKey()) || 'null'); if (sv && sv.tick === meta.tick && Array.isArray(sv.q)) { q = sv.q; stac = sv.tac || null; } } catch (e) {}
+          var sa = r[2]; MD.base = sa && Array.isArray(sa.lote) ? sa.lote : null; if (sa && Array.isArray(sa.lote) && sa.lote.length && !(q.length >= sa.lote.length && sa.lote.every(function (c, i) { return q[i] && q[i].f === c.f && JSON.stringify(MD.canon(q[i].a)) === JSON.stringify(MD.canon(c.a)); }))) { q = sa.lote; stac = sa.tac && typeof sa.tac === 'object' ? sa.tac : stac; } else if (!stac && sa && sa.tac && typeof sa.tac === 'object') stac = sa.tac; // v210: a lista local não continua a do servidor (mais curta ou diferente): vale a do servidor, que é a que ele aplica na jornada; repõe-a logo, sem esperar pelo erro de «lista não bate»
           U.mundo = { club: club, idx: idx, tick: meta.tick || 0, q: [], replay: true, novas: MD.novas() }; MD.saveResumo(U.mundo.novas); MD.markSeen();
           MD.wrap();
-          q.forEach(function (c) { try { G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(c.a)); U.mundo.q.push(c); } catch (e) {} }); // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
+          var falhou = []; MD.motivos = [];
+          q.forEach(function (c) { try { var rr = G[c.f].apply(G, (MD.EXTRA[c.f] ? [] : [idx]).concat(MD.canon(c.a))); if (rr && rr.ok === false) { falhou.push(c.f); MD.motivos.push(c.f + ': ' + String(rr.txt || rr.state || '').replace(/<[^>]+>/g, '').slice(0, 90)); } } catch (e) { falhou.push(c.f); MD.motivos.push(c.f + ': erro ' + String((e && e.message) || '').slice(0, 60)); } U.mundo.q.push({ f: c.f, a: MD.canon(c.a) }); });
+          MD.repostas = { n: q.length, falhou: falhou }; if (falhou.length) { try { console.warn('MD repor', q.length, 'ações,', falhou.length, 'não se repetiram:', MD.motivos.join(' | ')); } catch (x) {} } // v217: ao repor, regista quantas ações não se repetiram (antes falhavam em silêncio) // v211: o motor não altera a lista (usa cópias) e uma ação que falha ao repetir fica na lista na mesma, para continuar igual à do servidor // v180: o wrap usa a semente da posição, por isso o resultado repete-se igual
           if (stac) try { MD.applyTac(club, stac); } catch (e) {} // v198: a tática que deixaste volta (antes só voltavam as ações registadas)
           MD.flush(); // v180: ao abrir confere já com o servidor (2.º aparelho na mesma conta)
           U.mundo.replay = false;
@@ -1860,6 +1955,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (MD.cdT) clearInterval(MD.cdT); MD.cdT = setInterval(function () { var e = document.querySelectorAll('.md-cd'); for (var i = 0; i < e.length; i++) e[i].textContent = '⏳ ' + MD.cdTxt(); }, 20000);
           MD.busy = false; U.screen = 'game'; U.tab = MD.uiGet().tab || 'home'; U.msgSel = null; U.autoOn = false; render(); // v195: volta ao separador onde ficaste
           MD.verAuto();
+          if (MD.repostas && MD.repostas.falhou.length) toast('Ao reabrir, ' + MD.repostas.falhou.length + ' de ' + MD.repostas.n + ' ações não se repetiram (' + MD.motivos.slice(0, 2).join(' · ') + '). Envia-nos esta mensagem.', true); // v217: diagnóstico à vista
         }).catch(function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui abrir o mundo.', true); render(); });
     },
     check: function () {
@@ -1879,7 +1975,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v201: largar o clube a partir do jogo (Opções > Modo Online), com confirmação
     leaveGame: function () {
       if (MD.busy || !U.mundo) return; MD.busy = true;
-      MD.api().largar().then(function () { MD.busy = false; MD.exit(); MD.auto = false; MD.sel = -1; MD.me = null; MD.cl = null; U.screen = 'mundo'; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); });
+      MD.api().largar().then(function () { MD.busy = false; MD.exit(); MD.auto = false; MD.sel = -1; MD.me = null; JN.setClube(false); MD.cl = null; U.screen = 'mundo'; toast('Clube largado.'); MD.load(); render(); }, function (e) { MD.busy = false; toast((e && e.message) || 'Não consegui largar o clube.', true); });
     },
     report: function (n) { MD.api().denunciar(n, 'nome').then(function () { toast('Denúncia enviada. Obrigado.'); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); }
   };
@@ -2315,6 +2411,48 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     tr.forEach(function (p) { out.push({ ic: '🧪', t: 'Experiência de <b>' + esc(G.fullName(p)) + '</b> terminou: decide', tab: 'squad' }); });
     return out;
   }
+  // v228: botão «Continuar» no Mundo Livre (ideia 1 da Inês/Bruno): leva de decisão em decisão, sem andar pelo calendário. Só UI, com dados que já existem; não muda o servidor.
+  // v229: «Projetos em curso» (ideia 3, só ecrã): obras e olheiros lado a lado, com a hora a que cada um acaba (jornadas às 09:00 e 20:00, 1 jornada = 1 semana de jogo). Não cria prazos novos nem toca no servidor.
+  function projTickTxt(k) { // k = nº de jornadas a contar a partir de já (1 = a próxima)
+    var n = MD.proxima(), t = Date.now() + n.mins * 60000, i = MD.JORN.indexOf(n.h), x;
+    for (x = 1; x < k; x++) { var nx = MD.JORN[(i + 1) % 2]; t += (((nx - MD.JORN[i]) + 24) % 24) * 3600000; i = (i + 1) % 2; }
+    var dk = function (d) { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(d); } catch (e) { return ''; } }, d0 = dk(new Date()), d1 = dk(new Date(t)), d2 = dk(new Date(Date.now() + 86400000));
+    var when = d1 === d0 ? 'hoje' : d1 === d2 ? 'amanhã' : (function () { try { return new Date(t).toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d1; } })();
+    return when + ' às ' + MD.hh(MD.JORN[i]);
+  }
+  function projCard(h, c, d) {
+    var rows = [], pj = (c.proj || []);
+    pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, Math.ceil((p.wl || 1) - 1e-6)); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
+    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
+    if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
+    if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
+    if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
+    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
+  }
+  function contSteps() {
+    var h = H(), s = S(), c = myClub(), L = [], strip = function (t) { return String(t).replace(/<[^>]+>/g, ''); };
+    if (!h || !s || !c || !U.mundo || U.mundo.replay) return L;
+    blockers().forEach(function (b, i) { L.push({ k: 'b' + i + strip(b.t).slice(0, 30), tab: b.tab, t: strip(b.t) }); });
+    var offs = tabBadge('transfers'); if (offs) L.push({ k: 'off', tab: 'transfers', t: offs + (offs === 1 ? ' negociação ou proposta à espera' : ' negociações ou propostas à espera') });
+    var sq = G.squad(c.id).filter(function (p) { return !p.yth; }), exp = sq.filter(function (p) { return p.cy === s.season; });
+    if (exp.length) L.push({ k: 'exp', tab: 'squad', t: exp.length + (exp.length === 1 ? ' contrato acaba' : ' contratos acabam') + ' em Junho' });
+    var um = vm(h).filter(function (x) { return !x.read; });
+    if (um.some(function (x) { return /Obras conclu/i.test(x.t || ''); })) L.push({ k: 'obra', tab: 'club', t: 'Obra concluída: começa outra' });
+    if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
+    if (um.length) L.push({ k: 'msg', tab: 'news', t: um.length + (um.length === 1 ? ' mensagem por ler' : ' mensagens por ler') });
+    var hurt = sq.filter(function (p) { return p.inj > 0; }).length, sus = sq.filter(function (p) { return p.sus > 0; }).length;
+    if (hurt || sus) L.push({ k: 'inj', tab: 'tactics', t: 'Rever o onze (' + hurt + ' lesionado' + (hurt === 1 ? '' : 's') + ', ' + sus + ' castigado' + (sus === 1 ? '' : 's') + ')' });
+    if (MD.jogosJornada().length) L.push({ k: 'tac', tab: 'tactics', t: 'Confirmar a tática da jornada' });
+    return L;
+  }
+  function contPend() { var m = U.mundo, d = (m && m.cont && m.cont.tick === m.tick) ? m.cont.d : {}; return contSteps().filter(function (x) { return !d[x.k]; }); }
+  function contBtn() { if (!U.mundo || U.mundo.replay) return ''; var n = contPend().length; return n ? '<button class="pri go2" data-act="mdcont" title="Leva-te à próxima decisão por tomar">▶ Continuar<span class="gx"> (' + n + ')</span></button>' : '<button class="go2" data-act="mdcont" title="Já fizeste tudo o que havia por decidir">✅ Tudo feito</button>'; }
+  function contGo() {
+    var m = U.mundo, L = contPend(); if (!m || m.replay) return;
+    if (!L.length) { toast('✅ Tudo feito. Próxima jornada ' + MD.nextTxt() + '.'); return; }
+    if (!m.cont || m.cont.tick !== m.tick) m.cont = { tick: m.tick, d: {} };
+    var x = L[0], tot = L.length; m.cont.d[x.k] = 1; gotoTab(x.tab); toast('▶ ' + x.t + (tot > 1 ? ' · faltam ' + (tot - 1) : ' · é a última'));
+  }
   function needsAction() {
     var h = H(), s = S(), why = null, rx = /Proposta|Pedido|Quer jogar|experiência|Contrato|contrato|lesion|Convocad|Negócio|Foste|Último aviso|[Dd]ireção|Oferta|oferta|renov|Agente|agente|Transfer|Empréstimo|Torneio/;
     U.naGo = null;
@@ -2357,7 +2495,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var snap = U.lastTab === U.tab ? scrollSnap() : null; U.lastTab = U.tab; // v72: no mesmo menu o ecrã não volta ao topo
     var dk = s.season * 100 + s.week; if (U.dayKey !== dk) { U.dayKey = dk; U.day = 0; }
     if (s.humans.length === 1) G.setDay(U.day || 0);
-    if (U.tab === 'news' && vm(h).length) { var sel = U.msgSel == null ? vm(h)[0] : vm(h).filter(function (x) { return x.id === U.msgSel; })[0]; if (sel) sel.read = true; }
+    if (U.tab === 'news' && vm(h).length) { var sel = U.msgSel == null ? vm(h)[0] : vm(h).filter(function (x) { return x.id === U.msgSel; })[0]; if (sel) { if (!sel.read && U.mundo) MD.uiSoon(); sel.read = true; } }
     var last = s.turn === s.humans.length - 1, hasMatch = G.humanFixtures().length > 0;
     var btn = s.pass != null ? 'Passar a vez a ' + ((s.humans[s.pass] || {}).name || '') : last ? (hasMatch ? 'Jogar jornada' : 'Avançar semana') : 'Concluir a minha vez';
     if (!U.nav) { U.nav = []; U.ni = -1; }
@@ -2371,7 +2509,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -2541,6 +2679,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // para fazer
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
+    if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
@@ -3766,7 +3905,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!SHOP.loaded && !SHOP.busy) { SHOP.busy = true; SHOPAPI.get().then(function (w) { SHOP.bal = w.gold; }, function (e) { SHOP.err = (e && e.message) || 'Não consegui ler o saldo.'; }).then(function () { SHOP.busy = false; SHOP.loaded = true; if (U.tab === 'shop') render(); }); }
     var A = AUTH(), remote = shopRemote(), pill = remote ? '' : nxPill('Precisa de conta', 'warn');
     if (!SHOP.priced && FEATURES.ads) { SHOP.priced = true; SHOPAPI.prices().then(function () { if (U.tab === 'shop') render(); }); SHOPAPI.recover().then(function (n) { if (n) { toast('🪙 Recuperámos ' + n + ' compra' + (n > 1 ? 's' : '') + ' que tinha(m) ficado a meio.'); shopLoad(); } }, function () {}); }
-    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).length));
+    var kp = nxKpi(GCOIN, 'Ouro Mister', SHOP.bal == null ? '…' : goldFmt(SHOP.bal), 'gold') + nxKpi('💶', 'Saldo do clube', money(myClub().bal)) + nxKpi('🧾', 'Itens', String(SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).length));
     var packs = '<div class="shop-packs">' + PACKS.map(function (p) {
       return '<button class="shop-pack" data-act="shopbuy" data-k="' + p.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="sp-ic" aria-hidden="true">' + GCOIN + '</span><b>' + goldFmt(p.g) + '</b><small>Ouro Mister</small>' + (p.bonus ? '<em class="sp-bonus">' + p.bonus + '</em>' : '<em class="sp-bonus none">&nbsp;</em>') + '<span class="sp-price">' + (p.price || eurFmt(p.eur)) + '</span></button>';
     }).join('') + '</div>';
@@ -3774,7 +3913,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
       : '<p class="nx-sub">Pagas com o Google Play, com o preço local indicado em cada pacote. O Ouro é entregue de imediato e os reembolsos são tratados pelo Google Play. Ao comprar, aceitas a entrega imediata. O Ouro não se transfere entre contas. Para menores de 18 anos, compra só com autorização de um adulto. Gastaste mais de 50 € num mês? Faz uma pausa.</p>';
     if (FEATURES.packs && remote && SHOP.packsOk == null && !SHOP.pkBusy) { SHOP.pkBusy = true; AUTH().wallet.packsOk().then(function (ok) { SHOP.packsOk = ok; }, function () { SHOP.packsOk = false; }).then(function () { SHOP.pkBusy = false; if (U.tab === 'shop') render(); }); }
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk)); }).map(function (it) {
+    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).map(function (it) {
       return '<button class="shop-it' + (itG(it) > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     if (remote && !BONUS.tried) bonusVer();
@@ -4431,7 +4570,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabMenu(m) {
     tabMenu0(m);
     var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
+    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); if (JN.ok()) g.insertAdjacentHTML('afterbegin', JN.panel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
       [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
@@ -4439,11 +4578,18 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
+  // v220: nome do clube grátis, 1 vez a cada 30 dias (modos sozinho e com amigos)
+  function clubNomePanel() {
+    var cd = G.nameCool(S().turn, 'club'), when = esc(new Date(cd.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }));
+    return '<div class="panel"><h3>Nome do clube</h3><p class="dim">Mudar o nome do clube é grátis, mas só 1 vez a cada 30 dias. O emblema, as cores e o estádio ficam como estão.</p>' +
+      (cd.ok ? '<div class="row"><input id="clnm" type="text" maxlength="28" autocomplete="off" aria-label="Novo nome do clube" value="' + esc(myClub().name) + '"><button class="pri" data-act="clubnome">Guardar nome</button></div><p class="pnerr" id="clnerr" role="alert"></p>'
+        : '<p class="dim">Já mudaste o nome do clube há pouco. Podes voltar a mudar a <b>' + when + '</b>.</p>') + '</div>';
+  }
   function tabMenu0(m) {
     var free = S().clubs.filter(function (c) { return c.human < 0; });
     m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava automaticamente no fim de cada semana, neste browser. Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
       '<div class="row"><button class="pri" data-act="save">Gravar agora</button><button data-act="export">Exportar ficheiro</button><button data-act="totitle">Sair para o menu inicial</button></div></div>' +
-      '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
+      (S().mundo ? '' : clubNomePanel()) + '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
       free.filter(function (c) { return c.lg === (U.chLg || myClub().lg); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="chclub">Mudar</button></div></div>' +
       (S().humans.length >= 4 ? '' : '<div class="panel"><h3>Juntar mais um treinador</h3><p class="dim">Alguém quer entrar no jogo? Escolhe o nome e o clube.</p><div class="row"><input id="nhname" placeholder="Nome"><select id="nhlg">' + leagueOpts(U.nhLg || 'POR1') + '</select><select id="nhcl">' +
       free.filter(function (c) { return c.lg === (U.nhLg || 'POR1'); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="addhuman">Adicionar</button></div></div>') +
@@ -4637,10 +4783,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     window.misterFull = function () {
       try {
         var d = document, el = d.documentElement, isFs = d.fullscreenElement || d.webkitFullscreenElement;
-        if (small() && !isFs && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-          var rq = el.requestFullscreen || el.webkitRequestFullscreen, r;
-          if (rq) { try { r = rq.call(el, { navigationUI: 'hide' }); } catch (e) { r = rq.call(el); } if (r && r.then) r.then(lock, function () {}); else lock(); }
-        }
+        // v212: já não pede ecrã inteiro por código: o Chrome mostrava sempre o aviso «nisapt.github.io – Para sair do ecrã inteiro…». O ecrã inteiro vem da app instalada (manifest fullscreen) ou da app Android.
       } catch (e) {}
       lock();
     };
@@ -5757,6 +5900,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'verclose': MD.verStop(); closeOv(); break;
       case 'verend': MD.verStep(true); break;
       case 'verfast': if (MD.ver) { MD.ver.sp = MD.ver.sp === 1 ? 3 : MD.ver.sp === 3 ? 8 : 1; var vf = $('#verfast'); if (vf) vf.textContent = '⏩ x' + MD.ver.sp; } break;
+      case 'mdcont': contGo(); break;
       case 'mdinfo': toast('⏳ A próxima jornada do mundo é ' + MD.nextTxt() + ' (jornadas às 09:00 e às 20:00). Até lá podes fazer tudo o resto.'); break;
       case 'mdgo': MD.go(); break;
       case 'mdcancel': MD.sel = -1; render(); break;
@@ -5798,6 +5942,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
@@ -5850,6 +5995,8 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'invuse': invUse(d.k); break;
       case 'invdbl': invDone(G.invDbl(S().turn)); break;
       case 'clkopen': clkOpen(d.k); break;
+      case 'bkopen': bkOpen(); break;
+      case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
@@ -5861,7 +6008,7 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'agepick': U.ageSel = d.b; render(); break;
       case 'consent': if (U.ageSel === 'u13') { try { localStorage.setItem('mfm_consent', JSON.stringify({ u13: 1, t: Date.now() })); } catch (e) {} } else if (U.ageSel === '13-17' || U.ageSel === '18+') { try { localStorage.setItem('mfm_consent', JSON.stringify({ v: LEGAL_V, t: Date.now(), age: U.ageSel })); } catch (e) {} } render(); break;
       case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
-      case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { AUTH().logout().then(function () { location.reload(); }); }); break;
+      case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { JN.limpar().then(function () { return AUTH().logout(); }).then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
       case 'delacctgo': accountDelete(); break;
       case 'elogin': case 'ecreate': (function () { var em = ($('#lem') || {}).value || '', pw = ($('#lpw') || {}).value || ''; if (!em || !pw) return toast('Escreve o email e a palavra-passe.', true); AUTH().loginEmail(em.trim(), pw, a === 'ecreate').then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); })(); break;
@@ -5913,11 +6060,14 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
+      case 'clubnome': (function () { var i = $('#clnm'), r = G.clubRename(S().turn, i ? i.value : ''); if (!r.ok) { var er = $('#clnerr'); if (er) er.textContent = r.txt; return toast(r.txt, true); } autosaveSoon(); render(); toast('✏️ ' + r.txt); })(); break;
       case 'shopnome': shopNomeGo(); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
-        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">O novo nome aparece em todo o jogo (plantel, tática, jogos, mensagens).</p><div class="pnf"><label class="fld"><span>Nome</span><input id="pnfn" maxlength="20" autocomplete="off" value="' + esc(p.fn) + '"></label><label class="fld"><span>Apelido</span><input id="pnln" maxlength="24" autocomplete="off" value="' + esc(p.ln) + '"></label></div><p class="pnerr" id="pnerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button><button class="pri" data-act="pnsave" data-p="' + p.id + '">Guardar nome</button></div></div></div>');
+        var cd = S().mundo ? { ok: true } : G.nameCool(S().turn, 'player');
+        if (!cd.ok) { document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">Mudar o nome de um jogador é grátis, mas só 1 vez a cada 30 dias.</p><p class="pnerr" role="alert">Já mudaste um nome há pouco. Podes voltar a mudar a <b>' + esc(new Date(cd.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>.</p><div class="row"><span class="grow"></span><button class="pri" data-act="pnback" data-p="' + p.id + '">Fechar</button></div></div></div>'); return; }
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(420px,94vw)"><h3 style="margin:0 0 4px">✏️ Mudar o nome</h3><p class="dim" style="margin:0 0 8px">O novo nome aparece em todo o jogo (plantel, tática, jogos, mensagens).' + (S().mundo ? '' : ' É grátis, mas só podes mudar <b>1 vez a cada 30 dias</b>.') + '</p><div class="pnf"><label class="fld"><span>Nome</span><input id="pnfn" maxlength="20" autocomplete="off" value="' + esc(p.fn) + '"></label><label class="fld"><span>Apelido</span><input id="pnln" maxlength="24" autocomplete="off" value="' + esc(p.ln) + '"></label></div><p class="pnerr" id="pnerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button><button class="pri" data-act="pnsave" data-p="' + p.id + '">Guardar nome</button></div></div></div>');
         var i = $('#pnfn'); if (i) { i.focus(); i.select(); } })(); break;
       case 'pnback': openPlayer(+d.p); break;
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
@@ -6114,5 +6264,6 @@ var APP_V='v209'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   });
 
   ouroHookInit();
+  JN.sync(true);
   DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).then(function () { if (U.screen === 'title') render(); });
 })();
