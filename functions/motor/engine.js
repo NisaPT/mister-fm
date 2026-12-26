@@ -648,6 +648,32 @@ var G = (function () {
     msg(h, '🌱 Torneio Jovem', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
     return { ok: true, tot: res.tot, res: res };
   }
+  // v207: Torneio Jovem AO VIVO. Os 4 jogos são jogados no servidor (functions/torneio-vivo.js: semente secreta, só decisões do treinador) e chegam aqui só como
+  // «o que cada jovem fez»: pts[id] = 1 por jogar + 1 se marcou, assistiu ou foi o homem do jogo (máx. 2 por jogo). Aplicam-se os mesmos tetos do Torneio Jovem normal (por jogador, por clube, nunca acima do potencial),
+  // por isso jogar ao vivo nunca dá mais pontos do que simular. O dia vem do servidor e conta uma só vez (h.tj).
+  function tjAplicarVivo(hIdx, dia, jogos) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club]; if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || (h.tj && dia < h.tj.d)) return { ok: false, txt: 'Dia inválido.' };
+    if (h.tj && h.tj.d === dia) return { ok: false, txt: 'Já jogaste o Torneio Jovem de hoje.' };
+    if (!Array.isArray(jogos) || !jogos.length) return { ok: false, txt: 'Sem jogos.' };
+    var res = { d: dia, j: [], g: {}, reg: [], tot: 0, w: 0, live: 1 };
+    jogos.slice(0, TJ.N).forEach(function (jg, g) {
+      Object.keys(jg.pts || {}).forEach(function (id) {
+        var p = S.players[id]; if (!p || p.club !== c.id || !p.yth || p.age > YT_MAXA) return;
+        var raw = Math.max(0, Math.min(2, Math.floor(Number(jg.pts[id]) || 0))), t = tjCaps(p, dia), room = Math.min(TJ.DIA - t.dn, TJ.SEM - t.wn, TJ.MES - t.mn, TJ.CLUBE - res.tot);
+        if (p.ca >= Math.min(p.pa, rarCap(p))) room = 0;
+        var v = Math.max(0, Math.min(raw, room)); if (v <= 0) return;
+        t.dn += v; t.wn += v; t.mn += v; res.tot += v; res.g[p.id] = (res.g[p.id] || 0) + v;
+        p.ypt = Math.round(((p.ypt || 0) + v) * 10) / 10; p.ylast = v;
+        var L = p.ypl || (p.ypl = []), e = L[0]; if (e && e.s === S.season && e.w === S.week && e.t === 'Torneio Jovem') e.v = Math.round((e.v + v) * 10) / 10; else { L.unshift({ s: S.season, w: S.week, v: v, t: 'Torneio Jovem' }); if (L.length > 25) L.pop(); }
+        res.reg.push({ p: p.id, n: pname(p), j: g + 1, v: v });
+      });
+      res.j.push({ o: String(jg.o || 'Equipa jovem').slice(0, 40), gf: Math.max(0, Math.min(30, jg.gf | 0)), ga: Math.max(0, Math.min(30, jg.ga | 0)), sc: [] });
+    });
+    res.w = res.j.filter(function (x) { return x.gf > x.ga; }).length; h.tj = res;
+    msg(h, '🌱 Torneio Jovem ao vivo', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
+    return { ok: true, tot: res.tot, res: res };
+  }
   // v201 (onda 1 das atividades diárias): missões do dia de «fazer» (no lugar das de «ver»), no Modo Online. Fora do relógio: não mexem em S.week.
   // 3 por dia: sempre «2 jogos de treino» + 2 de 4 que rodam com o dia. Prémio fixo e pequeno em moedas do clube (nunca Ouro, caixas, sorteio ou XP), teto diário
   // (DM_CAP) e cada missão paga uma só vez por dia. As marcas são postas pelas próprias ações do motor (o servidor repete-as) e o dia vem do servidor (ação dmDia).
@@ -4742,6 +4768,7 @@ var G = (function () {
     newGame: newGame, squad: squad, attrs: attrs, pname: pname, fullName: fullName, money: money, moneyX: moneyX, prizeUnit: prizeUnit, budget: budget, wageBill: wageBill,
     objective: objective, badName: badName, autoLineup: autoLineup, validateLineup: validateLineup, lineupOf: lineupOf, teamStrength: teamStrength, eff: eff, suit: suit,
     standings: standings, weekFixtures: weekFixtures, humanFixtures: humanFixtures, simOthers: simOthers, simFixture: simFixture, applyResult: applyResult,
+    tjAplicarVivo: tjAplicarVivo, yOppPick: yOppPick, // v207: Torneio Jovem ao vivo (linha própria, para não dar conflito com as outras versões)
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,

@@ -4200,11 +4200,49 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       body = nxEmpty('🌱', 'Sem camada jovem suficiente', 'Precisas de ' + I.need + ' juniores aptos (até aos ' + 19 + ' anos). Tens ' + I.eligible + '. Vê a Academia.', '<button class="pri" data-act="tab" data-t="youth">🌱 Abrir a Academia</button>');
       pill = nxPill('Bloqueado', 'info');
     } else {
-      body = '<p class="nx-sub" style="margin:0 0 8px">Os teus jovens jogam todos os dias! <b>' + I.N + ' jogos curtos</b> contra equipas jovens da IA. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Limites por dia, semana e mês, nunca acima do potencial. Não conta para a liga. Sem moedas, Ouro nem sorteios.</p><div class="nx-acts"><button class="pri" data-act="tjplay">▶ Jogar o Torneio Jovem</button></div>';
+      body = '<p class="nx-sub" style="margin:0 0 8px">Os teus jovens jogam todos os dias! <b>' + I.N + ' jogos curtos</b> contra equipas jovens da IA. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Limites por dia, semana e mês, nunca acima do potencial. Não conta para a liga. Sem moedas, Ouro nem sorteios.</p><div class="nx-acts"><button class="pri" data-act="tjlive">📺 Jogar ao vivo</button><button data-act="tjplay">⚡ Só simular</button></div>';
       pill = nxPill('Hoje', 'hot');
     }
     return nxCard(body, { t: 'Torneio Jovem', ic: '🌱', d: d, cls: 'h-tj', r: pill });
   }
+  // v207: Torneio Jovem AO VIVO. O servidor joga os 4 jogos; aqui só se vê o relato e se mandam decisões (substituição, formação, mentalidade). Sem resposta, o jogo corre sozinho.
+  // O resultado e os pontos são só do servidor (somam-se na jornada das 09:00 ou das 20:00); fechar este ecrã não pára o jogo.
+  var TJV = { t: null, desde: 0, log: [], res: null, busy: false, ok: false, err: '' };
+  function tjvStop() { if (TJV.t) { clearTimeout(TJV.t); TJV.t = null; } TJV.ok = false; }
+  function tjvOpen() {
+    var api = MD.api(); if (!api || !api.tjvIniciar || !U.mundo || U.mundo.replay) return toast('O jogo ao vivo só está disponível no Modo Online.', true);
+    tjvStop(); TJV.desde = 0; TJV.log = []; TJV.res = null; TJV.err = ''; TJV.ok = true;
+    api.tjvIniciar({}).then(function () { tjvShow(); tjvPoll(); }, function (e) { TJV.ok = false; toast((e && e.message) || 'Não consegui abrir o jogo ao vivo.', true); });
+  }
+  function tjvPoll(dec) {
+    var api = MD.api(); if (!TJV.ok || !api) return; if (TJV.t) { clearTimeout(TJV.t); TJV.t = null; }
+    api.tjvJogar({ desde: TJV.desde, dec: dec || undefined }).then(function (r) {
+      if (!TJV.ok) return; TJV.err = '';
+      if (r.fechado && !r.v) { TJV.res = r; tjvDraw(); return; }
+      if (r.v && r.v.lances) { if (r.jogo !== TJV.jogo) { TJV.jogo = r.jogo; TJV.log = []; TJV.desde = 0; } r.v.lances.forEach(function (l) { if (l.i >= TJV.desde) { TJV.log.unshift(l); TJV.desde = l.i + 1; } }); }
+      TJV.res = r; tjvDraw();
+      if (!(r.fim && r.fechado)) TJV.t = setTimeout(function () { tjvPoll(); }, 1300);
+    }, function (e) { TJV.err = (e && e.message) || 'Sem ligação.'; tjvDraw(); if (TJV.ok) TJV.t = setTimeout(function () { tjvPoll(); }, 3000); });
+  }
+  function tjvShow() { closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" id="tjv" role="dialog" aria-modal="true" aria-label="Torneio Jovem ao vivo"><div class="modal" style="width:min(520px,96vw);max-height:94vh;overflow:auto"></div></div>'); tjvDraw(); }
+  function tjvDraw() {
+    var box = document.querySelector('#tjv .modal'); if (!box) return;
+    var r = TJV.res, v = r && r.v, h = '<h3>🌱 Torneio Jovem ao vivo</h3>';
+    if (!r) { box.innerHTML = h + '<p class="dim">A abrir o jogo…</p>'; return; }
+    if (r.fechado && !v) { h += '<p><b>O torneio de hoje acabou.</b></p>' + (r.jogos || []).map(function (x, i) { return '<p>Jogo ' + (i + 1) + ': <b>' + x.gf + '-' + x.ga + '</b> vs ' + esc(x.o) + '</p>'; }).join('') + '<p class="dim">Os pontos de evolução somam-se na próxima jornada (09:00 ou 20:00).</p>'; box.innerHTML = h + '<div class="row"><span class="grow"></span><button class="pri" data-act="tjvclose">Fechar</button></div>'; return; }
+    h += '<p style="text-align:center;font-size:20px;margin:4px 0"><b>' + esc(v.casa) + ' ' + v.placar[0] + ' – ' + v.placar[1] + ' ' + esc(v.fora) + '</b></p><p class="dim" style="text-align:center;margin:0 0 6px">Jogo ' + (r.jogo + 1) + ' de 4 · ' + (v.feito ? 'Final' : v.min + '\'') + (r.esperaMs > 0 ? ' · próximo jogo em ' + Math.ceil(r.esperaMs / 1000) + ' s' : '') + '</p>';
+    if (!v.feito && !r.fim) {
+      var on = v.onze.filter(function (x) { return x.id >= 0; }), opt = function (L) { return L.map(function (x) { return '<option value="' + x.id + '">' + esc(x.n) + ' (' + esc(x.pos) + ')</option>'; }).join(''); };
+      h += '<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><label>Sai <select id="tjv-out">' + opt(on) + '</select></label><label>Entra <select id="tjv-in">' + opt(v.banco) + '</select></label><button data-act="tjvsub"' + (v.subs > 0 && v.banco.length ? '' : ' disabled') + '>🔁 Substituir (' + v.subs + ')</button></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><label>Formação <select id="tjv-form">' + G.fmtForms().map(function (f) { return '<option' + (f === v.form ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select></label><button data-act="tjvform">Mudar</button>' +
+        [['def', '🛡 Defender'], ['bal', '⚖ Equilibrar'], ['att', '⚔ Atacar']].map(function (m) { return '<button data-act="tjvment" data-k="' + m[0] + '"' + (v.ment === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
+    }
+    if (r.anteriores && r.anteriores.length) h += '<p class="dim" style="margin:4px 0">Antes: ' + r.anteriores.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + esc(x.o); }).join(' · ') + '</p>';
+    h += '<ul style="margin:6px 0;padding-left:16px;max-height:34vh;overflow:auto;font-size:13px">' + TJV.log.slice(0, 60).map(function (l) { return '<li' + (l.c === 'g' ? ' style="color:var(--acc,#8f8)"' : '') + '><b>' + l.m + '\'</b> ' + esc(l.t) + '</li>'; }).join('') + '</ul>' +
+      (TJV.err ? '<p class="dim" role="alert">' + esc(TJV.err) + '</p>' : '') + '<p class="dim" style="margin:6px 0">O jogo corre no servidor: se saíres, a tática continua sozinha e os pontos contam na mesma. Substituições e mudanças de tática têm limites.</p><div class="row"><span class="grow"></span><button data-act="tjvclose">Fechar</button></div>';
+    box.innerHTML = h;
+  }
+  function tjvDec(d) { if (TJV.busy) return; TJV.busy = true; var api = MD.api(); api.tjvJogar({ desde: TJV.desde, dec: d }).then(function (r) { TJV.busy = false; TJV.res = r; if (r.v) r.v.lances.forEach(function (l) { if (l.i >= TJV.desde) { TJV.log.unshift(l); TJV.desde = l.i + 1; } }); tjvDraw(); }, function (e) { TJV.busy = false; toast((e && e.message) || 'Decisão recusada.', true); }); }
   function tjPlay() {
     if (!U.mundo || U.mundo.replay) return; MD.dm();
     var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
@@ -5954,6 +5992,11 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
       case 'tjplay': tjPlay(); break;
+      case 'tjlive': tjvOpen(); break;
+      case 'tjvclose': tjvStop(); closeOv(); render(); break;
+      case 'tjvsub': tjvDec({ t: 'sub', out: +document.getElementById('tjv-out').value, in: +document.getElementById('tjv-in').value }); break;
+      case 'tjvform': tjvDec({ t: 'form', v: document.getElementById('tjv-form').value }); break;
+      case 'tjvment': tjvDec({ t: 'ment', v: d.k }); break;
       case 'tjskip': if (U.tjv) { U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;
       case 'tjnext': if (U.tjv) { U.tjv.i++; U.tjv.m = 0; tjDraw(); tjGo(); } break;
       case 'tjall': if (U.tjv) { U.tjv.i = U.tjv.res.j.length - 1; U.tjv.m = TJV_MIN; tjStop(); tjDraw(); } break;

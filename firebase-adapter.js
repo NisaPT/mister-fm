@@ -177,6 +177,8 @@
     tatica: function (t) { return fnCall('mundoTatica', t); },
     reservar: function (pid) { return fnCall('mundoReservar', { pid: pid }); }, // v191: reserva de um livre antes de o contratar (primeiro a pedir ganha)
     proposta: function (pid, fee) { return fnCall('mundoProposta', { pid: pid, fee: fee }); },
+    tjvIniciar: function (o) { return fnCall('tjvIniciar', o || {}); }, // v207: Torneio Jovem ao vivo (o servidor joga; o telemóvel só decide)
+    tjvJogar: function (o) { return fnCall('tjvJogar', o || {}); },
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };

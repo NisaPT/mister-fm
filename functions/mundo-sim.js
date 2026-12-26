@@ -360,7 +360,7 @@ async function passo(opc) {
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     let relatos = null; const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); try { await require('./torneio-vivo')._aplicarVivos(G, dono, resultados, videosApagar); } catch (e) { console.error('MUNDO_ALERTA torneio vivo', e && e.message); } await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
       if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); taçaPares(G, dono, estat); } // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
@@ -374,7 +374,7 @@ async function passo(opc) {
     await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
-exports._passo = passo; exports._tacaPares = taçaPares;
+exports._carregar = carregar; exports._motor = motor; exports._passo = passo; exports._tacaPares = taçaPares;
 
 // A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).

@@ -48,3 +48,6 @@ Object.assign(exports, require('./ouro-diario'));
 
 // apagar contas inativas há 24 meses, em simulação por defeito (ver conta-inativa.js)
 Object.assign(exports, require('./conta-inativa'));
+
+// v207: Torneio Jovem ao vivo (o servidor joga, o telemóvel só decide)
+Object.assign(exports, require('./torneio-vivo'));
