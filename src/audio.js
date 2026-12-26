@@ -76,20 +76,30 @@
           nz(t, 1.3, { type: 'highpass', f1: 1800, f2: 1800, v: 0.22 * k, a: 0.015, pan: pan, w: 0.9 });
           crackle(t + 0.1, 0.9 + k, Math.round((n || 28) * k), 0.5 * k, pan);
         }
-        // --- vídeo (0 a 10 s) ---
-        ev(0.0, function (t) { nz(t, 4.4, { type: 'highpass', f1: 3000, f2: 6000, q: 0.5, v: 0.05, a: 4, w: 0.2 }); }); // sopro de ar a crescer
-        [[0.5, 0.9, -0.6], [1.7, 0.8, 0.5], [2.8, 0.7, -0.3], [3.6, 0.6, 0.6]].forEach(function (x) { ev(x[0], function (t) { launch(t, x[1], x[2]); }); ev(x[0] + x[1], function (t) { burst(t, 0.3, x[2], 18); }); }); // foguetes ao longe
-        ev(4.4, function (t) { burst(t, 0.5, 0, 30); }); // 1.º pico
-        ev(4.7, function (t) { nz(t, 1.3, { type: 'bandpass', f1: 1200, f2: 7500, q: 1.5, v: 0.3, a: 1.25, w: 0.3 }); nz(t, 1.3, { type: 'bandpass', f1: 1800, f2: 6500, q: 30, v: 0.18, a: 1.25, w: 0.3 }); }); // silvo final a subir
-        ev(6.0, function (t) { burst(t, 1, 0, 70); }); // explosão principal
-        for (var i2 = 0; i2 < 14; i2++) (function (i) { ev(6.05 + i * 0.065 + (i % 3) * 0.02, function (t) { nz(t, 0.05 + (i % 4) * 0.025, { type: 'highpass', f1: 2500 + (i * 977) % 4000, f2: 1500 + (i * 331) % 3000, v: 0.3 - i * 0.015, a: 0.002, pan: (i % 5 - 2) * 0.35 }); }); })(i2); // relâmpagos a estalar
-        [[7.2, 0.5, -0.5], [8.0, 0.4, 0.6], [8.7, 0.45, -0.2], [9.3, 0.4, 0.4]].forEach(function (x) { ev(x[0] - 0.5, function (t) { launch(t, 0.5, x[2]); }); ev(x[0], function (t) { burst(t, x[1], x[2], 22); }); });
-        // --- nome e logo (10 a 16 s): cada letra é um foguete que rebenta ---
-        ev(9.85, function (t) { nz(t, 0.9, { type: 'bandpass', f1: 1500, f2: 8000, q: 1.2, v: 0.3, a: 0.8, w: 0.3 }); });
+        function drum(t, k) { // tambor seco com corpo (tom que desce 230→120 Hz, ~0,25 s) + ataque de pele e estalo
+          var os = c.createOscillator(), og = c.createGain(); os.type = 'sine'; os.frequency.setValueAtTime(230, t); os.frequency.exponentialRampToValueAtTime(120, t + 0.14);
+          og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.9 * k, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          os.connect(og); og.connect(bus); var sd = c.createGain(); sd.gain.value = 0.25; og.connect(sd); sd.connect(rv); os.start(t); os.stop(t + 0.3);
+          nz(t, 0.12, { type: 'bandpass', f1: 1700, f2: 800, q: 1, v: 0.6 * k, a: 0.002, w: 0.4 });
+          nz(t, 0.03, { type: 'highpass', f1: 3500, f2: 3500, v: 0.35 * k, a: 0.001, w: 0.3 });
+        }
+        function roll(t, v) { // toque curto do rufo
+          var os = c.createOscillator(), og = c.createGain(); os.type = 'sine'; os.frequency.setValueAtTime(210, t); os.frequency.exponentialRampToValueAtTime(150, t + 0.06);
+          og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.5 * v, t + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); os.connect(og); og.connect(bus); os.start(t); os.stop(t + 0.12);
+          nz(t, 0.07, { type: 'bandpass', f1: 2000, f2: 1200, q: 1, v: 0.5 * v, a: 0.001, w: 0.3 });
+        }
+        // --- vídeo (0 a 10 s): poucos sons, só nos momentos fortes ---
+        ev(4.08, function (t) { crackle(t, 0.5, 16, 0.4, 0); nz(t, 0.5, { type: 'highpass', f1: 3000, f2: 3000, v: 0.12, a: 0.05, w: 0.3 }); }); // faíscas elétricas à volta do logo (4,1–4,6 s)
+        ev(4.15, function (t) { drum(t, 0.6); }); ev(4.3, function (t) { drum(t, 0.7); }); ev(4.45, function (t) { drum(t, 1.0); }); // 3 batidas no pico da energia
+        ev(5.2, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 7500, q: 1.5, v: 0.28, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6500, q: 30, v: 0.16, a: 0.9, w: 0.3 }); }); // silvo a subir
+        var rt = 5.2, gp = 0.16; while (rt < 6.08) { (function (x, v) { ev(x, function (t) { roll(t, v); }); })(rt, 0.2 + 0.8 * (rt - 5.2) / 0.9); rt += gp; gp = Math.max(0.035, gp * 0.88); } // rufo de tambor a acelerar até ao clarão
+        ev(6.15, function (t) { drum(t, 1.4); burst(t, 1, 0, 45); }); // clarão: tambor + estalo + estalidos
+        // --- nome e logo (10 a 16 s): foguetes ---
+        ev(9.95, function (t) { launch(t, 0.6, 0); });
         var PN = [-0.8, -0.45, -0.15, 0.15, 0.45, 0.8];
-        for (var j = 0; j < 6; j++) (function (j) { var tl = 10.53 + j * 0.35; ev(tl - 0.33, function (t) { launch(t, 0.33, PN[j]); }); ev(tl, function (t) { burst(t, 0.55, PN[j], 22); }); })(j);
-        ev(12.9, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 8000, q: 1.5, v: 0.3, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6800, q: 30, v: 0.2, a: 0.9, w: 0.3 }); }); // silvo para o finale
-        ev(13.9, function (t) { burst(t, 1, 0, 80); }); ev(14.0, function (t) { burst(t, 0.8, -0.65, 50); }); ev(14.1, function (t) { burst(t, 0.8, 0.65, 50); }); ev(14.4, function (t) { burst(t, 0.5, -0.3, 30); }); ev(14.7, function (t) { burst(t, 0.45, 0.35, 28); }); // finale
+        for (var j = 0; j < 6; j++) (function (j) { ev(10.53 + j * 0.35, function (t) { burst(t, 0.4, PN[j], 10); }); })(j); // uma letra, um rebentamento
+        ev(12.95, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 8000, q: 1.5, v: 0.3, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6800, q: 30, v: 0.2, a: 0.9, w: 0.3 }); }); // silvo para o finale
+        ev(13.9, function (t) { drum(t, 1.4); burst(t, 1, 0, 60); }); ev(14.05, function (t) { burst(t, 0.7, -0.6, 30); }); ev(14.15, function (t) { burst(t, 0.7, 0.6, 30); }); // finale
         introLive = true; return true;
       };
       if (c.state === 'running') return go(); c.resume().then(go, function () {}); return false;
