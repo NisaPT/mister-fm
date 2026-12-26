@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), www = path.join(__dirname, '..', 'www'), nm = path.join(__dirname, '..', 'node_modules');
 fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive: true });
-['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'privacidade.html', 'termos.html', 'apagar-conta.html']
+['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'intro.mp4', 'privacidade.html', 'termos.html', 'apagar-conta.html']
   .forEach((f) => { if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(www, f)); });
 // v182: variante «v1 sem loja nem anúncios» (app/variante.json). O firebase-config.js do pacote recebe loja:false; o do site fica como está.
 const vr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'variante.json'), 'utf8'));

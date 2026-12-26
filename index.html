@@ -16410,10 +16410,10 @@ if (typeof module !== 'undefined') module.exports = G;
 
   var done = 0, raf = 0, t0 = 0;
   function end() {
-    if (done) return; done = 1; cancelAnimationFrame(raf); try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
+    if (done) return; done = 1; cancelAnimationFrame(raf); try { vdone = 1; clearTimeout(vtimer); if (vid) { vid.pause(); if (vid.parentNode) vid.parentNode.removeChild(vid); vid = null; } } catch (e) { } try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) {} removeEventListener('resize', onr); removeEventListener('keydown', onk, true);
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
-  function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (vid && !vdone) vend(); else end(); } }
   function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(5.6); }
   // v185: «Tocar para jogar» (só em telemóvel/tablet de toque, fora de ecrã inteiro, da app instalada e da app Android): o toque pede ecrã inteiro + horizontal e só então começa a animação
   var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
@@ -16422,7 +16422,7 @@ if (typeof module !== 'undefined') module.exports = G;
     gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
   function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
   function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
-  function press(e) { if (e) e.stopPropagation(); if (gate) begin(); else end(); }
+  function press(e) { if (e) e.stopPropagation(); if (vid && !vdone) vend(); else if (gate) begin(); else end(); }
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
@@ -16433,12 +16433,40 @@ if (typeof module !== 'undefined') module.exports = G;
     if (lastN) { var dt = now - lastN; slow = dt > 40 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 6) lite = true; } lastN = now; // aparelho lento: sem brilhos nem partículas a mais
     var r = (now - t0) / 1000; if (r >= REAL) { end(); return; } draw(r * SPEED); raf = requestAnimationFrame(tick);
   }
+  function startAnim() {
+  if (done) return;
   draw(0);
   if (gate) {
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
   } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
+  }
+  // v221: vídeo de abertura da marca (intro.mp4, 720p, ~1,9 MB) ANTES do nome e do logo. Falha em silêncio (sem ficheiro, erro, autoplay bloqueado, arranque > 3 s) e passa logo à animação.
+  // Tenta com som (respeita Opções → Sons); se o browser recusar, repete sem som. Tocar no ecrã salta só o vídeo.
+  var vid = null, vdone = 0, vtimer = 0;
+  function vend() {
+    if (vdone) return; vdone = 1; clearTimeout(vtimer);
+    if (vid) { try { vid.pause(); } catch (e) { } if (vid.parentNode) vid.parentNode.removeChild(vid); vid = null; }
+    cv.style.visibility = ''; if (!done) startAnim();
+  }
+  function vstart() {
+    var v;
+    try { v = document.createElement('video'); } catch (e) { return false; }
+    if (!v || !v.canPlayType || !v.canPlayType('video/mp4')) return false;
+    vid = v; v.src = 'intro.mp4'; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = false; v.disablePictureInPicture = true;
+    v.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000';
+    var son = true; try { son = !window.MisterSom || MisterSom.on(); } catch (e) { }
+    v.muted = !son; v.volume = 0.8;
+    cv.style.visibility = 'hidden'; root.insertBefore(v, cv);
+    v.addEventListener('ended', vend); v.addEventListener('error', vend);
+    v.addEventListener('playing', function () { clearTimeout(vtimer); vtimer = setTimeout(vend, ((v.duration || 10) + 2) * 1000); }); // rede de segurança se o vídeo encravar a meio
+    vtimer = setTimeout(vend, 3000); // não arrancou em 3 s: segue para o nome e logo
+    var pp = v.play();
+    if (pp && pp.catch) pp.catch(function () { if (vdone || !vid) return; if (!v.muted) { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(vend); } else vend(); });
+    return true;
+  }
+  if (reduced || !vstart()) startAnim();
 })();
 </script>
 <script>/* v193: efeitos sonoros do Mister (MisterSom).
