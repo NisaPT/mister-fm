@@ -1,0 +1,75 @@
+name: Publicar servidor (Cloud Functions + regras do Firestore)
+# Só publica depois de o Nelson aprovar no ambiente «producao» (Settings → Environments → producao → Required reviewers).
+# Sem chave: entra na Google por Workload Identity Federation (ver mister/automatizacao/GUIA-LIGACAO-GOOGLE.md).
+# Ações fixadas por SHA (comentário = etiqueta). Para atualizar: escolher a nova etiqueta, copiar o SHA e rever.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/deploy-servidor.yml']
+concurrency: { group: deploy-servidor, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: CHECK=1 node tools/mk-motor.js
+      - run: cd functions && npm ci --ignore-scripts --no-audit --no-fund
+      - run: cd tests/rules && npm ci --no-audit --no-fund && npm test
+  publicar:
+    needs: testes
+    # Só a partir do main (também protegido no ambiente: Deployment branches = main)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: producao          # aprovação do Nelson aqui
+    permissions: { contents: read, id-token: write }
+    env:
+      MUNDO_SEM_OURO: ${{ vars.MUNDO_SEM_OURO }}
+      ADMOB_AD_UNIT: ${{ vars.ADMOB_AD_UNIT }}
+      ENFORCAR_APPCHECK: ${{ vars.ENFORCAR_APPCHECK }}
+      BONUS_PEPPER: ${{ secrets.BONUS_PEPPER }}
+      LOJA_DESLIGADA: ${{ vars.LOJA_DESLIGADA }}
+      SEM_APPCHECK_VAR: ${{ vars.BONUS_SEM_APPCHECK }}
+      SEM_APPCHECK_SEGREDO: ${{ secrets.BONUS_SEM_APPCHECK }}
+      TESTE_VAR: ${{ vars.ANUNCIOS_TESTE_UIDS }}
+      TESTE_SEGREDO: ${{ secrets.ANUNCIOS_TESTE_UIDS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      # Verificações antes de qualquer acesso à Google
+      - name: Recusar configuração insegura
+        run: |
+          set -e
+          [ -z "$TESTE_VAR" ] && [ -z "$TESTE_SEGREDO" ] || { echo "ANUNCIOS_TESTE_UIDS existe (variável ou segredo): apagar antes de publicar"; exit 1; }
+          [ -z "$(git ls-files 'functions/.env*')" ] || { echo "functions/.env* está no git: remover"; exit 1; }
+          [ -z "$SEM_APPCHECK_VAR" ] && [ -z "$SEM_APPCHECK_SEGREDO" ] || { echo "BONUS_SEM_APPCHECK existe: desliga o App Check, apagar antes de publicar"; exit 1; }
+          if [ -z "$ADMOB_AD_UNIT" ] && [ "$LOJA_DESLIGADA" != "true" ]; then echo "ADMOB_AD_UNIT vazio. Na v1 sem anúncios, definir a variável LOJA_DESLIGADA=true no ambiente producao (admobSSV continua a recusar tudo)"; exit 1; fi
+          [ -n "$BONUS_PEPPER" ] || { echo "BONUS_PEPPER vazio: definir no segredo do ambiente producao"; exit 1; }
+          [ "$ENFORCAR_APPCHECK" = "true" ] || { echo "ENFORCAR_APPCHECK tem de ser true"; exit 1; }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      # Instalar tudo ANTES de autenticar na Google (sem scripts de instalação)
+      - run: cd functions && npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/fb" --ignore-scripts --no-audit --no-fund firebase-tools@14.27.0
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      # functions/.env não está no git: recria-o a partir do ambiente «producao». Só escreve o que estiver definido.
+      - name: Escrever functions/.env
+        run: |
+          : > functions/.env
+          for k in MUNDO_SEM_OURO ADMOB_AD_UNIT ENFORCAR_APPCHECK BONUS_PEPPER; do
+            v="${!k}"; [ -n "$v" ] && printf '%s=%s\n' "$k" "$v" >> functions/.env
+          done
+          echo "Variáveis definidas: $(cut -d= -f1 functions/.env | tr '\n' ' ')"
+      - name: Publicar
+        run: '"$RUNNER_TEMP/fb/node_modules/.bin/firebase" deploy --only functions,firestore:rules --project mister---futebol --non-interactive'
+      - name: Confirmar funções ativas
+        run: '"$RUNNER_TEMP/fb/node_modules/.bin/firebase" functions:list --project mister---futebol --non-interactive'
