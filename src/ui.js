@@ -1,4 +1,4 @@
-var APP_V='v228'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v229'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2403,6 +2403,22 @@ var APP_V='v228'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return out;
   }
   // v228: botão «Continuar» no Mundo Livre (ideia 1 da Inês/Bruno): leva de decisão em decisão, sem andar pelo calendário. Só UI, com dados que já existem; não muda o servidor.
+  // v229: «Projetos em curso» (ideia 3, só ecrã): obras e olheiros lado a lado, com a hora a que cada um acaba (jornadas às 09:00 e 20:00, 1 jornada = 1 semana de jogo). Não cria prazos novos nem toca no servidor.
+  function projTickTxt(k) { // k = nº de jornadas a contar a partir de já (1 = a próxima)
+    var n = MD.proxima(), t = Date.now() + n.mins * 60000, i = MD.JORN.indexOf(n.h), x;
+    for (x = 1; x < k; x++) { var nx = MD.JORN[(i + 1) % 2]; t += (((nx - MD.JORN[i]) + 24) % 24) * 3600000; i = (i + 1) % 2; }
+    var dk = function (d) { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(d); } catch (e) { return ''; } }, d0 = dk(new Date()), d1 = dk(new Date(t)), d2 = dk(new Date(Date.now() + 86400000));
+    var when = d1 === d0 ? 'hoje' : d1 === d2 ? 'amanhã' : (function () { try { return new Date(t).toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d1; } })();
+    return when + ' às ' + MD.hh(MD.JORN[i]);
+  }
+  function projCard(h, c, d) {
+    var rows = [], pj = (c.proj || []);
+    pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, p.wl || 1); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
+    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
+    if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
+    if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
+    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
+  }
   function contSteps() {
     var h = H(), s = S(), c = myClub(), L = [], strip = function (t) { return String(t).replace(/<[^>]+>/g, ''); };
     if (!h || !s || !c || !U.mundo || U.mundo.replay) return L;
@@ -2653,6 +2669,7 @@ var APP_V='v228'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // para fazer
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
+    if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
     w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Joga as semanas sem ver os jogos ao vivo. Para sempre que houver mensagem ou pedido por resolver, e antes de taças, finais e da última jornada.</p><div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
