@@ -1902,6 +1902,11 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
         { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
     },
+    // v233: dilemas com prazo (ideia 5): cartão no Painel com 2 opções; se não responderes até à próxima jornada, aplica-se «ignorar»
+    dilCard: function (h) {
+      var d = h.dil, D = d && typeof d.k === 'string' && Object.prototype.hasOwnProperty.call(G.DIL, d.k) ? G.DIL[d.k] : null; if (!D || !G.S.ritmo2) return '';
+      return nxCard('<p class="nx-sub" style="margin:0 0 8px">' + esc(D.x(d.n)) + '</p><div class="nx-acts">' + D.o.map(function (o, i) { return '<button' + (i ? '' : ' class="pri"') + ' data-act="dilresp" data-id="' + d.id + '" data-o="' + i + '">' + esc(o.n) + '<br><small style="opacity:.85">' + esc(o.r) + '</small></button>'; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">Responde antes da próxima jornada, ' + MD.nextTxt() + '. Sem resposta: ' + esc(D.ig.r) + '.</p>', { t: 'Dilema: ' + esc(D.t(d.n)), ic: D.ic, d: 0, cls: 'h-dil hot' });
+    },
     // v232: semana temática (ideia 4): cada dia da semana (Lisboa) tem um foco. Só texto e atalhos; não muda regras nem servidor.
     TEMA: [
       { d: 'Dom', ic: '🛋️', t: 'Dia de balanço', x: 'Vê o resumo da semana e prepara a próxima.', tab: 'news' },
@@ -2701,6 +2706,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
+    if (U.mundo && !U.mundo.replay) { var dlc = MD.dilCard(h); if (dlc) w.push(dlc); } // v233
     if (U.mundo && !U.mundo.replay) w.push(MD.temaCard()); // v232
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
@@ -5977,6 +5983,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'invuse': invUse(d.k); break;
       case 'invdbl': invDone(G.invDbl(S().turn)); break;
       case 'clkopen': clkOpen(d.k); break;
+      case 'dilresp': { var rd = G.dilemaResp(S().turn, +d.id, +d.o); toast(rd.txt, !rd.ok); render(); break; } // v233
       case 'bkopen': bkOpen(); break;
       case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
       case 'fxopen': fxOpen(); break;

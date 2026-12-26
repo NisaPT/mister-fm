@@ -1396,6 +1396,41 @@ var G = (function () {
     });
   }
 
+  // ---------- v233: dilemas com prazo (ideia 5 do CALENDARIO-NAO-ABORRECER.md, só Mundo Livre) ----------
+  // Até 1 dilema aberto por treinador. Chega numa jornada (60%), dura DIL_WK jornada(s) e, se não responderes, aplica-se o efeito de «ignorar». Só moral e condição, valores pequenos; sem dinheiro, sem Ouro.
+  var DIL_WK = 1, DIL_P = 0.6, DIL = {
+    tit: { ic: '🧑‍💼', t: function (n) { return n + ' exige ser titular'; }, x: function (n) { return n + ' diz que merece jogar mais e pede uma resposta antes da próxima jornada.'; },
+      o: [{ n: 'Prometer minutos', r: 'moral dele +6', f: function (p) { p.mor = Math.min(100, p.mor + 6); } }, { n: 'Dizer que tem de ganhar o lugar', r: 'moral dele −4', f: function (p) { p.mor = Math.max(0, p.mor - 4); } }], ig: { r: 'moral dele −3', f: function (p) { p.mor = Math.max(0, p.mor - 3); } } },
+    fol: { ic: '🛌', t: function (n) { return 'Os jogadores pedem folga'; }, x: function (n) { return 'O plantel pede um dia de descanso antes da próxima jornada.'; },
+      o: [{ n: 'Dar folga', r: 'condição +6, moral +1', f: function (p) { p.fit = Math.min(100, p.fit + 6); p.mor = Math.min(100, p.mor + 1); } }, { n: 'Manter o treino', r: 'moral −1', f: function (p) { p.mor = Math.max(0, p.mor - 1); } }], ig: { r: 'moral −1', f: function (p) { p.mor = Math.max(0, p.mor - 1); } }, all: 1 },
+    cap: { ic: '🗞️', t: function (n) { return 'Entrevista sobre ' + n; }, x: function (n) { return 'Um jornalista pergunta-te pelo momento de ' + n + '. O que dizes?'; },
+      o: [{ n: 'Elogiar', r: 'moral dele +4', f: function (p) { p.mor = Math.min(100, p.mor + 4); } }, { n: 'Pedir mais dele', r: 'moral dele −2', f: function (p) { p.mor = Math.max(0, p.mor - 2); } }], ig: { r: 'sem efeito', f: function () {} } }
+  };
+  function dilOf(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(DIL, k) ? DIL[k] : null; }
+  function dilApply(h, c, d, o) {
+    var P = d.p != null ? S.players[d.p] : null, D = dilOf(d.k), sq = D.all ? squad(c.id) : (P && P.club === c.id ? [P] : []);
+    sq.forEach(function (p) { o.f(p); });
+  }
+  function dilemaWeek() {
+    if (!S.ritmo2) return;
+    S.humans.forEach(function (h) {
+      var c = S.clubs[h.club]; if (!c) return;
+      if (h.dil) { h.dil.wl--; if (h.dil.wl <= 0) { var D = dilOf(h.dil.k); if (D) { dilApply(h, c, h.dil, D.ig); msg(h, '⏱️ Dilema sem resposta', 'Não respondeste a tempo (' + D.t(h.dil.n) + '): ' + D.ig.r + '.'); } h.dil = null; } }
+      if (!h.dil && rnd() < DIL_P) {
+        var sq = squad(c.id); if (!sq.length) return; var p = pick(sq), k = pick(Object.keys(DIL)), nm = pname(p);
+        h.dil = { id: S.week * 100 + ri(0, 99), k: k, p: p.id, n: nm, wl: DIL_WK };
+        msg(h, DIL[k].ic + ' Dilema: ' + DIL[k].t(nm), DIL[k].x(nm) + ' Responde no Painel (cartão «Dilema»).');
+      }
+    });
+  }
+  function dilemaResp(hIdx, id, opt) {
+    var h = S.humans[hIdx], c = h && S.clubs[h.club], d = h && h.dil; opt = Math.floor(Number(opt));
+    if (!c) return { ok: false, txt: 'Sem clube.' };
+    if (!d || d.id !== Number(id)) return { ok: false, txt: 'Esse dilema já acabou.' };
+    var D = dilOf(d.k); if (!D || !(opt >= 0 && opt < D.o.length)) return { ok: false, txt: 'Opção inválida.' };
+    dilApply(h, c, d, D.o[opt]); h.dil = null; return { ok: true, txt: '🗨️ ' + D.o[opt].n + ': ' + D.o[opt].r + '.' };
+  }
+
   // ---------- prémios e multas do clube em cada jogo ----------
   // v112: o prémio por jogo depende só da DIVISÃO (e do país), igual para todos os clubes da mesma divisão; não depende do valor do clube nem das instalações
   // v148: jogo demasiado fácil nas divisões de topo; prémios por jogo cortados (mais nos escalões altos: -58% na 1.ª divisão, -20% nas últimas)
@@ -1952,7 +1987,7 @@ var G = (function () {
     tmWeek(); // v203: Taça do Mundo (só Mundo Livre)
     // finanças, recuperação
     S.clubs.forEach(function (c) { var tvb = c.human >= 0 ? Math.round(c.tv * (1 + skOfClub(c, 'com', 'L') / 100)) : c.tv; c.bal += tvb - wageBill(c.id) - (c.human >= 0 ? upkeep(c) : 0); if (c.human >= 0) { led(c, 'tv', tvb); led(c, 'wages', -(wageBill(c.id) - staffBill(c.id))); led(c, 'staff', -staffBill(c.id)); led(c, 'upkeep', -upkeep(c)); } });
-    ctWeek(); projWeek(); bancoWeek(); faixaWeek();
+    ctWeek(); projWeek(); bancoWeek(); faixaWeek(); dilemaWeek();
     for (var k in S.players) {
       var p = S.players[k];
       var pc = p.club >= 0 ? S.clubs[p.club] : null;
@@ -4687,7 +4722,7 @@ var G = (function () {
     swapWait: swapWait, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, nameCool: nameCool, clubRename: clubRename, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
-    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
+    RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
     rwCash: rwCash, worldCatalog: worldCatalog, mundoAdd: mundoAdd, mundoDrop: mundoDrop, mundoPublico: mundoPublico, mundoPrivado: mundoPrivado, mundoSetPrivado: mundoSetPrivado, valueOf: valueOf, wageFor: wageFor, leagueRank: leagueRank, teamLevel: teamLevel, xgPair: xgPair, penalties: penalties
