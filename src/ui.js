@@ -1902,6 +1902,21 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return nxCard('<div class="nx-lis">' + rows + '</div><p class="nx-sub" style="margin:8px 0 0">' + (n === L.length ? '🎉 Missões de hoje feitas. ' : '') + 'Valor fixo, máximo ' + money(G.DM_CAP) + ' por dia, sem Ouro nem sorteios. Novas à meia-noite (Lisboa). Próxima jornada ' + MD.nextTxt() + '.</p>',
         { t: 'Missões do dia', ic: '🗓️', n: n + '/' + L.length, d: 0, cls: 'h-hoje', r: MD.cdPill() });
     },
+    // v232: semana temática (ideia 4): cada dia da semana (Lisboa) tem um foco. Só texto e atalhos; não muda regras nem servidor.
+    TEMA: [
+      { d: 'Dom', ic: '🛋️', t: 'Dia de balanço', x: 'Vê o resumo da semana e prepara a próxima.', tab: 'news' },
+      { d: 'Seg', ic: '🏋️', t: 'Dia de treino', x: 'Plantel, condição e pontos de evolução.', tab: 'squad' },
+      { d: 'Ter', ic: '💼', t: 'Dia de mercado', x: 'Propostas, livres e contratos.', tab: 'transfers' },
+      { d: 'Qua', ic: '🏆', t: 'Dia de taças e amigáveis', x: 'Taças, jogos de treino e torneios.', tab: 'cups' },
+      { d: 'Qui', ic: '🔭', t: 'Dia de olheiros', x: 'Academia, olheiros e jovens.', tab: 'youth' },
+      { d: 'Sex', ic: '⚽', t: 'Dia de jogo', x: 'Define o onze e a tática antes das jornadas.', tab: 'tactics' },
+      { d: 'Sáb', ic: '⚽', t: 'Dia de jogo', x: 'Define o onze e a tática antes das jornadas.', tab: 'tactics' }
+    ],
+    temaHoje: function () { var wd = 0; try { wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Date().toLocaleDateString('en-US', { timeZone: 'Europe/Lisbon', weekday: 'short' })); } catch (e) {} return Math.max(0, wd); },
+    temaCard: function () {
+      var i = MD.temaHoje(), T = MD.TEMA[i], strip = MD.TEMA.map(function (t, k) { return '<span class="' + (k === i ? 'win' : 'dim') + '" style="margin-right:8px">' + (k === i ? '<b>' + t.d + '</b>' : t.d) + ' ' + t.ic + '</span>'; }).join('');
+      return nxCard('<div class="nx-lis">' + nxLi(T.ic, '<b>' + T.t + '</b><small>' + T.x + '</small>', { act: ' data-act="tab" data-t="' + T.tab + '"' }) + '</div><p class="nx-sub" style="margin:8px 0 0">' + strip + '</p><p class="nx-sub" style="margin:4px 0 0">É uma sugestão: podes fazer tudo todos os dias.</p>', { t: 'Foco de hoje', ic: '📅', d: 0, cls: 'h-tema' });
+    },
     // v203: Taça do Mundo (onda 2, peça 1): cartão no Painel do Mundo Livre. Só leitura: o sorteio, os jogos e os prémios são do servidor.
     tmCard: function (h) {
       var o = G.tmInfo(U.mundo.idx); if (!o) return '';
@@ -2686,6 +2701,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<div class="nx-acts"><button data-act="tab" data-t="tactics">📋 Tática</button>' + (G.featOpen(h, 'prep') ? '<button data-act="tab" data-t="prep">🎯 Preparação</button>' : '') + '</div></section>');
     }
     // para fazer
+    if (U.mundo && !U.mundo.replay) w.push(MD.temaCard()); // v232
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
