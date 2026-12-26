@@ -12,4 +12,5 @@ ok(o && o.st === 'rej' && pl.club === c.id, 'proposta recusada, jogador fica'); 
 for (let i = 0; i < 5; i++) G.endWeek(); ok(!h.fer, 'acaba ao fim de 6 jornadas'); ok(h.msgs.some(m => /Fim das férias/.test(m.t)), 'mensagem de fim');
 ok(!G.feriasLigar(hi, 3, 0).ok && h.ferCd > 0, 'cooldown de 30 dias'); for (let i = 0; i < 60; i++) G.endWeek();
 ok(G.feriasLigar(hi, 7, 0).ok, 'volta a poder ligar'); ok(G.feriasParar(hi).ok && !h.fer && !G.feriasParar(hi).ok, 'parar');
+h.dil = null; G.feriasLigar(hi, 3, 0) || 0; h.ferCd = 0; G.feriasLigar(hi, 3, 0); h.dil = { id: 5, k: 'tit', p: null, n: 'X', wl: 1 }; G.endWeek(); ok(!h.dil, 'de férias não há dilemas');
 console.log(bad ? 'FALHOU' : 'PASSOU'); process.exit(bad ? 1 : 0);

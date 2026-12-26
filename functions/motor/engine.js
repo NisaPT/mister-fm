@@ -1415,6 +1415,7 @@ var G = (function () {
     if (!S.ritmo2) return;
     S.humans.forEach(function (h) {
       var c = S.clubs[h.club]; if (!c) return;
+      if (h.fer) { h.dil = null; return; } // v234: de férias não há dilemas (nem «ignorar» a penalizar)
       if (h.dil) { h.dil.wl--; if (h.dil.wl <= 0) { var D = dilOf(h.dil.k); if (D) { dilApply(h, c, h.dil, D.ig); msg(h, '⏱️ Dilema sem resposta', 'Não respondeste a tempo (' + D.t(h.dil.n) + '): ' + D.ig.r + '.'); } h.dil = null; } }
       if (!h.dil && rnd() < DIL_P) {
         var sq = squad(c.id); if (!sq.length) return; var p = pick(sq), k = pick(Object.keys(DIL)), nm = pname(p);
