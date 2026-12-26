@@ -18,6 +18,8 @@ npm install --legacy-peer-deps
 npm run android:init      # gera app/android (não vai para o git), copia o jogo e sincroniza
 npm run android:debug     # APK de teste em android/app/build/outputs/apk/debug
 ```
+Verificado a 18/12/2026 (Node 24.24, JDK 21, SDK com `platforms;android-37.0` e `build-tools;37.0.0`): o APK de depuração e o `.aab` compilam; `targetSdk`/`compileSdk` = 37 (≥ 36 exigido pela Google). Defina `ANDROID_HOME` antes de compilar. Se voltar a ligar o AdMob, use `@capacitor-community/admob` ≥ 9 (a 8.x não compila com o Gradle plugin 9 do Capacitor 9). O `.aab` sai sem assinatura: assine-o com a chave de envio (`jarsigner`) ou configure o `signingConfig` fora do repositório.
+
 Depois de mudar o jogo: `cd src && python3 build.py` (na raiz) e `npm run android:sync` aqui.
 
 ## Passos que só a Nelson pode fazer
