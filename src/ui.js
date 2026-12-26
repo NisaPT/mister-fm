@@ -1905,7 +1905,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v233: dilemas com prazo (ideia 5): cartão no Painel com 2 opções; se não responderes até à próxima jornada, aplica-se «ignorar»
     dilCard: function (h) {
       var d = h.dil, D = d && typeof d.k === 'string' && Object.prototype.hasOwnProperty.call(G.DIL, d.k) ? G.DIL[d.k] : null; if (!D || !G.S.ritmo2) return '';
-      return nxCard('<p class="nx-sub" style="margin:0 0 8px">' + esc(D.x(d.n)) + '</p><div class="nx-acts">' + D.o.map(function (o, i) { return '<button' + (i ? '' : ' class="pri"') + ' data-act="dilresp" data-id="' + d.id + '" data-o="' + i + '">' + esc(o.n) + '<br><small style="opacity:.85">' + esc(o.r) + '</small></button>'; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">Responde antes da próxima jornada, ' + MD.nextTxt() + '. Sem resposta: ' + esc(D.ig.r) + '.</p>', { t: 'Dilema: ' + esc(D.t(d.n)), ic: D.ic, d: 0, cls: 'h-dil hot' });
+      return nxCard('<p class="nx-sub" style="margin:0 0 8px">' + esc(D.x(d.n)) + '</p><div class="nx-acts">' + D.o.map(function (o, i) { return '<button' + (i ? '' : ' class="pri"') + ' data-act="dilresp" data-id="' + d.id + '" data-o="' + i + '">' + esc(o.n) + '<br><small style="opacity:.85">' + esc(o.r) + '</small></button>'; }).join('') + '</div><p class="nx-sub" style="margin:8px 0 0">Responde até ' + projTickTxt(Math.max(1, d.wl)) + '. Sem resposta: ' + esc(D.ig.r) + '.</p>', { t: 'Dilema: ' + esc(D.t(d.n)), ic: D.ic, d: 0, cls: 'h-dil hot' });
     },
     // v232: semana temática (ideia 4): cada dia da semana (Lisboa) tem um foco. Só texto e atalhos; não muda regras nem servidor.
     TEMA: [

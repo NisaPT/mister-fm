@@ -1398,18 +1398,18 @@ var G = (function () {
 
   // ---------- v233: dilemas com prazo (ideia 5 do CALENDARIO-NAO-ABORRECER.md, só Mundo Livre) ----------
   // Até 1 dilema aberto por treinador. Chega numa jornada (60%), dura DIL_WK jornada(s) e, se não responderes, aplica-se o efeito de «ignorar». Só moral e condição, valores pequenos; sem dinheiro, sem Ouro.
-  var DIL_WK = 1, DIL_P = 0.6, DIL = {
-    tit: { ic: '🧑‍💼', t: function (n) { return n + ' exige ser titular'; }, x: function (n) { return n + ' diz que merece jogar mais e pede uma resposta antes da próxima jornada.'; },
-      o: [{ n: 'Prometer minutos', r: 'moral dele +6', f: function (p) { p.mor = Math.min(100, p.mor + 6); } }, { n: 'Dizer que tem de ganhar o lugar', r: 'moral dele −4', f: function (p) { p.mor = Math.max(0, p.mor - 4); } }], ig: { r: 'moral dele −3', f: function (p) { p.mor = Math.max(0, p.mor - 3); } } },
-    fol: { ic: '🛌', t: function (n) { return 'Os jogadores pedem folga'; }, x: function (n) { return 'O plantel pede um dia de descanso antes da próxima jornada.'; },
-      o: [{ n: 'Dar folga', r: 'condição +6, moral +1', f: function (p) { p.fit = Math.min(100, p.fit + 6); p.mor = Math.min(100, p.mor + 1); } }, { n: 'Manter o treino', r: 'moral −1', f: function (p) { p.mor = Math.max(0, p.mor - 1); } }], ig: { r: 'moral −1', f: function (p) { p.mor = Math.max(0, p.mor - 1); } }, all: 1 },
+  var DIL_WK = 2, DIL_P = 0.6, mor = function (p, v) { p.mor = clamp(p.mor + v, 0, 100); }, DIL = {
+    tit: { ic: '🧑‍💼', t: function (n) { return n + ' exige ser titular'; }, x: function (n) { return n + ' diz que merece jogar mais e pede uma resposta.'; },
+      o: [{ n: 'Prometer minutos', r: 'moral dele +6, mas −2 ao titular da posição', f: function (p, T) { mor(p, 6); var t = T.filter(function (q) { return q.id !== p.id && q.pos === p.pos; }).sort(function (a, b) { return b.ca - a.ca; })[0]; if (t) mor(t, -2); } }, { n: 'Dizer que tem de ganhar o lugar', r: 'moral dele −2', f: function (p) { mor(p, -2); } }], ig: { r: 'moral dele −3', f: function (p) { mor(p, -3); } } },
+    fol: { ic: '🛌', t: function () { return 'Os jogadores pedem folga'; }, x: function () { return 'O plantel pede um dia de descanso.'; },
+      o: [{ n: 'Dar folga', r: 'condição +6, moral −1 (perdem o ritmo)', f: function (p) { p.fit = Math.min(100, p.fit + 6); mor(p, -1); } }, { n: 'Manter o treino', r: 'moral +1, condição −3', f: function (p) { mor(p, 1); p.fit = Math.max(0, p.fit - 3); } }], ig: { r: 'moral −1', f: function (p) { mor(p, -1); } }, all: 1 },
     cap: { ic: '🗞️', t: function (n) { return 'Entrevista sobre ' + n; }, x: function (n) { return 'Um jornalista pergunta-te pelo momento de ' + n + '. O que dizes?'; },
-      o: [{ n: 'Elogiar', r: 'moral dele +4', f: function (p) { p.mor = Math.min(100, p.mor + 4); } }, { n: 'Pedir mais dele', r: 'moral dele −2', f: function (p) { p.mor = Math.max(0, p.mor - 2); } }], ig: { r: 'sem efeito', f: function () {} } }
+      o: [{ n: 'Elogiar', r: 'moral dele +4, mas −1 aos colegas (ciúmes)', f: function (p, T) { mor(p, 4); T.forEach(function (q) { if (q.id !== p.id) mor(q, -1); }); } }, { n: 'Falar com discrição', r: 'moral dele +1', f: function (p) { mor(p, 1); } }], ig: { r: 'sem efeito', f: function () {} } }
   };
   function dilOf(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(DIL, k) ? DIL[k] : null; }
   function dilApply(h, c, d, o) {
     var P = d.p != null ? S.players[d.p] : null, D = dilOf(d.k), sq = D.all ? squad(c.id) : (P && P.club === c.id ? [P] : []);
-    sq.forEach(function (p) { o.f(p); });
+    var T = squad(c.id); sq.forEach(function (p) { o.f(p, T); });
   }
   function dilemaWeek() {
     if (!S.ritmo2) return;
