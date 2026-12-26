@@ -176,8 +176,10 @@
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
     gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)
-  function snd() { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : !t0 ? 0 : (performance.now() - t0) / 1000; }); } catch (e) {} }
-  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); snd(); }
+  // v223: som novo e contínuo (audio.js, introPlay). base 0 = acompanha o vídeo (tempo = vídeo); base 10 = só a animação do nome (vídeo falhou ou foi saltado)
+  function snd(base) { try { if (window.MisterSom && MisterSom.intro) MisterSom.intro(function () { return done || reduced ? Infinity : base ? (!t0 ? 0 : (performance.now() - t0) / 1000) : (vid && !vdone ? vid.currentTime : 10 + (!t0 ? 0 : (performance.now() - t0) / 1000)); }, base); } catch (e) {} }
+  function sndAnim() { try { if (window.MisterSom && MisterSom.live && MisterSom.live()) return; } catch (e) {} snd(10); }
+  function begin() { gate = 0; if (gb && gb.parentNode) gb.parentNode.removeChild(gb); try { window.misterFull(); } catch (e) {} setTimeout(size, 350); t0 = 0; lastN = 0; raf = requestAnimationFrame(tick); sndAnim(); }
   function press(e) { if (e) e.stopPropagation(); if (vid && !vdone) vend(); else if (gate) begin(); else end(); }
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
@@ -196,14 +198,16 @@
     gb = document.createElement('div'); gb.textContent = T[2];
     gb.style.cssText = 'position:absolute;left:50%;bottom:14%;white-space:nowrap;transform:translateX(-50%);padding:14px 30px;border-radius:30px;background:#19c37d;color:#04110b;font:700 20px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 0 28px rgba(25,195,125,.55);pointer-events:none;animation:nisgate 1.4s ease-in-out infinite';
     var st = document.createElement('style'); st.textContent = '@keyframes nisgate{50%{transform:translateX(-50%) scale(1.06)}}@media (prefers-reduced-motion:reduce){#nisIntro div{animation:none!important}}'; root.appendChild(st); root.appendChild(gb);
-  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') snd(); else addEventListener('load', snd); } // o audio.js carrega depois deste ficheiro: espera pelo load
+  } else { raf = requestAnimationFrame(tick); if (document.readyState === 'complete') sndAnim(); else addEventListener('load', sndAnim); } // o audio.js carrega depois deste ficheiro: espera pelo load
   }
   // v221: vídeo de abertura da marca (intro.mp4, 720p, ~1,9 MB) ANTES do nome e do logo. Falha em silêncio (sem ficheiro, erro, autoplay bloqueado, arranque > 3 s) e passa logo à animação.
   // O vídeo não tem áudio (v222: sem a voz; os efeitos do original não se separam dela), por isso o autoplay não é bloqueado. Tocar no ecrã salta só o vídeo.
-  var vid = null, vdone = 0, vtimer = 0;
-  function vend() {
+  var vid = null, vdone = 0, vtimer = 0, vsnd = 0;
+  function vend(ev) {
     if (vdone) return; vdone = 1; clearTimeout(vtimer);
-    if (vid) { try { vid.pause(); } catch (e) { } if (vid.parentNode) vid.parentNode.removeChild(vid); vid = null; }
+    var natural = !!(ev && ev.type === 'ended'), v = vid; vid = null;
+    if (!natural) { try { if (window.MisterSom && MisterSom.introStop) MisterSom.introStop(); } catch (e) { } } // saltado/falhou: o som do vídeo pára e só toca o do nome
+    if (v) { try { v.pause(); } catch (e) { } if (natural) { v.style.transition = 'opacity .4s'; v.style.opacity = 0; setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 450); } else if (v.parentNode) v.parentNode.removeChild(v); }
     cv.style.visibility = ''; if (!done) startAnim();
   }
   function vstart() {
@@ -215,7 +219,7 @@
     v.muted = true;
     cv.style.visibility = 'hidden'; root.insertBefore(v, cv);
     v.addEventListener('ended', vend); v.addEventListener('error', vend);
-    v.addEventListener('playing', function () { clearTimeout(vtimer); vtimer = setTimeout(vend, ((v.duration || 10) + 2) * 1000); }); // rede de segurança se o vídeo encravar a meio
+    v.addEventListener('playing', function () { if (!vsnd) { vsnd = 1; snd(0); } clearTimeout(vtimer); vtimer = setTimeout(vend, ((v.duration || 10) + 2) * 1000); }); // rede de segurança se o vídeo encravar a meio
     vtimer = setTimeout(vend, 3000); // não arrancou em 3 s: segue para o nome e logo
     var pp = v.play();
     if (pp && pp.catch) pp.catch(function () { if (vdone || !vid) return; if (!v.muted) { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(vend); } else vend(); });
