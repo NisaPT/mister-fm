@@ -1513,6 +1513,14 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         : '<p class="dim">Não há obras em curso. Começa uma em <b>Clube → Instalações</b> e volta aqui.</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">Fechar</button></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>⏩ Dias bancados</h2>' + html + '</div></div>');
   }
+  // v231: faixas em paralelo (ideia 3)
+  function fxOpen() {
+    var h = H(), L = h.fx || [], free = L.length < G.FX_SLOTS, html;
+    html = '<p>Tens <b>' + G.FX_SLOTS + ' faixas</b> para tarefas curtas, ao mesmo tempo que as obras. Acabam nas jornadas (09:00 e 20:00). São grátis e não se aceleram com Ouro.</p>' +
+      (L.length ? '<div class="invb">' + L.map(function (x, i) { var F = G.FX[x.k]; return '<button class="todo2" data-act="fxcancel" data-i="' + i + '"><span class="grow"><b>' + F.ic + ' ' + esc(F.n) + '</b> <span class="dim">acaba ' + projTickTxt(Math.max(1, Math.ceil(x.wl - 1e-6))) + '</span><br><small class="dim">Tocar para cancelar</small></span><span class="dim">✕</span></button>'; }).join('') + '</div>' : '') +
+      '<div class="invb">' + Object.keys(G.FX).map(function (k) { var F = G.FX[k], on = L.some(function (x) { return x.k === k; }); return '<button class="todo2" data-act="fxstart" data-k="' + k + '"' + (free && !on ? '' : ' disabled') + '><span class="grow"><b>' + F.ic + ' ' + esc(F.n) + '</b> <span class="dim">' + F.wk + (F.wk === 1 ? ' jornada' : ' jornadas') + '</span><br><small class="dim">' + esc(F.d) + '</small></span><span class="dim">›</span></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="closeov">Fechar</button></div>';
+    closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>⏱️ Faixas</h2>' + html + '</div></div>');
+  }
   // v83: Bilhete de nível no estádio (+10% de lugares na hora, sem custos)
   function lvlStadBtn(c) {
     var E = G.lvlStadPlan(c), smax = G.stadMax(c), ex = G.expandPlan(c, 10);
@@ -2426,8 +2434,9 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
     if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
-    if (!pj.length && !sc) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
-    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc, d: d, cls: 'h-proj' });
+    if (S().ritmo2) { var fx = h.fx || []; fx.forEach(function (x, i) { var F = G.FX[x.k]; if (F) rows.push(nxLi(F.ic, '<b>' + esc(F.n) + '</b><small>Acaba ' + projTickTxt(Math.max(1, Math.ceil(x.wl - 1e-6))) + '</small>', { act: ' data-act="fxopen"', r: 'Faixa' })); }); if (fx.length < G.FX_SLOTS) rows.push(nxLi('➕', '<b>Faixa livre (' + fx.length + ' de ' + G.FX_SLOTS + ')</b><small>Põe uma tarefa curta a correr: treino, balneário ou olheiros.</small>', { act: ' data-act="fxopen"' })); } // v231
+    if (!pj.length && !sc && !(S().ritmo2 && (h.fx || []).length)) rows.unshift(nxLi('💤', '<b>Nada em curso</b><small>Começa uma obra em Clube ou manda um olheiro à Academia: correm os dois ao mesmo tempo.</small>', { act: ' data-act="tab" data-t="club"' }));
+    return nxCard('<div class="nx-lis">' + rows.join('') + '</div>', { t: 'Projetos em curso', ic: '⏱️', n: pj.length + sc + (S().ritmo2 ? (h.fx || []).length : 0), d: d, cls: 'h-proj' });
   }
   function contSteps() {
     var h = H(), s = S(), c = myClub(), L = [], strip = function (t) { return String(t).replace(/<[^>]+>/g, ''); };
@@ -5997,6 +6006,9 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'clkopen': clkOpen(d.k); break;
       case 'bkopen': bkOpen(); break;
       case 'bkuse': { var rb = G.bancoDia(S().turn, d.k); toast(rb.txt, !rb.ok); render(); if (rb.ok && G.projOf(myClub(), d.k)) bkOpen(); break; } // v230
+      case 'fxopen': fxOpen(); break;
+      case 'fxstart': { var rf = G.faixaIniciar(S().turn, d.k); toast(rf.txt, !rf.ok); render(); fxOpen(); break; } // v231
+      case 'fxcancel': { var rc = G.faixaCancelar(S().turn, d.i); toast(rc.txt, !rc.ok); render(); fxOpen(); break; }
       case 'clkuse': invDone(G.invClk(S().turn, d.c, d.k)); break;
       case 'invlvl': invDone(d.k === 'cap' ? G.invLvlStad(S().turn) : G.invLvl(S().turn, d.k)); break;
       case 'invpts': invDone(G.invPts(S().turn, +document.getElementById('invp').value, +document.getElementById('invn').value)); break;
