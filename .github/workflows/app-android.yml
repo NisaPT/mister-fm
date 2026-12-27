@@ -1,6 +1,7 @@
 name: App Android (APK de teste)
 on:
   workflow_dispatch:
+permissions: { contents: write }
 jobs:
   debug:
     runs-on: ubuntu-latest
@@ -18,3 +19,9 @@ jobs:
       - run: cd app/android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: mister-debug-apk, path: app/android/app/build/outputs/apk/debug/*.apk }
+      - name: Guardar APK num ramo temporário
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk /tmp/mister-debug.apk
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan apk-temp; git rm -rf -q --cached . ; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/mister-debug.apk . ; git add mister-debug.apk; git commit -q -m apk; git push -f origin apk-temp
