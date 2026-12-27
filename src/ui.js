@@ -1,4 +1,4 @@
-var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -37,7 +37,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function cname(id) { return id >= 0 ? esc(club(id).name) : '<span class="dim">Livre</span>'; }
   function money(v) { return G.money(v); }
   function acls(v) { return v >= 16 ? 'a4' : v >= 11 ? 'a3' : v >= 6 ? 'a2' : 'a1'; }
-  function initials(n) { return n.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').split(' ').filter(function (w) { return w.length > 2 || /\d/.test(w); }).slice(0, 3).map(function (w) { return w[0]; }).join('').toUpperCase() || n.slice(0, 2).toUpperCase(); }
   var CPAL = { r: '#d0102a', b: '#1d4fa0', nb: '#0f2a5c', sk: '#7fc4ec', w: '#ffffff', k: '#15171c', g: '#0b8a3e', y: '#f4c20d', o: '#f08a00', mg: '#7d1f3d', pu: '#6a2f93', pk: '#f2a7c3', gr: '#8a929c', gd: '#d8b04a', br: '#5c3a1e', bg: '#a50044', bb: '#004d98' };
   var CRESTDEF = {}; (function () { 'Amarante:w k s|Chaves:b r s|Feirense:b w s|Penafiel:r k s|Lusitano Évora:g w s|Sanjoanense:w k s|Barakaldo:y k s|Unionistas:w k s|Algeciras:r w s|Antequera:g w s|Sant Andreu:r y s|UD Ourense:b w s|Lumezzane:r b s|Pergolettese:y b s|Renate:b k s|Union Brescia:b w s|Forlì:r w s|Grosseto:r w s|Casarano:r b s|Cavese:b w s|Scafatese:y b s|Amiens:w k s|Académico de Viseu:k w s|Alverca:r y s|Arouca:y b s|Benfica:r w p|Braga:r w p|Casa Pia:k w v|Estoril Praia:y b p|Estrela da Amadora:r g h|Famalicão:b w s|Gil Vicente:r b s|Marítimo:r g v|Moreirense:g w p|Nacional:k w s|Porto:b w s|Rio Ave:g w p|Santa Clara:r w p|Sporting CP:g w h|Vitória de Guimarães:w k p|Académica:k w p|AFS:g w p|Benfica B:r w p|Leixões:r w s|Portimonense:k w s|Porto B:b w s|Sporting CP B:g w h|Tondela:g y s|Torreense:r w p|Vizela:r w s|Farense:k w s|Leça:r w s|Mafra:r w s|Os Belenenses:nb w p|Covilhã:r w p|Varzim:k w s|Vitória SC B:w k p|Oliveirense:r w p|Sp. Braga B:r w p|Beira-Mar:y k s|Salgueiros:r w p|Vitória de Setúbal:g w s|Alverca B:r y s|Santa Clara B:r w p|Sporting de Viana do Alentejo:g w h|Chaves B:b w p|Arsenal:r w p|Aston Villa:mg sk p|Brentford:r w s|Bournemouth:r k s|Brighton:b w s|Chelsea:b w p|Coventry City:sk w p|Crystal Palace:b r s|Everton:b w p|Fulham:w k p|Hull City:o k s|Ipswich Town:b w p|Leeds United:w b p|Liverpool:r y p|Manchester City:sk w p|Manchester United:r w p|Newcastle United:k w s|Nottingham Forest:r w p|Sunderland:r w s|Tottenham Hotspur:w nb p|Birmingham City:b w p|Blackburn Rovers:b w v|Bolton Wanderers:w nb p|Bristol City:r w p|Burnley:mg sk p|Cardiff City:b w p|Charlton Athletic:r w p|Derby County:w k p|Lincoln City:r w s|Middlesbrough:r w p|Millwall:nb w p|Norwich City:y g p|Portsmouth:b w p|Preston North End:w nb p|Queens Park Rangers:b w h|Sheffield United:r w s|Southampton:r w s|Stoke City:r w s|Swansea City:w k p|Watford:y k p|West Bromwich Albion:nb w s|West Ham United:mg sk p|Wolverhampton:o k p|Wrexham:r w p|AFC Wimbledon:b y p|Barnsley:r w p|Blackpool:o w p|Bradford City:mg y s|Bromley:w k p|Burton Albion:y k p|Cambridge United:y k p|Doncaster Rovers:r w h|Huddersfield Town:b w s|Leicester City:b w p|Leyton Orient:r w p|Luton Town:o nb p|Mansfield Town:y b p|MK Dons:w r p|Notts County:k w s|Oxford United:y nb p|Peterborough United:b w p|Plymouth Argyle:g w p|Reading:b w h|Sheffield Wednesday:b w s|Stevenage:r w p|Stockport County:b w p|Wigan Athletic:b w p|Wycombe Wanderers:sk nb p|Alavés:b w s|Athletic Club:r w s|Atlético Madrid:r w s|Barcelona:bg bb s|Celta de Vigo:sk w p|Deportivo de La Coruña:b w s|Elche:w g p|Espanyol:b w s|Getafe:b w p|Levante:bg bb s|Málaga:sk w p|Osasuna:r nb p|Racing Santander:g w p|Rayo Vallecano:w r d|Real Betis:g w s|Real Madrid:w gd p|Real Sociedad:b w s|Sevilla:w r p|Valencia:w k p|Villarreal:y b p|Albacete:w r p|Almería:r w s|Andorra:b y p|Burgos:w k p|Cádiz:y b p|Castellón:k w s|Celta Fortuna:sk w p|Ceuta:w k p|Córdoba:g w s|Eibar:bg bb s|Eldense:b w p|Girona:r w s|Granada:r w s|Las Palmas:y b p|Leganés:b w s|Mallorca:r k p|Real Oviedo:b w p|Real Sociedad B:b w s|Sabadell:b w p|Sporting de Gijón:r w s|Tenerife:w b p|Real Valladolid:w pu p|Real Madrid Castilla:w gd p|Villarreal B:y b p|Bilbao Athletic:r w s|Cartagena:w k s|Huesca:b mg s|Real Zaragoza:w b p|Hércules:b w s|Real Murcia:r w p|Pontevedra:mg w p|Ponferradina:b w s|Mirandés:r k s|Lugo:r w s|Alcorcón:y b s|Gimnàstic:mg w p|Ibiza:sk w p|Racing de Ferrol:g w s|Deportivo Fabril:b w s|Atalanta:b k s|Bologna:r nb s|Cagliari:r nb s|Como:b w p|Fiorentina:pu w p|Frosinone:y b p|Genoa:r nb v|Inter:b k s|Juventus:k w s|Lazio:sk w p|Lecce:y r s|AC Milan:r k s|Monza:r w p|Napoli:sk w p|Parma:w y p|Roma:mg o p|Sassuolo:g k s|Torino:mg w p|Udinese:w k s|Venezia:k g v|Modena:y b s|Palermo:pk k p|Mantova:r w p|Ascoli:w k s|Pisa:b k s|Avellino:g w p|Cesena:w k p|Carrarese:y b s|Benevento:y r s|Cremonese:gr r s|Südtirol:w r p|Hellas Verona:y nb p|Padova:w r p|Sampdoria:b w p|Juve Stabia:y b p|Catanzaro:r y s|Arezzo:mg w p|Virtus Entella:w sk p|Vicenza:r w p|Empoli:b w p|Perugia:r w p|Bari:w r p|Cosenza:b r s|Crotone:r b s|Livorno:mg w p|Pescara:sk w s|Spezia:w k s|Reggiana:mg w p|Catania:r sk s|Salernitana:mg w p|Novara:sk w p|Cittadella:mg w p|Foggia:r k s|Juventus Next Gen:k w s|Inter U23:b k s|Atalanta U23:b k s|Augsburg:r g s|Union Berlin:r w p|Werder Bremen:g w p|Borussia Dortmund:y k p|Elversberg:w k p|Eintracht Frankfurt:r k s|Freiburg:r w p|Hamburger SV:w b p|Hoffenheim:b w p|Köln:w r p|RB Leipzig:w r p|Bayer Leverkusen:r k p|Mainz 05:r w p|Borussia Mönchengladbach:w g p|Bayern München:r w p|Paderborn:b k s|Schalke 04:b w s|VfB Stuttgart:w r p|Hertha BSC:b w s|Arminia Bielefeld:b w s|VfL Bochum:b w p|Eintracht Braunschweig:y b p|Energie Cottbus:r w p|Darmstadt 98:b w p|Dynamo Dresden:y k s|Greuther Fürth:w g p|Hannover 96:r k s|Heidenheim:r b s|Kaiserslautern:r w p|Karlsruher SC:b w p|Holstein Kiel:b w s|Magdeburg:b w s|Nürnberg:r k p|VfL Osnabrück:pu w p|St. Pauli:br w p|VfL Wolfsburg:g w p|Alemannia Aachen:y k s|MSV Duisburg:b w s|Fortuna Düsseldorf:r w p|Rot-Weiss Essen:r w p|Ingolstadt:r k s|Fortuna Köln:r w p|Viktoria Köln:r w p|Waldhof Mannheim:b k s|SV Meppen:b w s|Preußen Münster:g w s|Jahn Regensburg:r w p|Hansa Rostock:b w p|Saarbrücken:b k s|SC Verl:b w p|Wehen Wiesbaden:r w p|Würzburger Kickers:r w p|VfB Stuttgart II:w r p|Hoffenheim II:b w p|Auxerre:w b p|Le Havre:sk nb p|Le Mans:y r s|Lille:r w p|Lorient:o k p|Monaco:r w d|Nice:r k s|Paris Saint-Germain:nb r p|Strasbourg:b w p|Angers:k w s|Brest:r w p|Troyes:b w p|Paris FC:sk nb p|Marseille:w sk p|Toulouse:pu w p|Lens:r y s|Rennes:r k s|Lyon:w r p|Annecy:r w p|Boulogne:r w p|Clermont:r b s|Dijon:r w p|Dunkerque:b w p|Grenoble:b w p|Guingamp:r k s|Laval:o w s|Metz:mg w p|Montpellier:o nb p|Nancy:w r p|Nantes:y g p|Pau:y g p|Red Star:g w p|Reims:r w p|Rodez:r y s|Saint-Étienne:g w p|Sochaux:y b p|Elétrico:g w p|União de Leiria:b w p|Paços de Ferreira:y g p|Olhanense:r k s|Real Avilés:b w p|Cacereño:g w p|Cultural Leonesa:w r p|UD Logroñés:w r p|Mérida:k w s|Real Unión:w b p|Zamora:w k p|Atlético Madrileño:r w s|Europa:w b s|Real Jaén:w g p|AlbinoLeffe:sk nb s|Carpi:w r s|Lecco:sk nb s|Pro Vercelli:w k p|Trento:y b s|Treviso:w sk s|Campobasso:r b s|Gubbio:r b s|Latina:k b s|Ravenna:y r s|Sambenedettese:r b s|Torres:r b s|Vado:r b s|Vis Pesaro:r w p|Altamura:w r p|Audace Cerignola:gr r s|Barletta:w r p|Casertana:r b s|Monopoli:w g s|Picerno:r b s|Potenza:r b s|Savoia:w k s|Bastia:b w p|Quevilly Rouen:r k s|Rouen:r k s|Caen:b r s|Valenciennes:r w p|Cannes:r w p'.split('|').forEach(function (e) { var i = e.lastIndexOf(':'), n = e.slice(0, i), p = e.slice(i + 1).split(' '); CRESTDEF[n] = [CPAL[p[0]], CPAL[p[1]], p[2]]; }); })();
   var KWCOL = [[/^sporting|^sp\. /i, ['g', 'w', 'h']], [/benfica/i, ['r', 'w', 'p']], [/\bporto\b|^fc porto/i, ['b', 'w', 's']], [/acad[ée]mic/i, ['k', 'w', 'p']], [/belenenses/i, ['nb', 'w', 'p']], [/^vit[óo]ria/i, ['w', 'k', 'p']], [/^atl[ée]tico/i, ['r', 'w', 's']], [/^real (madrid|valladolid|mallorca)/i, ['w', 'nb', 'p']]];
@@ -165,7 +164,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // barba
     var bt = r(100) < (age > 21 ? 58 : 14) ? 1 + r(5) : (r(100) < 42 ? 6 : 0);
     var bc = hc, bs = '';
-    var jawY = [76, 78, 74, 77][jaw];
     if (bt === 1) bs = '<path d="M31 56q1 22 19 25q18-3 19-25q-3 9-8 11q-11 5-22 0q-5-2-8-11z" fill="' + bc + '" opacity=".85"/>';                      // cheia
     else if (bt === 2) bs = '<path d="M33 58q1 18 17 22q16-4 17-22q-3 8-8 10q-9 4-18 0q-5-2-8-10z" fill="' + bc + '" opacity=".6"/>';                          // curta
     else if (bt === 3) bs = '<path d="M44 70q6 3 12 0q0 8-6 9q-6-1-6-9z" fill="' + bc + '" opacity=".85"/><path d="M43 66q7 3 14 0" stroke="' + bc + '" stroke-width="2" fill="none"/>'; // pera + bigode
@@ -180,7 +178,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<path d="M43 69.6q3.5 1.4 7 .6q3.5.8 7-.6q-3 5.2-7 5.2q-4 0-7-5.2z" fill="#7a2f2f" opacity=".9"/><path d="M45 70.6h10v1.5h-10z" fill="#f5f2ee"/>',
       '<path d="M44.5 70.4q5.5 1.2 11 0" stroke="#5b2a28" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M44.6 70.4q-1 -1 -1.5 -2.2M55.4 70.4q1 -1 1.5 -2.2" stroke="' + dk + '" stroke-width=".8" fill="none"/>'
     ];
-    var lipC = dkc ? '#6a3030' : '#b0605a';
     var noses = [
       '<path d="M50 49v9q-3 2.5-1 3.6q1 .6 4 0" stroke="' + dk + '" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/><ellipse cx="46.8" cy="62" rx="1.1" ry=".7" fill="' + dk2 + '" opacity=".6"/><ellipse cx="53.2" cy="62" rx="1.1" ry=".7" fill="' + dk2 + '" opacity=".6"/>',
       '<path d="M50 48v10q-4 3-2.5 4.4q2.5 1 5 0q1.5-1.4-2.5-4.4" stroke="' + dk + '" stroke-width="1.2" fill="none" opacity=".65"/><ellipse cx="46" cy="62.4" rx="1.4" ry=".9" fill="' + dk2 + '" opacity=".65"/><ellipse cx="54" cy="62.4" rx="1.4" ry=".9" fill="' + dk2 + '" opacity=".65"/>',
@@ -931,7 +928,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   };
   var TZ_ORDER = ['home', 'news', 'squad', 'tactics', 'fixtures', 'league', 'coach', 'transfers', 'youth', 'dress', 'prep', 'club', 'acc', 'board', 'stats', 'world', 'live'];
   var TZ_FEAT = { transfers: 'transfers', youth: 'youth', dress: 'dress', prep: 'prep', club: 'club', acc: 'acc', board: 'board', stats: 'stats', world: 'world' };
-  var TZ_TIP = { home: 'Ganhas experiência de treinador com vitórias, títulos, jovens promovidos e bom ambiente no balneário.', transfers: 'Com nível de treinador mais alto, os jogadores aceitam contratos mais facilmente.', youth: 'Cada jovem promovido dá experiência de treinador, mais ainda se tiver muito potencial.', dress: 'Com nível mais alto há menos pedidos e a moral tende a ser maior.', world: 'A partir daqui tens o jogo todo aberto. Continua a subir de nível.' };
   function featK(k) { return G.FEAT.filter(function (f) { return f.k === k; })[0]; }
   function lockedFeat(tab) { var s = S(), h = s && s.humans && H(); if (!h) return null; var f = G.featOf(tab); return f && !G.featOpen(h, f.k) ? f : null; }
   function tzOf(tab) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ[TZ_ORDER[i]].tabs.indexOf(tab) >= 0) return TZ_ORDER[i]; return null; }
@@ -981,16 +977,15 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     tzTimer = setInterval(function () { if (!document.querySelector('.tzov') || U.screen === 'handover' || U.screen === 'title') { tzClose(); return; } tzPlace(); }, 300);
   }
   // modo: 'first' (primeira vez que entras na zona), 'review' (Ajuda), 'unlock' (nível novo), 'locked' (função ainda fechada)
-  function showTz(z, mode) {
+  function showTz(z, mode, tab) {
     var h = H(), Z = TZ[z], steps = Z.s, feat = null;
-    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); steps = [{ ic: feat.ic, t: Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + Z.s[0].x + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
+    if (mode === 'unlock' || mode === 'locked') { feat = featK(TZ_FEAT[z] || z); var onlT = mode === 'locked' && tab === 'online'; steps = [{ ic: onlT ? '🌐' : feat.ic, t: onlT ? 'Torneios online' : Z.t, x: mode === 'locked' ? '<span>Abre no nível ' + feat.lv + ' de treinador (estás no ' + G.coachLv(h) + ').</span> <span>' + (onlT ? 'Compete com outros treinadores em taças e campeonatos.' : Z.s[0].x) + '</span>' : 'Quando entrares pela primeira vez, mostro-te como funciona, passo a passo. ' + Z.s[0].x }]; }
     if (U.mundo && z === 'youth' && (mode === 'first' || mode === 'review')) steps = Z.s.slice(0, 1).concat([{ ic: '🌱', t: 'Torneio Jovem', x: 'Os teus jovens jogam todos os dias! O <b>Torneio Jovem</b> tem 4 jogos curtos contra equipas jovens. Cada jovem que joga ganha <b>+1 ponto de evolução</b>, e mais 1 se marcar, assistir ou for o homem do jogo. Há limites por dia, semana e mês, e nunca passam o potencial do jogador, por isso aproveita todos os dias. Os pontos gastam-se em <b>Treinos</b>. Começa já o primeiro torneio, no Painel ou aqui na Academia.' }], Z.s.slice(1)); // v201: o tutorial da Academia explica o Torneio Jovem desde o 1.º dia
     if (mode === 'first') { h.tz = h.tz || {}; h.tz[z] = 1; autosaveSoon(); }
     var all = TZ_ORDER.filter(function (k) { return tzOpen(h, k) && !tzSeen(h, k); }).length;
     tzOpenUI({ z: z, i: 0, mode: mode, steps: steps, feat: feat, all: all });
   }
   function tzOfFeat(k) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) return TZ_ORDER[i]; return 'home'; }
-  function showTut(k, mode) { var z = k; for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) z = TZ_ORDER[i]; showTz(z === 'base' ? 'home' : z, mode); }
   // v236: entrada imersiva. Na 1.ª vez de cada treinador numa carreira nova (sem tutoriais já vistos), antes do tutorial: túnel escuro, luz do estádio, boas-vindas do presidente. Toque ou Enter salta; no fim abre o tutorial.
   function entrada() {
     var h = H(), c = myClub(); if (!h || !c || h.ent || h.tzOld || (h.tz && Object.keys(h.tz).length) || h.lvAll || document.querySelector('.entov')) return;
@@ -2133,13 +2128,12 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!solo) h += '<div class="hm-on hm-in" style="--d:3"><p style="margin:0"><b>As salas vão fechar a ' + ROOMS_END + '.</b></p><p class="dim" style="margin:6px 0 0">Já não se criam salas novas. Os jogos que já tens aqui ficam abertos até essa data e depois são apagados, com os dados da sala. Para continuares a jogar, começa um <b>Novo jogo</b>: os torneios online com outros treinadores abrem dentro do jogo, a partir do nível ' + ONL_LV + '.</p>' + (sv ? '<button class="hm-resume" data-act="onresume" style="margin-top:8px"><span>Voltar à sala</span><b>' + esc(sv.code) + '</b><i aria-hidden="true">›</i></button>' : '') + '</div>';
     h += '<div id="msaves" class="hm-in" style="--d:4"><div class="hm-cont hm-skel"><span class="hm-k">A procurar jogos gravados…</span><b>&nbsp;</b><small>&nbsp;</small></div></div></section></div></div>';
     app.innerHTML = h;
-    var ci = $('#oncode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = $('[data-act=onjoin]'); if (b) b.click(); } };
     allSaves().then(function (l) {
       var el = $('#msaves'); if (!el || U.screen !== mode) return;
       var mine = l.filter(function (m) { return solo ? !hmOnline(m) : hmOnline(m); });
       var rows = mine.map(hmSaveRow).join('');
       el.innerHTML = rows ? '<div class="hm-list open"><div class="hm-lh">' + (solo ? 'Jogos gravados' : 'Salas e jogos gravados') + ' <span>' + mine.length + '</span></div><div class="hm-rows">' + rows + '</div></div>'
-        : '<div class="hm-cont hm-empty"><b>' + (solo ? 'Ainda não tens jogos gravados' : 'Ainda não tens jogos online gravados') + '</b><small>' + (solo ? 'Carrega em <b>Novo jogo</b> para começar.' : 'Não há salas para recuperar.') + '</small></div>';
+        : !solo && sv ? '' : '<div class="hm-cont hm-empty"><b>' + (solo ? 'Ainda não tens jogos gravados' : 'Ainda não tens jogos online gravados') + '</b><small>' + (solo ? 'Carrega em <b>Novo jogo</b> para começar.' : 'Não há salas para recuperar.') + '</small></div>';
     });
   }
   // ---------- título ----------
@@ -2160,7 +2154,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="hm-onl dim" style="margin:6px 4px 0;font-size:12px">🌐 Torneios online: dentro do jogo, a partir do nível ' + ONL_LV + ' de treinador.</p>' +
       (FEATURES.mundo && CLD.ok && AUTH() && AUTH().mundo ? '<button class="hm-tile hm-world" data-act="mdopen"><i aria-hidden="true">🌍</i><b>Modo Online</b><small>Um mundo aberto: escolhe um clube sem treinador</small></button>' : '') + '</div>' +
       '</div></section></div><input type="file" id="impf" accept=".json,application/json" style="display:none"></div>';
-    var ci = $('#oncode'); if (ci) ci.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = $('[data-act=onjoin]'); if (b) b.click(); } };
     allSaves().then(function (l) {
       var el = $('#saves'); if (!el || U.screen !== 'title') return;
       var on = l.filter(hmOnline), so = l.length - on.length, a = $('#hmsolon'), b = $('#hmfrn'), bt = $('#hmfrt');
@@ -2218,9 +2211,9 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return DATA.leagues.filter(function (l) { return l.id === lg; })[0].groups.reduce(function (a, g) { return a.concat(g); }, []).map(function (s) { return s.split('|')[0]; }).sort();
   }
   function setupScreen(app) {
-    if (!setup) setup = { n: U.onNew ? 2 : 1, rows: [] };
+    if (!setup) setup = { n: 1, rows: [] };
     while (setup.rows.length < 4) setup.rows.push({ name: ['Treinador 1', 'Treinador 2', 'Treinador 3', 'Treinador 4', 'Treinador 5', 'Treinador 6', 'Treinador 7', 'Treinador 8'][setup.rows.length], c: 'POR', lg: 'POR1', club: '' });
-    var html = '<div class="title"><div class="card scard" style="width:min(1000px,96vw)"><h2>' + (U.onNew ? '🌐 Nova sala online' : 'Novo jogo') + '</h2>' + (U.onNew ? '<p class="dim">Cria um treinador por pessoa e escolhe qual deles és tu neste aparelho. Ao carregar em Começar, a sala é criada e aparece o código para dares aos outros.</p>' : '') +
+    var html = '<div class="title"><div class="card scard" style="width:min(1000px,96vw)"><h2>' + 'Novo jogo</h2>' +
       '<div class="row"><span>Quantos treinadores?</span><div class="seg nseg">' + [1, 2, 3, 4].map(function (n) { return '<button class="' + (setup.n === n ? 'on' : '') + '" data-act="setn" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div></div><div class="mgrid2">';
     for (var i = 0; i < setup.n; i++) {
       var r = setup.rows[i];
@@ -2234,7 +2227,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<label class="fld fclub"><span>Clube</span><span class="fclr"><select data-i="' + i + '" data-f="club"><option value="">Escolhe…</option>' + cl.map(function (n) { return '<option' + (n === r.club ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
         '<button class="sm" title="Clube ao calhas" aria-label="Clube ao calhas" data-act="rndclub" data-i="' + i + '">🎲</button></span></label></div>';
     }
-    if (U.onNew) { if (setup.me == null || setup.me >= setup.n) setup.me = 0; html += '</div><div class="row meme"><b>Neste aparelho eu sou:</b><div class="seg">' + setup.rows.slice(0, setup.n).map(function (r, i) { return '<button class="' + (setup.me === i ? 'on' : '') + '" data-act="setme" data-i="' + i + '"><span class="dot" style="background:' + COLORS[i] + '"></span> ' + esc(r.name || ('Treinador ' + (i + 1))) + '</button>'; }).join('') + '</div></div><div>'; }
     html += '</div><p class="dim">Dica: começar num clube pequeno (por exemplo, num campeonato distrital) e subir de divisão até à Liga é o desafio clássico!</p>' +
       '<div class="row"><button data-act="totitle">Voltar</button><span class="grow"></span><button class="pri" data-act="start">Começar ▶</button></div></div></div>';
     app.innerHTML = html;
@@ -2255,17 +2247,8 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!U.world) G.newWorld();
       var humans = rows.map(function (r, i) { var c = S().clubs.filter(function (x) { return x.name === r.club; })[0]; return { name: r.name.trim(), club: c.id, color: i }; });
       G.assignHumans(humans);
-      var onl = U.onNew, me = Math.min(setup.me || 0, rows.length - 1); U.onNew = false;
       U.world = false; setup = null; U.screen = 'handover'; U.tab = 'home';
-      saveGame('Jogo de ' + rows.map(function (r) { return r.name; }).join(', ')).then(function () {
-        if (!onl) return render();
-        if (!CLD.ok) { render(); return toast('Sem ligação ao servidor online: o jogo ficou só neste aparelho.', true); }
-        ON.create(me).then(function (ok) {
-          render();
-          if (!ok) return toast('Não consegui criar a sala. Tenta em Opções → Jogar online.', true);
-          closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal" data-stop="1" style="text-align:center"><h2>Sala criada</h2><p>Dá este código aos outros treinadores:</p><div class="roomcode">' + esc(ON.code) + '</div><p class="dim">Eles abrem o jogo, vão a <b>Jogar com amigos</b>, escrevem o código e escolhem o seu treinador.</p><button class="pri" data-act="closeov">Continuar</button></div></div>');
-        });
-      });
+      saveGame('Jogo de ' + rows.map(function (r) { return r.name; }).join(', ')).then(function () { render(); });
     }, 30);
   }
 
@@ -2441,10 +2424,9 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
     ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
-  var DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked'); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🌱', 'Academia'], ['transfers', '🔁', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🧑‍🤝‍🧑', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '🌐', 'Torneios online'], ['trophies', '🏅', 'Sala de troféus'], ['stats', '⚽', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
@@ -3464,7 +3446,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var base = p.ca * (0.75 + 0.25 * p.fit / 100) * (0.95 + p.mor / 1000), r = base ? G.eff(p, slot) / base : 0;
     return r >= 0.93 ? 'fy' : r >= 0.78 ? 'fo' : 'fr';
   }
-  var FITORD = { fg: 0, fy: 1, fo: 2, fr: 3 };
   var FITTXT = { fg: 'Posição natural', fy: 'Joga bem aqui', fo: 'Adaptado', fr: 'Fora de posição' };
   function formOf(p) { return p.ap >= 3 ? p.rt / p.ap : 0; }
   function formArrow(p) { var f = formOf(p); return !f ? '' : f >= 7.2 ? '<b class="win">▲</b>' : f >= 6.6 ? '<b class="win">▴</b>' : f < 6.0 ? '<b class="loss">▼</b>' : ''; }
@@ -3564,13 +3545,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
 
   // ---------- jogos ----------
-  function resultCell(f, cid) {
-    if (!f.done) return '<span class="dim">' + G.weekDate(S().season, f.w) + '</span>';
-    var gf = f.h === cid ? f.hg : f.ag, ga = f.h === cid ? f.ag : f.hg;
-    var r = gf > ga ? 'V' : gf < ga ? 'D' : 'E';
-    if (f.ko && gf === ga) r = f.pw === cid ? 'V' : 'D';
-    return '<span class="res ' + r + '">' + r + '</span> ' + f.hg + '-' + f.ag + (f.pt ? ' <span class="dim">(pen. ' + f.pt + ')</span>' : '');
-  }
   // v63: o calendário mostra também a época por semanas (mercado, pausas para seleções, torneios de juniores) e a data de cada jogo
   function seasonPeriods() {
     var s = S(), h = H(), W = G.WIN_S, V = G.WIN_W, L = G.LEAGUE_LAST, E = G.SEASON_WEEKS;
@@ -3590,16 +3564,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return P;
   }
   // lista resumida: pausas e torneios de juniores numa linha cada (com o próximo em destaque)
-  function periodRows(P) {
-    var s = S(), out = [], grp = { ib: 'Pausas para as seleções', yt: 'Torneios de juniores' }, seen = {};
-    P.forEach(function (x) {
-      if (!grp[x.c]) { out.push(x); return; }
-      if (seen[x.c]) return; seen[x.c] = 1;
-      var all = P.filter(function (y) { return y.c === x.c; }), nx = all.filter(function (y) { return s.week <= y.b; })[0];
-      out.push({ c: x.c, ic: x.ic, n: grp[x.c], a: all[0].a, b: all[all.length - 1].b, list: all.map(function (y) { return (y.c === 'yt' ? y.n + ': ' : '') + (y.a === y.b ? 'sem. ' + y.a + ' (' + G.dayDate(s.season, y.a, 0) + ')' : 'sem. ' + y.a + '-' + y.b + ' (' + G.dayDate(s.season, y.a, 0) + ')'); }), st: nx ? nx.st : '<span class="dim">terminado</span>', done: !nx });
-    });
-    return out;
-  }
   // ---------- v82: calendário redesenhado ----------
   // A época tem 50 semanas de 6 dias (Seg-Sáb), a começar a 8 de agosto: o dia i (0..299) é a semana (i/6|0)+1, dia i%6.
   // Vista Mês (grelha com datas reais, um dia escolhido com os detalhes e atalhos), Época (12 meses em miniatura) e Jogos (lista).
@@ -4651,9 +4615,7 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var d = ON.meta || { slots: st.humans.map(function (x) { return { name: x.name, cn: club(x.club).name, uid: 1 }; }) };
       return '<div class="panel"><h3>🌐 Sala online <span class="acc" style="letter-spacing:.15em">' + esc(ON.code) + '</span></h3><p class="dim">Os amigos entram no ecrã inicial, em Jogar com amigos, com este código. Quando acabas a tua vez, o jogo passa ao próximo no aparelho dele.</p>' + slotList(d, ON.slot, st.turn) + '<div class="row"><button class="sm" data-act="onswitch">🔄 Trocar de treinador</button><button class="sm bad" data-act="onleave">Sair da sala</button></div></div>';
     }
-    if (st.humans.length < 2) return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Para jogar online cria um jogo novo com 2 a 4 treinadores (um por pessoa) e volta a este menu para criar a sala.</p></div>';
-    if (!CLD.ok) return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Não foi possível ligar ao servidor online (Firebase). Confirma a internet e volta a abrir o jogo.</p></div>';
-    return '<div class="panel"><h3>🌐 Jogar online</h3><p class="dim">Cria uma sala e dá o código aos outros treinadores. Cada um joga no seu dispositivo, à vez.</p><div class="row"><label class="dim">O meu treinador</label><select id="onslot">' + st.humans.map(function (x, i) { return '<option value="' + i + '">' + esc(x.name) + ' · ' + esc(club(x.club).name) + '</option>'; }).join('') + '</select><button class="pri" data-act="oncreate">Criar sala</button></div></div>';
+    return ''; // v237: já não se criam salas novas (fecham a 26 jan 2027)
   }
   // v168 (D13): "Texto maior" nas Opções: escala a interface 15% (guardado neste aparelho)
   function bigTextOn() { try { return localStorage.getItem('mfm_bigtext') === '1'; } catch (e) { return false; } }
@@ -5344,7 +5306,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var carry = function (e, pt, md) { T({ go: function () { e.ovr = { x: pt.x, y: pt.y, sp: 0.2 }; }, done: function () { return eDist(e, pt) < 0.025 || this.t > md; } }); };
     var wait = function (dur) { T({ go: function () {}, done: function () { return this.t >= dur; } }); };
     var run = function (e, pt, sp) { T({ go: function () { e.ovr = { x: pt.x, y: pt.y, sp: sp || 0.22 }; }, done: function () { return true; } }); };
-    var toSpace = function (from, e, pt, dur) { T({ go: function () { if (from) from.ovr = null; launchPt(pt, dur, 0.15); e.ovr = { x: pt.x, y: pt.y, sp: 0.27 }; }, done: function () { return !b.fl && (eDist(e, pt) < 0.03 || this.t > dur + 1.2); } }); T({ go: function () { setOwner(e, true); }, done: function () { return true; } }); };
     var boxRuns = function (n) { others.slice(0, n).forEach(function (o, i) { run(o, at(rr(0.84, 0.9), GY + [-0.14, 0.13, -0.03][i % 3] + rr(-0.03, 0.03)), 0.2); }); };
     // bola parada: a bola vai para o sítio e quem marca vai até lá (se demorar muito, aparece lá) antes de o lance continuar
     var place = function (pt, taker, hold) {
@@ -5512,7 +5473,6 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (badge) { el.dataset.b = badge; setTimeout(function () { if (el.dataset.b === badge) delete el.dataset.b; }, ms || 3000); }
     setTimeout(function () { el.classList.remove('hl'); }, 1600);
   }
-  function posOf(id) { var p = U.live.pos && U.live.pos[id]; return p ? { x: p.x, y: p.y } : { x: 0.5, y: 0.5 }; }
   function bannerFor(M, e) {
     var k = KIND[e.k] || KIND.x, side = e.s >= 0 ? M.side[e.s].name : '';
     return { cls: 'b-' + e.k, ic: k[0], k: (k[1] ? k[1] + (e.k !== 'sb' && e.k !== 'fl' && side ? ' · ' + side : '') : side), x: e.t };
@@ -6016,14 +5976,11 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'hmsolo': U.screen = 'solo'; render(); break;
       case 'hmfriends': U.screen = 'friends'; render(); break;
       case 'hmback': U.screen = 'title'; render(); break;
-      case 'newgame': U.onNew = false; if (setup) setup.n = 1; U.screen = 'setup'; render(); break;
-      case 'onnew': U.onNew = true; if (!setup) setup = { n: 2, rows: [] }; if (setup.n < 2) setup.n = 2; U.screen = 'setup'; render(); break;
+      case 'newgame': if (setup) setup.n = 1; U.screen = 'setup'; render(); break;
       case 'glogin': AUTH().login().then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); break;
-      case 'onjoin': (function () { var v = ($('#oncode') || {}).value; ON.join(v).catch(function (e) { toast(e.message || 'Não consegui entrar.', true); }); })(); break;
       case 'onresume': (function () { var sv = ON.saved(); if (!sv) return; ON.join(sv.code).catch(function (e) { toast(e.message || 'Não consegui entrar.', true); }); })(); break;
       case 'onclaim': toast('A entrar na sala…'); ON.claim(U.join.code, +d.i).catch(function (e) { toast(e.message || 'Não consegui entrar.', true); if (U.join) ON.join(U.join.code).catch(function () {}); }); break;
       case 'onhome': if (U.wmode) WP.leave(); if (ON.timer) { clearInterval(ON.timer); ON.timer = null; } U.screen = 'title'; U.join = null; render(); break;
-      case 'oncreate': (function () { var sl = +($('#onslot') || {}).value || 0; toast('A criar a sala…'); ON.create(sl).then(function (ok) { if (!ok) return toast('Não consegui criar a sala. Confirma a ligação à internet.', true); toast('Sala criada: ' + ON.code); render(); }); })(); break;
       case 'onleave': ask('Sair da sala online? O jogo continua gravado neste dispositivo, mas deixas de sincronizar com os outros.', 'Sair', function () { ON.leave(); U.screen = 'title'; render(); }); break;
       case 'ntask': NT.ask(); break;
       case 'nttest': NT.testing = true; NT.show('Teste do Mister', 'Se estás a ver isto, os avisos funcionam neste aparelho.'); setTimeout(function () { NT.testing = false; }, 3000); break;
@@ -6040,12 +5997,11 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'load': toast('A carregar o jogo…'); loadSave(d.n, +d.cw > +d.lw + 60000).then(function () { if (!S().saveId) S().saveId = d.n; afterLoad(); }).catch(function (err) { console.error(err); toast('Não consegui abrir este jogo: ' + (err && err.message ? err.message : err), true); }); break;
       case 'delsave': ask('Apagar o jogo <b>' + esc(d.t || d.n) + '</b>? Perdes este jogo neste aparelho e na tua conta. Não dá para desfazer.', 'Apagar', function () { Promise.all([DB.del(d.n), CLD.del(d.n)]).then(render); }); break;
       case 'confirmyes': (function () { var f = pendingConfirm; pendingConfirm = null; closeOv(); if (f) f(); })(); break;
-      case 'setme': setup.me = +d.i; render(); break;
       case 'onswitch': if (U.wmode) WP.leave(); ON.join(ON.code).catch(function (e) { toast(e.message || 'Não consegui abrir a sala.', true); }); break;
-      case 'setn': setup.n = U.onNew ? Math.max(2, +d.n) : +d.n; render(); break;
+      case 'setn': setup.n = +d.n; render(); break;
       case 'rndclub': (function () { var r = setup.rows[+d.i]; var cl = clubsOf(r.lg); r.club = cl[Math.floor(Math.random() * cl.length)]; render(); })(); break;
       case 'start': startGame(); break;
-      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
+      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'solo'; render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
       case 'entend': entradaFim(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
@@ -6355,7 +6311,7 @@ var APP_V='v231'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (U.wmode) { WP.leave(); U.screen = 'handover'; render(); return 1; }
       return 0;
     }
-    if (sc === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); return 1; }
+    if (sc === 'setup') { U.screen = U.world ? 'editor' : 'solo'; render(); return 1; }
     if (sc === 'solo' || sc === 'friends') { U.screen = 'title'; render(); return 1; }
     if (sc === 'editor') { ask('Voltar ao menu e descartar o mundo editado?', 'Descartar', function () { U.world = false; U.screen = 'title'; render(); }); return 1; }
     if (sc === 'join') { if (ON.timer) { clearInterval(ON.timer); ON.timer = null; } U.screen = 'title'; U.join = null; render(); return 1; }

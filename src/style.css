@@ -1186,16 +1186,9 @@ table.hid-club .clsub { display: block; }
 .hm-tile b { font: 700 18px/1.1 var(--fd); align-self: end; } .hm-tile small { font-size: 12px; color: var(--dim); font-weight: 400; align-self: start; }
 
 .hm-on { border-radius: 16px; padding: 14px; background: var(--card); border: 1px solid #ffffff12; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; gap: 10px; }
-.hm-onh b { display: block; font: 700 16px/1.15 var(--fd); color: var(--text); } .hm-onh small { color: var(--dim); font-size: 12px; }
 .hm-resume { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; text-align: left; padding: 10px 14px; min-height: 48px; border-radius: 12px; border: 1px solid rgba(77, 141, 255, .45); background: linear-gradient(90deg, rgba(77, 141, 255, .18), rgba(77, 141, 255, .05)); font-weight: 600; }
 .hm-resume b { font: 700 18px/1 var(--fd); letter-spacing: .2em; color: #b9dcff; }
 .hm-resume:hover { background: linear-gradient(90deg, rgba(77, 141, 255, .28), rgba(77, 141, 255, .1)); }
-.hm-code { display: grid; gap: 6px; } .hm-cdl { font-size: 12px; color: var(--dim); }
-.hm-cr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.hm-cr input { min-height: 46px; border-radius: 12px; padding: 0 14px; font: 700 20px/1 var(--fd); letter-spacing: .3em; text-transform: uppercase; background: #05080dcc; border: 1px solid #ffffff24; }
-.hm-cr input::placeholder { color: #ffffff2e; }
-.hm-cr input:focus { outline: none; border-color: var(--neo2); box-shadow: 0 0 0 3px rgba(63, 209, 106, .2); }
-.hm-cr button { min-height: 46px; border-radius: 12px; padding: 0 16px; white-space: nowrap; }
 
 /* "Mais": folha em baixo no telemóvel, cartão no PC */
 .hm-ov { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
@@ -2486,6 +2479,7 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .onl-card .row { margin-top: 8px; } .onl-card button[disabled] { opacity: .55; cursor: not-allowed; }
 .trs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: start; }
 .trs .ln { display: flex; gap: 8px; align-items: center; padding: 5px 0; } .trs-lk { opacity: .55; }
+.trs .ln .grow { overflow: visible; text-overflow: clip; white-space: normal; } /* v237: descrições dos Raros não cortam em horizontal */
 @media (max-height: 420px) { .onl-ul li { margin: 4px 0; } }
 .hm-tile[hidden] { display: none; } .hm-onl { flex-basis: 100%; grid-column: 1 / -1; width: 100%; }
 .onl-t { color: var(--dim, #8b97ab); margin: 6px 0; line-height: 1.4; font-size: 13px; }

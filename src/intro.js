@@ -29,7 +29,6 @@
   function ease(x) { x = cl(x, 0, 1); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   function hs(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
   var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 6, REAL = 6;
-  var FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   // jogadores: [x, y, equipa] normalizados no relvado
   var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
   var GEND = 4.4; // instante (tempo da animação) do clarão final
@@ -172,7 +171,7 @@
   function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (vid && !vdone) vend(); else end(); } }
   function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(5.6); }
   // v185: «Tocar para jogar» (só em telemóvel/tablet de toque, fora de ecrã inteiro, da app instalada e da app Android): o toque pede ecrã inteiro + horizontal e só então começa a animação
-  var fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
+  var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
     touchSmall = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && Math.min(screen.width, screen.height) < 700,
     gate = 0, gb = null; // v212: sem «Tocar para jogar» (já não se pede ecrã inteiro)

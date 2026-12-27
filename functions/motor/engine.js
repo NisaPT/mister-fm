@@ -179,7 +179,6 @@ var G = (function () {
   }
 
   // ---------- nomes ----------
-  var NATPOOL = { POR: 'POR', ENG: 'ENG', ESP: 'ESP', ITA: 'ITA', GER: 'GER', FRA: 'FRA' };
   function genName(origin) {
     var N = DATA_.names[origin];
     var nat = N.nats ? pick(N.nats) : origin;
@@ -441,7 +440,6 @@ var G = (function () {
     if (rnd() < 0.5) newPlayer({ pos: pick(['ST', 'AM', 'ML', 'MR', 'MC']), ca: lvl + 14 + rnd() * 8, age: ri(23, 30), origin: rnd() < 0.5 ? cn.nat : foreignOrigin(club.c), club: club.id });
     makeYouth(club, clamp(Math.round(5 + club.ac / 3), 7, 10), true); // v76: juniores chegam para o futebol de 7
   }
-  function clubPlayers(cid) { var out = []; var P = S.players; for (var k in P) { if (P[k].club === cid) out.push(P[k]); } return out; }
   function buildIndex() { // índice clube -> jogadores (em memória, não gravado)
     S._sq = {}; S._yq = {};
     for (var k in S.players) { var p = S.players[k]; if (p.club >= 0) idxAdd(p); }
@@ -984,7 +982,6 @@ var G = (function () {
     var slots = FORMATIONS[c.tac.form];
     return c.tac.xi.map(function (id, i) { return { p: S.players[id], slot: slots[i] }; });
   }
-  function homeAdv(h, a, neutral) { return neutral ? 1 : 1.12; }
   function xgPair(sh, sa, neutral) {
     var ha = neutral ? 1 : 1.1;
     var share = sh.m / (sh.m + sa.m);
@@ -4500,7 +4497,6 @@ var G = (function () {
       .sort(function (a, b) { return D.v(b) - D.v(a) || (key === 'rt' ? b.ap - a.ap : a.ap - b.ap) || a.id - b.id; }).slice(0, n || 20);
     return rows.map(function (p, i) { return { p: p, v: D.v(p), rank: i + 1, prize: D.prize && i < 10 ? rankPrize(p.club, key, i + 1) : 0 }; });
   }
-  var _lgU = {};
   // v108: o prémio depende só da posição na lista e da divisão (média das unidades dos clubes da divisão), não da riqueza do clube do jogador
   function lgPrizeUnit(c) { return prizeUnit(c); }
   function rankPrize(cid, key, rank) { var D = STATS[key]; return Math.round(lgPrizeUnit(S.clubs[cid]) * 30 * D.prize * (11 - rank) / 10 / 50) * 50; }
