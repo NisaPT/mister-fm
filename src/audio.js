@@ -146,7 +146,7 @@
       var u = new SpeechSynthesisUtterance('Goooolo!'), vs = ss.getVoices ? ss.getVoices() : [], v = null;
       for (var i = 0; i < vs.length; i++) if (/^pt[-_]PT/i.test(vs[i].lang)) { v = vs[i]; break; }
       for (i = 0; !v && i < vs.length; i++) if (/^pt/i.test(vs[i].lang)) v = vs[i];
-      u.lang = v ? v.lang : 'pt-PT'; if (v) u.voice = v; u.rate = 0.95; u.pitch = 1.25; u.volume = Math.min(1, 0.9 * vol() / 100);
+      if (!v) return; /* sem voz portuguesa: fica só o «gooolo» sintetizado (nunca uma voz estrangeira) */ u.lang = v.lang; u.voice = v; u.rate = 0.95; u.pitch = 1.25; u.volume = Math.min(1, 0.9 * vol() / 100);
       ss.cancel(); setTimeout(function () { try { ss.speak(u); } catch (e) {} }, Math.max(0, (t - ctx.currentTime) * 1000));
     } catch (e) {}
   }

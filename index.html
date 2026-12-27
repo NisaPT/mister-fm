@@ -17472,11 +17472,25 @@ if (typeof module !== 'undefined') module.exports = G;
   function formant(t, d, f1, f2, v, o) { // «voz» do público: ruído em dois formantes (vogal), muda de f1 para f2
     o = o || {}; bn(t, d, { f1: f1, f2: f2, q: 3, v: v, a: o.a == null ? d * 0.35 : o.a, pan: o.pan, out: o.out }); bn(t, d, { f1: f1 * 2.4, f2: f2 * 2.2, q: 4, v: v * 0.6, a: o.a == null ? d * 0.35 : o.a, pan: o.pan, out: o.out });
   }
-  function roar(t, k) { // rugido de golo: murmúrio que sobe, vozes agudas, palmas e fim a decair (≈4 s)
-    formant(t, 3.6, 520, 700, 0.55 * k, { a: 0.5, pan: -0.3 }); formant(t + 0.05, 3.4, 640, 880, 0.45 * k, { a: 0.6, pan: 0.3 });
-    bn(t, 3.8, { f1: 1700, q: 0.5, v: 0.5 * k, a: 0.7 }); bn(t + 0.3, 2.6, { type: 'highpass', f1: 4200, v: 0.16 * k, a: 0.5 }); // palmas/assobios
-    for (var i = 0; i < Math.round(26 * k); i++) bn(t + 0.4 + Math.random() * 2.4, 0.03, { f1: 1500 + Math.random() * 2500, q: 1.2, v: 0.25 * k * (0.4 + Math.random() * 0.6), a: 0.001, pan: (Math.random() - 0.5) * 1.4 }); // palmas soltas
-    crowdSwell(0.5 * k, 0.5, 1.6, 2.4);
+  function roar(t, k) { // v263: rugido de golo em duas ondas (explosão + segunda vaga), palmas, bombo de claque e «goooolo» do público (≈5 s)
+    formant(t, 3.8, 520, 700, 0.6 * k, { a: 0.18, pan: -0.3 }); formant(t + 0.05, 3.6, 640, 880, 0.5 * k, { a: 0.22, pan: 0.3 });
+    bn(t, 4, { f1: 1700, q: 0.5, v: 0.55 * k, a: 0.25 }); bn(t + 0.3, 2.8, { type: 'highpass', f1: 4200, v: 0.18 * k, a: 0.4 }); // palmas/assobios
+    thump(t, 110, 45, 0.5, 0.9 * k); bn(t, 0.35, { type: 'lowpass', f1: 400, v: 0.5 * k, a: 0.01 }); // impacto grave da explosão
+    formant(t + 1.1, 2.8, 600, 820, 0.45 * k, { a: 0.3, pan: -0.5 }); formant(t + 1.2, 2.6, 700, 950, 0.4 * k, { a: 0.3, pan: 0.5 }); // segunda vaga
+    for (var i = 0; i < Math.round(40 * k); i++) bn(t + 0.3 + Math.random() * 3.2, 0.03, { f1: 1500 + Math.random() * 2500, q: 1.2, v: 0.25 * k * (0.4 + Math.random() * 0.6), a: 0.001, pan: (Math.random() - 0.5) * 1.4 }); // palmas soltas
+    [1.6, 2.0, 2.4, 2.8].forEach(function (d, j) { thump(t + d, 120, 60, 0.18, 0.5 * k); if (j % 2 === 0) thump(t + d + 0.2, 120, 60, 0.18, 0.4 * k); }); // bombo da claque
+    crowdSwell(0.85 * k, 0.25, 2.2, 2.6);
+  }
+  function goloVoice(t, k) { // «gooolo»: voz do público (sintetizada, vogal «o» a subir) + voz do navegador em pt-PT quando existe
+    formant(t, 1.5, 450, 560, 0.5 * k, { a: 0.12 }); formant(t + 0.55, 1.1, 420, 700, 0.5 * k, { a: 0.1, pan: 0.3 }); formant(t + 0.05, 1.4, 500, 620, 0.4 * k, { a: 0.12, pan: -0.3 });
+    try {
+      var ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance || k < 0.6) return;
+      var u = new SpeechSynthesisUtterance('Goooolo!'), vs = ss.getVoices ? ss.getVoices() : [], v = null;
+      for (var i = 0; i < vs.length; i++) if (/^pt[-_]PT/i.test(vs[i].lang)) { v = vs[i]; break; }
+      for (i = 0; !v && i < vs.length; i++) if (/^pt/i.test(vs[i].lang)) v = vs[i];
+      if (!v) return; /* sem voz portuguesa: fica só o «gooolo» sintetizado (nunca uma voz estrangeira) */ u.lang = v.lang; u.voice = v; u.rate = 0.95; u.pitch = 1.25; u.volume = Math.min(1, 0.9 * vol() / 100);
+      ss.cancel(); setTimeout(function () { try { ss.speak(u); } catch (e) {} }, Math.max(0, (t - ctx.currentTime) * 1000));
+    } catch (e) {}
   }
   function crowdSwell(peak, a, h, r) { // levanta o murmúrio de fundo durante um momento
     if (!crowd) return; var g = crowd.lv.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(crowd.base + peak, t + a); g.setValueAtTime(crowd.base + peak, t + a + h); g.linearRampToValueAtTime(crowd.base, t + a + h + r);
@@ -17491,7 +17505,7 @@ if (typeof module !== 'undefined') module.exports = G;
       l.frequency.value = L[3]; lg.gain.value = L[0] * 0.25; l.connect(lg); lg.connect(f.frequency); l2.frequency.value = L[3] * 1.7; lg2.gain.value = L[2] * 0.22; l2.connect(lg2); lg2.connect(g.gain);
       s.connect(f); f.connect(g); g.connect(lv); s.start(0, Math.random() * 3); l.start(); l2.start(); src.push(s); lfos.push(l, l2);
     });
-    crowd = { lv: lv, out: out, src: src, lfos: lfos, base: 0.32 }; lv.gain.setTargetAtTime(crowd.base, c.currentTime, 0.6);
+    crowd = { lv: lv, out: out, src: src, lfos: lfos, base: 0.1 }; lv.gain.setTargetAtTime(crowd.base, c.currentTime, 0.6);
   }
   function crowdOff() {
     if (!crowd) return; var c = ctx, cr = crowd; crowd = null;
@@ -17509,9 +17523,9 @@ if (typeof module !== 'undefined') module.exports = G;
     end: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.9); formant(t + 0.9, 2.2, 520, 640, 0.4, { a: 0.4 }); bn(t + 0.9, 2.2, { type: 'highpass', f1: 3800, v: 0.1, a: 0.3 }); },
     chance: function (t) { kick(t, 0.8); formant(t + 0.15, 1.1, 420, 760, 0.35, { a: 0.5 }); crowdSwell(0.18, 0.35, 0.4, 0.9); }, // «ooooh» a subir
     save: function (t) { kick(t, 0.7); bn(t + 0.18, 0.09, { f1: 2600, q: 1, v: 0.55, a: 0.001 }); thump(t + 0.18, 130, 70, 0.1, 0.5); formant(t + 0.3, 1.0, 700, 420, 0.3, { a: 0.15 }); }, // luvas + «aaah»
-    miss: function (t) { kick(t, 0.9); formant(t + 0.35, 1.2, 640, 300, 0.32, { a: 0.2 }); crowdSwell(0.1, 0.2, 0.2, 0.8); },
-    goal: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.3, a: 0.05 }); whistle(t + 0.5, 0.35, { v: 0.35 }); roar(t + 0.25, 1); }, // rede + apito + rugido
-    goalAg: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.25, a: 0.05 }); whistle(t + 0.5, 0.3, { v: 0.3 }); formant(t + 0.4, 1.8, 600, 280, 0.35, { a: 0.3 }); roar(t + 0.6, 0.35); },
+    miss: function (t) { kick(t, 0.9); formant(t + 0.3, 1.5, 700, 230, 0.6, { a: 0.15, pan: -0.25 }); formant(t + 0.35, 1.4, 560, 200, 0.5, { a: 0.15, pan: 0.25 }); bn(t + 0.3, 1.3, { f1: 900, f2: 300, q: 0.6, v: 0.25, a: 0.12 }); crowdSwell(0.08, 0.2, 0.2, 0.9); }, // «uuuuh» a descer (v263: mais claro)
+    goal: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.3, a: 0.05 }); whistle(t + 0.5, 0.35, { v: 0.35 }); roar(t + 0.25, 1); goloVoice(t + 0.35, 1); }, // rede + apito + rugido + «golo»
+    goalAg: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.25, a: 0.05 }); whistle(t + 0.5, 0.3, { v: 0.3 }); formant(t + 0.4, 1.8, 600, 280, 0.35, { a: 0.3 }); roar(t + 0.6, 0.3); },
     yellow: function (t) { whistle(t, 0.35, { f: 2700 }); bn(t + 0.5, 0.08, { f1: 1800, q: 0.7, v: 0.3, a: 0.002 }); formant(t + 0.4, 0.9, 380, 300, 0.2, { a: 0.1 }); },
     red: function (t) { whistle(t, 0.28); whistle(t + 0.34, 0.5, { f: 2600 }); bn(t + 0.9, 0.09, { f1: 1800, q: 0.7, v: 0.35, a: 0.002 }); formant(t + 0.9, 2.2, 260, 200, 0.5, { a: 0.4 }); formant(t + 0.95, 2.0, 330, 240, 0.35, { a: 0.4, pan: 0.4 }); }, // vaias
     inj: function (t) { whistle(t, 0.18); whistle(t + 0.25, 0.18); thump(t + 0.5, 90, 60, 0.3, 0.3); },
@@ -17519,7 +17533,7 @@ if (typeof module !== 'undefined') module.exports = G;
     buy: function (t) { bn(t, 0.04, { f1: 1500, q: 1, v: 0.3, a: 0.001 }); tone(2637, t + 0.05, 0.6, { v: 0.2 }); tone(3951, t + 0.05, 0.3, { v: 0.08 }); [0, 0.05, 0.1].forEach(function (d, i) { tone(5200 + i * 700, t + 0.2 + d, 0.08, { v: 0.05 }); }); }
   };
   function roarSoft(t) { formant(t, 1.6, 480, 600, 0.3, { a: 0.5 }); bn(t, 1.6, { type: 'highpass', f1: 4000, v: 0.08, a: 0.4 }); }
-  var GAP = { tap: 60, notif: 400, ok: 300, err: 400, yellow: 300, red: 300, buy: 300, chance: 700, save: 500, miss: 500, sb: 500, inj: 800, goal: 3000, goalAg: 3000 };
+  var GAP = { tap: 60, notif: 400, ok: 300, err: 400, yellow: 300, red: 300, buy: 300, chance: 700, save: 500, miss: 500, sb: 500, inj: 800, goal: 4500, goalAg: 3000 };
   function play(name, opt) {
     try {
       if (name === 'goal' && opt && opt.against) name = 'goalAg';
