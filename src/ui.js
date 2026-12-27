@@ -4709,11 +4709,12 @@ var APP_V='v249'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       sq.map(function (p) { return '<div class="ln cvr" data-act="convtog" data-id="' + p.id + '" style="cursor:pointer"><span class="cvk">' + (cv.sel[p.id] ? '✅' : '⬜') + '</span><span class="grow"><b>' + esc(p.fn + ' ' + p.ln) + '</b></span><span class="chip">' + p.pos + '</span><span class="chip">' + Math.round(p.ca) + '</span><small class="dim">' + p.age + 'a</small></div>'; }).join('') +
       '</div><div class="row" style="margin-top:8px"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" id="cvok" data-act="convok">' + (cv.modo === 'team' ? 'Guardar convocatória' : 'Inscrever') + '</button></div></div></div>';
   }
-  function cvRefresh() { var v = cvOk(), c = document.getElementById('cvcnt'), b = document.getElementById('cvok'); if (c) c.innerHTML = 'Convocados: <b>' + v.n + '</b> de ' + CV_MAX + (v.gk < 1 ? ' · <b>falta um guarda-redes</b>' : v.gk < 2 ? ' · só 1 guarda-redes' : '') + (v.n < CV_MIN ? ' · mínimo ' + CV_MIN : ''); if (b) b.disabled = !v.ok; }
+  function cvRefresh() { var cv0 = G.squad(myClub().id).length, v = cvOk(), c = document.getElementById('cvcnt'), b = document.getElementById('cvok'); if (c) c.innerHTML = 'Convocados: <b>' + v.n + '</b> de ' + CV_MAX + (v.gk < 1 ? ' · <b>falta um guarda-redes</b>' : v.gk < 2 ? ' · só 1 guarda-redes' : '') + (v.n < CV_MIN ? ' · mínimo ' + CV_MIN : '') + (cv0 < CV_MIN ? '<br><b>O teu plantel tem só ' + cv0 + ' jogadores e a convocatória precisa de pelo menos ' + CV_MIN + '. Contrata mais jogadores para te inscreveres.</b>' : ''); if (b) b.disabled = !v.ok; }
   function onlConv(tipo, modo) {
-    var def = onlRetrato().retrato.jogadores.slice(0, CV_MAX), sel = {}, st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo], by = {};
-    G.squad(myClub().id).forEach(function (p) { by[p.id] = 1; });
-    if (modo === 'team' && st && st.convoc) st.convoc.forEach(function (i) { if (by[i]) sel[i] = 1; }); else def.forEach(function (j) { sel[j.id] = 1; });
+    var R0 = onlRetrato().retrato, def = R0.xi.concat(R0.subs).filter(function (i) { return i >= 0; }), sel = {}, st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo], by = {};
+    var rest = G.squad(myClub().id).slice().sort(function (a, b) { return b.ca - a.ca; });
+    rest.forEach(function (p) { by[p.id] = 1; if (def.length < CV_MAX && def.indexOf(p.id) < 0) def.push(p.id); }); def = def.slice(0, CV_MAX); // onze + suplentes primeiro, depois os melhores até CV_MAX
+    if (modo === 'team' && st && st.convoc) st.convoc.forEach(function (i) { if (by[i]) sel[i] = 1; }); else def.forEach(function (i) { sel[i] = 1; });
     ONL.cv = { tipo: tipo, modo: modo, sel: sel }; closeOv(); document.body.insertAdjacentHTML('beforeend', cvHtml()); cvRefresh();
   }
   function onlApi() { return MD.api && MD.api(); }
