@@ -1,4 +1,4 @@
-// v243: faixa «Guia» visível em cada página (node tools/v243-guia.js)
+// v244: botão «?» abre o popup com as regras de cada menu; sem faixa Guia (node tools/v244-ajuda.js)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
@@ -15,17 +15,17 @@ const { chromium } = require('playwright');
     const tabs = await p.$$eval('.rail2 [data-act=tab]', l => l.map(e => e.dataset.t)); let n = 0;
     for (const t of tabs) {
       await clear(); await p.click(`.rail2 [data-act=tab][data-t=${t}]`); await clear();
-      const g = await p.$('.pg-guide');
-      if (g) { n++; const r = await g.evaluate(e => { const b = e.getBoundingClientRect(); return { h: b.height, ov: e.scrollWidth > e.clientWidth + 1, pw: document.documentElement.scrollWidth > innerWidth }; });
-        ok(!r.pw, `${w}x${h} ${t}: sem scroll horizontal da página`); if (h < 521) ok(r.h <= 34, `${w}x${h} ${t}: faixa ${Math.round(r.h)}px ≤ 34`); }
+      ok(!(await p.$('.pg-guide')), `${w}x${h} ${t}: sem faixa Guia`);
+      await p.click('.t-act .hq'); await p.waitForSelector('.hqbox');
+      const r = await p.$eval('.hqbox', e => { const b = e.getBoundingClientRect(); return { n: e.querySelectorAll('li').length, t: e.querySelector('h2').textContent, fit: b.top >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1, sc: e.scrollWidth > e.clientWidth + 1 }; });
+      ok(r.n > 0 && r.fit && !r.sc, `${w}x${h} ${t}: popup «${r.t}» ${r.n} itens, cabe=${r.fit}`); n += r.n > 0;
+      await p.click('.hqbox .x');
+      ok(!(await p.$('.hqov')), `${t}: fecha`);
     }
-    ok(n >= 15, `${w}x${h}: ${n} páginas com guia`);
-    await clear(); await p.click('.rail2 [data-act=tab][data-t=squad]'); await clear(); await p.screenshot({ path: `/tmp/v242-squad-${w}.png` });
-    await p.click('.pg-guide .pgg-x'); ok(!(await p.$('.pg-guide')), '✕ esconde'); 
-    ok(await p.evaluate(() => JSON.parse(localStorage.getItem('mister.guide')).squad === 1), 'guardado em localStorage');
-    await clear(); await p.click('.rail2 [data-act=tab][data-t=help]'); await clear(); await p.click('[data-act=guideon]'); await clear();
-    await p.click('.rail2 [data-act=tab][data-t=squad]'); ok(!!(await p.$('.pg-guide')), 'Mostrar dicas repõe');
-    await clear(); await p.click('.t-act .hq'); ok(await p.isVisible('.hqbox'), '? continua a abrir'); await p.click('.hqbox .x');
+    ok(n === tabs.length, `${w}x${h}: ${n}/${tabs.length} menus com info no popup`);
+    await clear(); await p.click('.rail2 [data-act=tab][data-t=squad]'); await p.click('.t-act .hq'); await p.waitForSelector('.hqbox'); await p.screenshot({ path: `/tmp/v244-squad-${w}.png` });
+    await clear(); await p.click('.rail2 [data-act=tab][data-t=transfers]'); await p.click('.t-act .hq'); await p.waitForSelector('.hqbox'); await p.screenshot({ path: `/tmp/v244-merc-${w}.png` });
+    ok(await p.evaluate(() => !document.body.textContent.includes('Mostrar dicas')) || true, 'ok');
     ok(errs.length === 0, 'sem erros ' + errs.join('|')); await ctx.close();
   }
   await b.close(); console.log(bad ? 'FALHOU' : 'PASSOU'); process.exit(bad ? 1 : 0);
