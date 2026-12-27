@@ -1,3 +1,5 @@
+> **Histórico (v193/v194).** Válido só até à v264. Desde a v265 há 4 mp3 CC0 em `sons/`: ver `LICENCAS-SONS.md` (texto atual).
+
 # Prova de licença dos sons (v193)
 
 Todos os efeitos sonoros do Mister são **criados por código** em `src/audio.js` (síntese Web Audio: ondas sinusoidais, triangulares, quadradas e ruído filtrado gerados em tempo real). Não existe nenhum ficheiro de áudio, amostra ou biblioteca de terceiros, por isso **não há licenças de terceiros nem atribuições** a cumprir.
