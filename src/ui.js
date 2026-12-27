@@ -5309,7 +5309,7 @@ var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/></svg>';
   }
   // v263: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
-  var SHIRT = { GK: [1, 13], DR: [2, 12], DL: [3, 14], DC: [4, 5, 15, 16], DM: [6, 14, 18], MC: [8, 6, 16, 17], HM: [6, 8], MR: [7, 17], ML: [11, 19], WR: [7, 17], WL: [11, 19], AM: [10, 20], ST: [9, 19, 21], CF: [9] };
+  var SHIRT = { GK: [1, 25], DR: [2, 15], DL: [3, 14], DC: [4, 5, 15, 16], DM: [6, 14, 18], MC: [8, 6, 16, 17], HM: [6, 8], MR: [7, 17], ML: [11, 19], WR: [7, 17], WL: [11, 19], AM: [10, 20], ST: [9, 19, 21], CF: [9] };
   function shirtNo(L, p) {
     var m = L.nums || (L.nums = {}), id = p.p.id; if (m[id]) return m[id].n;
     var used = {}; Object.keys(m).forEach(function (k) { if (m[k].s === p.s) used[m[k].n] = 1; });
@@ -5946,7 +5946,7 @@ var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
-  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct') { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
+  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct' || L.needKick != null || L.open) { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
   function skipMatch() {
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;

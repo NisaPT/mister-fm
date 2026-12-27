@@ -2685,3 +2685,5 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .tor-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:6px 10px;border:1px solid rgba(217,184,101,.4);border-radius:10px;background:rgba(217,184,101,.08);font-size:13px}
 .tor-bar .grow{flex:1 1 200px;min-width:0}
 @media (max-height:520px){.tor-bar{padding:4px 8px;margin-bottom:6px;font-size:12px}}
+/* v263: popups (.ov) por cima do placar e das abas do jogo em direto (o «Continuar» do fim do jogo ficava tapado) */
+body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
