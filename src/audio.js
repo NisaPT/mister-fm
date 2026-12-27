@@ -1,6 +1,5 @@
 /* v193 (v257: som de estádio): efeitos sonoros do Mister (MisterSom).
-   Licença: todos os sons são CRIADOS POR CÓDIGO (síntese Web Audio: ondas e ruído gerados em tempo real).
-   Não há ficheiros de áudio nem amostras de terceiros, por isso não há direitos de terceiros.
+   Licença: sons criados por código (síntese Web Audio) + 4 ficheiros CC0 em sons/ (v265, sem atribuição obrigatória; fonte em sons/LICENCAS-SONS.md).
    Os parâmetros (frequências, durações) deste ficheiro são dedicados ao domínio público (CC0 1.0).
    Prova guardada em sons/LICENCAS.md. Sem música. Volume baixo. O áudio só arranca depois de um toque do utilizador (a intro só toca se o browser já o permitir). */
 (function () {
@@ -11,7 +10,19 @@
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { ctx = new AC(); mg = ctx.createGain(); mg.gain.value = MASTER * vol() / 100; mg.connect(ctx.destination); sfx = ctx.createGain(); sfx.gain.value = 3.4; var cm = ctx.createDynamicsCompressor(); cm.threshold.value = -14; cm.ratio.value = 4; cm.knee.value = 10; cm.attack.value = 0.003; cm.release.value = 0.25; sfx.connect(cm); cm.connect(mg); } catch (e) { ctx = null; }
+    if (ctx) loadSmp();
     return ctx;
+  }
+  // v265: sons gravados (CC0, ver sons/LICENCAS-SONS.md): festa do golo com «goooolo» em pt-PT, «ooh», suspiro e vaias. Pré-carregados ao desbloquear o áudio; se faltarem (offline, erro) fica o som sintetizado de antes.
+  var SMP = {}, SMPF = { goal: 'sons/golo-festa.mp3', ooh: 'sons/ooh.mp3', groan: 'sons/groan.mp3', boo: 'sons/vaia.mp3' }, smpTried = false;
+  function loadSmp() {
+    if (smpTried || !ctx || !window.fetch) return; smpTried = true;
+    Object.keys(SMPF).forEach(function (k) {
+      try { fetch(SMPF[k]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (ok, no) { var p = ctx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }); }).then(function (b) { SMP[k] = b; }).catch(function () {}); } catch (e) {}
+    });
+  }
+  function smp(k, t, v) { // toca o som gravado k; devolve false se ainda não está pronto
+    var b = SMP[k]; if (!b) return false; var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = v == null ? 1 : v; s.connect(g); g.connect(sfx); s.start(t); return true;
   }
   var unlocked = false;
   function unlock() { // só depois de um toque/tecla (regra dos browsers e do utilizador)
@@ -179,11 +190,11 @@
     ko: function (t) { whistle(t, 0.75); roarSoft(t + 0.5); },
     ht: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.7); },
     end: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.9); formant(t + 0.9, 2.2, 520, 640, 0.4, { a: 0.4 }); bn(t + 0.9, 2.2, { type: 'highpass', f1: 3800, v: 0.1, a: 0.3 }); },
-    chance: function (t) { kick(t, 0.8); formant(t + 0.15, 1.1, 420, 760, 0.35, { a: 0.5 }); crowdSwell(0.18, 0.35, 0.4, 0.9); }, // «ooooh» a subir
+    chance: function (t) { kick(t, 0.8); if (!smp('ooh', t + 0.15, 0.7)) formant(t + 0.15, 1.1, 420, 760, 0.35, { a: 0.5 }); crowdSwell(0.18, 0.35, 0.4, 0.9); }, // «ooooh» a subir
     save: function (t) { kick(t, 0.7); bn(t + 0.18, 0.09, { f1: 2600, q: 1, v: 0.55, a: 0.001 }); thump(t + 0.18, 130, 70, 0.1, 0.5); formant(t + 0.3, 1.0, 700, 420, 0.3, { a: 0.15 }); }, // luvas + «aaah»
-    miss: function (t) { kick(t, 0.9); formant(t + 0.3, 1.5, 700, 230, 0.6, { a: 0.15, pan: -0.25 }); formant(t + 0.35, 1.4, 560, 200, 0.5, { a: 0.15, pan: 0.25 }); bn(t + 0.3, 1.3, { f1: 900, f2: 300, q: 0.6, v: 0.25, a: 0.12 }); crowdSwell(0.08, 0.2, 0.2, 0.9); }, // «uuuuh» a descer (v263: mais claro)
-    goal: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.3, a: 0.05 }); whistle(t + 0.5, 0.35, { v: 0.35 }); roar(t + 0.25, 1); goloVoice(t + 0.35, 1); }, // rede + apito + rugido + «golo»
-    goalAg: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.25, a: 0.05 }); whistle(t + 0.5, 0.3, { v: 0.3 }); formant(t + 0.4, 1.8, 600, 280, 0.35, { a: 0.3 }); roar(t + 0.6, 0.3); },
+    miss: function (t) { kick(t, 0.9); if (smp('groan', t + 0.3, 0.7)) { crowdSwell(0.08, 0.2, 0.2, 0.9); return; } formant(t + 0.3, 1.5, 700, 230, 0.6, { a: 0.15, pan: -0.25 }); formant(t + 0.35, 1.4, 560, 200, 0.5, { a: 0.15, pan: 0.25 }); bn(t + 0.3, 1.3, { f1: 900, f2: 300, q: 0.6, v: 0.25, a: 0.12 }); crowdSwell(0.08, 0.2, 0.2, 0.9); }, // «uuuuh» a descer (v263: mais claro)
+    goal: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.3, a: 0.05 }); whistle(t + 0.5, 0.35, { v: 0.35 }); if (smp('goal', t + 0.3, 1)) crowdSwell(0.6, 0.3, 2.4, 2.6); else { roar(t + 0.25, 1); goloVoice(t + 0.35, 1); } }, // rede + apito + rugido + «golo»
+    goalAg: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.25, a: 0.05 }); whistle(t + 0.5, 0.3, { v: 0.3 }); if (smp('boo', t + 0.5, 0.8)) crowdSwell(0.05, 0.3, 0.5, 1.2); else { formant(t + 0.4, 1.8, 600, 280, 0.35, { a: 0.3 }); roar(t + 0.6, 0.3); } },
     yellow: function (t) { whistle(t, 0.35, { f: 2700 }); bn(t + 0.5, 0.08, { f1: 1800, q: 0.7, v: 0.3, a: 0.002 }); formant(t + 0.4, 0.9, 380, 300, 0.2, { a: 0.1 }); },
     red: function (t) { whistle(t, 0.28); whistle(t + 0.34, 0.5, { f: 2600 }); bn(t + 0.9, 0.09, { f1: 1800, q: 0.7, v: 0.35, a: 0.002 }); formant(t + 0.9, 2.2, 260, 200, 0.5, { a: 0.4 }); formant(t + 0.95, 2.0, 330, 240, 0.35, { a: 0.4, pan: 0.4 }); }, // vaias
     inj: function (t) { whistle(t, 0.18); whistle(t + 0.25, 0.18); thump(t + 0.5, 90, 60, 0.3, 0.3); },
