@@ -990,8 +990,27 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function tzOfFeat(k) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) return TZ_ORDER[i]; return 'home'; }
   function showTut(k, mode) { var z = k; for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) z = TZ_ORDER[i]; showTz(z === 'base' ? 'home' : z, mode); }
+  // v236: entrada imersiva. Na 1.ª vez de cada treinador numa carreira nova (sem tutoriais já vistos), antes do tutorial: túnel escuro, luz do estádio, boas-vindas do presidente. Toque ou Enter salta; no fim abre o tutorial.
+  function entrada() {
+    var h = H(), c = myClub(); if (!h || !c || h.ent || h.tzOld || (h.tz && Object.keys(h.tz).length) || h.lvAll || document.querySelector('.entov')) return;
+    h.ent = 1; autosaveSoon();
+    G.ensureBoard(h); var P = h.board.pres, obj = c._obj || G.objective(c), col = COLORS[h.color % 8];
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.body.insertAdjacentHTML('beforeend', '<div class="entov' + (reduce ? ' ent-r' : '') + '" data-act="entend" role="dialog" aria-label="Entrada no clube" style="--hc:' + col + '">' +
+      '<div class="ent-tun"></div><div class="ent-lights"><i></i><i></i><i></i><i></i></div><div class="ent-pitch"></div>' +
+      '<div class="ent-t1">O túnel do estádio…</div>' +
+      '<div class="ent-t2"><div class="ent-crest">' + crest(c, 76) + '</div><div class="ent-club">' + esc(c.name) + '</div><div class="ent-stad">🏟️ ' + esc(c.stad + (c.city ? ', ' + c.city : '')) + ' · ' + c.cap.toLocaleString('pt-PT') + ' lugares</div></div>' +
+      '<div class="ent-t3"><div class="ent-w">Bem-vindo, <b>' + esc(h.name) + '</b></div><div class="ent-p">O presidente <b>' + esc(P.fn + ' ' + P.ln) + '</b> espera por ti.</div><div class="ent-o">Objetivo: ' + esc(obj.txt) + '</div><button class="pri ent-go" data-act="entend">Começar ▶</button></div>' +
+      '<button class="ent-skip" data-act="entend" aria-label="Saltar introdução">Saltar ⏭</button></div>');
+    try { if (window.MisterSom && MisterSom.play) MisterSom.play('notif'); } catch (e) { }
+  }
+  function entradaFim() {
+    var o = document.querySelector('.entov'); if (!o) return;
+    o.classList.add('ent-out'); setTimeout(function () { o.remove(); render(); }, reduce0() ? 0 : 350);
+  }
+  function reduce0() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function tzAuto() {
-    var s = S(), h = H(); if (!s || !h || U.screen !== 'game' || U.wmode || h.lvAll || document.querySelector('.ov, .sgov, .rvov, .ycov')) return false;
+    var s = S(), h = H(); if (!s || !h || U.screen !== 'game' || U.wmode || h.lvAll || document.querySelector('.ov, .sgov, .rvov, .ycov, .entov')) return false;
     var z = tzOf(U.tab); if (!z || tzSeen(h, z) || !tzOpen(h, z)) return false;
     showTz(z, 'first'); return true;
   }
@@ -5997,7 +6016,8 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'rndclub': (function () { var r = setup.rows[+d.i]; var cl = clubsOf(r.lg); r.club = cl[Math.floor(Math.random() * cl.length)]; render(); })(); break;
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
-      case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
+      case 'entend': entradaFim(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
