@@ -1,4 +1,4 @@
-var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -842,7 +842,7 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.screen === 'handover') return handoverScreen(app);
     if (U.screen === 'match') return matchScreen(app);
     if (U.screen === 'results') return resultsScreen(app);
-    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups(); agePopups();
+    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups(); agePopups(); newsPopups();
   }
 
   // ---------- v48: nível de treinador, funções desbloqueadas e tutoriais ----------
@@ -1257,6 +1257,26 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.tab === 'youth') U.agSkip = null;
     var p = G.ageOuts(H().club).filter(function (x) { return !(U.agSkip && U.agSkip[x.id]); })[0]; if (!p) return;
     ageAsk(p);
+  }
+  // ---------- v259: popup «Novidades» na 1.ª entrada depois de uma atualização (lista em src/novidades.js; última versão vista em localStorage mister.news) ----------
+  var NEWS_BASE = 230; // quem já jogava antes desta função vê tudo o que veio depois da v230
+  function newsNum(v) { return +String(v).replace(/\D/g, '') || 0; }
+  function newsGet() { try { var x = localStorage.getItem('mister.news'); return x == null ? null : newsNum(x); } catch (e) { return NEWS_BASE; } }
+  function newsSet(n) { try { localStorage.setItem('mister.news', String(n)); } catch (e) {} }
+  function newsSeed() { newsSet(newsNum(APP_V)); } // jogo novo (1.ª vez): não mostra o histórico
+  function newsPopups() {
+    var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.ov, .sgov, .rvov, .ycov, .entov, .tzov, #nisIntro')) return;
+    if (ON.code && s.turn !== ON.slot) return;
+    var cur = newsNum(APP_V), last = newsGet(); if (last == null) last = NEWS_BASE;
+    if (last >= cur) { if (last > cur) newsSet(cur); return; }
+    var L = (window.MISTER_NEWS || []).filter(function (e) { return e.v > last && e.v <= cur; });
+    if (!L.length) { newsSet(cur); return; }
+    var items = []; L.forEach(function (e) { e.n.forEach(function (x) { items.push(x); }); });
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov newsov"><div class="modal newsask" data-stop="1" role="alertdialog" aria-label="Novidades do jogo">' +
+      '<div class="newshd"><span class="dim">Versão ' + cur + '</span><h2>🆕 Novidades</h2></div>' +
+      '<ul class="newslist">' + items.map(function (x) { return '<li><span class="newsic" aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div></li>'; }).join('') + '</ul>' +
+      '<div class="row newsbt"><span class="grow"></span><button class="pri" data-act="newsok">Continuar</button></div></div></div>');
+    newsSet(cur);
   }
   function ageAsk(p) {
     var h = H(), n = G.ageOuts(h.club).length, I = G.ageOutInfo(p), r = rarI(p), c = myClub(), blind = !!p.rq;
@@ -2308,7 +2328,7 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     setTimeout(function () {
       if (!U.world) G.newWorld();
       var humans = rows.map(function (r, i) { var c = S().clubs.filter(function (x) { return x.name === r.club; })[0]; return { name: r.name.trim(), club: c.id, color: i }; });
-      G.assignHumans(humans);
+      G.assignHumans(humans); newsSeed();
       U.world = false; setup = null; U.screen = 'handover'; U.tab = 'home';
       saveGame('Jogo de ' + rows.map(function (r) { return r.name; }).join(', ')).then(function () { render(); });
     }, 30);
@@ -6288,7 +6308,7 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           if (inG) { try { MD.flush(); } catch (e) {} MD.exit(); }
           $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar a tua carreira paralela…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>';
           setTimeout(function () {
-            G.newWorld(); G.assignHumans([{ name: String(nm).slice(0, 24), club: cid, color: 0 }]); U.world = false; setup = null; U.mundo = null; U.screen = 'handover'; U.tab = 'home';
+            G.newWorld(); G.assignHumans([{ name: String(nm).slice(0, 24), club: cid, color: 0 }]); newsSeed(); U.world = false; setup = null; U.mundo = null; U.screen = 'handover'; U.tab = 'home';
             saveGame('Carreira paralela: ' + cn).then(function () { render(); });
           }, 30);
         });
@@ -6331,6 +6351,7 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'title'; render(); } else ask('Ir para «Os meus jogos» (trocar, apagar ou começar outro jogo)? O jogo é gravado primeiro.', 'Gravar e ir', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
       case 'entend': entradaFim(); break;
+      case 'newsok': closeOv(); render(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
@@ -6472,7 +6493,7 @@ var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'clrensave': (function () { var r = G.clubRename(S().turn, $('#clnm').value); if (!r.ok) { $('#clerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast('O clube passou a chamar-se ' + myClub().name + '.'); })(); break;
       case 'agelater': U.agSkip = U.agSkip || {}; U.agSkip[+d.p] = 1; closeOv(); gotoTab('squad'); toast('Faz espaço no plantel principal (máx. 30) ou dispensa o júnior. Ao voltares à Academia, a decisão reaparece.', true); break;
       case 'agedis': (function () { var pp = S().players[+d.p]; if (!pp) return; ask('Dispensar ' + esc(G.fullName(pp)) + ' (' + pp.age + ' anos)? Indemnização de ' + money(G.releaseComp(pp)) + '. Fica livre no mercado.', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); closeOv(); render(); }); })(); break;
-      case 'closeov': closeOv(); agePopups(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
+      case 'closeov': closeOv(); agePopups(); newsPopups(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
         if (!S().mundo && G.mmOf(H()) < G.MM.player) { toast('Precisas de ' + G.MM.player + ' moedas Mister (tens ' + G.mmOf(H()) + ').', true); return; }

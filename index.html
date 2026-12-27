@@ -2632,6 +2632,17 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .ageask .agetx { margin: 6px 0; font-size: 14px; } .ageask .agewh { margin: 6px 0; font-size: 13px; color: #e0903a; }
 .ageask .agebt { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 @media (max-height: 420px) { .ageask { padding: 10px 14px; } .ageask .agehd h2 { font-size: 17px; margin-bottom: 4px; } .ageask .agest { margin: 6px 0; } .ageask .agetx { font-size: 12.5px; margin: 4px 0; } .ageask .agebt { margin-top: 6px; } }
+/* v259: popup Novidades */
+.newsask { width: min(460px, 94vw); max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; }
+.newsask .newshd h2 { margin: 2px 0 8px; font-size: 20px; }
+.newsask .newslist { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
+.newsask .newslist li { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px 10px; }
+.newsask .newsic { font-size: 22px; line-height: 1.2; flex: 0 0 auto; }
+.newsask .newslist b { display: block; font-size: 14px; }
+.newsask .newslist li span:not(.newsic) { display: block; font-size: 13px; opacity: .85; margin-top: 2px; }
+.newsask .newsbt { margin-top: 10px; flex: 0 0 auto; }
+.newsask .newsbt button { min-height: 44px; }
+@media (max-height: 420px) { .newsask { padding: 8px 12px; width: min(560px, 94vw); max-height: 94vh; max-height: 94dvh; } .newsask .newshd h2 { font-size: 16px; margin-bottom: 4px; } .newsask .newslist { gap: 5px; } .newsask .newslist li { padding: 5px 8px; } .newsask .newslist b { font-size: 13px; } .newsask .newslist li span:not(.newsic) { font-size: 12px; } .newsask .newsbt { margin-top: 6px; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8699,7 +8710,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9543,7 +9554,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (U.screen === 'handover') return handoverScreen(app);
     if (U.screen === 'match') return matchScreen(app);
     if (U.screen === 'results') return resultsScreen(app);
-    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups(); agePopups();
+    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups(); agePopups(); newsPopups();
   }
 
   // ---------- v48: nível de treinador, funções desbloqueadas e tutoriais ----------
@@ -9958,6 +9969,26 @@ if (typeof module !== 'undefined') module.exports = G;
     if (U.tab === 'youth') U.agSkip = null;
     var p = G.ageOuts(H().club).filter(function (x) { return !(U.agSkip && U.agSkip[x.id]); })[0]; if (!p) return;
     ageAsk(p);
+  }
+  // ---------- v259: popup «Novidades» na 1.ª entrada depois de uma atualização (lista em src/novidades.js; última versão vista em localStorage mister.news) ----------
+  var NEWS_BASE = 230; // quem já jogava antes desta função vê tudo o que veio depois da v230
+  function newsNum(v) { return +String(v).replace(/\D/g, '') || 0; }
+  function newsGet() { try { var x = localStorage.getItem('mister.news'); return x == null ? null : newsNum(x); } catch (e) { return NEWS_BASE; } }
+  function newsSet(n) { try { localStorage.setItem('mister.news', String(n)); } catch (e) {} }
+  function newsSeed() { newsSet(newsNum(APP_V)); } // jogo novo (1.ª vez): não mostra o histórico
+  function newsPopups() {
+    var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.ov, .sgov, .rvov, .ycov, .entov, .tzov, #nisIntro')) return;
+    if (ON.code && s.turn !== ON.slot) return;
+    var cur = newsNum(APP_V), last = newsGet(); if (last == null) last = NEWS_BASE;
+    if (last >= cur) { if (last > cur) newsSet(cur); return; }
+    var L = (window.MISTER_NEWS || []).filter(function (e) { return e.v > last && e.v <= cur; });
+    if (!L.length) { newsSet(cur); return; }
+    var items = []; L.forEach(function (e) { e.n.forEach(function (x) { items.push(x); }); });
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov newsov"><div class="modal newsask" data-stop="1" role="alertdialog" aria-label="Novidades do jogo">' +
+      '<div class="newshd"><span class="dim">Versão ' + cur + '</span><h2>🆕 Novidades</h2></div>' +
+      '<ul class="newslist">' + items.map(function (x) { return '<li><span class="newsic" aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div></li>'; }).join('') + '</ul>' +
+      '<div class="row newsbt"><span class="grow"></span><button class="pri" data-act="newsok">Continuar</button></div></div></div>');
+    newsSet(cur);
   }
   function ageAsk(p) {
     var h = H(), n = G.ageOuts(h.club).length, I = G.ageOutInfo(p), r = rarI(p), c = myClub(), blind = !!p.rq;
@@ -11009,7 +11040,7 @@ if (typeof module !== 'undefined') module.exports = G;
     setTimeout(function () {
       if (!U.world) G.newWorld();
       var humans = rows.map(function (r, i) { var c = S().clubs.filter(function (x) { return x.name === r.club; })[0]; return { name: r.name.trim(), club: c.id, color: i }; });
-      G.assignHumans(humans);
+      G.assignHumans(humans); newsSeed();
       U.world = false; setup = null; U.screen = 'handover'; U.tab = 'home';
       saveGame('Jogo de ' + rows.map(function (r) { return r.name; }).join(', ')).then(function () { render(); });
     }, 30);
@@ -14989,7 +15020,7 @@ if (typeof module !== 'undefined') module.exports = G;
           if (inG) { try { MD.flush(); } catch (e) {} MD.exit(); }
           $('#app').innerHTML = '<div class="handover"><div><div class="big">A criar a tua carreira paralela…</div><p class="dim">Mais de 700 clubes e 20 mil jogadores</p></div></div>';
           setTimeout(function () {
-            G.newWorld(); G.assignHumans([{ name: String(nm).slice(0, 24), club: cid, color: 0 }]); U.world = false; setup = null; U.mundo = null; U.screen = 'handover'; U.tab = 'home';
+            G.newWorld(); G.assignHumans([{ name: String(nm).slice(0, 24), club: cid, color: 0 }]); newsSeed(); U.world = false; setup = null; U.mundo = null; U.screen = 'handover'; U.tab = 'home';
             saveGame('Carreira paralela: ' + cn).then(function () { render(); });
           }, 30);
         });
@@ -15032,6 +15063,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'title'; render(); } else ask('Ir para «Os meus jogos» (trocar, apagar ou começar outro jogo)? O jogo é gravado primeiro.', 'Gravar e ir', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
       case 'entend': entradaFim(); break;
+      case 'newsok': closeOv(); render(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
@@ -15173,7 +15205,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'clrensave': (function () { var r = G.clubRename(S().turn, $('#clnm').value); if (!r.ok) { $('#clerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast('O clube passou a chamar-se ' + myClub().name + '.'); })(); break;
       case 'agelater': U.agSkip = U.agSkip || {}; U.agSkip[+d.p] = 1; closeOv(); gotoTab('squad'); toast('Faz espaço no plantel principal (máx. 30) ou dispensa o júnior. Ao voltares à Academia, a decisão reaparece.', true); break;
       case 'agedis': (function () { var pp = S().players[+d.p]; if (!pp) return; ask('Dispensar ' + esc(G.fullName(pp)) + ' (' + pp.age + ' anos)? Indemnização de ' + money(G.releaseComp(pp)) + '. Fica livre no mercado.', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); closeOv(); render(); }); })(); break;
-      case 'closeov': closeOv(); agePopups(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
+      case 'closeov': closeOv(); agePopups(); newsPopups(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
         if (!S().mundo && G.mmOf(H()) < G.MM.player) { toast('Precisas de ' + G.MM.player + ' moedas Mister (tens ' + G.mmOf(H()) + ').', true); return; }
@@ -17457,5 +17489,31 @@ if (typeof module !== 'undefined') module.exports = G;
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,[data-act]'); if (b && !b.disabled) play('tap'); }, true);
   window.MisterSom = { play: play, intro: introPlay, introStop: introStop, live: function () { return introLive; }, on: enabled, set: function (v) { setOn(v); if (v) { unlocked = true; play('notif'); } } };
 })();
+</script>
+<script>/* Novidades do jogo (popup «Novidades» na 1.ª entrada depois de uma atualização, v259).
+   COMO ACRESCENTAR (obrigatório em cada PR que sobe a versão e muda algo que o jogador vê):
+   põe uma entrada NO TOPO da lista com o número da versão (o mesmo de APP_V em src/ui.js) e 1 a 3 itens [emoji, título curto, frase simples].
+   Escreve em português de Portugal, para jogadores, sem jargão (nada de «cache», «servidor», «PR», nomes de funções).
+   Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
+   Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
+window.MISTER_NEWS = [
+  { v: 258, n: [['🎓', 'Júnior com 19 anos', 'O salário que aparece no aviso já é o mesmo que vais pagar ao subir o jogador.']] },
+  { v: 257, n: [['🏆', 'Torneios online: convocatória e tática', 'Depois de te inscreveres a convocatória fica fechada. Podes mudar a tática (formação, onze e suplentes) até às 20:30 de cada dia de jogo.']] },
+  { v: 256, n: [['🎓', 'Juniores com 19 anos', 'Quando um júnior faz 19 anos, tens de decidir: subir à equipa principal ou dispensar. Já não saem sozinhos.']] },
+  { v: 255, n: [['🌱', 'Academia por escalão', 'Na Academia há um botão por escalão (Juniores, Juvenis, Iniciados, Infantis). Carrega num para ver essa equipa.']] },
+  { v: 254, n: [['❓', 'Menus mais limpos', 'As explicações saíram das páginas e estão no botão «?» de cada menu.']] },
+  { v: 253, n: [['🔍', 'Raridade guardada', 'A raridade que já descobriste não desaparece quando muda a época.']] },
+  { v: 252, n: [['🪙', 'Moedas Mister a saltar', 'Ganhas moedas e elas saltam até à carteira, tantas quantas ganhaste.'], ['🎖️', 'Regras do capitão', 'Só podes nomear outro capitão se o atual estiver ausente ou passadas 20 semanas.']] },
+  { v: 250, n: [['🪙', 'Carteira de moedas Mister', 'A carteira explica como ganhar moedas (início, vitórias, títulos) e em que as gastar.']] },
+  { v: 249, n: [['📋', 'Convocatória nos torneios online', 'Ao inscreveres-te escolhes os jogadores do teu plantel que vão ao torneio.']] },
+  { v: 248, n: [['✏️', 'Mudar o nome do jogador', 'O lápis na ficha do jogador volta a funcionar. Custa 3 moedas Mister e só pagas se o nome for aceite.']] },
+  { v: 247, n: [['🏗️', 'Obras na Academia', 'Melhorar a Academia leva algumas semanas e tem custo, como as obras do Clube.']] },
+  { v: 245, n: [['💰', 'Obras mais caras', 'A partir do nível 10 cada melhoria custa bastante mais.']] },
+  { v: 242, n: [['🔴', 'Pontos vermelhos nos menus', 'Academia e Balneário mostram um ponto vermelho com o número de coisas à tua espera.'], ['🌐', 'Torneios online mais cedo', 'Abrem a partir do nível 8 de treinador.']] },
+  { v: 240, n: [['🏟️', 'Ecrã inicial novo', 'Novo ecrã inicial e novo «Novo jogo», com estádio, emblemas e cores do clube.']] },
+  { v: 239, n: [['⚙️', 'Opções mais simples', 'As Opções ficaram só com Sons, Apagar equipa e Conta.']] },
+  { v: 233, n: [['▶️', 'Entras direto no jogo', 'Ao abrir, o jogo continua logo onde ficaste, sem menu pelo meio.']] },
+  { v: 231, n: [['🏆', 'Torneios online', 'Uma taça por dia e um campeonato à parte, jogados com a equipa do teu clube.']] }
+];
 </script>
 <script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;location.reload();}});});</script></body></html>

@@ -1,3 +1,4 @@
+v259: popup «Novidades» (pedido do Nelson). Na 1.ª entrada depois de uma atualização aparece uma janela curta com o que mudou (newsPopups em src/ui.js, estilo .newsask). A lista está em src/novidades.js (window.MISTER_NEWS, mais recente primeiro). Mostra uma vez por versão (última vista em localStorage mister.news), junta várias versões saltadas, não aparece a jogadores novos (newsSeed ao criar jogo) nem durante a intro, o tutorial ou outros popups. Quem já jogava antes vê tudo o que veio depois da v230. REGRA PARA TODOS OS PRs: ver «Como publicar uma alteração», passo 5. Só cliente.
 v258b: servidor dos torneios online: tojEquipa antes de arrancar já só aceita os convocados da inscrição (sem jogadores novos nem saltos de qualidade); só muda onze, suplentes e tática. Precisa de deploy das functions (Hugo).
 v258: o popup dos 19 anos (v256) mostrava o salário errado (cerca de 300 €/sem); o primeiro contrato é metade. Agora usa a mesma conta do contrato (contractPreview 'pro'), por isso o valor do popup é o que aparece ao negociar. Só texto; não muda dinheiro.
 v257: torneios online: depois da inscrição a convocatória já não se edita (sai «Mudar convocatória»). Novo botão «Tática» (na espera e até 20:30 de cada dia de jogo): formação, mentalidade, onze e suplentes, só entre os convocados; guarda no telemóvel e envia ao servidor com tojEquipa (servidor inalterado).
@@ -134,7 +135,7 @@ v26: tabelas ajustam colunas ao ecrã, painel com cartão de jogo, ecrã inicial
 
 ## Como publicar uma alteração
 1. Editar src/*; 2. python3 src/build.py; 3. node tools/stress2.js (esperar "bugs {}"); 4. python3 src/mkweb.py;
-5. subir versão em ui.js (ecrã inicial) e cache em sw.js; 6. copiar web/* para a raiz, commit e push.
+5. subir versão em ui.js (APP_V) e cache em sw.js; **escrever a entrada das novidades em src/novidades.js** (no topo da lista, com o número da nova versão, 1 a 3 itens [emoji, título, frase], português simples para jogadores e sem jargão; sem entrada se ninguém nota a mudança); 6. copiar web/* para a raiz, commit e push.
 
 Nota: os scripts build.py/mkweb.py foram escritos para uma pasta de trabalho (/home/claude/fm) com os ficheiros de src/ lado a lado e uma subpasta web/ (cópia dos ficheiros da raiz: ícones, manifest, firebase-*.js, sw.js). Numa sessão nova, copiar src/* para essa pasta e a raiz para web/ antes de compilar.
 v84: no apito inicial (e após golos) cada equipa fica na sua metade do relvado, sem jogadores misturados.
