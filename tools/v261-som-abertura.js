@@ -1,5 +1,5 @@
-// v260: o som da abertura tem de parar ao saltar (toque) e ao terminar. Mede o volume à saída do AudioContext.
-// Uso: W=844 H=390 T=2500 node tools/v260-som-abertura.js [ficheiro.html]  (T = ms até ao toque; horizontal 844x390 ou PC 1280x720)
+// v261: o som da abertura tem de parar ao saltar (toque) e ao terminar. Mede o volume à saída do AudioContext.
+// Uso: W=844 H=390 T=2500 node tools/v261-som-abertura.js [ficheiro.html]  (T = ms até ao toque; horizontal 844x390 ou PC 1280x720)
 const { chromium } = require('playwright'), path = require('path');
 const file = 'file://' + path.resolve(process.argv[2] || __dirname + '/../index.html') + '?intro=1', w = +(process.env.W || 844), h = +(process.env.H || 390), T = +(process.env.T || 2500);
 (async () => {
