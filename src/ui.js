@@ -1,4 +1,4 @@
-var APP_V='v251'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v252'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2640,7 +2640,8 @@ var APP_V='v251'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
     else if (snap) scrollBack(snap);
   }
-  // v251: moeda Mister ganha = aparece no Painel (depois do jogo), gira em 3D com o M dourado a brilhar, mostra «+N» e sobe para a carteira. Só visual (transform/opacity); sem movimento com reduzir movimento
+  // v252: moeda Mister ganha = saltam tantas moedas verdes (M dourado, brilho, faíscas, confetis) quantas as ganhas (máx. MMCAP no ecrã) e voam uma a uma para a carteira. Só visual (transform/opacity); com reduzir movimento só pisca a carteira
+  var MMCAP = 30;
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
@@ -2654,34 +2655,55 @@ var APP_V='v251'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       }
       P.r = 0; var d = n - P.n; P.n = n;
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, box = chip.closest('.walchip');
-      var pulse = function () { if (box && box.animate && !calm) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); else if (box) { box.classList.add('mmhit'); setTimeout(function () { box.classList.remove('mmhit'); }, 900); } };
-      if (calm || !document.body.animate) { pulse(); return; }
-      var r = chip.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, sz = Math.round(Math.max(56, Math.min(104, Hh * 0.24))), ms = 2300;
+      var pulse = function (big) { if (box && box.animate && !calm) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(' + (big ? 1.22 : 1.1) + ')', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: big ? 460 : 240, easing: 'ease-out' }); else if (box) { box.classList.add('mmhit'); setTimeout(function () { box.classList.remove('mmhit'); }, 900); } };
+      if (calm || !document.body.animate) { pulse(true); return; }
+      var r = chip.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, m = Math.min(d, MMCAP);
+      var sz = Math.round(Math.max(30, Math.min(84, Hh * (m <= 3 ? 0.2 : m <= 8 ? 0.15 : m <= 16 ? 0.115 : 0.09))));
+      var ox = W / 2, oy = Hh * 0.62, spread = Math.min(W * 0.34, 340), stag = Math.min(70, 800 / m), ms = 2100, rnd = Math.random, half = sz / 2;
+      var tx = r.left + r.width / 2 - half, ty = r.top + r.height / 2 - half, sc = Math.max(.2, (r.width || 18) / sz);
       var el = document.createElement('div'); el.className = 'mmfx'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
-      el.innerHTML = '<span class="mmglow"></span><span class="mmspark">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<i></i>'; }).join('') + '</span>' +
-        '<span class="mm3d"><span class="mmcoin"><b class="mmf mmfr">M</b><b class="mmf mmbk">M</b><i class="mme" style="transform:translateZ(.025em)"></i><i class="mme"></i><i class="mme" style="transform:translateZ(-.025em)"></i></span></span>' +
-        '<span class="mmplus">+' + d + '</span>';
+      var h2 = '<span class="mmglow"></span>';
+      for (var i = 0; i < m; i++) h2 += '<span class="mmc"><b class="mmci">M</b></span>';
+      for (i = 0; i < 12; i++) h2 += '<i class="mmsp"></i>';
+      for (i = 0; i < 12; i++) h2 += '<i class="mmcf"></i>';
+      el.innerHTML = h2 + '<span class="mmplus">+' + d + '</span>';
       document.body.appendChild(el);
-      var half = sz * 0.5, cx = W / 2 - half, cy = Hh * 0.46 - half, tx = r.left + r.width / 2 - half, ty = r.top + r.height / 2 - half, sc = (r.width || 18) / sz;
-      var a = el.animate([
-        { transform: 'translate(' + cx + 'px,' + (cy + 90) + 'px) scale(.1)', opacity: 0, offset: 0 },
-        { transform: 'translate(' + cx + 'px,' + (cy - 40) + 'px) scale(1.35)', opacity: 1, offset: .2, easing: 'ease-out' },
-        { transform: 'translate(' + cx + 'px,' + (cy + 20) + 'px) scale(1)', opacity: 1, offset: .34, easing: 'ease-in' },
-        { transform: 'translate(' + cx + 'px,' + (cy - 14) + 'px) scale(1.08)', opacity: 1, offset: .46, easing: 'ease-out' },
-        { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(1)', opacity: 1, offset: .74, easing: 'ease-in' },
-        { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', opacity: 1, offset: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }
-      ], { duration: ms, fill: 'forwards' });
-      var coin = el.querySelector('.mmcoin'), ease = 'cubic-bezier(.3,.1,.2,1)';
-      coin.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(1080deg)', offset: .62, easing: ease }, { transform: 'rotateY(1440deg)' }], { duration: ms, fill: 'forwards' });
-      el.querySelector('.mmglow').animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: .95, offset: .3 }, { transform: 'scale(1.5)', opacity: .35, offset: .62 }, { transform: 'scale(.6)', opacity: 0 }], { duration: ms, fill: 'forwards' });
-      var plus = el.querySelector('.mmplus');
-      plus.animate([{ transform: 'translateX(-30px) scale(.2)', opacity: 0, offset: 0 }, { transform: 'translateX(0) scale(1.5)', opacity: 1, offset: .34, easing: 'ease-out' }, { transform: 'translateX(0) scale(1)', opacity: 1, offset: .5, easing: 'ease-in-out' }, { transform: 'translateX(0) scale(1)', opacity: 1, offset: .72 }, { transform: 'translateX(0) scale(.5)', opacity: 0, offset: .9 }, { transform: 'scale(.5)', opacity: 0 }], { duration: ms, fill: 'forwards' });
-      [].forEach.call(el.querySelectorAll('.mmspark i'), function (sp, i) {
-        var ang = i / 8 * Math.PI * 2 + .3, dx = Math.cos(ang) * sz * .95, dy = Math.sin(ang) * sz * .95;
-        sp.animate([{ transform: 'translate(0,0) scale(.2)', opacity: 0, offset: 0 }, { transform: 'translate(0,0) scale(.2)', opacity: 0, offset: .3 }, { transform: 'translate(' + dx * .6 + 'px,' + dy * .6 + 'px) scale(1.3)', opacity: 1, offset: .42 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.2)', opacity: 0, offset: .66 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+      var done = function () { if (el.parentNode) el.remove(); };
+      // clarão de saída
+      var gl = el.querySelector('.mmglow'); gl.style.left = (ox - sz * 1.2) + 'px'; gl.style.top = (oy - sz * 1.2) + 'px'; gl.style.width = gl.style.height = (sz * 2.4) + 'px';
+      gl.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: .95, offset: .18 }, { transform: 'scale(1.8)', opacity: 0 }], { duration: 900, fill: 'forwards', easing: 'ease-out' });
+      // faíscas e confetis a rodar à volta da saída
+      [].forEach.call(el.querySelectorAll('.mmsp, .mmcf'), function (sp, j) {
+        var cf = sp.className === 'mmcf', ang = rnd() * Math.PI * 2, dist = sz * (1.2 + rnd() * 2.6) * (cf ? 1.3 : 1), dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * .8 - (cf ? sz * .8 : 0), rot = (rnd() - .5) * 900;
+        sp.style.left = ox + 'px'; sp.style.top = oy + 'px';
+        sp.animate([{ transform: 'translate(0,0) scale(.2) rotate(0)', opacity: 0, offset: 0 }, { transform: 'translate(' + dx * .55 + 'px,' + dy * .55 + 'px) scale(1.2) rotate(' + rot * .5 + 'deg)', opacity: 1, offset: .3, easing: 'ease-out' }, { transform: 'translate(' + dx + 'px,' + (dy + (cf ? sz * 1.8 : 0)) + 'px) scale(.3) rotate(' + rot + 'deg)', opacity: 0 }], { duration: 1000 + rnd() * 700, delay: rnd() * 300, fill: 'both', easing: 'ease-in' });
       });
-      var done = function () { if (el.parentNode) el.remove(); pulse(); };
-      a.onfinish = done; a.oncancel = done; setTimeout(function () { if (el.parentNode) done(); }, ms + 1100);
+      // as moedas: sobem em arco, giram, caem, ressaltam e voam para a carteira
+      var hits = 0, cs = el.querySelectorAll('.mmc'), last = m - 1;
+      [].forEach.call(cs, function (c, j) {
+        var dx = (rnd() * 2 - 1) * spread, ax = ox - half + dx, ay = oy - sz * (1.4 + rnd() * 2.4) - Hh * .06, gy = oy - half + sz * (.2 + rnd() * .9), gx = ax + dx * .25 + (rnd() * 2 - 1) * 20, delay = j * stag, tilt = (rnd() * 2 - 1) * 28;
+        var a = c.animate([
+          { transform: 'translate(' + (ox - half) + 'px,' + (oy - half) + 'px) scale(.2)', opacity: 0, offset: 0 },
+          { transform: 'translate(' + (ox - half + dx * .5) + 'px,' + (ay + sz * .4) + 'px) scale(1.15)', opacity: 1, offset: .1, easing: 'ease-out' },
+          { transform: 'translate(' + ax + 'px,' + ay + 'px) scale(1.1)', opacity: 1, offset: .26, easing: 'ease-in' },
+          { transform: 'translate(' + gx + 'px,' + gy + 'px) scale(1)', opacity: 1, offset: .48, easing: 'ease-out' },
+          { transform: 'translate(' + (gx + dx * .08) + 'px,' + (gy - sz * .45) + 'px) scale(1)', opacity: 1, offset: .56, easing: 'ease-in' },
+          { transform: 'translate(' + (gx + dx * .12) + 'px,' + gy + 'px) scale(1)', opacity: 1, offset: .64 },
+          { transform: 'translate(' + (gx + dx * .12) + 'px,' + gy + 'px) scale(1)', opacity: 1, offset: .72, easing: 'cubic-bezier(.5,0,.9,.6)' },
+          { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', opacity: 1, offset: .98 },
+          { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', opacity: 0, offset: 1 }
+        ], { duration: ms, delay: delay, fill: 'both' });
+        var ci = c.firstChild, w = 2 + Math.floor(rnd() * 3);
+        var fr = [], q, cs2;
+        for (q = 0; q <= 4 * w; q++) { cs2 = Math.cos(q / (4 * w) * Math.PI * 2 * w); fr.push({ transform: 'rotate(' + tilt + 'deg) scaleX(' + (Math.abs(cs2) < .1 ? .1 * (cs2 < 0 ? -1 : 1) : cs2).toFixed(2) + ')', offset: q / (4 * w) }); }
+        ci.animate(fr, { duration: ms * .6, delay: delay, fill: 'both', easing: 'ease-out' });
+        a.onfinish = function () { hits++; pulse(j === last); if (j === last) setTimeout(function () { plusEl(); }, 0); if (hits >= m) setTimeout(done, 1400); };
+      });
+      function plusEl() {
+        var pl = el.querySelector('.mmplus'); pl.style.left = (r.left + r.width / 2) + 'px'; pl.style.top = (r.bottom + 6) + 'px';
+        pl.animate([{ transform: 'translate(-50%,-6px) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: .25, easing: 'ease-out' }, { transform: 'translate(-50%,0) scale(1)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,8px) scale(.9)', opacity: 0 }], { duration: 1300, fill: 'both' });
+      }
+      setTimeout(function () { if (el.parentNode) done(); }, ms + m * stag + 2600);
     } catch (e) {}
   }
   // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
