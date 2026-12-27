@@ -1,53 +1,61 @@
-// Mister – Torneios online (v242), parte do servidor. A lógica está em torneio-online-core.js (testada sem Firestore).
+// Mister – Torneios online (v245), parte do servidor. A lógica está em torneio-online-core.js (pura) e torneio-online-jogo.js (motor).
+// O modo solo não muda: o jogo só LÊ o plantel e manda um «retrato» (tojInscrever / tojEquipa). O servidor valida, congela e joga.
 // Dados (só o servidor lê e escreve; firestore.rules nega tudo ao cliente):
-//   mundo/w1/tjolobby/{tipo}_{lg}  edição ABERTA à inscrição: abreEm (1.ª inscrição), membros {uid: {club, nome}}
-//   mundo/w1/tjo/{id}              edição que já arrancou: equipas, vagas de IA, calendário/chave, primeira jornada
-//   mundo/w1/tjoinsc/{uid}         inscrições de cada conta: {taca|camp: {lobby|ed, ...}} (máx. 1 de cada tipo)
-// O cliente chama: tojEstado (ver), tojInscrever, tojSair (só antes de arrancar). O nível e o escalão vêm de mundo/w1/treinadores/{uid}, escritos pelo servidor.
+//   mundo/w1/tjolobby/{tipo}_{escalao}   edição ABERTA à inscrição: abreEm (1.ª inscrição), membros {uid: {nome}}
+//   mundo/w1/tjoequipa/{uid}             último retrato aceite de cada conta (antes de arrancar): {retrato, media, escalao, revisao}
+//   mundo/w1/tjo/{id}                    edição que já arrancou: equipas, nomes, rondas, jogadas, ronda, primeiraEm, fim
+//   mundo/w1/tjo/{id}/equipas/{chave}    retrato congelado de cada equipa ('u:<uid>' real, 'i:<n>' IA): {retrato, base}
+//   mundo/w1/tjoinsc/{uid}               inscrições de cada conta: {taca|camp: {lobby|ed, desde}} (máx. 1 de cada tipo)
+//   mundo/w1/tjopremios/{uid}            troféus ganhos: lista [{ed, tipo, esc, lugar, titulo, em}] (sem Ouro nem dinheiro)
+// O cliente chama: tojEstado (ver), tojInscrever, tojSair (só antes de arrancar), tojEquipa (trocas até 30 min antes do jogo).
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
-const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 if (!getApps().length) initializeApp();
 const C = require('./torneio-online-core');
+const { badName } = require('./palavras');
 const ENF = require('./appcheck').ENF;
-const MUNDO = 'w1', REGION = 'europe-west1', LIVRE_APOS_MS = 20 * 86400e3; // uma edição esquecida liberta a inscrição ao fim de 20 dias
+const MUNDO = 'w1', REGION = 'europe-west1', LIVRE_APOS_MS = 40 * 86400e3; // uma edição esquecida liberta a inscrição ao fim de 40 dias
 const dbm = () => getFirestore().doc('mundo/' + MUNDO);
 const col = (n) => dbm().collection(n);
+const motor = () => { delete require.cache[require.resolve('./motor/engine.js')]; return require('./motor/engine.js'); };
+const J = () => require('./torneio-online-jogo');
 
 function uidDe(req) {
   const a = req.auth;
-  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar no Modo Online.');
-  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google (ou email) para jogar no Modo Online.');
+  if (!a) throw new HttpsError('unauthenticated', 'Entra na tua conta para jogar os Torneios online.');
+  if (a.token && a.token.firebase && a.token.firebase.sign_in_provider === 'anonymous') throw new HttpsError('permission-denied', 'Entra com a conta Google (ou email) para jogar os Torneios online.');
   return a.uid;
 }
 const tipoDe = (req) => { const t = req.data && req.data.tipo; if (!C.TIPOS[t]) throw new HttpsError('invalid-argument', 'Torneio inválido.'); return t; };
-function treinadorOk(t) {
-  if (!t || t.club == null || t.club < 0) throw new HttpsError('failed-precondition', 'Não treinas nenhum clube no Modo Online.');
-  if (t.banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar no Modo Online.');
-  if (t.nivel == null) throw new HttpsError('failed-precondition', 'Ainda não sabemos o teu nível. Volta a tentar depois da próxima jornada (09:00 ou 20:00).');
-  if (t.nivel < C.NIVEL_MIN) throw new HttpsError('failed-precondition', 'Os torneios online abrem no nível ' + C.NIVEL_MIN + ' de treinador.');
-  if (t.lg == null) throw new HttpsError('failed-precondition', 'Ainda não sabemos o teu escalão. Volta a tentar depois da próxima jornada (09:00 ou 20:00).');
-  return t;
-}
 const ms = (x) => (x && x.toMillis ? x.toMillis() : +x || 0);
+const chaveU = (uid) => 'u:' + uid;
+// valida o retrato vindo do telemóvel com o motor do servidor (formações e talentos reais)
+function retratoDe(req) {
+  const G = motor(), v = C.validar(req.data && req.data.retrato, { formacoes: G.FORMATIONS, talentos: G.TAL });
+  if (!v.ok) throw new HttpsError('invalid-argument', v.erro);
+  if (badName(v.retrato.clube)) throw new HttpsError('invalid-argument', 'O nome do clube não é permitido nos torneios online. Muda-o no jogo e tenta outra vez.');
+  return v;
+}
+const resumoRetrato = (v) => ({ media: v.media, escalao: v.escalao });
 
 exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
-  const uid = uidDe(req), tipo = tipoDe(req), T = C.TIPOS[tipo];
+  const uid = uidDe(req), tipo = tipoDe(req), T = C.TIPOS[tipo], v = retratoDe(req);
   await getFirestore().runTransaction(async (tx) => {
-    const tRef = col('treinadores').doc(uid), iRef = col('tjoinsc').doc(uid);
-    const [tS, iS] = await Promise.all([tx.get(tRef), tx.get(iRef)]);
-    const t = treinadorOk(tS.exists ? tS.data() : null), mine = iS.exists ? iS.data() : {}, ja = mine[tipo];
+    const iRef = col('tjoinsc').doc(uid), iS = await tx.get(iRef), mine = iS.exists ? iS.data() : {}, ja = mine[tipo];
     if (ja && !(ja.ed && Date.now() - ms(ja.desde) > LIVRE_APOS_MS)) throw new HttpsError('already-exists', 'Já estás inscrito neste torneio.');
-    const lRef = col('tjolobby').doc(C.idLobby(tipo, t.lg)), lS = await tx.get(lRef), agora = Date.now();
+    const lRef = col('tjolobby').doc(C.idLobby(tipo, v.escalao)), lS = await tx.get(lRef), agora = Date.now();
     let L = lS.exists ? lS.data() : null;
     if (L && Object.keys(L.membros || {}).length >= T.n) throw new HttpsError('resource-exhausted', 'Esta edição está cheia e vai arrancar. Tenta daqui a 5 minutos.');
-    if (!L) L = { tipo, lg: t.lg, tier: t.tier == null ? 0 : t.tier, abreEm: agora, membros: {} };
-    L.membros[uid] = { club: t.club, nome: String(t.nome || '').slice(0, 24) };
+    if (!L) L = { tipo, esc: v.escalao, abreEm: agora, membros: {} };
+    L.membros[uid] = { nome: v.retrato.clube };
     tx.set(lRef, L);
+    tx.set(col('tjoequipa').doc(uid), { retrato: v.retrato, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
     tx.set(iRef, { [tipo]: { lobby: lRef.id, desde: agora } }, { merge: true });
   });
-  return { ok: true };
+  if (v.revisao) console.warn('TJO_REVISAO inscrição com média alta', uid, v.media);
+  return Object.assign({ ok: true }, resumoRetrato(v));
 });
 
 exports.tojSair = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
@@ -62,22 +70,57 @@ exports.tojSair = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
   return { ok: true };
 });
 
-// o que o ecrã mostra: por tipo, ou «livre» (podes inscrever-te; mostra quantos reais já estão), «espera» (inscrito, contagem decrescente) ou «a-decorrer»
+// trocas: antes de arrancar, o retrato pode ser refeito (mesmo escalão); depois de arrancar, só até 30 min antes do jogo e com limites
+exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
+  const uid = uidDe(req), tipo = tipoDe(req), v = retratoDe(req), agora = Date.now();
+  const iS = await col('tjoinsc').doc(uid).get(), ja = iS.exists ? iS.data()[tipo] : null;
+  if (!ja) throw new HttpsError('failed-precondition', 'Não estás inscrito neste torneio.');
+  if (ja.lobby) {
+    const esc = ja.lobby.split('_')[1];
+    if (v.escalao !== esc) throw new HttpsError('failed-precondition', 'A equipa mudou de escalão (' + v.escalao + '). Sai do torneio e volta a inscrever-te.');
+    await col('tjoequipa').doc(uid).set({ retrato: v.retrato, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
+    return Object.assign({ ok: true }, resumoRetrato(v));
+  }
+  const eRef = col('tjo').doc(ja.ed), eS = await eRef.get(); if (!eS.exists) throw new HttpsError('not-found', 'Edição não encontrada.');
+  const E = eS.data();
+  if (E.fim) throw new HttpsError('failed-precondition', 'Este torneio já acabou.');
+  if (agora >= C.fechaEm(E.primeiraEm, E.ronda)) throw new HttpsError('failed-precondition', 'A equipa está fechada até ao jogo das 21:00.');
+  const qRef = eRef.collection('equipas').doc(chaveU(uid));
+  await getFirestore().runTransaction(async (tx) => {
+    const qS = await tx.get(qRef); if (!qS.exists) throw new HttpsError('not-found', 'Equipa não encontrada.');
+    const Q = qS.data(), t = C.trocaOk(Q.base || Q.retrato, v.retrato);
+    if (!t.ok) throw new HttpsError('failed-precondition', t.erro);
+    tx.update(qRef, { retrato: v.retrato, media: v.media, em: agora });
+  });
+  if (v.revisao) console.warn('TJO_REVISAO troca com média alta', uid, v.media);
+  return Object.assign({ ok: true }, resumoRetrato(v));
+});
+
+// o que o ecrã mostra, por tipo: «livre» (podes inscrever-te), «espera» (inscrito, contagem decrescente) ou «a-decorrer» (calendário, resultados, tabela)
 exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
-  const uid = uidDe(req), agora = Date.now(), out = { ok: true, agora, nivelMin: C.NIVEL_MIN, tipos: {} };
-  const [tS, iS] = await Promise.all([col('treinadores').doc(uid).get(), col('tjoinsc').doc(uid).get()]);
-  const t = tS.exists ? tS.data() : {}, mine = iS.exists ? iS.data() : {};
-  out.nivel = t.nivel == null ? null : t.nivel;
+  const uid = uidDe(req), agora = Date.now(), out = { ok: true, agora, tipos: {} };
+  const escPedido = req.data && C.ESCALOES.some((e) => e.id === req.data.esc) ? req.data.esc : null;
+  const [iS, pS] = await Promise.all([col('tjoinsc').doc(uid).get(), col('tjopremios').doc(uid).get()]);
+  const mine = iS.exists ? iS.data() : {};
+  out.premios = ((pS.exists && pS.data().lista) || []).slice(-20).reverse();
   for (const tipo of Object.keys(C.TIPOS)) {
-    const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, estado: 'livre', reais: 0 }, ja = mine[tipo];
+    const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
     if (ja && ja.lobby) {
       const l = await col('tjolobby').doc(ja.lobby).get();
-      if (l.exists) { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); }
+      if (l.exists) { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', esc: L.esc, reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); }
     } else if (ja && ja.ed) {
-      const e = await col('tjo').doc(ja.ed).get();
-      if (e.exists) { const E = e.data(); Object.assign(r, { estado: 'a-decorrer', reais: E.reais.length, ia: E.ia.length, primeiraEm: E.primeiraEm, ronda: E.ronda }); }
-    } else if (t.lg != null) {
-      const l = await col('tjolobby').doc(C.idLobby(tipo, t.lg)).get();
+      const eRef = col('tjo').doc(ja.ed), e = await eRef.get();
+      if (e.exists) {
+        const E = e.data(), eu = chaveU(uid), nome = (k) => (E.nomes && E.nomes[k]) || k, qS = await eRef.collection('equipas').doc(eu).get();
+        const par = (E.rondas[E.ronda] ? C.aPares(E.rondas[E.ronda]) : []).filter((p) => p.indexOf(eu) >= 0)[0], adv = par ? (par[0] === eu ? par[1] : par[0]) : null;
+        const jog = (E.jogadas || []).map((R) => ({ jogos: R.j.map((x) => ({ c: nome(x.c), f: nome(x.f), g: x.g, pen: x.pen, meu: x.c === eu || x.f === eu })) }));
+        Object.assign(r, { estado: 'a-decorrer', esc: E.esc, reais: E.reais.length, ia: E.ia.length, primeiraEm: E.primeiraEm, ronda: E.ronda, fim: !!E.fim, eliminado: !!(E.elim && E.elim[eu] != null),
+          proxima: E.fim ? null : { n: E.ronda + 1, em: C.rondaEm(E.primeiraEm, E.ronda), fechaEm: C.fechaEm(E.primeiraEm, E.ronda), adversario: adv ? nome(adv) : null, casa: par ? par[0] === eu : null },
+          jogadas: jog, equipa: qS.exists ? { media: qS.data().media } : null });
+        if (tipo === 'camp') r.tabela = C.tabela(E.equipas, (E.jogadas || []).map(C.aJogada)).map((x) => Object.assign({}, x, { nome: nome(x.e), eu: x.e === eu }));
+      }
+    } else if (escPedido) {
+      const l = await col('tjolobby').doc(C.idLobby(tipo, escPedido)).get();
       if (l.exists) { const L = l.data(); r.reais = Object.keys(L.membros).length; r.arrancaEm = L.abreEm + T.espera; }
     }
     out.tipos[tipo] = r;
@@ -85,27 +128,70 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   return out;
 });
 
-// A cada 5 minutos: as edições cuja hora chegou (ou que já estão cheias de reais) arrancam; as vagas em falta ficam com clubes de IA.
+// A cada 5 minutos: as edições cuja hora chegou (ou que já estão cheias de reais) arrancam; as vagas em falta ficam com equipas de IA.
 exports.tojArrancar = onSchedule({ region: REGION, schedule: 'every 5 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 300, retryCount: 0 }, async () => {
   const agora = Date.now(), snap = await col('tjolobby').get(), prontas = [];
   snap.forEach((d) => { const L = d.data(), x = C.decidir({ tipo: L.tipo, abreEm: L.abreEm, reais: Object.keys(L.membros || {}).length }, agora); if (x.acao === 'arrancar') prontas.push({ id: d.id, L, porque: x.porque }); });
   if (!prontas.length) return;
-  const sim = require('./mundo-sim'), G = sim._motor(), meta = (await col('estado').doc('meta').get()).data();
-  if (!meta) { console.error('TJO: mundo sem arrancar; as edições esperam.'); return; }
-  await sim._carregar(G, meta);
-  const clubes = G.S.clubs.filter((c) => !c.isB).map((c) => ({ id: c.id, lg: c.lg, tier: (G.S.leagues[c.lg] || {}).tier || 0, human: c.human }));
+  const G = motor(), jogo = J(), pool = jogo.poolIA(G);
   for (const p of prontas) {
     try {
+      const uids = Object.keys(p.L.membros), eqs = {};
+      for (const u of uids) { const s = await col('tjoequipa').doc(u).get(); if (s.exists) eqs[u] = s.data().retrato; }
+      const membros = uids.filter((u) => eqs[u]).map((u) => ({ uid: u, nome: p.L.membros[u].nome, clube: eqs[u].clube }));
+      if (!membros.length) { await col('tjolobby').doc(p.id).delete(); continue; }
+      const eId = p.id + '_' + agora, ed = C.arrancar(p.L.tipo, p.L.esc, membros, pool, agora, eId);
+      const iaRet = {}, nomes = {};
+      ed.ia.forEach((k) => { const r = jogo.retratoIA(G, +k.slice(2)); iaRet[k] = r; });
+      const iaOk = ed.ia.filter((k) => iaRet[k]);
+      if (iaOk.length !== ed.ia.length) throw new Error('equipa de IA inválida');
+      membros.forEach((m) => { nomes[chaveU(m.uid)] = m.clube; }); ed.ia.forEach((k) => { nomes[k] = iaRet[k].clube; });
       await getFirestore().runTransaction(async (tx) => {
         const lRef = col('tjolobby').doc(p.id), lS = await tx.get(lRef); if (!lS.exists) return;
-        const L = lS.data(), uids = Object.keys(L.membros);
-        const membros = uids.map((u) => ({ uid: u, club: L.membros[u].club, nome: L.membros[u].nome }));
-        const eId = p.id + '_' + agora, ed = C.arrancar(L.tipo, L.lg, L.tier, membros, clubes, agora, eId);
-        tx.set(col('tjo').doc(eId), Object.assign(ed, { porque: p.porque, rondas: ed.rondas.map((r) => r.map((j) => ({ c: j[0], f: j[1] }))), criada: FieldValue.serverTimestamp() }));
-        uids.forEach((u) => tx.set(col('tjoinsc').doc(u), { [L.tipo]: { ed: eId, desde: agora } }, { merge: true }));
+        const eRef = col('tjo').doc(eId);
+        tx.set(eRef, Object.assign(ed, { porque: p.porque, nomes, rondas: ed.rondas.map(C.dePares), jogadas: [], fim: false, elim: {}, criada: FieldValue.serverTimestamp() }));
+        membros.forEach((m) => tx.set(eRef.collection('equipas').doc(chaveU(m.uid)), { retrato: eqs[m.uid], base: eqs[m.uid] }));
+        ed.ia.forEach((k) => tx.set(eRef.collection('equipas').doc(k), { retrato: iaRet[k], base: iaRet[k] }));
+        uids.forEach((u) => tx.set(col('tjoinsc').doc(u), { [p.L.tipo]: { ed: eId, desde: agora } }, { merge: true }));
         tx.delete(lRef);
       });
-      console.log('TJO arrancou', p.id, p.porque);
+      console.log('TJO arrancou', p.id, p.porque, membros.length + ' reais');
     } catch (e) { console.error('TJO erro', p.id, e && e.message); }
   }
 });
+
+// Todos os dias às 21:00 (verifica de 5 em 5 minutos): joga a ronda de cada edição cuja hora chegou. 1 jogo por dia por equipa.
+exports.tojJogar = onSchedule({ region: REGION, schedule: 'every 5 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+  const agora = Date.now(), snap = await col('tjo').where('fim', '==', false).get(), devidas = [];
+  snap.forEach((d) => { const E = d.data(); if (agora >= C.rondaEm(E.primeiraEm, E.ronda)) devidas.push(d.id); });
+  if (!devidas.length) return;
+  const G = motor(), jogo = J();
+  for (const id of devidas) {
+    try { await jogarEdicao(G, jogo, id, agora); } catch (e) { console.error('TJO_ALERTA jogo falhou', id, e && e.message); }
+  }
+});
+
+// joga as rondas em atraso de uma edição (normalmente uma). Resultados e passagem à ronda seguinte só se gravam depois de jogadas.
+async function jogarEdicao(G, jogo, id, agora) {
+  for (let guarda = 0; guarda < 20; guarda++) {
+    const eRef = col('tjo').doc(id), eS = await eRef.get(); if (!eS.exists) return;
+    const E = eS.data(); if (E.fim || agora < C.rondaEm(E.primeiraEm, E.ronda)) return;
+    const qs = await eRef.collection('equipas').get(), eq = {}; qs.forEach((d) => { eq[d.id] = d.data(); });
+    const { up, fim, campeao, lugar, elim } = jogo.resolverRonda(G, id, E, eq);
+    const batch = getFirestore().batch();
+    batch.update(eRef, up); const r = E.ronda, ko = E.tipo === 'taca';
+    // a «base» das trocas passa a ser o retrato com que se jogou
+    Object.keys(eq).forEach((k) => { if (k.startsWith('u:')) batch.update(eRef.collection('equipas').doc(k), { base: eq[k].retrato }); });
+    if (fim) {
+      for (const m of E.reais) {
+        const k = chaveU(m.uid), titulo = campeao === k;
+        const item = { ed: id, tipo: E.tipo, esc: E.esc, titulo, em: agora, lugar: ko ? null : (lugar[k] || null), eliminadoNa: ko && !titulo && elim[k] != null ? elim[k] + 1 : null, clube: m.clube };
+        batch.set(col('tjopremios').doc(m.uid), { lista: FieldValue.arrayUnion(item) }, { merge: true });
+        batch.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true });
+      }
+    }
+    await batch.commit();
+    console.log('TJO jogou', id, 'ronda', r + 1, fim ? 'FIM' : '');
+  }
+}
+exports._jogarEdicao = jogarEdicao;
