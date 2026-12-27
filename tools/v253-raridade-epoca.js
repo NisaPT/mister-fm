@@ -1,4 +1,4 @@
-// v252: a raridade já descoberta não se perde ao passar de época. Uso: node tools/v252-raridade-epoca.js
+// v253: a raridade já descoberta não se perde ao passar de época. Uso: node tools/v253-raridade-epoca.js
 const G = require('../src/engine.js'); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
 G.newGame([{ name: 'T', club: 40, color: 0 }]); const S = G.S, h = S.humans[0];
 const known = () => Object.values(S.players).filter(p => G.rarKnown(p, h.club) && !(p.rq)).map(p => p.id);
