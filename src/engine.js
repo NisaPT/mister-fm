@@ -253,7 +253,25 @@ var G = (function () {
   }
   function rvNext(hIdx) { var h = S.humans[hIdx]; if (!h || !h.rvq) return null; h.rvq = h.rvq.filter(function (id) { var p = S.players[id]; return p && p.rq && p.club === h.club; }); return h.rvq.length ? S.players[h.rvq[0]] : null; }
   function rvLater(hIdx, pid) { var h = S.humans[hIdx]; if (h && h.rvq) h.rvq = h.rvq.filter(function (x) { return x !== pid; }); }
+  // v252: a raridade que já se viu não volta a esconder-se. Os jogos (ap/tap) zeram a cada época; quem a conheceu por 15 jogos
+  // (p.rkn) ou, no teu clube, por 5 jogos (p.rvd) fica conhecido para sempre.
+  function rarStick() {
+    for (var k in S.players) {
+      var p = S.players[k];
+      if (!p.rkn && (p.tap || 0) >= 15) p.rkn = 1;
+      if (!p.rvd && !p.rq && !p.yth && p.club >= 0) { var c = S.clubs[p.club]; if (c && c.human >= 0 && rarBase(p, c.id)) p.rvd = 1; }
+    }
+  }
+  // saves antigos: recupera o que o histórico prova (15+ jogos numa época, ou subida de raridade); nada é inventado
+  function rarRecover() {
+    for (var k in S.players) {
+      var p = S.players[k], hs = p.hist || [];
+      if (!p.rkn && (p.rus != null || hs.some(function (x) { return x.ap >= 15; }))) p.rkn = 1;
+      if (!p.rvd && !p.rq && !p.yth && p.club >= 0) { var c = S.clubs[p.club]; if (c && c.human >= 0 && hs.some(function (x) { return x.ap >= 5; })) p.rvd = 1; }
+    }
+  }
   function rarBase(p, viewerClub) {
+    if (p.rkn) return true;
     if (p.rk && p.club === viewerClub) return true;
     if (p.age >= 21 || (p.tap || 0) >= 15) return true;
     var vc = viewerClub >= 0 ? S.clubs[viewerClub] : null;
@@ -1992,6 +2010,7 @@ var G = (function () {
     });
   }
   function startSeason(first) {
+    rarStick();
     if (!first) cashDrain();
     S.fx = [];
     Object.keys(S.leagues).forEach(function (k) { makeLeagueFixtures(S.leagues[k]); });
@@ -2056,7 +2075,7 @@ var G = (function () {
     });
     if (WINDOW(S.week)) { processSched(); aiTransfers(); aiBids(); rumours(); if (S.week === WIN_S[1] || S.week === WIN_W[1]) { for (var dd = 0; dd < 3; dd++) { aiTransfers(); aiBids(); } deadlineNews(); } }
     dressWeek(); unrestWeek(); checkPromises(); ledMonth(); loanReport(); ensureKeepers(); if (!WINDOW(S.week) && S.week % 2 === 0) aiBids(true);
-    youthWeek(); rarCheck(); scoutMonthly(); scoutWeek(); boardWeek(); watchAlerts();
+    youthWeek(); rarStick(); rarCheck(); scoutMonthly(); scoutWeek(); boardWeek(); watchAlerts();
     expireOffers(); negWeek();
     S.humans.forEach(function (h) { h.done = false; });
     S.turn = 0;
@@ -2238,6 +2257,7 @@ var G = (function () {
     return toTier > ptier;
   }
   function seasonPlayers() {
+    rarStick(); // v252: antes de os jogos da época zerarem
     returnLoans();
     develop(0.5);
     // v81: as idades passam a ser as do primeiro dia da época nova (quem fez anos no verão sobe agora; quem já fez anos durante a época não volta a subir)
@@ -4712,7 +4732,8 @@ var G = (function () {
       S.f7 = 1; buildIndex();
     }
     if (!S.tzm) { S.humans.forEach(function (h) { if (!h.tz) h.tzOld = 1; }); S.tzm = 1; } // v125: saves antigos não repetem os tutoriais de cada zona
-    if (!S.rq61) { rarCheck(true); S.rq61 = 1; } // v61: raridades já conhecidas ao carregar não voltam a ficar por descobrir
+    if (!S.rq61) { rarCheck(true); S.rq61 = 1; }
+    if (!S.rq62) { rarRecover(); S.rq62 = 1; } // v252: saves que já perderam raridades ao mudar de época recuperam as que o histórico prova // v61: raridades já conhecidas ao carregar não voltam a ficar por descobrir
     S._dref = null; ageSweep(); S.dob = 1; // v81: saves antigos ganham datas de nascimento coerentes com a idade de hoje
     buildIndex(); return S;
   }
