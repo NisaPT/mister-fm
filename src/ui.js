@@ -1,4 +1,4 @@
-var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v243'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1091,7 +1091,7 @@ var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
       (LOJA ? ouroCard() : '') + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
-      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
+      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="guideon">Mostrar dicas</button><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
   }
   // v167: suporte e FAQ curta (textos da Carla). Nunca prometer reembolsos nem prazos; quem decide reembolsos é a Google Play.
   var SUP_EMAIL = 'nisartspt@gmail.com';
@@ -2629,7 +2629,7 @@ var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     var m = $('#main');
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
-    nxWrap(m, U.tab, cur);
+    nxWrap(m, U.tab, cur); guideInject(m, U.tab);
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave();
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
@@ -2695,6 +2695,44 @@ var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     B.querySelectorAll('.panel').forEach(function (p, i) { p.classList.add('nx-card', 'nx-old'); p.style.setProperty('--d', Math.min(i, 10)); });
     B.querySelectorAll('.grid2').forEach(function (g) { g.classList.add('nx-cols'); });
     W.appendChild(B); m.appendChild(W);
+  }
+  // v242: faixa «Guia» com as regras que mudam decisões, sempre à vista (o «?» fica com o tutorial completo). Preferência só em localStorage (mister.guide); não toca no save.
+  function guideTabs() {
+    var W = G.WIN_S, V = G.WIN_W;
+    return {
+      home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Para fazer', 'toca numa linha'], ['▶', 'Avançar', 'até ao próximo jogo']],
+      news: [['🔵', 'Importantes', 'param o avanço'], ['➡️', 'Atalho', 'cada mensagem tem um']],
+      squad: [['🔎', 'Filtros', 'lesionados, contrato, à venda'], ['🪪', 'Ficha', 'toca num jogador'], ['✏️', 'Mudar nome', G.MM.player + ' moedas Mister']],
+      tactics: [['📋', 'Trocar', 'toca num lugar'], ['✨', 'Melhor onze', 'faz tudo por ti'], ['⚔️', 'Ofensivo', 'ataca mais, deixa buracos']],
+      fixtures: [['🎨', 'Filtros', 'são a legenda das cores'], ['👆', 'Dia', 'toca para ver o jogo']],
+      tables: [['🏆', 'Taças', 'quem perde fica fora']],
+      cups: [['🏆', 'Eliminatórias', 'quem perde fica fora']],
+      coach: [['⭐', 'Níveis', 'cada um até 10 abre uma função'], ['🎚️', 'Skills', 'mudam só após semanas']],
+      transfers: [[G.WINDOW(S().week) ? '🔓' : '🔒', 'Janela', 'verão até sem. ' + W[1] + ', inverno sem. ' + V[0] + '-' + V[1]], ['🆓', 'Livres', 'em qualquer altura'], ['🤝', 'Negociar', 'valor, prestações, bónus, troca']],
+      youth: [['🌱', 'Só Juniores', 'sobem; aos 19 sobem ou saem'], ['⚽', 'Futebol', 'Juniores e Juvenis F7, Iniciados F5'], ['🔒', 'Raridade', '5 jogos ou 19 anos']],
+      dress: [['🎖️', 'Capitão', 'acalma o grupo'], ['💬', 'Promessa', 'cumpre em 10 semanas']],
+      prep: [['🕵️', 'Rival', 'lê o relatório'], ['🎯', 'Bolas paradas', 'penáltis, livres, cantos']],
+      club: [['🎟️', 'Bilhetes', 'preço alto = menos público'], ['🏗️', 'Obras', 'a barra mostra os dias'], ['✏️', 'Nome do clube', '1.ª grátis, depois ' + G.MM.club]],
+      acc: [['📒', 'Contas', 'receita e despesa por semana'], ['📤', 'Emprestados', 'o salário continua a ser teu']],
+      board: [['🏛️', 'Confiança', 'resultados + objetivo'], ['👔', 'Contratar', 'vê o salário antes']],
+      stats: [['🏅', 'Gala', 'prémios no fim da época']],
+      awards: [['🏅', 'Gala', 'prémios no fim da época']],
+      trophies: [['🥇', 'Cada título', '+' + G.MM.title + ' moedas Mister']],
+      online: [['⏳', 'Abre em breve', 'ainda indisponível']],
+      menu: [['⚠️', 'Apagar equipa', 'não tem volta']]
+    };
+  }
+  function guideOff() { try { return JSON.parse(localStorage.getItem('mister.guide') || '{}') || {}; } catch (e) { return {}; } }
+  function guideSave(o) { try { localStorage.setItem('mister.guide', JSON.stringify(o)); } catch (e) {} }
+  function guideHTML(tab) {
+    var g = (guideTabs()[tab] || []); if (!g.length || guideOff()[tab]) return '';
+    return '<div class="pg-guide" role="note" aria-label="Guia desta página"><span class="pgg-cap">Guia</span><div class="pgg-list">' + g.map(function (x) { return '<span class="pgg-p"><i aria-hidden="true">' + x[0] + '</i><b>' + esc(x[1]) + '</b><em>' + esc(x[2]) + '</em></span>'; }).join('') + '</div><button class="pgg-x" data-act="guidex" data-t="' + tab + '" aria-label="Esconder o guia desta página" title="Esconder o guia desta página">✕</button></div>';
+  }
+  function guideInject(m, tab) {
+    if (!m || m.querySelector('.pg-guide')) return;
+    var h = guideHTML(tab); if (!h) return;
+    var hd = m.querySelector('.nx > .nx-head, .nx-head');
+    if (hd && m.contains(hd)) hd.insertAdjacentHTML('afterend', h); else m.insertAdjacentHTML('afterbegin', h);
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
   // v72: filtros e ordenações ficam guardados (nesta sessão e nas próximas aberturas da app); scroll mantido quando o menu não muda
@@ -3385,11 +3423,11 @@ var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var D = U.deal, sel = function (id, opts, cur) { return '<select data-dt="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
     var mine = D.side === 'buy' ? myClub() : club(S().offers.filter(function (x) { return x.id === D.oid; })[0].from);
     var cand = G.squad(mine.id).filter(function (q) { return !q.yth && q.id !== D.pid; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 16);
-    return '<div class="dgrid"><label>Valor</label><div class="row"><input data-dt="fee" type="number" step="10000" min="0" value="' + T.fee + '" style="width:140px"><button class="sm" data-act="dealfee" data-k="-0.1">−10%</button><button class="sm" data-act="dealfee" data-k="0.1">+10%</button><span class="dim" id="feetxt">' + money(T.fee) + '</span></div>' +
-      '<label>Pagamento</label>' + sel('pay', [[1, 'De uma vez'], [2, 'Em 2 prestações anuais'], [3, 'Em 3 prestações anuais']], T.pay) +
-      '<label>Bónus por jogos</label><div class="row">' + sel('apn', [[0, 'Sem bónus'], [10, 'aos 10 jogos'], [20, 'aos 20 jogos'], [30, 'aos 30 jogos']], T.ap ? T.ap.n : 0) + '<input data-dt="apa" type="number" step="10000" min="0" value="' + (T.ap ? T.ap.amt : 0) + '" style="width:110px"></div>' +
-      '<label>Bónus por golos</label><div class="row">' + sel('gln', [[0, 'Sem bónus'], [5, 'aos 5 golos'], [10, 'aos 10 golos'], [15, 'aos 15 golos']], T.gl ? T.gl.n : 0) + '<input data-dt="gla" type="number" step="10000" min="0" value="' + (T.gl ? T.gl.amt : 0) + '" style="width:110px"></div>' +
-      '<label>Venda futura</label>' + sel('so', [[0, 'Sem percentagem'], [10, '10% da próxima venda'], [15, '15%'], [20, '20%'], [30, '30%']], T.so) + '</div>' +
+    return '<div class="dgrid"><label>Valor<small>o que se paga</small></label><div class="row"><input data-dt="fee" type="number" step="10000" min="0" value="' + T.fee + '" style="width:140px"><button class="sm" data-act="dealfee" data-k="-0.1">−10%</button><button class="sm" data-act="dealfee" data-k="0.1">+10%</button><span class="dim" id="feetxt">' + money(T.fee) + '</span></div>' +
+      '<label>Pagamento<small>1 a 3 prestações anuais</small></label>' + sel('pay', [[1, 'De uma vez'], [2, 'Em 2 prestações anuais'], [3, 'Em 3 prestações anuais']], T.pay) +
+      '<label>Bónus por jogos<small>extra se chegar ao número</small></label><div class="row">' + sel('apn', [[0, 'Sem bónus'], [10, 'aos 10 jogos'], [20, 'aos 20 jogos'], [30, 'aos 30 jogos']], T.ap ? T.ap.n : 0) + '<input data-dt="apa" type="number" step="10000" min="0" value="' + (T.ap ? T.ap.amt : 0) + '" style="width:110px"></div>' +
+      '<label>Bónus por golos<small>extra se chegar ao número</small></label><div class="row">' + sel('gln', [[0, 'Sem bónus'], [5, 'aos 5 golos'], [10, 'aos 10 golos'], [15, 'aos 15 golos']], T.gl ? T.gl.n : 0) + '<input data-dt="gla" type="number" step="10000" min="0" value="' + (T.gl ? T.gl.amt : 0) + '" style="width:110px"></div>' +
+      '<label>Venda futura<small>% da próxima venda</small></label>' + sel('so', [[0, 'Sem percentagem'], [10, '10% da próxima venda'], [15, '15%'], [20, '20%'], [30, '30%']], T.so) + '</div>' +
       '<div class="step now"><i>+</i> ' + (D.side === 'buy' ? 'Incluir jogadores teus na troca' : 'Pedir jogadores do ' + esc(mine.name)) + ' <span class="dim">(até 3)</span></div><div class="plist">' +
       cand.map(function (q) { var on = T.swap.indexOf(q.id) >= 0; return '<button class="pc ' + (on ? 'sel inn' : '') + '" data-act="dealsw" data-p="' + q.id + '">' + posTag(q.pos) + '<span class="pn">' + esc(G.pname(q)) + ' <span class="dim">' + q.age + ' anos · ' + money(q.val) + '</span></span><span class="rv rok">' + Math.round(q.ca / 2) + '</span><span class="pf">' + (on ? '✔' : '') + '</span></button>'; }).join('') + '</div>';
   }
@@ -6216,6 +6254,8 @@ var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'shopmestre': shopMestreGo(+d.p); break;
       case 'shopnome': shopNomeGo(); break;
       case 'ajuda': openHelp(d.k || U.tab); break;
+      case 'guidex': { var go = guideOff(); go[d.t] = 1; guideSave(go); rerender(); break; }
+      case 'guideon': guideSave({}); toast('Dicas outra vez visíveis em todas as páginas.'); rerender(); break;
       case 'ajudax': if (e.target.closest('[data-stop]') && !e.target.closest('.x, button')) break; document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); }); break;
       case 'wallet': openWallet(); break;
       case 'clren': openClubName(); break;
