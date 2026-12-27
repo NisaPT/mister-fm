@@ -1,9 +1,9 @@
-// v254: popup de idade máxima (Juniores com 19 anos). Uso: node tools/v254-ecra.js  (capturas em /tmp/v254-*.png)
+// v256: popup de idade máxima (Juniores com 19 anos). Uso: node tools/v256-ecra.js  (capturas em /tmp/v256-*.png)
 const { chromium } = require('playwright');
 (async () => {
  let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
  for (const [nm, W, H] of [['hor844', 844, 390], ['hor667', 667, 375], ['pc1280', 1280, 800]]) {
-  const ctx = await chromium.launchPersistentContext('/tmp/v254-' + nm + process.pid, { viewport: { width: W, height: H }, locale: 'pt-PT', extraHTTPHeaders: { 'Accept-Language': 'pt-PT' } }), p = await ctx.newPage();
+  const ctx = await chromium.launchPersistentContext('/tmp/v256-' + nm + process.pid, { viewport: { width: W, height: H }, locale: 'pt-PT', extraHTTPHeaders: { 'Accept-Language': 'pt-PT' } }), p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   await p.route('**/firebase-adapter.js', r => r.fulfill({ body: '' })); await p.route('**/gstatic.com/**', r => r.fulfill({ body: '' }));
   await p.addInitScript(() => { try { localStorage.setItem('mfm_story', '1'); } catch (e) {} });
@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => document.querySelector('[data-act=tab][data-t=youth]').click()); await p.waitForTimeout(700);
   if (await p.$('.rvaskov')) { await p.click('[data-act=rvlater]'); await p.waitForTimeout(500); }
   ok(!!await p.$('.ageov'), nm + ': popup aparece');
-  await p.screenshot({ path: '/tmp/v254-' + nm + '-1.png' });
+  await p.screenshot({ path: '/tmp/v256-' + nm + '-1.png' });
   const t1 = await p.$eval('.ageask', e => e.textContent); 
   const box = await p.$eval('.ageask', e => { const r = e.getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight, r.width <= innerWidth]; }); ok(box.every(Boolean), nm + ': cabe no ecrã ' + box);
   const btnsVis = await p.$$eval('.ageask .agebt button', bs => bs.map(b => { const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth; })); ok(btnsVis.every(Boolean), nm + ': botões visíveis');
@@ -41,7 +41,7 @@ const { chromium } = require('playwright');
   }
   ok(!await p.$('.ageov'), nm + ': fila despachada');
   const left = await p.evaluate(() => G.ageOuts(G.S.humans[0].club).length); ok(left === 0, nm + ': nenhum por decidir');
-  await p.screenshot({ path: '/tmp/v254-' + nm + '-2.png' });
+  await p.screenshot({ path: '/tmp/v256-' + nm + '-2.png' });
   ok(!errs.length, nm + ': sem erros ' + errs.join('|'));
   await ctx.close();
  }

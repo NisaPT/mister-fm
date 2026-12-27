@@ -1,4 +1,4 @@
-// v254: Juniores com 19 anos num clube humano ficam por decidir (subir ou dispensar). Uso: node tools/v254-idade-maxima.js
+// v256: Juniores com 19 anos num clube humano ficam por decidir (subir ou dispensar). Uso: node tools/v256-idade-maxima.js
 const G = require('../src/engine.js'); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
 G.newGame([{ name: 'T', club: 40, color: 0 }]); const S = G.S, h = S.humans[0], cid = h.club;
 const jr = G.juniors(cid); ok(jr.length >= 3, 'há ' + jr.length + ' juniores');

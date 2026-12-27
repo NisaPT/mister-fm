@@ -2294,7 +2294,7 @@ var G = (function () {
         var e = escOf(p);
         if (e < JUN) { if (p.age >= ESC[e + 1].a0) { p.esc = e + 1; ups.push(p); } return; } // sobe só um escalão de cada vez
         var ready = p.ca >= lvl - 26 || p.pa >= lvl + 18, ok = p.ca >= lvl - 30 || p.pa >= lvl + 8;
-        if (c.human >= 0) { if (p.age >= 19) late.push(p); return; } // v254: num clube humano, quem faz 19 anos fica à espera de decisão (ageOuts): subir ou dispensar
+        if (c.human >= 0) { if (p.age >= 19) late.push(p); return; } // v256: num clube humano, quem faz 19 anos fica à espera de decisão (ageOuts): subir ou dispensar
         if (p.age >= 19 || (p.age >= 18 && ready)) {
           if (ok && squad(c.id).length < (c.human < 0 ? 26 : 30)) { moveIdx(p, c.id, 0); p.wage = wageFor(p.ca, p.age); p.cy = S.season + RT() * ri(2, 4); p.val = valueOf(p); prom.push(p); }
           else { moveIdx(p, -1); p.listed = false; rel.push(p); }
@@ -2409,7 +2409,7 @@ var G = (function () {
   }
   function freeKids() { var o = []; for (var k in S.players) { var p = S.players[k]; if (p.club < 0 && p.age <= 18) o.push(p); } return o; }
   // v105: subir ao plantel principal exige um contrato profissional (o primeiro): promoteCheck valida, promoteDo muda o jogador, promoteYouth faz as duas com o contrato por defeito
-  // v254: juniores com 19 anos ou mais num clube humano: têm de subir à equipa principal ou ser dispensados antes de os dias avançarem.
+  // v256: juniores com 19 anos ou mais num clube humano: têm de subir à equipa principal ou ser dispensados antes de os dias avançarem.
   // Calculado de cada vez (sem marca guardada), por isso vale também para saves antigos. O mais velho primeiro, depois a melhor qualidade.
   function ageOuts(cid) { var c = S.clubs[cid]; if (!c || c.human < 0) return []; return juniors(cid).filter(function (p) { return p.age >= 19 && p.own < 0; }).sort(function (a, b) { return b.age - a.age || b.ca - a.ca || a.id - b.id; }); }
   function ageOutNext(hIdx) { var h = S.humans[hIdx]; return h ? ageOuts(h.club)[0] || null : null; }

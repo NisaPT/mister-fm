@@ -1378,6 +1378,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx .nx-clear { min-height: 32px; padding: 0 10px; border-radius: 99px; font-size: 12px; color: #ff9b8f; border-color: rgba(255, 107, 90, .35); background: transparent; }
 .nx-seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(5, 8, 13, .6); border: 1px solid #ffffff14; max-width: 100%; }
 .nx .nx-seg button { min-height: 32px; padding: 0 11px; border-radius: 9px; border-color: transparent; background: transparent; font-size: 12px; color: #aeb8cc; }
+.nx-esc { display: flex; width: 100%; box-sizing: border-box; margin: 0 0 10px; } .nx .nx-esc button { flex: 1 1 0; min-height: 40px; white-space: nowrap; } .nx .nx-esc button small { opacity: .7; margin-left: 3px; } .nx .nx-esc button.off { opacity: .6; }
 .nx .nx-seg button.on { background: #ffffff1a; color: #fff; box-shadow: inset 0 0 0 1px #ffffff26; }
 @media (max-width: 520px) { .nx-rh .grow { display: none; } .nx-seg { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .nx .nx-seg button { padding: 0 4px; } }
 /* cartão de jogador */
@@ -2614,7 +2615,7 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .walchip.mmhit { background: #2ecc5f33; transition: background .3s; }
 .wal-how { font-size: 13px; line-height: 1.4; text-align: left; margin: 8px 0 10px; } .wal-how ul { margin: 2px 0 8px; padding-left: 18px; }
 
-/* v254: popup dos Juniores que fizeram 19 anos (subir ou dispensar) */
+/* v256: popup dos Juniores que fizeram 19 anos (subir ou dispensar) */
 .ageask { width: min(480px, 94vw); max-height: 92vh; overflow-y: auto; }
 .ageask .agehd h2 { margin: 2px 0 8px; font-size: 20px; }
 .ageask .agepl { display: flex; align-items: center; gap: 12px; }
