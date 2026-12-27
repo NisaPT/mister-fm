@@ -3022,11 +3022,11 @@ var G = (function () {
   function lvOfClub(c) { return c && c.human >= 0 ? lvF(S.humans[c.human]) : 0; }
   // funções do jogo desbloqueadas por nível (as do nível 1 estão sempre abertas)
   var FEAT = [
-    { k: 'base', lv: 1, ic: '🏠', n: 'O essencial', tabs: ['home', 'news', 'squad', 'tactics', 'fixtures', 'tables', 'cups', 'menu', 'help', 'coach'] },
+    { k: 'base', lv: 1, ic: '🏠', n: 'O essencial', tabs: ['home', 'news', 'squad', 'tactics', 'fixtures', 'tables', 'cups', 'trophies', 'menu', 'help', 'coach'] },
     { k: 'transfers', lv: 2, ic: '🔁', n: 'Mercado', tabs: ['transfers'] },
     { k: 'youth', lv: 3, ic: '🌱', n: 'Academia', tabs: ['youth'] },
     { k: 'dress', lv: 4, ic: '🧑‍🤝‍🧑', n: 'Balneário', tabs: ['dress'] },
-    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo', tabs: ['prep'] },
+    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo e Torneios online', tabs: ['prep', 'online'] },
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
     { k: 'board', lv: 8, ic: '🏛️', n: 'Direção e equipa técnica', tabs: ['board'] },
