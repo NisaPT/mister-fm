@@ -1,4 +1,4 @@
-var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v233'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -562,7 +562,7 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -838,7 +838,12 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (needConsent()) return consentScreen(app);
     if (needLogin()) return loginScreen(app);
     ouroTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
+    if (U.screen === 'title' && !U.autoDone) { // v233: sem menu ao abrir: entra direto no último jogo gravado (ou em Novo jogo, se não houver nenhum)
+      if (U.cldTried) autoEnter(); else app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A abrir o teu jogo…</p></div></div>';
+      return;
+    }
     if (U.screen === 'title') return titleScreen(app);
+    if (U.screen === 'story') return storyScreen(app);
     if (U.screen === 'solo' || U.screen === 'friends') return modeScreen(app, U.screen);
     if (U.screen === 'mundo') return mundoScreen(app);
     if (U.screen === 'setup') return setupScreen(app);
@@ -2117,6 +2122,38 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<div class="hm-row"><button class="hm-rl" data-act="load" data-n="' + esc(m.name) + '" data-cw="' + (m.cw || 0) + '" data-lw="' + (m.lw || 0) + '"><i aria-hidden="true">' + esc(((t.replace(/^Jogo de /, '').trim()[0]) || '?').toUpperCase()) + '</i><span><b>' + esc(t) + '</b><small>' + esc(p.who) + '</small><small>' + (p.date ? esc(p.date) + ' · ' : '') + 'gravado ' + hmAgo(m.when) + (m.cloud ? ' · ☁️' : '') + '</small></span><em aria-hidden="true">›</em></button>' +
       '<button class="hm-del" data-act="delsave" data-n="' + esc(m.name) + '" data-t="' + esc(t) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(t) + '">' + HM_BIN + '</button></div>';
   }
+  // v233: ao abrir, vai direto ao último jogo a solo; sem jogos vai a Novo jogo; só com salas antigas fica no menu (Salas a fechar). Trocar, apagar e novo jogo: Opções > Gravar e opções > Os meus jogos.
+  // v233: 1.ª vez (sem jogos e sem ter visto a história neste aparelho): a história do treinador que chega ao clube, depois a criação do treinador e a escolha da equipa (setupScreen) e o tutorial
+  var STORY = [
+    ['🚌', 'A estrada', 'É de manhã cedo. Largas a mala à porta do estádio, ainda com o cheiro a relva molhada.'],
+    ['🏟️', 'O clube', 'Os adeptos esperam algo que há muito não veem: uma equipa com ideias. Há um plantel por moldar e uma época inteira pela frente.'],
+    ['📋', 'A prancheta', 'Ninguém te conhece. Vais ter de ganhar o balneário, as contas e a bancada, jogo a jogo.'],
+    ['🏆', 'O teu nome', 'Falta só dizeres quem és e onde começas. Do distrital à Liga, o caminho faz-se um jogo de cada vez.']
+  ];
+  function storySeen() { try { return !!localStorage.getItem('mfm_story'); } catch (e) { return false; } }
+  function storyScreen(app) {
+    var i = U.stI || 0, st = STORY[i], last = i === STORY.length - 1;
+    app.innerHTML = '<div class="hm hm-sub hm-story"><div class="hm-bg" aria-hidden="true"><i class="hm-grid"></i><i class="hm-glow g1"></i><i class="hm-glow g2"></i></div>' +
+      '<header class="hm-top" style="--d:0"><span class="grow"></span><button class="hm-more" data-act="storyskip">Saltar</button></header>' +
+      '<div class="hm-main"><section class="hm-hero hm-in" style="--d:1;padding:0 16px"><div class="st-ic" aria-hidden="true">' + st[0] + '</div><span class="hm-k">' + esc(st[1]) + '</span><p class="st-tx">' + esc(st[2]) + '</p>' +
+      '<div class="st-dots" aria-hidden="true">' + STORY.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      '<button class="pri st-go" data-act="storynext">' + (last ? 'Criar o meu treinador ▶' : 'Continuar ›') + '</button></section></div></div>';
+  }
+  function storyDone() { try { localStorage.setItem('mfm_story', '1'); } catch (e) {} U.stI = 0; if (setup) setup.n = 1; U.screen = 'setup'; render(); }
+  function autoEnter() {
+    if (U.autoDone) return; U.autoDone = 1;
+    var app = $('#app'); if (app) app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A abrir o teu jogo…</p></div></div>';
+    allSaves().then(function (l) {
+      if (U.screen !== 'title') return;
+      var so = l.filter(function (m) { return !hmOnline(m); });
+      if (so.length) {
+        var f = so[0];
+        return loadSave(f.name, (f.cw || 0) > (f.lw || 0) + 60000).then(function () { if (!S().saveId) S().saveId = f.name; afterLoad(); });
+      }
+      if (!l.length && !ON.saved()) { if (setup) setup.n = 1; U.screen = storySeen() ? 'setup' : 'story'; }
+      render();
+    }).catch(function (err) { console.error(err); U.screen = 'title'; render(); toast('Não consegui abrir o último jogo. Escolhe-o em «Os meus jogos».', true); });
+  }
   function modeScreen(app, mode) {
     var solo = mode === 'solo', sv = ON.saved(), h;
     h = '<div class="hm hm-sub"><div class="hm-bg" aria-hidden="true"><i class="hm-grid"></i><i class="hm-glow g1"></i><i class="hm-glow g2"></i></div>' +
@@ -2152,7 +2189,7 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="hm-acts hm-in" style="--d:3"><button class="hm-tile hm-new" data-act="hmsolo"><i aria-hidden="true">＋</i><b>Jogar</b><small id="hmsolon">Novo jogo e jogos gravados</small></button>' +
       '<button class="hm-tile hm-net" data-act="hmfriends" id="hmfrt" hidden><i aria-hidden="true">⇄</i><b>Salas a fechar</b><small id="hmfrn">Fecham a ' + ROOMS_END + '</small></button>' +
       '<p class="hm-onl dim" style="margin:6px 4px 0;font-size:12px">🌐 Torneios online: dentro do jogo, a partir do nível ' + ONL_LV + ' de treinador.</p>' +
-      (FEATURES.mundo && CLD.ok && AUTH() && AUTH().mundo ? '<button class="hm-tile hm-world" data-act="mdopen"><i aria-hidden="true">🌍</i><b>Modo Online</b><small>Um mundo aberto: escolhe um clube sem treinador</small></button>' : '') + '</div>' +
+      '</div>' +
       '</div></section></div><input type="file" id="impf" accept=".json,application/json" style="display:none"></div>';
     allSaves().then(function (l) {
       var el = $('#saves'); if (!el || U.screen !== 'title') return;
@@ -4630,7 +4667,7 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
     if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
       [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
-      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Sair para o menu inicial</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
+      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
     }
     if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
   }
@@ -4644,7 +4681,7 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabMenu0(m) {
     var free = S().clubs.filter(function (c) { return c.human < 0; });
     m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava automaticamente no fim de cada semana, neste browser. Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
-      '<div class="row"><button class="pri" data-act="save">Gravar agora</button><button data-act="export">Exportar ficheiro</button><button data-act="totitle">Sair para o menu inicial</button></div></div>' +
+      '<div class="row"><button class="pri" data-act="save">Gravar agora</button><button data-act="export">Exportar ficheiro</button><button data-act="totitle">Os meus jogos</button></div></div>' +
       (S().mundo ? '' : clubNomePanel()) + '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
       free.filter(function (c) { return c.lg === (U.chLg || myClub().lg); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="chclub">Mudar</button></div></div>' +
       (S().humans.length >= 4 ? '' : '<div class="panel"><h3>Juntar mais um treinador</h3><p class="dim">Alguém quer entrar no jogo? Escolhe o nome e o clube.</p><div class="row"><input id="nhname" placeholder="Nome"><select id="nhlg">' + leagueOpts(U.nhLg || 'POR1') + '</select><select id="nhcl">' +
@@ -5976,6 +6013,8 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'hmsolo': U.screen = 'solo'; render(); break;
       case 'hmfriends': U.screen = 'friends'; render(); break;
       case 'hmback': U.screen = 'title'; render(); break;
+      case 'storynext': if ((U.stI || 0) >= STORY.length - 1) storyDone(); else { U.stI = (U.stI || 0) + 1; render(); } break;
+      case 'storyskip': storyDone(); break;
       case 'newgame': if (setup) setup.n = 1; U.screen = 'setup'; render(); break;
       case 'glogin': AUTH().login().then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); break;
       case 'onresume': (function () { var sv = ON.saved(); if (!sv) return; ON.join(sv.code).catch(function (e) { toast(e.message || 'Não consegui entrar.', true); }); })(); break;
@@ -6001,7 +6040,7 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'setn': setup.n = +d.n; render(); break;
       case 'rndclub': (function () { var r = setup.rows[+d.i]; var cl = clubsOf(r.lg); r.club = cl[Math.floor(Math.random() * cl.length)]; render(); })(); break;
       case 'start': startGame(); break;
-      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'solo'; render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
+      case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : 'solo'; render(); } else ask('Ir para «Os meus jogos» (trocar, apagar ou começar outro jogo)? O jogo é gravado primeiro.', 'Gravar e ir', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
       case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
       case 'entend': entradaFim(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
@@ -6334,5 +6373,5 @@ var APP_V='v232'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 
   ouroHookInit();
   JN.sync(true);
-  DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).then(function () { if (U.screen === 'title') render(); });
+  DB.open().then(function () { return AUTH() ? AUTH().ready : null; }).then(function () { U.authOk = true; render(); return CLD.init(); }).catch(function () {}).then(function () { U.cldTried = 1; if (U.screen === 'title') render(); });
 })();
