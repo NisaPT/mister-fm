@@ -5153,8 +5153,8 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var L = U.live, M = L.m, f = M.f, kA = kitOf(M.side[0]), kB = kitOf(M.side[1]);
     var sides = [0, 1].filter(function (s) { return M.side[s].human >= 0 && !(M.aiS && M.aiS[s]); });
     if (!L.tab) L.tab = 'ev';
-    var tabs = [['ev', '<i aria-hidden="true">📋</i> Jogo'], ['rt', '<i aria-hidden="true">🔁</i> Substituições'], ['ct', '<i aria-hidden="true">⚙️</i> Tática']];
-    var spd = L.speed, html = '<div class="mx mx2" id="mx" data-tab="' + L.tab + '" style="--tt:' + clampN(Math.round(spd * 0.8), 100, 1500) + 'ms;--bt:' + clampN(Math.round(spd * 0.4), 60, 800) + 'ms">' +
+    var tabs = [['ev', '<i aria-hidden="true">📋</i> Jogo'], ['rt', '<i aria-hidden="true">🔁</i> Substituições'], ['gc', '<i aria-hidden="true">⚽</i> Marcadores'], ['ct', '<i aria-hidden="true">⚙️</i> Tática']];
+    var spd = L.speed, html = '<div class="mx mx2" id="mx" data-tab="' + L.tab + '" data-open="' + (L.open ? 1 : 0) + '" style="--tt:' + clampN(Math.round(spd * 0.8), 100, 1500) + 'ms;--bt:' + clampN(Math.round(spd * 0.4), 60, 800) + 'ms">' +
       '<div class="mxt" id="sb" style="--ca:' + kA[0] + ';--cb:' + kB[0] + '"><div class="mt h"><span class="nm">' + hdot(M.side[0]) + esc(M.side[0].name) + '</span>' + crest(M.side[0], 30) + '</div>' +
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
@@ -5162,13 +5162,16 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Ver resumo ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
       '<div class="prog"><i id="prog"></i></div></div>' +
       '<div class="mxb"><div class="mxl">' +
+      '<div class="mcp" id="mcp" title="Competição"><span aria-hidden="true">' + (f.comp === 'TR' ? '🤝' : f.comp.indexOf('CUP_') === 0 || f.comp === 'SUC' || f.comp.indexOf('SUP_') === 0 ? '🏆' : f.comp === 'CL' || f.comp === 'EL' || f.comp === 'ECL' ? '⭐' : '⚽') + '</span><b>' + esc(G.compName(f)) + '</b></div>' +
       '<div class="ban" id="ban"><div class="bi" id="bi">⏱</div><div class="bt"><div class="bk" id="bk">Pronto</div><div class="bx" id="bx">Carrega em Começar para dar o pontapé de saída.</div></div><div class="cm" id="cm"></div></div>' +
       '<div class="pitchw' + (M.f.yt ? ' f' + G.FORMATIONS[M.form[0]].length : '') + '" id="pitchw">' + lpitchSvg(M.f.yt ? G.FORMATIONS[M.form[0]].length : 11) + '<div class="cc"></div>' + (M.f.yt ? '<span class="pfmt">Futebol de ' + G.FORMATIONS[M.form[0]].length + '</span>' : '') +
       '<div id="dots"><svg class="plines" id="plines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><i class="blk" id="blk0"></i><i class="blk" id="blk1"></i></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
       '<div class="stb" id="statl"></div></div>' +
-      '<div class="mxs"><div class="mtabs">' + tabs.map(function (t) { return '<button class="tb" data-act="mtab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="mdock"><div class="mtabs">' + tabs.map(function (t) { return '<button class="tb" data-act="mtab" data-t="' + t[0] + '" aria-expanded="' + !!(L.open && L.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="mxs"><button class="mclose" data-act="mclose" aria-label="Fechar painel">✕</button>' +
       '<div class="mpane" id="p-ev"><div class="feed" id="feed"></div></div>' +
       '<div class="mpane" id="p-rt"><div class="rates" id="rates"></div></div>' +
+      '<div class="mpane" id="p-gc"><div class="gcw" id="gcw"></div></div>' +
       '<div class="mpane" id="p-ct"><div id="ctls"></div></div></div></div>' + advHTML(L) + '</div>';
     app.innerHTML = html; setTimeout(tzLive, 500);
     if (!L.script) L.shown = M.log.length; L.dots = {}; L.sel = L.sel || {}; clearTimeout(L.bt);
@@ -5180,7 +5183,8 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var M = L.m, c = M.side[a.s], st = c.staff && c.staff.ass, who = st ? st.fn + ' ' + st.ln : 'O treinador adjunto';
     return '<div class="advpop"><div class="advh"><span class="advic">🧢</span><div><b>' + esc(who) + '</b><small>Treinador adjunto · ' + minTxt(M) + '</small></div></div><div class="advt">' + esc(a.title) + '</div><p>' + esc(a.why) + '</p><div class="row"><button class="pri" data-act="advyes">Aplicar</button><button data-act="advno">Recusar</button></div></div>';
   }
-  function setTab(t) { var L = U.live, mx = $('#mx'); L.tab = t; if (mx) mx.dataset.tab = t; }
+  function setTab(t) { var L = U.live, mx = $('#mx'); L.tab = t; L.open = true; if (mx) { mx.dataset.tab = t; mx.dataset.open = '1'; } }
+  function closePanel() { var L = U.live, mx = $('#mx'); L.open = false; if (mx) mx.dataset.open = '0'; }
   function ctl(M, s) { return M.side[s].human >= 0 && !(M.aiS && M.aiS[s]); }
   function hdot(c) { return c.human >= 0 ? ' <span class="dot" style="background:' + COLORS[S().humans[c.human].color % 8] + '"></span> ' : ''; }
   function minTxt(M) { if (M.done) return 'Final'; if (M.pauseReq === 'ht') return 'Intervalo'; var m = M.min; if (!M.half && m > 45) return "45+" + (m - 45) + "'"; if (m > 90) return "90+" + (m - 90) + "'"; return m + "'"; }
@@ -5257,6 +5261,15 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<svg class="lpitch" viewBox="0 0 200 110" preserveAspectRatio="none">' + net + '<rect x="6" y="2" width="188" height="106" rx="1" class="pl"/><line x1="100" y1="2" x2="100" y2="108" class="pl"/>' + ar +
       '<rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/></svg>';
   }
+  // v255: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
+  var SHIRT = { GK: [1, 13], DR: [2, 12], DL: [3, 14], DC: [4, 5, 15, 16], DM: [6, 14, 18], MC: [8, 6, 16, 17], HM: [6, 8], MR: [7, 17], ML: [11, 19], WR: [7, 17], WL: [11, 19], AM: [10, 20], ST: [9, 19, 21], CF: [9] };
+  function shirtNo(L, p) {
+    var m = L.nums || (L.nums = {}), id = p.p.id; if (m[id]) return m[id].n;
+    var used = {}; Object.keys(m).forEach(function (k) { if (m[k].s === p.s) used[m[k].n] = 1; });
+    var pref = (SHIRT[p.slot] || []), n = 0; for (var i = 0; i < pref.length && !n; i++) if (!used[pref[i]]) n = pref[i];
+    if (!n) { n = 12; while (used[n]) n++; }
+    m[id] = { n: n, s: p.s }; return n;
+  }
   function drawPitch(M) {
     var L = U.live, d = $('#dots'); if (!d) return;
     var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])]; L.kc = [kit[0][0], kit[1][0]];
@@ -5286,7 +5299,7 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       }
       var k = kit[p.s], dr = el.firstChild;
       dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
-      dr.textContent = rtOf(M, p.p).toFixed(1); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
+      dr.textContent = shirtNo(L, p); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
     });
@@ -5772,7 +5785,7 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else if (ev.k === 'y' || ev.k === 'r' || ev.k === 'i') flagDot(ev.p, 'hl', ev.k === 'y' ? '🟨' : ev.k === 'r' ? '🟥' : '🩹', 4000);
       else if (ev.k === 'sb') flagDot(ev.p, 'hl', '🔁', 3500);
     }
-    drawRates();
+    drawRates(); drawGc();
     if (!first && window.MisterSom) { if (news.some(function (e) { return e.k === 'g'; })) MisterSom.play('goal'); else if (news.some(function (e) { return e.k === 'r'; })) MisterSom.play('red'); else if (news.some(function (e) { return e.k === 'y'; })) MisterSom.play('yellow'); }
     if (!first) news.forEach(function (e) {
       var sd = M.side[e.s]; if (!sd || sd.human < 0 || e.s < 0) return; var R = G.prizeRules(sd.id);
@@ -5791,15 +5804,11 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       sbd.classList.remove('flash'); void sbd.offsetWidth; sbd.classList.add('flash');
     }
   }
-  function evIcons(M, p) {
-    var o = ''; M.ev.forEach(function (e) { if (e.p === p.id) o += e.t === 'g' ? '⚽' : e.t === 'y' ? '🟨' : e.t === 'r' ? '🟥' : e.t === 'i' ? '🩹' : ''; });
-    if (M.subsUsed[0].indexOf(p.id) >= 0 || M.subsUsed[1].indexOf(p.id) >= 0) o += '🔁'; return o;
-  }
   // v72: separador Substituições (antes Notas): toca no nome de quem sai e escolhe na lista dos suplentes quem entra
   function rateRow(M, x, act, s, open) {
     var v = rtOf(M, x.p), inj = M.injP === x.p;
     return '<div class="sbr' + (open ? ' open' : '') + (inj ? ' inj' : '') + '" style="--f:' + Math.round(x.p.fit) + '">' + (act ? '<button class="sbo" data-act="subout" data-s="' + s + '" data-p="' + x.p.id + '" aria-expanded="' + !!open + '">' : '<div class="sbo">') +
-      posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + (inj ? ' 🚑' : '') + '<small>' + evIcons(M, x.p) + '</small></span><span class="pf" title="Condição física">⚡' + Math.round(x.p.fit) + '%</span><span class="rv ' + rtCls(v) + '">' + v.toFixed(1) + '</span>' + (act ? '<em aria-hidden="true">' + (open ? '▴' : '▾') + '</em></button>' : '</div>') + '</div>';
+      posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + (inj ? ' 🚑' : '') + '</span><span class="pf" title="Condição física">⚡' + Math.round(x.p.fit) + '%</span><span class="rv ' + rtCls(v) + '">' + v.toFixed(1) + '</span>' + (act ? '<em aria-hidden="true">' + (open ? '▴' : '▾') + '</em></button>' : '</div>') + '</div>';
   }
   function benchList(M, s, outP) {
     var sl = M.on[s].filter(function (x) { return x.p === outP; })[0];
@@ -5809,6 +5818,19 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var e = sl ? Math.round(G.eff(p, sl.slot) / 2) : q(p);
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
+  }
+  // v255: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
+  function drawGc(force) {
+    var L = U.live, M = L.m, el = $('#gcw'); if (!el) return; if (!force && L.tab !== 'gc') return;
+    var P = S().players, nm = function (id) { var p = P[id]; return p ? esc(G.pname(p)) : '?'; };
+    var html = '';
+    [0, 1].forEach(function (s) {
+      var gs = M.ev.filter(function (e) { return e.t === 'g' && e.side === s; }), cs = M.ev.filter(function (e) { return (e.t === 'y' || e.t === 'r') && e.side === s; });
+      html += '<section class="gcs"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b><span class="nx-pill">' + gs.length + ' golo' + (gs.length === 1 ? '' : 's') + '</span></header>' +
+        '<h5>⚽ Golos</h5>' + (gs.length ? gs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b>' + (e.how === 'pen' ? ' <small>(penálti)</small>' : e.how === 'fk' ? ' <small>(livre)</small>' : '') + (e.as != null ? '<small>🅰 ' + nm(e.as) + '</small>' : '') + '</span></div>'; }).join('') : '<p class="gcn">Ainda sem golos.</p>') +
+        '<h5>🟨 Cartões</h5>' + (cs.length ? cs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b><small>' + (e.t === 'y' ? '🟨 Amarelo' : e.second ? '🟥 Segundo amarelo' : '🟥 Vermelho') + '</small></span></div>'; }).join('') : '<p class="gcn">Sem cartões.</p>') + '</section>';
+    });
+    el.innerHTML = html;
   }
   function drawRates(force) {
     var L = U.live, M = L.m, el = $('#rates'); if (!el) return; if (!force && L.tab !== 'rt') return; // v134: só desenha as notas com o separador aberto
@@ -5857,7 +5879,7 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (M.pauseReq || M.done) {
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
-      if (why === 'ht') { L.tab = 'ct'; L.needKick = 1; } if (why === 'inj') L.tab = 'rt';
+      if (why === 'ht') { L.tab = 'ct'; L.open = true; L.needKick = 1; } if (why === 'inj') { L.tab = 'rt'; L.open = true; }
       render(); if (M.done) autoEnd(L);
       if (window.MisterSom) { if (M.done) MisterSom.play('end'); else if (why === 'ht') MisterSom.play('ht'); }
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
@@ -5873,7 +5895,7 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
-  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct') L.tab = 'ev'; L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
+  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct') { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
   function skipMatch() {
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
@@ -6522,7 +6544,8 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'skip': skipMatch(); break;
       case 'lins': U.live.m.setIns(+d.s, d.k, +d.v); render(); break;
       case 'lment': U.live.m.setMent(+d.s, d.m); render(); break;
-      case 'mtab': (function () { var L = U.live; setTab(d.t === 'ct' && L.tab === 'ct' ? 'ev' : d.t); if (L.tab === 'rt') drawRates(true); })(); break;
+      case 'mclose': closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); break;
+      case 'mtab': (function () { var L = U.live; if (L.open && L.tab === d.t) { closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); return; } setTab(d.t); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', String(b.dataset.t === d.t)); }); if (L.tab === 'rt') drawRates(true); if (L.tab === 'gc') drawGc(true); })(); break;
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
       case 'dosub': doSub(+d.s); break;
