@@ -179,6 +179,9 @@
     proposta: function (pid, fee) { return fnCall('mundoProposta', { pid: pid, fee: fee }); },
     tjvIniciar: function (o) { return fnCall('tjvIniciar', o || {}); }, // v207: Torneio Jovem ao vivo (o servidor joga; o telemóvel só decide)
     tjvJogar: function (o) { return fnCall('tjvJogar', o || {}); },
+    tojEstado: function () { return fnCall('tojEstado', {}); }, // v242: Torneios online (inscrição, espera e arranque no servidor)
+    tojInscrever: function (tipo) { return fnCall('tojInscrever', { tipo: tipo }); },
+    tojSair: function (tipo) { return fnCall('tojSair', { tipo: tipo }); },
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };
