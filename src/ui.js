@@ -3210,7 +3210,7 @@ var APP_V='v252'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- balneário ----------
   function tabDress(m) {
     var c = myClub(), h = H(), cap = G.captainOf(h), sq = G.squad(c.id).filter(function (p) { return !p.yth && (p.own < 0 || p.own === c.id); });
-    var cands = sq.slice().sort(function (a, b) { return G.ldrOf(b) - G.ldrOf(a); }).slice(0, 6);
+    var cands = sq.slice().sort(function (a, b) { return G.ldrOf(b) - G.ldrOf(a); }).slice(0, 6), capOk = !cap || G.capCanChange(h);
     var avgM = sq.length ? sq.reduce(function (t, p) { return t + p.mor; }, 0) / sq.length : 70;
     var reqs = (h.reqs || []).filter(function (r) { return r.st === 'open'; });
     var natG = {}; sq.forEach(function (p) { (natG[p.nat] = natG[p.nat] || []).push(p); });
@@ -3218,8 +3218,8 @@ var APP_V='v252'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var mood = sq.slice().sort(function (a, b) { return a.mor - b.mor; }).slice(0, 12);
     var mc = function (v) { return v >= 75 ? 'win' : v >= 55 ? 'acc' : 'loss'; };
     m.innerHTML = '<div class="grid2"><div class="panel"><div class="row"><h3 class="grow">🎖️ Capitão</h3><span class="chip">Ambiente ' + Math.round(avgM) + '%</span></div>' +
-      (cap ? '<p><b><a data-act="player" data-p="' + cap.id + '">' + esc(G.fullName(cap)) + '</a></b> · liderança ' + Math.round(G.ldrOf(cap)) + '. Um bom capitão sobe a moral do grupo e acalma conflitos no balneário.</p>' : '<p class="dim">Sem capitão.</p>') +
-      '<table><tr><th>Candidato</th><th class="n">Liderança</th><th class="n">Moral</th><th></th></tr>' + cands.map(function (p) { return '<tr><td>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b> <span class="dim">' + p.age + ' anos</span></td><td class="n">' + Math.round(G.ldrOf(p)) + '</td><td class="n ' + mc(p.mor) + '">' + Math.round(p.mor) + '</td><td>' + (cap && cap.id === p.id ? '<span class="chip">Capitão</span>' : '<button class="sm" data-act="capset" data-p="' + p.id + '">Nomear</button>') + '</td></tr>'; }).join('') + '</table></div>' +
+      (cap ? '<p><b><a data-act="player" data-p="' + cap.id + '">' + esc(G.fullName(cap)) + '</a></b> · liderança ' + Math.round(G.ldrOf(cap)) + '. Um bom capitão ajuda a moral do grupo (pouco, e só até aos ' + G.CAP_CEIL + '%) e acalma conflitos no balneário.</p>' + (capOk ? '<p class="mut">' + (G.capAbsent(h) ? 'O capitão está ausente: podes nomear outro.' : 'Já podes trocar de capitão.') + '</p>' : '<p class="mut">🔒 Só podes trocar de capitão daqui a ' + G.capWaitLeft(h) + ' semana' + (G.capWaitLeft(h) === 1 ? '' : 's') + ', ou se o capitão ficar ausente (lesionado, castigado ou fora do clube).</p>') : '<p class="dim">Sem capitão.</p>') +
+      '<table><tr><th>Candidato</th><th class="n">Liderança</th><th class="n">Moral</th><th></th></tr>' + cands.map(function (p) { return '<tr><td>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b> <span class="dim">' + p.age + ' anos</span></td><td class="n">' + Math.round(G.ldrOf(p)) + '</td><td class="n ' + mc(p.mor) + '">' + Math.round(p.mor) + '</td><td>' + (cap && cap.id === p.id ? '<span class="chip">Capitão</span>' : '<button class="sm" data-act="capset" data-p="' + p.id + '"' + (capOk && !(p.inj > 0 || p.sus > 0) ? '' : ' disabled') + '>Nomear</button>') + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="panel"><h3>📨 Pedidos dos jogadores (' + reqs.length + ')</h3>' + (reqs.length ? reqs.map(function (r) {
         var p = S().players[r.pid], left = Math.max(0, r.due - G.nowT());
         return '<div class="req"><div class="row"><b class="grow"><a data-act="player" data-p="' + p.id + '">' + esc(G.fullName(p)) + '</a></b><span class="dim">' + left + ' sem. para responder</span></div>' +
