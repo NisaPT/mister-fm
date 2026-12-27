@@ -1,4 +1,4 @@
-var APP_V='v250'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v251'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2640,32 +2640,48 @@ var APP_V='v250'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
     else if (snap) scrollBack(snap);
   }
-  // v250: moeda Mister ganha = a moeda salta para a frente do ecrã e sobe para a carteira (só visual, não mexe em valores; sem movimento se o aparelho pedir menos movimento)
+  // v251: moeda Mister ganha = aparece no Painel (depois do jogo), gira em 3D com o M dourado a brilhar, mostra «+N» e sobe para a carteira. Só visual (transform/opacity); sem movimento com reduzir movimento
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
       if (!P || P.k !== k || P.s !== S()) { U.mmP = { k: k, s: S(), n: n }; return; }
       if (n <= P.n) { P.n = n; return; }
-      var chip = document.querySelector('.walchip .gcoin'); if (!chip || !chip.getBoundingClientRect().width) return; // sem carteira visível: fica para o próximo ecrã
-      var d = n - P.n; P.n = n;
+      var chip = document.querySelector('.walchip .gcoin');
+      // só dispara com o Painel à vista e sem janelas por cima (fim do jogo, contas...); fica pendente e repete até poder
+      if (U.tab !== 'home' || !chip || !chip.getBoundingClientRect().width || document.querySelector('.ov, .modal, .hqov, .entov, .tzov')) {
+        if (!P.t && (P.r = (P.r || 0) + 1) < 60) P.t = setTimeout(function () { P.t = null; if (U.mmP === P && S() === P.s) mmFx(H()); }, 700);
+        return;
+      }
+      P.r = 0; var d = n - P.n; P.n = n;
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, box = chip.closest('.walchip');
       var pulse = function () { if (box && box.animate && !calm) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); else if (box) { box.classList.add('mmhit'); setTimeout(function () { box.classList.remove('mmhit'); }, 900); } };
       if (calm || !document.body.animate) { pulse(); return; }
-      var r = chip.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, sz = Math.round(Math.max(46, Math.min(84, Hh * 0.2)));
-      var el = document.createElement('div'); el.className = 'mmfx'; el.setAttribute('aria-hidden', 'true');
-      el.innerHTML = '<span class="gcoin" style="font-size:' + sz + 'px">M</span>' + (d > 1 ? '<b>+' + d + '</b>' : '');
+      var r = chip.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, sz = Math.round(Math.max(56, Math.min(104, Hh * 0.24))), ms = 2300;
+      var el = document.createElement('div'); el.className = 'mmfx'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
+      el.innerHTML = '<span class="mmglow"></span><span class="mmspark">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<i></i>'; }).join('') + '</span>' +
+        '<span class="mm3d"><span class="mmcoin"><b class="mmf mmfr">M</b><b class="mmf mmbk">M</b><i class="mme" style="transform:translateZ(.025em)"></i><i class="mme"></i><i class="mme" style="transform:translateZ(-.025em)"></i></span></span>' +
+        '<span class="mmplus">+' + d + '</span>';
       document.body.appendChild(el);
-      var cx = W / 2 - sz * 0.625, cy = Hh * 0.52 - sz * 0.625, tx = r.left + r.width / 2 - sz * 0.625, ty = r.top + r.height / 2 - sz * 0.625, sc = (r.width || 18) / (sz * 1.25);
+      var half = sz * 0.5, cx = W / 2 - half, cy = Hh * 0.46 - half, tx = r.left + r.width / 2 - half, ty = r.top + r.height / 2 - half, sc = (r.width || 18) / sz;
       var a = el.animate([
-        { transform: 'translate(' + cx + 'px,' + (cy + 70) + 'px) scale(.15)', opacity: 0, offset: 0 },
-        { transform: 'translate(' + cx + 'px,' + (cy - 30) + 'px) scale(1.25)', opacity: 1, offset: .22, easing: 'ease-out' },
-        { transform: 'translate(' + cx + 'px,' + (cy + 18) + 'px) scale(1)', opacity: 1, offset: .38, easing: 'ease-in' },
-        { transform: 'translate(' + cx + 'px,' + (cy - 12) + 'px) scale(1.06)', opacity: 1, offset: .5, easing: 'ease-out' },
-        { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(1)', opacity: 1, offset: .62, easing: 'ease-in' },
+        { transform: 'translate(' + cx + 'px,' + (cy + 90) + 'px) scale(.1)', opacity: 0, offset: 0 },
+        { transform: 'translate(' + cx + 'px,' + (cy - 40) + 'px) scale(1.35)', opacity: 1, offset: .2, easing: 'ease-out' },
+        { transform: 'translate(' + cx + 'px,' + (cy + 20) + 'px) scale(1)', opacity: 1, offset: .34, easing: 'ease-in' },
+        { transform: 'translate(' + cx + 'px,' + (cy - 14) + 'px) scale(1.08)', opacity: 1, offset: .46, easing: 'ease-out' },
+        { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(1)', opacity: 1, offset: .74, easing: 'ease-in' },
         { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', opacity: 1, offset: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }
-      ], { duration: 1500, fill: 'forwards' });
+      ], { duration: ms, fill: 'forwards' });
+      var coin = el.querySelector('.mmcoin'), ease = 'cubic-bezier(.3,.1,.2,1)';
+      coin.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(1080deg)', offset: .62, easing: ease }, { transform: 'rotateY(1440deg)' }], { duration: ms, fill: 'forwards' });
+      el.querySelector('.mmglow').animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: .95, offset: .3 }, { transform: 'scale(1.5)', opacity: .35, offset: .62 }, { transform: 'scale(.6)', opacity: 0 }], { duration: ms, fill: 'forwards' });
+      var plus = el.querySelector('.mmplus');
+      plus.animate([{ transform: 'translateX(-30px) scale(.2)', opacity: 0, offset: 0 }, { transform: 'translateX(0) scale(1.5)', opacity: 1, offset: .34, easing: 'ease-out' }, { transform: 'translateX(0) scale(1)', opacity: 1, offset: .5, easing: 'ease-in-out' }, { transform: 'translateX(0) scale(1)', opacity: 1, offset: .72 }, { transform: 'translateX(0) scale(.5)', opacity: 0, offset: .9 }, { transform: 'scale(.5)', opacity: 0 }], { duration: ms, fill: 'forwards' });
+      [].forEach.call(el.querySelectorAll('.mmspark i'), function (sp, i) {
+        var ang = i / 8 * Math.PI * 2 + .3, dx = Math.cos(ang) * sz * .95, dy = Math.sin(ang) * sz * .95;
+        sp.animate([{ transform: 'translate(0,0) scale(.2)', opacity: 0, offset: 0 }, { transform: 'translate(0,0) scale(.2)', opacity: 0, offset: .3 }, { transform: 'translate(' + dx * .6 + 'px,' + dy * .6 + 'px) scale(1.3)', opacity: 1, offset: .42 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.2)', opacity: 0, offset: .66 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+      });
       var done = function () { if (el.parentNode) el.remove(); pulse(); };
-      a.onfinish = done; a.oncancel = done; setTimeout(function () { if (el.parentNode) done(); }, 2600);
+      a.onfinish = done; a.oncancel = done; setTimeout(function () { if (el.parentNode) done(); }, ms + 1100);
     } catch (e) {}
   }
   // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
