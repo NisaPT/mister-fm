@@ -2608,18 +2608,7 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .shell2 button.pri, .modal button.pri { background: linear-gradient(160deg, #f6e3a1, #c2983f); color: #1b1405; border: 0; font-weight: 800; text-shadow: none; }
 .ov .modal { border: 1px solid #ffffff2b; border-top: 4px solid #d9b865; border-radius: 16px; background: linear-gradient(180deg, #10251a, #07110d 70%); }
 
-/* v242: faixa «Guia» (regras sempre à vista); horizontal: 1 linha, máx. 34 px, desliza se não couber */
-.pg-guide { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 6px 6px 6px 10px; background: rgba(20, 30, 44, .72); border: 1px solid var(--line); border-left: 3px solid #e8c25a; border-radius: 10px; min-width: 0; }
-.pgg-cap { flex: none; font-size: 12px; font-weight: 700; color: #e8c25a; text-transform: uppercase; letter-spacing: .06em; }
-.pgg-list { display: flex; flex: 1; gap: 14px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.pgg-list::-webkit-scrollbar { display: none; }
-.pgg-p { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 12px; line-height: 1.25; white-space: nowrap; }
-.pgg-p i { font-style: normal; } .pgg-p b { color: #eef3f8; font-weight: 700; } .pgg-p em { font-style: normal; color: #b7c3d1; }
-.pgg-x { flex: none; min-width: 36px; min-height: 28px; padding: 0 6px; font-size: 13px; background: transparent; border: 0; color: #b7c3d1; cursor: pointer; }
-@media (orientation: landscape) and (max-height: 520px) { .pg-guide { margin: 5px 0; padding: 0 4px 0 8px; max-height: 34px; min-height: 30px; } .pgg-x { min-height: 30px; } }
-@media (min-width: 1000px) and (min-height: 521px) { .pgg-list { flex-wrap: wrap; gap: 6px 22px; overflow: visible; } .pgg-p { white-space: normal; font-size: 13px; } .pg-guide { padding: 8px 8px 8px 12px; } }
-.dgrid label small { display: block; font-weight: 400; font-size: 12px; color: #b7c3d1; }
-@media (prefers-reduced-motion: reduce) { .pg-guide { transition: none; animation: none; } }
+.hqbox li.hqh { display: block; border: 0; padding: 10px 0 2px; font: 700 12px/1.2 var(--fd); letter-spacing: .08em; text-transform: uppercase; color: #d9b865; } .hqbox li.hqh:first-of-type { padding-top: 0; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8647,7 +8636,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v243'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v244'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9740,7 +9729,7 @@ if (typeof module !== 'undefined') module.exports = G;
     m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
       (LOJA ? ouroCard() : '') + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
-      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="guideon">Mostrar dicas</button><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
+      '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
   }
   // v167: suporte e FAQ curta (textos da Carla). Nunca prometer reembolsos nem prazos; quem decide reembolsos é a Google Play.
   var SUP_EMAIL = 'nisartspt@gmail.com';
@@ -11124,7 +11113,11 @@ if (typeof module !== 'undefined') module.exports = G;
   };
   function openHelp(k) {
     var z = tzOf(k), Z = z ? TZ[z] : null, X = HELPX[k], t = X ? X[0] : Z ? Z.t : tabLabel(k) || 'Ajuda';
-    var li = (Z ? Z.s.map(function (s) { return '<li><i aria-hidden="true">' + s.ic + '</i><div><b>' + s.t + '</b><p>' + s.x + '</p></div></li>'; }) : []).concat((X ? X[1] : []).map(function (x) { return '<li><i aria-hidden="true">📌</i><div><p>' + x + '</p></div></li>'; }));
+    var R = (helpRules()[k] || []).map(function (r) { return '<li><i aria-hidden="true">' + r[0] + '</i><div><b>' + esc(r[1]) + '</b><p>' + esc(r[2]) + '</p></div></li>'; });
+    var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.'); };
+    R = (helpRules()[k] || []).map(function (r) { return '<li><i aria-hidden="true">' + r[0] + '</i><div><b>' + esc(r[1]) + '</b><p>' + esc(cap(r[2])) + '</p></div></li>'; });
+    var hh = function (x) { return '<li class="hqh">' + x + '</li>'; };
+    var li = (R.length ? [hh('Regras e valores')].concat(R) : []).concat(Z ? [hh('Passo a passo')] : []).concat(Z ? Z.s.map(function (s) { return '<li><i aria-hidden="true">' + s.ic + '</i><div><b>' + s.t + '</b><p>' + s.x + '</p></div></li>'; }) : []).concat((X ? X[1] : []).map(function (x) { return '<li><i aria-hidden="true">📌</i><div><p>' + x + '</p></div></li>'; }));
     document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); });
     document.body.insertAdjacentHTML('beforeend', '<div class="hqov" data-act="ajudax" role="dialog" aria-modal="true"><div class="hqbox" data-stop="1"><button class="x sm" data-act="ajudax" aria-label="Fechar">✕</button><h2>' + esc(t) + '</h2><ul>' + li.join('') + '</ul></div></div>');
   }
@@ -11278,7 +11271,7 @@ if (typeof module !== 'undefined') module.exports = G;
     app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     var m = $('#main');
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
-    nxWrap(m, U.tab, cur); guideInject(m, U.tab);
+    nxWrap(m, U.tab, cur);
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave();
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
@@ -11345,8 +11338,8 @@ if (typeof module !== 'undefined') module.exports = G;
     B.querySelectorAll('.grid2').forEach(function (g) { g.classList.add('nx-cols'); });
     W.appendChild(B); m.appendChild(W);
   }
-  // v242: faixa «Guia» com as regras que mudam decisões, sempre à vista (o «?» fica com o tutorial completo). Preferência só em localStorage (mister.guide); não toca no save.
-  function guideTabs() {
+  // v244: regras e valores de cada menu; só aparecem no popup do «?» (openHelp), nunca como faixa na página.
+  function helpRules() {
     var W = G.WIN_S, V = G.WIN_W;
     return {
       home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Para fazer', 'toca numa linha'], ['▶', 'Avançar', 'até ao próximo jogo']],
@@ -11370,18 +11363,6 @@ if (typeof module !== 'undefined') module.exports = G;
       online: [['⏳', 'Abre em breve', 'ainda indisponível']],
       menu: [['⚠️', 'Apagar equipa', 'não tem volta']]
     };
-  }
-  function guideOff() { try { return JSON.parse(localStorage.getItem('mister.guide') || '{}') || {}; } catch (e) { return {}; } }
-  function guideSave(o) { try { localStorage.setItem('mister.guide', JSON.stringify(o)); } catch (e) {} }
-  function guideHTML(tab) {
-    var g = (guideTabs()[tab] || []); if (!g.length || guideOff()[tab]) return '';
-    return '<div class="pg-guide" role="note" aria-label="Guia desta página"><span class="pgg-cap">Guia</span><div class="pgg-list">' + g.map(function (x) { return '<span class="pgg-p"><i aria-hidden="true">' + x[0] + '</i><b>' + esc(x[1]) + '</b><em>' + esc(x[2]) + '</em></span>'; }).join('') + '</div><button class="pgg-x" data-act="guidex" data-t="' + tab + '" aria-label="Esconder o guia desta página" title="Esconder o guia desta página">✕</button></div>';
-  }
-  function guideInject(m, tab) {
-    if (!m || m.querySelector('.pg-guide')) return;
-    var h = guideHTML(tab); if (!h) return;
-    var hd = m.querySelector('.nx > .nx-head, .nx-head');
-    if (hd && m.contains(hd)) hd.insertAdjacentHTML('afterend', h); else m.insertAdjacentHTML('afterbegin', h);
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
   // v72: filtros e ordenações ficam guardados (nesta sessão e nas próximas aberturas da app); scroll mantido quando o menu não muda
@@ -12072,11 +12053,11 @@ if (typeof module !== 'undefined') module.exports = G;
     var D = U.deal, sel = function (id, opts, cur) { return '<select data-dt="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
     var mine = D.side === 'buy' ? myClub() : club(S().offers.filter(function (x) { return x.id === D.oid; })[0].from);
     var cand = G.squad(mine.id).filter(function (q) { return !q.yth && q.id !== D.pid; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 16);
-    return '<div class="dgrid"><label>Valor<small>o que se paga</small></label><div class="row"><input data-dt="fee" type="number" step="10000" min="0" value="' + T.fee + '" style="width:140px"><button class="sm" data-act="dealfee" data-k="-0.1">−10%</button><button class="sm" data-act="dealfee" data-k="0.1">+10%</button><span class="dim" id="feetxt">' + money(T.fee) + '</span></div>' +
-      '<label>Pagamento<small>1 a 3 prestações anuais</small></label>' + sel('pay', [[1, 'De uma vez'], [2, 'Em 2 prestações anuais'], [3, 'Em 3 prestações anuais']], T.pay) +
-      '<label>Bónus por jogos<small>extra se chegar ao número</small></label><div class="row">' + sel('apn', [[0, 'Sem bónus'], [10, 'aos 10 jogos'], [20, 'aos 20 jogos'], [30, 'aos 30 jogos']], T.ap ? T.ap.n : 0) + '<input data-dt="apa" type="number" step="10000" min="0" value="' + (T.ap ? T.ap.amt : 0) + '" style="width:110px"></div>' +
-      '<label>Bónus por golos<small>extra se chegar ao número</small></label><div class="row">' + sel('gln', [[0, 'Sem bónus'], [5, 'aos 5 golos'], [10, 'aos 10 golos'], [15, 'aos 15 golos']], T.gl ? T.gl.n : 0) + '<input data-dt="gla" type="number" step="10000" min="0" value="' + (T.gl ? T.gl.amt : 0) + '" style="width:110px"></div>' +
-      '<label>Venda futura<small>% da próxima venda</small></label>' + sel('so', [[0, 'Sem percentagem'], [10, '10% da próxima venda'], [15, '15%'], [20, '20%'], [30, '30%']], T.so) + '</div>' +
+    return '<div class="dgrid"><label>Valor</label><div class="row"><input data-dt="fee" type="number" step="10000" min="0" value="' + T.fee + '" style="width:140px"><button class="sm" data-act="dealfee" data-k="-0.1">−10%</button><button class="sm" data-act="dealfee" data-k="0.1">+10%</button><span class="dim" id="feetxt">' + money(T.fee) + '</span></div>' +
+      '<label>Pagamento</label>' + sel('pay', [[1, 'De uma vez'], [2, 'Em 2 prestações anuais'], [3, 'Em 3 prestações anuais']], T.pay) +
+      '<label>Bónus por jogos</label><div class="row">' + sel('apn', [[0, 'Sem bónus'], [10, 'aos 10 jogos'], [20, 'aos 20 jogos'], [30, 'aos 30 jogos']], T.ap ? T.ap.n : 0) + '<input data-dt="apa" type="number" step="10000" min="0" value="' + (T.ap ? T.ap.amt : 0) + '" style="width:110px"></div>' +
+      '<label>Bónus por golos</label><div class="row">' + sel('gln', [[0, 'Sem bónus'], [5, 'aos 5 golos'], [10, 'aos 10 golos'], [15, 'aos 15 golos']], T.gl ? T.gl.n : 0) + '<input data-dt="gla" type="number" step="10000" min="0" value="' + (T.gl ? T.gl.amt : 0) + '" style="width:110px"></div>' +
+      '<label>Venda futura</label>' + sel('so', [[0, 'Sem percentagem'], [10, '10% da próxima venda'], [15, '15%'], [20, '20%'], [30, '30%']], T.so) + '</div>' +
       '<div class="step now"><i>+</i> ' + (D.side === 'buy' ? 'Incluir jogadores teus na troca' : 'Pedir jogadores do ' + esc(mine.name)) + ' <span class="dim">(até 3)</span></div><div class="plist">' +
       cand.map(function (q) { var on = T.swap.indexOf(q.id) >= 0; return '<button class="pc ' + (on ? 'sel inn' : '') + '" data-act="dealsw" data-p="' + q.id + '">' + posTag(q.pos) + '<span class="pn">' + esc(G.pname(q)) + ' <span class="dim">' + q.age + ' anos · ' + money(q.val) + '</span></span><span class="rv rok">' + Math.round(q.ca / 2) + '</span><span class="pf">' + (on ? '✔' : '') + '</span></button>'; }).join('') + '</div>';
   }
@@ -14903,8 +14884,6 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'shopmestre': shopMestreGo(+d.p); break;
       case 'shopnome': shopNomeGo(); break;
       case 'ajuda': openHelp(d.k || U.tab); break;
-      case 'guidex': { var go = guideOff(); go[d.t] = 1; guideSave(go); rerender(); break; }
-      case 'guideon': guideSave({}); toast('Dicas outra vez visíveis em todas as páginas.'); rerender(); break;
       case 'ajudax': if (e.target.closest('[data-stop]') && !e.target.closest('.x, button')) break; document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); }); break;
       case 'wallet': openWallet(); break;
       case 'clren': openClubName(); break;

@@ -2601,15 +2601,4 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .shell2 button.pri, .modal button.pri { background: linear-gradient(160deg, #f6e3a1, #c2983f); color: #1b1405; border: 0; font-weight: 800; text-shadow: none; }
 .ov .modal { border: 1px solid #ffffff2b; border-top: 4px solid #d9b865; border-radius: 16px; background: linear-gradient(180deg, #10251a, #07110d 70%); }
 
-/* v242: faixa «Guia» (regras sempre à vista); horizontal: 1 linha, máx. 34 px, desliza se não couber */
-.pg-guide { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 6px 6px 6px 10px; background: rgba(20, 30, 44, .72); border: 1px solid var(--line); border-left: 3px solid #e8c25a; border-radius: 10px; min-width: 0; }
-.pgg-cap { flex: none; font-size: 12px; font-weight: 700; color: #e8c25a; text-transform: uppercase; letter-spacing: .06em; }
-.pgg-list { display: flex; flex: 1; gap: 14px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.pgg-list::-webkit-scrollbar { display: none; }
-.pgg-p { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 12px; line-height: 1.25; white-space: nowrap; }
-.pgg-p i { font-style: normal; } .pgg-p b { color: #eef3f8; font-weight: 700; } .pgg-p em { font-style: normal; color: #b7c3d1; }
-.pgg-x { flex: none; min-width: 36px; min-height: 28px; padding: 0 6px; font-size: 13px; background: transparent; border: 0; color: #b7c3d1; cursor: pointer; }
-@media (orientation: landscape) and (max-height: 520px) { .pg-guide { margin: 5px 0; padding: 0 4px 0 8px; max-height: 34px; min-height: 30px; } .pgg-x { min-height: 30px; } }
-@media (min-width: 1000px) and (min-height: 521px) { .pgg-list { flex-wrap: wrap; gap: 6px 22px; overflow: visible; } .pgg-p { white-space: normal; font-size: 13px; } .pg-guide { padding: 8px 8px 8px 12px; } }
-.dgrid label small { display: block; font-weight: 400; font-size: 12px; color: #b7c3d1; }
-@media (prefers-reduced-motion: reduce) { .pg-guide { transition: none; animation: none; } }
+.hqbox li.hqh { display: block; border: 0; padding: 10px 0 2px; font: 700 12px/1.2 var(--fd); letter-spacing: .08em; text-transform: uppercase; color: #d9b865; } .hqbox li.hqh:first-of-type { padding-top: 0; }
