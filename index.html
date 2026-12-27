@@ -8522,7 +8522,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v237'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9219,7 +9219,7 @@ if (typeof module !== 'undefined') module.exports = G;
       W.forEach(function (r) { r(ok); });
     });
   }
-  function cloudFlush() { if (S() && U.screen !== 'title' && U.screen !== 'solo' && U.screen !== 'friends' && U.screen !== 'setup') { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } try { saveGame(null, true); } catch (e) {} if (cloudPend) { if (cloudTimer) clearTimeout(cloudTimer); cloudRun(); } } }
+  function cloudFlush() { if (S() && U.screen !== 'title' && U.screen !== 'solo' && U.screen !== 'friends' && U.screen !== 'setup') { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; } try { saveGame(null, true); } catch (e) {} if (cloudPend) { if (cloudTimer) clearTimeout(cloudTimer); cloudRun(); } } }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cloudFlush(); else if (U.screen === 'title') render(); });
   window.addEventListener('pagehide', cloudFlush);
   function saveGame(title, force) {
@@ -11108,7 +11108,7 @@ if (typeof module !== 'undefined') module.exports = G;
       '<div class="t-chips"><span class="chip3" title="Saldo"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>📅</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
-      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button><button class="ib" data-act="save" title="Gravar">💾</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
+      '<div class="t-act">' + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
     var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
@@ -13204,8 +13204,8 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function tabMenu0(m) {
     var free = S().clubs.filter(function (c) { return c.human < 0; });
-    m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava automaticamente no fim de cada semana, neste browser. Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
-      '<div class="row"><button class="pri" data-act="save">Gravar agora</button><button data-act="export">Exportar ficheiro</button><button data-act="totitle">Os meus jogos</button></div></div>' +
+    m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava sozinho, a cada ação e ao sair, neste aparelho (e na conta, se tiveres uma). Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
+      '<div class="row"><button class="pri" data-act="export">Exportar ficheiro</button><button data-act="totitle">Os meus jogos</button></div></div>' +
       (S().mundo ? '' : clubNomePanel()) + '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
       free.filter(function (c) { return c.lg === (U.chLg || myClub().lg); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="chclub">Mudar</button></div></div>' +
       (S().humans.length >= 4 ? '' : '<div class="panel"><h3>Juntar mais um treinador</h3><p class="dim">Alguém quer entrar no jogo? Escolhe o nome e o clube.</p><div class="row"><input id="nhname" placeholder="Nome"><select id="nhlg">' + leagueOpts(U.nhLg || 'POR1') + '</select><select id="nhcl">' +
@@ -14787,18 +14787,6 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'autoxi': G.autoLineup(myClub()); render(); break;
       case 'ment': myClub().tac.ment = d.m; autosaveSoon(); render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
-      // v113: o botão Gravar grava já (neste aparelho e na conta, sem esperar pelo ritmo normal de 60 s) e só diz 'gravado' quando terminou
-      case 'save': (function () {
-        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-        var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(false); toast('A gravar…');
-        Promise.all([lp, cp]).then(function (r) {
-          if (U.wmode) { toast('Jogo gravado.'); return; }
-          if (r[0] && (r[1] || !CLD.ok)) toast(CLD.ok ? 'Jogo gravado na conta e neste aparelho.' : 'Jogo gravado neste aparelho.');
-          else if (r[0]) toast('Gravado neste aparelho. A conta falhou; vou tentar outra vez.', true);
-          else if (r[1]) toast('Gravado na conta, mas falhou neste aparelho.', true);
-          else toast('Não foi possível gravar. Usa "Exportar ficheiro" no menu.', true);
-        });
-      })(); break;
       case 'export': exportFile(); break;
       case 'chclub': (function () { var id = +$('#clch').value; if (isNaN(id)) return; ask('Mudar para o ' + esc(club(id).name) + '?', 'Mudar de clube', function () { G.changeClub(S().turn, id); U.tab = 'home'; U.msgSel = null; render(); }); })(); break;
       case 'addhuman': if (ON.code) { (function () { var n = ($('#nhname').value || '').trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); toast('A juntar ' + n + ' à sala…'); ON.addH(n, id).then(function () { toast(n + ' entrou na sala ' + ON.code + '! Diz-lhe para escolher o treinador com o código.'); render(); }).catch(function (e) { toast((e && e.message) || 'Não consegui juntar o treinador.', true); render(); }); })(); break; }
@@ -14830,6 +14818,12 @@ if (typeof module !== 'undefined') module.exports = G;
         render();
       })(); break;
     }
+  });
+  // v238: rede de segurança da gravação automática: qualquer toque num botão do jogo agenda uma gravação (junta toques seguidos em 6 s; a nuvem segue no máximo de 5 em 5 min e só se algo mudou)
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-act]'); if (!t) return;
+    if (/^(navback|navfwd|closeov|tclear|export|totitle)$/.test(t.dataset.act)) return;
+    setTimeout(function () { if (S() && !U.mundo && !U.wmode && /^(game|results|match)$/.test(U.screen)) autosaveSoon(); }, 0);
   });
   document.addEventListener('input', function (e) {
     var t = e.target;
