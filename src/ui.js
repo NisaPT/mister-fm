@@ -1,4 +1,4 @@
-var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -29,7 +29,7 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.setAttribute('data-k', key);
       d.innerHTML = '<i class="tic" aria-hidden="true">' + (err ? '!' : '✓') + '</i><span class="tmsg"></span><b class="tbar" aria-hidden="true"></b>'; d.querySelector('.tmsg').textContent = String(t == null ? '' : t).replace(/<br\s*\/?>/gi, ' ').replace(/<\/?(b|i|em|strong|span|small)(\s[^<>]*)?>/gi, ''); // v241: sem etiquetas à vista // v167: texto simples (nomes de outros jogadores nunca viram HTML) // v74: aviso com o desenho nx-*
       if (b) { var bt = document.createElement('button'); bt.className = 'sm pri'; bt.textContent = b.t; Object.keys(b).forEach(function (k) { if (k !== 't') bt.dataset[k] = b[k]; }); bt.addEventListener('click', function () { setTimeout(function () { d.remove(); }, 0); }); d.appendChild(bt); }
-      box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); if (b && window.MisterSom) MisterSom.play('notif');
+      box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); if (window.MisterSom) { if (b) MisterSom.play('notif'); else if (err && !(U.live && U.live.run)) MisterSom.play('err'); }
     }
     var ms = b ? 7000 : Math.min(3800, 2200 + String(t).replace(/<[^>]*>/g, '').length * 20), bar = d.querySelector('.tbar'); clearTimeout(d._t); d._t = setTimeout(function () { d.classList.add('tout'); setTimeout(function () { d.remove(); }, 220); }, ms);
     if (bar) { d.style.setProperty('--td', ms + 'ms'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
@@ -4950,7 +4950,9 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
 
   // ---------- menu ----------
-  function somPanel() { var on = window.MisterSom && MisterSom.on(); return '<div class="panel"><h3>Sons</h3><p class="dim">Pequenos efeitos: golo, apito, cartões, avisos e contratações. Sem música e com volume baixo. Fica guardado neste aparelho.</p><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div></div>'; }
+  function somPanel() { var on = window.MisterSom && MisterSom.on(), v = window.MisterSom ? MisterSom.vol() : 80; return '<div class="panel"><h3>Sons</h3><p class="dim">Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.</p><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div><div class="row"><label for="somvol">Volume: <b id="somvolv">' + v + '%</b></label> <input id="somvol" type="range" min="0" max="100" step="5" value="' + v + '"' + (on ? '' : ' disabled') + ' aria-label="Volume dos sons"></div></div>'; }
+  document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) { MisterSom.setVol(+t.value); var l = document.getElementById('somvolv'); if (l) l.textContent = t.value + '%'; } });
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) MisterSom.play('ok'); });
   // v239: nas Opções ficam só o som, apagar a equipa (começar de novo) e apagar a conta
   function tabMenu(m) {
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
@@ -5306,7 +5308,7 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<svg class="lpitch" viewBox="0 0 200 110" preserveAspectRatio="none">' + net + '<rect x="6" y="2" width="188" height="106" rx="1" class="pl"/><line x1="100" y1="2" x2="100" y2="108" class="pl"/>' + ar +
       '<rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/></svg>';
   }
-  // v262: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
+  // v263: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
   var SHIRT = { GK: [1, 13], DR: [2, 12], DL: [3, 14], DC: [4, 5, 15, 16], DM: [6, 14, 18], MC: [8, 6, 16, 17], HM: [6, 8], MR: [7, 17], ML: [11, 19], WR: [7, 17], WL: [11, 19], AM: [10, 20], ST: [9, 19, 21], CF: [9] };
   function shirtNo(L, p) {
     var m = L.nums || (L.nums = {}), id = p.p.id; if (m[id]) return m[id].n;
@@ -5791,11 +5793,11 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
   });
   function startLoop() {
-    var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (L.raf) cancelAnimationFrame(L.raf);
+    var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
     L.raf = requestAnimationFrame(frame);
   }
-  function stopLoop(L) { L = L || U.live; if (!L) return; L.run = false; L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; }
+  function stopLoop(L) { L = L || U.live; if (!L) return; if (window.MisterSom) MisterSom.crowd(false); L.run = false; L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; }
   function flagDot(id, cls, badge, ms) {
     var el = U.live.dots && U.live.dots[id]; if (!el) return;
     el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl');
@@ -5831,7 +5833,11 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else if (ev.k === 'sb') flagDot(ev.p, 'hl', '🔁', 3500);
     }
     drawRates(); drawGc();
-    if (!first && window.MisterSom) { if (news.some(function (e) { return e.k === 'g'; })) MisterSom.play('goal'); else if (news.some(function (e) { return e.k === 'r'; })) MisterSom.play('red'); else if (news.some(function (e) { return e.k === 'y'; })) MisterSom.play('yellow'); }
+    if (!first && window.MisterSom) { // v257: um som por lance (o mais importante primeiro); golo de/contra o clube do utilizador
+      var has = function (k) { return news.filter(function (e) { return e.k === k; })[0]; }, ge = has('g');
+      if (ge) MisterSom.play('goal', { against: !!(M.side[ge.s] && M.side[ge.s].human < 0 && ge.s >= 0 && M.side[1 - ge.s] && M.side[1 - ge.s].human >= 0) });
+      else if (has('r')) MisterSom.play('red'); else if (has('y')) MisterSom.play('yellow'); else if (has('i')) MisterSom.play('inj');
+      else if (has('sv')) MisterSom.play('save'); else if (has('ms')) MisterSom.play('miss'); else if (has('ch')) MisterSom.play('chance'); else if (has('sb')) MisterSom.play('sb'); }
     if (!first) news.forEach(function (e) {
       var sd = M.side[e.s]; if (!sd || sd.human < 0 || e.s < 0) return; var R = G.prizeRules(sd.id);
       if (e.k === 'g') { prizePop('⚽', 'Golo!', R.goal, 'win'); if (e.q != null) prizePop('🅰', 'Assistência', R.assist, 'win'); }
@@ -5864,7 +5870,7 @@ var APP_V='v262'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
   }
-  // v262: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
+  // v263: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
   function drawGc(force) {
     var L = U.live, M = L.m, el = $('#gcw'); if (!el) return; if (!force && L.tab !== 'gc') return;
     var P = S().players, nm = function (id) { var p = P[id]; return p ? esc(G.pname(p)) : '?'; };

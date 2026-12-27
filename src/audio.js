@@ -1,16 +1,16 @@
-/* v193: efeitos sonoros do Mister (MisterSom).
+/* v193 (v257: som de estádio): efeitos sonoros do Mister (MisterSom).
    Licença: todos os sons são CRIADOS POR CÓDIGO (síntese Web Audio: ondas e ruído gerados em tempo real).
    Não há ficheiros de áudio nem amostras de terceiros, por isso não há direitos de terceiros.
    Os parâmetros (frequências, durações) deste ficheiro são dedicados ao domínio público (CC0 1.0).
    Prova guardada em sons/LICENCAS.md. Sem música. Volume baixo. O áudio só arranca depois de um toque do utilizador (a intro só toca se o browser já o permitir). */
 (function () {
-  var KEY = 'mfm_som', MASTER = 0.16, ctx = null, mg = null, last = {};
+  var KEY = 'mfm_som', KEYV = 'mfm_vol', MASTER = 0.16, ctx = null, mg = null, sfx = null, last = {};
   function enabled() { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }
   function setOn(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
   function ensure() {
     if (ctx) return ctx;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    try { ctx = new AC(); mg = ctx.createGain(); mg.gain.value = MASTER; mg.connect(ctx.destination); } catch (e) { ctx = null; }
+    try { ctx = new AC(); mg = ctx.createGain(); mg.gain.value = MASTER * vol() / 100; mg.connect(ctx.destination); sfx = ctx.createGain(); sfx.gain.value = 3.4; var cm = ctx.createDynamicsCompressor(); cm.threshold.value = -14; cm.ratio.value = 4; cm.knee.value = 10; cm.attack.value = 0.003; cm.release.value = 0.25; sfx.connect(cm); cm.connect(mg); } catch (e) { ctx = null; }
     return ctx;
   }
   var unlocked = false;
@@ -22,16 +22,15 @@
     o = o || {}; var osc = ctx.createOscillator(), g = ctx.createGain(), v = o.v == null ? 0.5 : o.v;
     osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t0); if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + d);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-    osc.connect(g); g.connect(o.out || mg); osc.start(t0); osc.stop(t0 + d + 0.02);
+    osc.connect(g); g.connect(o.out || sfx); osc.start(t0); osc.stop(t0 + d + 0.02);
     if (o.vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * 0.03; l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + d + 0.02); }
   }
   function noise(t0, d, fq, v, out) {
     var n = Math.floor(ctx.sampleRate * d), b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0); for (var i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
     var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 0.7;
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + d * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-    s.connect(f); f.connect(g); g.connect(out || mg); s.start(t0);
+    s.connect(f); f.connect(g); g.connect(out || sfx); s.start(t0);
   }
-  function whistle(t0, d) { tone(2900, t0, d, { type: 'sine', v: 0.35, vib: 38 }); tone(3050, t0, d, { type: 'sine', v: 0.2, vib: 42 }); }
   // v194: som da intro (6 s). Alinhado com a animação: swell suave, 6 notas (uma por letra) e brilho final. Corre num barramento próprio para poder parar ao saltar.
   var ib = null;
   var introLive = false;
@@ -106,28 +105,93 @@
       if (c.state === 'running') return go(); c.resume().then(go, function () {}); return false;
     } catch (e) { try { console.error('introPlay', e); } catch (x) {} return false; }
   }
+  // v257: sons de estádio mais envolventes (tudo criado por código, sem ficheiros): apito de árbitro com bolinha, chuto, rede, trave, luvas, público (murmúrio contínuo + «ooh», «aah», rugido de golo, vaias), cartões, substituição, caixa registadora e cliques suaves.
+  var NB = null, crowd = null, vis = true;
+  function nbuf() { if (!NB) { var n = ctx.sampleRate * 4; NB = ctx.createBuffer(1, n, ctx.sampleRate); var a = NB.getChannelData(0); for (var i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; } return NB; }
+  function bn(t, d, o) { // ruído filtrado com envolvente (ataque a, pico v, queda exponencial), de f1 para f2; o.type, o.q
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf(); f.type = o.type || 'bandpass'; f.Q.value = o.q || 0.8;
+    f.frequency.setValueAtTime(o.f1, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+    var a = o.a == null ? 0.005 : o.a; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.v, t + a); if (o.h) g.gain.setValueAtTime(o.v, t + a + o.h); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); var out = g; if (o.pan && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+    out.connect(o.out || sfx); s.start(t, Math.random() * 2, d + 0.05); return g;
+  }
+  function thump(t, f1, f2, d, v) { tone(f1, t, d, { f2: f2, v: v }); }
+  function kick(t, v) { v = v || 1; thump(t, 160, 55, 0.12, 0.9 * v); bn(t, 0.05, { f1: 1400, q: 0.9, v: 0.5 * v, a: 0.001 }); }
+  function whistle(t, d, o) { // apito: duas frequências próximas (bolinha) + tremolo rápido + sopro
+    o = o || {}; var f = o.f || 2850, v = o.v == null ? 0.5 : o.v, tr = o.tr == null ? 26 : o.tr;
+    [f, f * 1.045].forEach(function (fq, i) {
+      var osc = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(), mod = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(fq * 0.97, t); osc.frequency.linearRampToValueAtTime(fq, t + 0.03); osc.frequency.linearRampToValueAtTime(fq * 0.985, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * (i ? 0.6 : 1), t + 0.012); g.gain.setValueAtTime(v * (i ? 0.6 : 1), t + Math.max(0.02, d - 0.04)); g.gain.linearRampToValueAtTime(0.0001, t + d);
+      l.frequency.value = tr; lg.gain.value = 0.35; mod.gain.value = 0.65; l.connect(lg); lg.connect(mod.gain); osc.connect(mod); mod.connect(g); g.connect(sfx); osc.start(t); osc.stop(t + d + 0.03); l.start(t); l.stop(t + d + 0.03);
+    });
+    bn(t, d, { type: 'highpass', f1: 3500, v: 0.07 * v, a: 0.01 });
+  }
+  function formant(t, d, f1, f2, v, o) { // «voz» do público: ruído em dois formantes (vogal), muda de f1 para f2
+    o = o || {}; bn(t, d, { f1: f1, f2: f2, q: 3, v: v, a: o.a == null ? d * 0.35 : o.a, pan: o.pan, out: o.out }); bn(t, d, { f1: f1 * 2.4, f2: f2 * 2.2, q: 4, v: v * 0.6, a: o.a == null ? d * 0.35 : o.a, pan: o.pan, out: o.out });
+  }
+  function roar(t, k) { // rugido de golo: murmúrio que sobe, vozes agudas, palmas e fim a decair (≈4 s)
+    formant(t, 3.6, 520, 700, 0.55 * k, { a: 0.5, pan: -0.3 }); formant(t + 0.05, 3.4, 640, 880, 0.45 * k, { a: 0.6, pan: 0.3 });
+    bn(t, 3.8, { f1: 1700, q: 0.5, v: 0.5 * k, a: 0.7 }); bn(t + 0.3, 2.6, { type: 'highpass', f1: 4200, v: 0.16 * k, a: 0.5 }); // palmas/assobios
+    for (var i = 0; i < Math.round(26 * k); i++) bn(t + 0.4 + Math.random() * 2.4, 0.03, { f1: 1500 + Math.random() * 2500, q: 1.2, v: 0.25 * k * (0.4 + Math.random() * 0.6), a: 0.001, pan: (Math.random() - 0.5) * 1.4 }); // palmas soltas
+    crowdSwell(0.5 * k, 0.5, 1.6, 2.4);
+  }
+  function crowdSwell(peak, a, h, r) { // levanta o murmúrio de fundo durante um momento
+    if (!crowd) return; var g = crowd.lv.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(crowd.base + peak, t + a); g.setValueAtTime(crowd.base + peak, t + a + h); g.linearRampToValueAtTime(crowd.base, t + a + h + r);
+  }
+  function crowdOn() { // murmúrio contínuo do estádio: 3 camadas de ruído filtrado com ondulação lenta (sem corte no ciclo)
+    var c = ensure(); if (!c || crowd || !enabled()) return;
+    var lv = c.createGain(), out = c.createGain(); lv.gain.value = 0.0001; out.gain.value = 1.2; lv.connect(out); out.connect(sfx);
+    var src = [], lfos = [];
+    [[420, 0.9, 0.9, 0.16], [900, 1.2, 0.55, 0.23], [180, 0.6, 0.8, 0.11]].forEach(function (L, i) {
+      var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), l2 = c.createOscillator(), lg2 = c.createGain();
+      s.buffer = nbuf(); s.loop = true; s.loopStart = 0; s.loopEnd = 4; f.type = i === 2 ? 'lowpass' : 'bandpass'; f.frequency.value = L[0]; f.Q.value = L[1]; g.gain.value = L[2] * 0.5;
+      l.frequency.value = L[3]; lg.gain.value = L[0] * 0.25; l.connect(lg); lg.connect(f.frequency); l2.frequency.value = L[3] * 1.7; lg2.gain.value = L[2] * 0.22; l2.connect(lg2); lg2.connect(g.gain);
+      s.connect(f); f.connect(g); g.connect(lv); s.start(0, Math.random() * 3); l.start(); l2.start(); src.push(s); lfos.push(l, l2);
+    });
+    crowd = { lv: lv, out: out, src: src, lfos: lfos, base: 0.32 }; lv.gain.setTargetAtTime(crowd.base, c.currentTime, 0.6);
+  }
+  function crowdOff() {
+    if (!crowd) return; var c = ctx, cr = crowd; crowd = null;
+    try { cr.lv.gain.cancelScheduledValues(c.currentTime); cr.lv.gain.setTargetAtTime(0.0001, c.currentTime, 0.25); } catch (e) {}
+    setTimeout(function () { try { cr.src.forEach(function (s) { s.stop(); }); cr.lfos.forEach(function (l) { l.stop(); }); cr.out.disconnect(); } catch (e) {} }, 1500);
+  }
+  document.addEventListener('visibilitychange', function () { vis = !document.hidden; if (!ctx) return; try { if (!vis && crowd) ctx.suspend(); else if (vis && ctx.state === 'suspended' && unlocked) ctx.resume(); } catch (e) {} });
   var S = {
-    tap: function (t) { tone(1500, t, 0.035, { v: 0.12 }); },
-    goal: function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.09, 0.28, { type: 'triangle', v: 0.35 }); }); noise(t, 0.9, 900, 0.18); },
-    ko: function (t) { whistle(t, 0.4); },
-    ht: function (t) { whistle(t, 0.22); whistle(t + 0.32, 0.22); },
-    end: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.5); },
-    notif: function (t) { tone(880, t, 0.12, { v: 0.3 }); tone(1320, t + 0.11, 0.2, { v: 0.3 }); },
-    yellow: function (t) { tone(330, t, 0.12, { type: 'square', v: 0.14 }); },
-    red: function (t) { tone(330, t, 0.12, { type: 'square', v: 0.14 }); tone(247, t + 0.15, 0.2, { type: 'square', v: 0.14 }); },
-    buy: function (t) { tone(988, t, 0.07, { type: 'square', v: 0.15 }); tone(1319, t + 0.07, 0.25, { type: 'square', v: 0.15 }); }
+    tap: function (t) { bn(t, 0.03, { f1: 2400, q: 1.4, v: 0.35, a: 0.001 }); tone(900, t, 0.03, { f2: 600, v: 0.2 }); },
+    notif: function (t) { [[880, 0], [1320, 0.11]].forEach(function (n) { tone(n[0], t + n[1], 0.5, { v: 0.28 }); tone(n[0] * 2.76, t + n[1], 0.18, { v: 0.07 }); }); },
+    ok: function (t) { tone(660, t, 0.1, { v: 0.2 }); tone(990, t + 0.08, 0.22, { v: 0.2 }); },
+    err: function (t) { tone(220, t, 0.16, { type: 'triangle', v: 0.3 }); tone(165, t + 0.13, 0.26, { type: 'triangle', v: 0.3 }); },
+    ko: function (t) { whistle(t, 0.75); roarSoft(t + 0.5); },
+    ht: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.7); },
+    end: function (t) { whistle(t, 0.22); whistle(t + 0.3, 0.22); whistle(t + 0.6, 0.9); formant(t + 0.9, 2.2, 520, 640, 0.4, { a: 0.4 }); bn(t + 0.9, 2.2, { type: 'highpass', f1: 3800, v: 0.1, a: 0.3 }); },
+    chance: function (t) { kick(t, 0.8); formant(t + 0.15, 1.1, 420, 760, 0.35, { a: 0.5 }); crowdSwell(0.18, 0.35, 0.4, 0.9); }, // «ooooh» a subir
+    save: function (t) { kick(t, 0.7); bn(t + 0.18, 0.09, { f1: 2600, q: 1, v: 0.55, a: 0.001 }); thump(t + 0.18, 130, 70, 0.1, 0.5); formant(t + 0.3, 1.0, 700, 420, 0.3, { a: 0.15 }); }, // luvas + «aaah»
+    miss: function (t) { kick(t, 0.9); formant(t + 0.35, 1.2, 640, 300, 0.32, { a: 0.2 }); crowdSwell(0.1, 0.2, 0.2, 0.8); },
+    goal: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.3, a: 0.05 }); whistle(t + 0.5, 0.35, { v: 0.35 }); roar(t + 0.25, 1); }, // rede + apito + rugido
+    goalAg: function (t) { kick(t, 1); bn(t + 0.2, 0.5, { type: 'highpass', f1: 2200, v: 0.25, a: 0.05 }); whistle(t + 0.5, 0.3, { v: 0.3 }); formant(t + 0.4, 1.8, 600, 280, 0.35, { a: 0.3 }); roar(t + 0.6, 0.35); },
+    yellow: function (t) { whistle(t, 0.35, { f: 2700 }); bn(t + 0.5, 0.08, { f1: 1800, q: 0.7, v: 0.3, a: 0.002 }); formant(t + 0.4, 0.9, 380, 300, 0.2, { a: 0.1 }); },
+    red: function (t) { whistle(t, 0.28); whistle(t + 0.34, 0.5, { f: 2600 }); bn(t + 0.9, 0.09, { f1: 1800, q: 0.7, v: 0.35, a: 0.002 }); formant(t + 0.9, 2.2, 260, 200, 0.5, { a: 0.4 }); formant(t + 0.95, 2.0, 330, 240, 0.35, { a: 0.4, pan: 0.4 }); }, // vaias
+    inj: function (t) { whistle(t, 0.18); whistle(t + 0.25, 0.18); thump(t + 0.5, 90, 60, 0.3, 0.3); },
+    sb: function (t) { tone(520, t, 0.12, { type: 'triangle', v: 0.25 }); tone(780, t + 0.12, 0.2, { type: 'triangle', v: 0.25 }); bn(t + 0.35, 0.18, { f1: 1000, q: 0.5, v: 0.12, a: 0.06 }); },
+    buy: function (t) { bn(t, 0.04, { f1: 1500, q: 1, v: 0.3, a: 0.001 }); tone(2637, t + 0.05, 0.6, { v: 0.2 }); tone(3951, t + 0.05, 0.3, { v: 0.08 }); [0, 0.05, 0.1].forEach(function (d, i) { tone(5200 + i * 700, t + 0.2 + d, 0.08, { v: 0.05 }); }); }
   };
-  var GAP = { tap: 60, notif: 400, yellow: 300, red: 300, buy: 300 };
-  function play(name) {
+  function roarSoft(t) { formant(t, 1.6, 480, 600, 0.3, { a: 0.5 }); bn(t, 1.6, { type: 'highpass', f1: 4000, v: 0.08, a: 0.4 }); }
+  var GAP = { tap: 60, notif: 400, ok: 300, err: 400, yellow: 300, red: 300, buy: 300, chance: 700, save: 500, miss: 500, sb: 500, inj: 800, goal: 3000, goalAg: 3000 };
+  function play(name, opt) {
     try {
-      if (!unlocked || !enabled() || !S[name]) return;
+      if (name === 'goal' && opt && opt.against) name = 'goalAg';
+      if (!unlocked || !enabled() || !S[name] || !vis) return;
       var now = Date.now(); if (last[name] && now - last[name] < (GAP[name] || 150)) return; last[name] = now;
       var c = ensure(); if (!c) return; if (c.state === 'suspended') c.resume();
       S[name](c.currentTime + 0.01);
-    } catch (e) {}
+    } catch (e) { try { console.error('som', name, e); } catch (x) {} }
   }
-  // toque discreto nos botões (só em <button> e ligações com data-act, nunca em campos de texto)
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,[data-act]'); if (b && !b.disabled) play('tap'); }, true);
   try { addEventListener('pagehide', introStop); } catch (e) {}
-  window.MisterSom = { play: play, intro: introPlay, introStop: introStop, live: function () { return introLive; }, on: enabled, set: function (v) { setOn(v); if (v) { unlocked = true; play('notif'); } } };
+  function vol() { var v = NaN; try { v = parseInt(localStorage.getItem(KEYV), 10); } catch (e) {} return isNaN(v) ? 80 : Math.max(0, Math.min(100, v)); }
+  function setVol(v) { v = Math.max(0, Math.min(100, Math.round(v))); try { localStorage.setItem(KEYV, String(v)); } catch (e) {} if (ctx && mg) mg.gain.value = MASTER * v / 100; }
+  window.MisterSom = { play: play, intro: introPlay, introStop: introStop, live: function () { return introLive; }, on: enabled, vol: vol, setVol: setVol,
+    crowd: function (on) { try { if (on && unlocked && enabled()) crowdOn(); else crowdOff(); } catch (e) {} },
+    set: function (v) { setOn(v); if (v) { unlocked = true; play('ok'); } else crowdOff(); } };
 })();

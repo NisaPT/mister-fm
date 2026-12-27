@@ -2638,7 +2638,7 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .mcp b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 @media (orientation: landscape) and (max-height: 520px) { .mcp { padding: 1px 8px; font-size: 11px; } }
 
-/* v262: jogo em direto em ecrã completo. O relvado ocupa tudo; o placar, a competição, o relato e os botões ficam por cima; o painel (jogo, substituições, marcadores, tática) abre por cima do relvado. */
+/* v263: jogo em direto em ecrã completo. O relvado ocupa tudo; o placar, a competição, o relato e os botões ficam por cima; o painel (jogo, substituições, marcadores, tática) abre por cima do relvado. */
 .mx2 { --hud-t: 58px; --hud-b: 50px; position: relative; display: block; height: 100vh; height: 100dvh; overflow: hidden; background: radial-gradient(ellipse at center, #1f6a3c, #0f3a24); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 7%, transparent 7% 14%), radial-gradient(ellipse at center, #1f6a3c, #0f3a24); }
 .mx2 .mxb { position: absolute; inset: 0; display: block; }
 .mx2 .mxl { position: absolute; inset: 0; display: block; padding: 0; }
