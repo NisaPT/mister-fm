@@ -2480,3 +2480,12 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .entov.ent-r .ent-tun, .entov.ent-r .ent-t1, .entov.ent-r .ent-t2 { display: none; }
 .entov.ent-r .ent-lights, .entov.ent-r .ent-pitch, .entov.ent-r .ent-t3 { animation: none; opacity: 1; }
 @media (max-height: 420px) { .ent-pitch { height: 24%; } .ent-t2 { top: 10%; } .ent-t3 { top: 12%; } .ent-crest svg { height: 54px; width: auto; } }
+
+/* v231: Torneios online e Sala de troféus */
+.onl-ul { margin: 6px 0 0; padding-left: 4px; list-style: none; } .onl-ul li { margin: 7px 0; line-height: 1.35; }
+.onl-card .row { margin-top: 8px; } .onl-card button[disabled] { opacity: .55; cursor: not-allowed; }
+.trs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: start; }
+.trs .ln { display: flex; gap: 8px; align-items: center; padding: 5px 0; } .trs-lk { opacity: .55; }
+@media (max-height: 420px) { .onl-ul li { margin: 4px 0; } }
+.hm-tile[hidden] { display: none; } .hm-onl { flex-basis: 100%; grid-column: 1 / -1; width: 100%; }
+.onl-t { color: var(--dim, #8b97ab); margin: 6px 0; line-height: 1.4; font-size: 13px; }
