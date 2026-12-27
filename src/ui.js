@@ -1,4 +1,4 @@
-var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v260'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2683,6 +2683,7 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span></button></nav>';
     var sheet = U.more ? '<div class="sheet2" data-act="more"><div class="sheet-in" data-stop="1">' + more.map(function (t) { return navBtn(t, 'sb2'); }).join('') + '</div></div>' : '';
     app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
+    if (U.tor && U.tab !== 'tactics') torEnd();
     var m = $('#main');
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
@@ -3746,12 +3747,13 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tLegend() { return '<div class="legend" role="note"><span><i class="fd fg"></i>Natural</span><span><i class="fd fy"></i>Joga bem</span><span><i class="fd fo"></i>Adaptado</span><span><i class="fd fr"></i>Fora de posição</span></div>'; }
   // v70: Tática com o estilo nx-* (o relvado, as cartas e o banco continuam iguais; sistema, mentalidade e instruções em cartões)
   function tabTactics(m) {
-    var c = myClub(), slots = G.FORMATIONS[c.tac.form]; G.validateLineup(c);
+    var c = tacClub(), TOR = !!U.tor, slots = G.FORMATIONS[c.tac.form]; G.validateLineup(c);
     var lineup = G.lineupOf(c), st = G.teamStrength(lineup, c.tac.form, c.tac.ment, c.tac.ins), sel = U.tsel;
     if (sel && sel.t === 'x' && sel.i >= slots.length) sel = U.tsel = null;
     var nb = c.tac.subs.filter(function (id) { return id != null && S().players[id]; }).length;
-    var html = '<div class="nx nx-tac">' + nxHead('📋', 'Tática', esc(c.tac.form) + ' · ' + G.MENT[c.tac.ment].n + (c.tac.auto ? ' · equipa automática' : ''), c.tac.auto ? nxPill('<i></i>Automática', 'on') : '',
+    var html = '<div class="nx nx-tac">' + nxHead(TOR ? '🏆' : '📋', TOR ? 'Tática do torneio' : 'Tática', esc(c.tac.form) + ' · ' + G.MENT[c.tac.ment].n + (TOR ? ' · só os ' + U.tor.n + ' convocados' : c.tac.auto ? ' · equipa automática' : ''), TOR ? '' : c.tac.auto ? nxPill('<i></i>Automática', 'on') : '',
       nxKpi('🛡️', 'Defesa', Math.round(st.d / 2)) + nxKpi('🎯', 'Meio-campo', Math.round(st.m / 2)) + nxKpi('⚽', 'Ataque', Math.round(st.a / 2)));
+    if (TOR) html += '<div class="tor-bar"><span class="grow">🏆 Vale só para os jogos do torneio e não muda a tática do teu jogo a solo.</span><button class="sm" data-act="torcancel">Cancelar</button><button class="pri sm" data-act="torsave">💾 Guardar para o torneio</button></div>';
     html += '<div class="nx-tacg"><section class="nx-card nx-xi" style="--d:1"><header class="nx-ch"><h3><i aria-hidden="true">👕</i>Equipa titular</h3><button class="pri sm" data-act="autoxi">✨ Escolher melhor onze</button></header>' +
       '' + tLegend() + '<div class="pitch">';
     slots.forEach(function (sn, i) { var xy = slotPos(slots, i); html += '<div class="slot2" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' + tCard(S().players[c.tac.xi[i]], sn, '', sel && sel.t === 'x' && sel.i === i, 'x', i) + '</div>'; });
@@ -3767,12 +3769,11 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="nx-str">' + ['Defesa', 'Meio-campo', 'Ataque'].map(function (l, i) { var v = [st.d, st.m, st.a][i]; return '<div><span>' + l + '</span><div class="nx-bar"><i style="width:' + Math.min(100, v / 1.8) + '%"></i></div><b>' + Math.round(v / 2) + '</b></div>'; }).join('') + '</div>', { t: 'Mentalidade', ic: '🧠', d: 3 });
     html += nxCard('<div class="nx-ins">' + Object.keys(G.INS).map(function (k) { var I = G.INS[k], cur = (c.tac.ins || G.INS_DEF)[k]; return '<div class="nx-fld"><span>' + I.n + '</span>' + nxSeg('ins', cur, I.o.map(function (o, i) { return [i, o]; }), I.n).replace(/data-k="(\d+)"/g, 'data-k="' + k + '" data-v="$1"') + '</div>'; }).join('') + '</div>' +
       '', { t: 'Instruções de equipa', ic: '📣', d: 4 });
-    html += nxCard('<label class="nx-sw"><input type="checkbox" id="autochk"' + (c.tac.auto ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Escolher a equipa automaticamente antes de cada jogo</span></label>' +
+    if (!TOR) html += nxCard('<label class="nx-sw"><input type="checkbox" id="autochk"' + (c.tac.auto ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Escolher a equipa automaticamente antes de cada jogo</span></label>' +
       '<label class="nx-sw"><input type="checkbox" id="livechk"' + (H().live ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver os meus jogos ao vivo (com relato)</span></label>', { t: 'Opções', ic: '⚙️', d: 5 });
     html += '</div></div></div>';
     m.innerHTML = html;
-    $('#autochk').onchange = function () { c.tac.auto = this.checked; };
-    $('#livechk').onchange = function () { H().live = this.checked; };
+    if (!TOR) { $('#autochk').onchange = function () { c.tac.auto = this.checked; }; $('#livechk').onchange = function () { H().live = this.checked; }; }
     document.querySelectorAll('.ov.tov').forEach(function (o) { o.remove(); });
     if (sel) document.body.insertAdjacentHTML('beforeend', tCands(c, sel));
   }
@@ -4855,57 +4856,29 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var p = modo === 'leave' ? api.tojSair(tipo) : modo === 'team' ? api.tojEquipa(tipo, ret || onlRetrato(ids).retrato) : api.tojInscrever(tipo, onlRetrato(ids).retrato);
     p.then(function () { ONL.busy = ''; toast(modo === 'leave' ? 'Saíste do torneio.' : modo === 'team' ? '✅ Tática do torneio guardada.' : '🏆 Inscrição feita!'); onlLoad(true); }, function (e) { ONL.busy = ''; ONL.err = (e && e.message) || 'Não deu para concluir.'; toast(ONL.err, true); render(); });
   }
-  // v256: depois da inscrição a convocatória é fixa. O botão «Tática» muda só formação, mentalidade, onze e suplentes, entre os convocados.
-  var ONT = null;
+  // v260: depois da inscrição a convocatória é fixa. O botão «Tática» abre o MESMO ecrã de Tática do solo (tabTactics), mas sobre uma cópia da tática
+  // (clube-sombra «tor») e só com os convocados. O solo não é tocado: guarda-se à parte (localStorage) e envia-se ao servidor com tojEquipa.
   function ontKey(tipo) { return 'mister.onl.tat.' + tipo; }
-  function ontAvail(tipo) { var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo], ok = {}; ((st && st.convoc) || []).forEach(function (i) { ok[i] = 1; }); return G.squad(myClub().id).filter(function (p) { return ok[p.id]; }); }
-  function ontFill(form, av, pref) { // onze automático: mantém os preferidos que servem e completa pelos melhores
-    var slots = G.FORMATIONS[form] || [], used = {}, xi = slots.map(function () { return -1; });
-    (pref || []).forEach(function (id, i) { var p = av.filter(function (q) { return q.id === id; })[0]; if (p && i < slots.length && !used[id] && G.posFit(p, slots[i]) >= 0.94) { xi[i] = id; used[id] = 1; } });
-    slots.forEach(function (sl, i) { if (xi[i] >= 0) return; var best = null, bv = -1; av.forEach(function (p) { if (used[p.id]) return; var v = p.ca * G.posFit(p, sl); if (v > bv) { bv = v; best = p; } }); if (best) { xi[i] = best.id; used[best.id] = 1; } });
-    return xi;
-  }
-  function ontSubs(av, xi, pref) { var u = {}, o = []; xi.forEach(function (i) { u[i] = 1; }); (pref || []).forEach(function (i) { if (!u[i] && av.some(function (p) { return p.id === i; }) && o.length < 9) { o.push(i); u[i] = 1; } }); av.slice().sort(function (a, b) { return b.ca - a.ca; }).forEach(function (p) { if (o.length < 7 && !u[p.id]) { o.push(p.id); u[p.id] = 1; } }); return o; }
-  function ontForms(cur) { var l = MD_FORMS.filter(function (f) { return G.FORMATIONS[f]; }); if (cur && l.indexOf(cur) < 0) l.unshift(cur); return l; }
+  function tacClub() { return U.tor ? U.tor.c : myClub(); }
+  function torEnd() { if (!U.tor) return; U.tor = null; U.tsel = null; try { delete S()._sq.tor; } catch (e) { } }
   function onlTat(tipo) {
     var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo]; if (!st || !st.convoc) return;
-    var av = ontAvail(tipo), base = onlRetrato(st.convoc).retrato, sv = null;
+    var real = myClub(), ok = {}, sv = null; st.convoc.forEach(function (i) { ok[i] = 1; });
+    var sq = G.squad(real.id).filter(function (p) { return ok[p.id]; }).map(function (p) { var q = Object.create(p); q.inj = 0; q.sus = 0; q.call = -1; return q; }); // no torneio não há lesões nem castigos
+    S()._sq.tor = sq;
+    var base = onlRetrato(st.convoc).retrato;
     try { sv = JSON.parse(localStorage.getItem(ontKey(tipo)) || 'null'); } catch (e) { sv = null; }
-    var form = sv && G.FORMATIONS[sv.form] ? sv.form : base.form, ment = sv && ['def', 'bal', 'att'].indexOf(sv.ment) >= 0 ? sv.ment : base.ment;
-    var xi = ontFill(form, av, sv && sv.form === form ? sv.xi : base.form === form ? base.xi : []);
-    ONT = { tipo: tipo, form: form, ment: ment, xi: xi, subs: ontSubs(av, xi, sv && sv.subs ? sv.subs : base.subs) };
-    closeOv(); document.body.insertAdjacentHTML('beforeend', ontHtml());
+    var from = sv && G.FORMATIONS[sv.form] && Array.isArray(sv.xi) ? sv : base;
+    var tac = { form: from.form, ment: ['def', 'bal', 'att'].indexOf(from.ment) >= 0 ? from.ment : 'bal', ins: Object.assign({}, G.INS_DEF, from.ins || base.ins || {}), xi: (from.xi || []).slice(), subs: (from.subs || []).slice(), auto: false, sp: { pen: -1, fk: -1, cor: -1 } };
+    var c = { id: 'tor', name: real.name, tac: tac }; G.validateLineup(c);
+    U.tor = { tipo: tipo, c: c, n: sq.length }; U.tsel = null; closeOv(); gotoTab('tactics');
   }
-  function ontOk() { var u = {}, n = 0; ONT.xi.forEach(function (i) { if (i >= 0 && !u[i]) { u[i] = 1; n++; } }); return n === ONT.xi.length && n > 0; }
-  function ontHtml() {
-    var av = ontAvail(ONT.tipo).sort(function (a, b) { var d = CV_ORD.indexOf(a.pos) - CV_ORD.indexOf(b.pos); return d || b.ca - a.ca; }), slots = G.FORMATIONS[ONT.form] || [], inXi = {};
-    ONT.xi.forEach(function (i) { inXi[i] = 1; });
-    var lbl = function (p) { return esc(p.fn[0] + '. ' + p.ln) + ' · ' + p.pos + ' · ' + Math.round(p.ca); };
-    var h = '<div class="ov"><div class="modal" style="width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px">🎯 Tática do torneio</h3>' +
-      '<p class="onl-t" style="margin:0 0 6px">Só com os <b>' + av.length + ' convocados</b>. Isto vale para os jogos do torneio e não muda o teu jogo a solo.</p>' +
-      '<div class="row"><label class="dim">Formação</label><select data-ont="form">' + ontForms(ONT.form).map(function (f) { return '<option' + (f === ONT.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
-      '<label class="dim">Mentalidade</label><select data-ont="ment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === ONT.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div style="overflow:auto;flex:1;min-height:80px" id="ontscr"><h4 style="margin:8px 0 4px">Onze inicial</h4>' +
-      slots.map(function (sl, i) { return '<div class="ln"><span class="chip" style="min-width:34px;text-align:center">' + sl + '</span><select class="grow" data-ont="xi" data-i="' + i + '">' + av.map(function (p) { return '<option value="' + p.id + '"' + (p.id === ONT.xi[i] ? ' selected' : '') + '>' + lbl(p) + '</option>'; }).join('') + '</select></div>'; }).join('') +
-      '<h4 style="margin:10px 0 4px">Suplentes <small class="dim">(' + ONT.subs.length + ' de 9)</small></h4>' +
-      av.filter(function (p) { return !inXi[p.id]; }).map(function (p) { return '<div class="ln cvr" data-act="ontsub" data-id="' + p.id + '" style="cursor:pointer"><span class="cvk">' + (ONT.subs.indexOf(p.id) >= 0 ? '✅' : '⬜') + '</span><span class="grow">' + lbl(p) + '</span></div>'; }).join('') +
-      '</div><div class="row" style="margin-top:8px"><span class="grow"></span><button data-act="ontclose">Cancelar</button><button class="pri" data-act="ontsave"' + (ontOk() ? '' : ' disabled') + '>Guardar tática</button></div></div></div>';
-    return h;
-  }
-  function ontRedraw() { var o = document.querySelector('.ov'), sc = document.getElementById('ontscr'), top = sc ? sc.scrollTop : 0; if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', ontHtml()); sc = document.getElementById('ontscr'); if (sc) sc.scrollTop = top; }
-  function ontChange(t) {
-    if (!ONT) return; var av = ontAvail(ONT.tipo), k = t.dataset.ont;
-    if (k === 'form') { ONT.form = t.value; ONT.xi = ontFill(ONT.form, av, []); ONT.subs = ontSubs(av, ONT.xi, ONT.subs); }
-    else if (k === 'ment') ONT.ment = t.value;
-    else if (k === 'xi') { var i = +t.dataset.i, id = +t.value, j = ONT.xi.indexOf(id), old = ONT.xi[i]; if (j >= 0) ONT.xi[j] = old; else { var s = ONT.subs.indexOf(id); if (s >= 0) ONT.subs.splice(s, 1); if (old >= 0 && ONT.subs.length < 9) ONT.subs.push(old); } ONT.xi[i] = id; }
-    ontRedraw();
-  }
-  function ontSave() {
-    if (!ONT || !ontOk()) return; var av = ontAvail(ONT.tipo), n = G.FORMATIONS[ONT.form].length;
-    if (av.length < n) { toast('Faltam jogadores convocados no teu plantel para esta formação.', true); return; }
-    var st = ONL.st.tipos[ONT.tipo], r = onlRetrato(st.convoc).retrato; r.form = ONT.form; r.ment = ONT.ment; r.xi = ONT.xi.slice(); r.subs = ONT.subs.slice(0, 9);
-    var d = ONT; try { localStorage.setItem(ontKey(d.tipo), JSON.stringify({ form: d.form, ment: d.ment, xi: d.xi, subs: d.subs })); } catch (e) { }
-    ONT = null; closeOv(); onlAct(d.tipo, 'team', null, r);
+  function torSave() {
+    var T = U.tor; if (!T) return; var c = T.c, n = G.FORMATIONS[c.tac.form].length, u = {}, full = c.tac.xi.length === n && c.tac.xi.every(function (i) { if (i < 0 || u[i]) return false; u[i] = 1; return true; });
+    if (!full || T.n < n) { toast(T.n < n ? 'Faltam jogadores convocados no teu plantel para esta formação.' : 'O onze tem de ter 11 jogadores diferentes.', true); return; }
+    var st = ONL.st.tipos[T.tipo], r = onlRetrato(st.convoc).retrato; r.form = c.tac.form; r.ment = c.tac.ment; r.ins = Object.assign({}, c.tac.ins); r.xi = c.tac.xi.slice(); r.subs = c.tac.subs.filter(function (i) { return i >= 0; }).slice(0, 9);
+    try { localStorage.setItem(ontKey(T.tipo), JSON.stringify({ form: c.tac.form, ment: c.tac.ment, ins: c.tac.ins, xi: c.tac.xi, subs: c.tac.subs })); } catch (e) { }
+    var tipo = T.tipo; torEnd(); U.tab = 'online'; onlAct(tipo, 'team', null, r);
   }
   function onlJogos(r) {
     var rows = [];
@@ -6194,7 +6167,6 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.dataset.lform != null) { U.live.m.setForm(+t.dataset.lform, t.value); render(); }
-    if (t.dataset.ont) ontChange(t);
   });
 
   document.addEventListener('change', function (e) {
@@ -6359,9 +6331,8 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'convtog': (function () { if (!ONL.cv) return; var id = d.id; if (ONL.cv.sel[id]) delete ONL.cv.sel[id]; else if (Object.keys(ONL.cv.sel).length < CV_MAX) ONL.cv.sel[id] = 1; else { toast('No máximo ' + CV_MAX + ' convocados.', true); return; } var k = t.querySelector('.cvk'); if (k) k.textContent = ONL.cv.sel[id] ? '✅' : '⬜'; cvRefresh(); })(); break;
       case 'convok': (function () { var cv = ONL.cv; if (!cv || !cvOk().ok) return; ONL.cv = null; closeOv(); onlAct(cv.tipo, cv.modo, Object.keys(cv.sel).map(Number)); })(); break;
       case 'onltat': onlTat(d.k); break;
-      case 'ontclose': ONT = null; closeOv(); break;
-      case 'ontsave': ontSave(); break;
-      case 'ontsub': (function () { if (!ONT) return; var id = +d.id, i = ONT.subs.indexOf(id); if (i >= 0) ONT.subs.splice(i, 1); else if (ONT.subs.length < 9) ONT.subs.push(id); else { toast('No máximo 9 suplentes.', true); return; } ontRedraw(); })(); break;
+      case 'torsave': torSave(); break;
+      case 'torcancel': torEnd(); U.tab = 'online'; render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
@@ -6464,7 +6435,7 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'sqchip': U.sqF = U.sqF || {}; U.sqF[d.k] = !U.sqF[d.k]; render(); break;
       case 'sqclear': U.sqF = {}; render(); break;
       case 'player': openPlayer(+d.p); break;
-      case 'ins': (function () { var c = myClub(); c.tac.ins = c.tac.ins || {}; c.tac.ins[d.k] = +d.v; render(); })(); break;
+      case 'ins': (function () { var c = tacClub(); c.tac.ins = c.tac.ins || {}; c.tac.ins[d.k] = +d.v; render(); })(); break;
       case 'fup': (function () { var r = G.facUpgrade(S().turn, d.k); if (r.err) toast(r.err, true); else toast('Obras começaram: ' + money(r.cost) + ', ' + r.wk + ' semanas.'); autosaveSoon(); rerender(); })(); break;
       case 'slic': (function () { var r = G.buyLic(S().turn); if (r.err) toast(r.err, true); else toast('Pedido de licenciamento entregue: o limite sobe daqui a ' + r.wk + ' semanas.'); autosaveSoon(); rerender(); })(); break;
       case 'sexp': (function () { var r = G.stadExpand(S().turn, +d.v); if (r.err) toast(r.err, true); else toast('Ampliação aprovada: +' + r.seats.toLocaleString('pt-PT') + ' lugares em ' + r.wk + ' semanas.'); autosaveSoon(); rerender(); })(); break;
@@ -6472,10 +6443,10 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         U.tsel = { t: d.t, i: +d.i }; U.tlist = false;
         rerender();
       })(); break;
-      case 'tpick': (function () { var c = myClub(); if (U.tsel) { tSwap(c, U.tsel, +d.p); U.tsel = null; autosaveSoon(); } rerender(); })(); break;
+      case 'tpick': (function () { var c = tacClub(); if (U.tsel) { tSwap(c, U.tsel, +d.p); U.tsel = null; if (!U.tor) autosaveSoon(); } rerender(); })(); break;
       case 'tclear': U.tsel = null; document.querySelectorAll('.ov.tov').forEach(function (o) { o.remove(); }); rerender(); break;
       case 'tlist': U.tlist = !U.tlist; rerender(); break;
-      case 'form': (function () { var c = myClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; autosaveSoon(); rerender(); })(); break;
+      case 'form': (function () { var c = tacClub(); c.tac.form = d.f; G.autoLineup(c); U.tsel = null; if (!U.tor) autosaveSoon(); rerender(); })(); break;
       case 'more': U.more = !U.more; render(); break;
       case 'shopbuy': shopBuy(d.k); break;
       case 'adcash': adGo('din'); break;
@@ -6582,8 +6553,8 @@ var APP_V='v259'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'fsort': doSearch({ sort: d.k }); break;
       case 'fmore': (function () { var g = document.querySelector('.nx-search .nx-fgrid'), on = g && g.hidden; U.fMore = !!on; if (g) g.hidden = !on; var b = document.querySelector('.nx-more'); if (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-expanded', !!on); } })(); break;
       case 'fclear': U.filt = { sort: (U.filt || {}).sort }; render(); break;
-      case 'autoxi': G.autoLineup(myClub()); render(); break;
-      case 'ment': myClub().tac.ment = d.m; autosaveSoon(); render(); break;
+      case 'autoxi': G.autoLineup(tacClub()); render(); break;
+      case 'ment': tacClub().tac.ment = d.m; if (!U.tor) autosaveSoon(); render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
       case 'delteam': ask('Apagar a equipa e começar de novo? Perdes este jogo neste aparelho e na tua conta. Não dá para desfazer.', 'Apagar equipa', deleteTeam); break;
       // jogo ao vivo
