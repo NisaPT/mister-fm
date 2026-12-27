@@ -4828,12 +4828,64 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function onlDia(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + onlHora(ms); }
   function onlRest(ms) { var s = Math.max(0, Math.round((ms - Date.now()) / 60000)), d = Math.floor(s / 1440), h = Math.floor((s % 1440) / 60); return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + (s % 60) + ' min' : s + ' min'; }
   // modo: 'enter' (inscrever), 'leave' (sair antes de arrancar) ou 'team' (atualizar o retrato; depois de arrancar só até 30 min antes do jogo)
-  function onlAct(tipo, modo, ids) {
+  function onlAct(tipo, modo, ids, ret) {
     var api = onlApi(); if (!api || ONL.busy) return; var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
     if (modo === 'team' && !ids && st && st.convoc) ids = st.convoc; // depois de arrancar a convocatória é fixa: só os convocados
     ONL.busy = tipo; ONL.err = ''; render();
-    var p = modo === 'leave' ? api.tojSair(tipo) : modo === 'team' ? api.tojEquipa(tipo, onlRetrato(ids).retrato) : api.tojInscrever(tipo, onlRetrato(ids).retrato);
-    p.then(function () { ONL.busy = ''; toast(modo === 'leave' ? 'Saíste do torneio.' : modo === 'team' ? '✅ Equipa atualizada.' : '🏆 Inscrição feita!'); onlLoad(true); }, function (e) { ONL.busy = ''; ONL.err = (e && e.message) || 'Não deu para concluir.'; toast(ONL.err, true); render(); });
+    var p = modo === 'leave' ? api.tojSair(tipo) : modo === 'team' ? api.tojEquipa(tipo, ret || onlRetrato(ids).retrato) : api.tojInscrever(tipo, onlRetrato(ids).retrato);
+    p.then(function () { ONL.busy = ''; toast(modo === 'leave' ? 'Saíste do torneio.' : modo === 'team' ? '✅ Tática do torneio guardada.' : '🏆 Inscrição feita!'); onlLoad(true); }, function (e) { ONL.busy = ''; ONL.err = (e && e.message) || 'Não deu para concluir.'; toast(ONL.err, true); render(); });
+  }
+  // v256: depois da inscrição a convocatória é fixa. O botão «Tática» muda só formação, mentalidade, onze e suplentes, entre os convocados.
+  var ONT = null;
+  function ontKey(tipo) { return 'mister.onl.tat.' + tipo; }
+  function ontAvail(tipo) { var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo], ok = {}; ((st && st.convoc) || []).forEach(function (i) { ok[i] = 1; }); return G.squad(myClub().id).filter(function (p) { return ok[p.id]; }); }
+  function ontFill(form, av, pref) { // onze automático: mantém os preferidos que servem e completa pelos melhores
+    var slots = G.FORMATIONS[form] || [], used = {}, xi = slots.map(function () { return -1; });
+    (pref || []).forEach(function (id, i) { var p = av.filter(function (q) { return q.id === id; })[0]; if (p && i < slots.length && !used[id] && G.posFit(p, slots[i]) >= 0.94) { xi[i] = id; used[id] = 1; } });
+    slots.forEach(function (sl, i) { if (xi[i] >= 0) return; var best = null, bv = -1; av.forEach(function (p) { if (used[p.id]) return; var v = p.ca * G.posFit(p, sl); if (v > bv) { bv = v; best = p; } }); if (best) { xi[i] = best.id; used[best.id] = 1; } });
+    return xi;
+  }
+  function ontSubs(av, xi, pref) { var u = {}, o = []; xi.forEach(function (i) { u[i] = 1; }); (pref || []).forEach(function (i) { if (!u[i] && av.some(function (p) { return p.id === i; }) && o.length < 9) { o.push(i); u[i] = 1; } }); av.slice().sort(function (a, b) { return b.ca - a.ca; }).forEach(function (p) { if (o.length < 7 && !u[p.id]) { o.push(p.id); u[p.id] = 1; } }); return o; }
+  function ontForms(cur) { var l = MD_FORMS.filter(function (f) { return G.FORMATIONS[f]; }); if (cur && l.indexOf(cur) < 0) l.unshift(cur); return l; }
+  function onlTat(tipo) {
+    var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo]; if (!st || !st.convoc) return;
+    var av = ontAvail(tipo), base = onlRetrato(st.convoc).retrato, sv = null;
+    try { sv = JSON.parse(localStorage.getItem(ontKey(tipo)) || 'null'); } catch (e) { sv = null; }
+    var form = sv && G.FORMATIONS[sv.form] ? sv.form : base.form, ment = sv && ['def', 'bal', 'att'].indexOf(sv.ment) >= 0 ? sv.ment : base.ment;
+    var xi = ontFill(form, av, sv && sv.form === form ? sv.xi : base.form === form ? base.xi : []);
+    ONT = { tipo: tipo, form: form, ment: ment, xi: xi, subs: ontSubs(av, xi, sv && sv.subs ? sv.subs : base.subs) };
+    closeOv(); document.body.insertAdjacentHTML('beforeend', ontHtml());
+  }
+  function ontOk() { var u = {}, n = 0; ONT.xi.forEach(function (i) { if (i >= 0 && !u[i]) { u[i] = 1; n++; } }); return n === ONT.xi.length && n > 0; }
+  function ontHtml() {
+    var av = ontAvail(ONT.tipo).sort(function (a, b) { var d = CV_ORD.indexOf(a.pos) - CV_ORD.indexOf(b.pos); return d || b.ca - a.ca; }), slots = G.FORMATIONS[ONT.form] || [], inXi = {};
+    ONT.xi.forEach(function (i) { inXi[i] = 1; });
+    var lbl = function (p) { return esc(p.fn[0] + '. ' + p.ln) + ' · ' + p.pos + ' · ' + Math.round(p.ca); };
+    var h = '<div class="ov"><div class="modal" style="width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px">🎯 Tática do torneio</h3>' +
+      '<p class="onl-t" style="margin:0 0 6px">Só com os <b>' + av.length + ' convocados</b>. Isto vale para os jogos do torneio e não muda o teu jogo a solo.</p>' +
+      '<div class="row"><label class="dim">Formação</label><select data-ont="form">' + ontForms(ONT.form).map(function (f) { return '<option' + (f === ONT.form ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select>' +
+      '<label class="dim">Mentalidade</label><select data-ont="ment">' + [['def', 'Defensiva'], ['bal', 'Equilibrada'], ['att', 'Ofensiva']].map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === ONT.ment ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div style="overflow:auto;flex:1;min-height:80px" id="ontscr"><h4 style="margin:8px 0 4px">Onze inicial</h4>' +
+      slots.map(function (sl, i) { return '<div class="ln"><span class="chip" style="min-width:34px;text-align:center">' + sl + '</span><select class="grow" data-ont="xi" data-i="' + i + '">' + av.map(function (p) { return '<option value="' + p.id + '"' + (p.id === ONT.xi[i] ? ' selected' : '') + '>' + lbl(p) + '</option>'; }).join('') + '</select></div>'; }).join('') +
+      '<h4 style="margin:10px 0 4px">Suplentes <small class="dim">(' + ONT.subs.length + ' de 9)</small></h4>' +
+      av.filter(function (p) { return !inXi[p.id]; }).map(function (p) { return '<div class="ln cvr" data-act="ontsub" data-id="' + p.id + '" style="cursor:pointer"><span class="cvk">' + (ONT.subs.indexOf(p.id) >= 0 ? '✅' : '⬜') + '</span><span class="grow">' + lbl(p) + '</span></div>'; }).join('') +
+      '</div><div class="row" style="margin-top:8px"><span class="grow"></span><button data-act="ontclose">Cancelar</button><button class="pri" data-act="ontsave"' + (ontOk() ? '' : ' disabled') + '>Guardar tática</button></div></div></div>';
+    return h;
+  }
+  function ontRedraw() { var o = document.querySelector('.ov'), sc = document.getElementById('ontscr'), top = sc ? sc.scrollTop : 0; if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', ontHtml()); sc = document.getElementById('ontscr'); if (sc) sc.scrollTop = top; }
+  function ontChange(t) {
+    if (!ONT) return; var av = ontAvail(ONT.tipo), k = t.dataset.ont;
+    if (k === 'form') { ONT.form = t.value; ONT.xi = ontFill(ONT.form, av, []); ONT.subs = ontSubs(av, ONT.xi, ONT.subs); }
+    else if (k === 'ment') ONT.ment = t.value;
+    else if (k === 'xi') { var i = +t.dataset.i, id = +t.value, j = ONT.xi.indexOf(id), old = ONT.xi[i]; if (j >= 0) ONT.xi[j] = old; else { var s = ONT.subs.indexOf(id); if (s >= 0) ONT.subs.splice(s, 1); if (old >= 0 && ONT.subs.length < 9) ONT.subs.push(old); } ONT.xi[i] = id; }
+    ontRedraw();
+  }
+  function ontSave() {
+    if (!ONT || !ontOk()) return; var av = ontAvail(ONT.tipo), n = G.FORMATIONS[ONT.form].length;
+    if (av.length < n) { toast('Faltam jogadores convocados no teu plantel para esta formação.', true); return; }
+    var st = ONL.st.tipos[ONT.tipo], r = onlRetrato(st.convoc).retrato; r.form = ONT.form; r.ment = ONT.ment; r.xi = ONT.xi.slice(); r.subs = ONT.subs.slice(0, 9);
+    var d = ONT; try { localStorage.setItem(ontKey(d.tipo), JSON.stringify({ form: d.form, ment: d.ment, xi: d.xi, subs: d.subs })); } catch (e) { }
+    ONT = null; closeOv(); onlAct(d.tipo, 'team', null, r);
   }
   function onlJogos(r) {
     var rows = [];
@@ -4853,12 +4905,12 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var r = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
       if (ONL.busy === tipo) return '<button disabled>A enviar…</button>';
       if (!r) return '<button disabled>' + (ONL.err ? 'Sem ligação' : 'A carregar…') + '</button>';
-      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' treinadores reais<br>Arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') ou quando as vagas reais estiverem todas cheias. Vagas em falta: equipas de IA do mesmo escalão. O primeiro jogo é às 21:00 do dia seguinte.</span> <button data-act="onlconv" data-k="' + tipo + '">Mudar convocatória</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
+      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' treinadores reais<br>Arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') ou quando as vagas reais estiverem todas cheias. Vagas em falta: equipas de IA do mesmo escalão. O primeiro jogo é às 21:00 do dia seguinte.</span> <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
       if (r.estado === 'a-decorrer') {
         var px = r.proxima, t = '<span class="onl-t">▶️ A decorrer · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' reais e ' + r.ia + ' de IA · ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas + '.</span>';
         if (r.fim) t += '<span class="onl-t">🏁 Terminou. Os resultados ficam abaixo até te inscreveres de novo.</span>';
         else if (r.eliminado) t += '<span class="onl-t">❌ Foste eliminado. Vê o resto da taça abaixo.</span>';
-        else if (px) t += '<span class="onl-t">⚽ Próximo jogo: <b>' + onlDia(px.em) + '</b> (daqui a ' + onlRest(px.em) + ')' + (px.adversario ? ' contra <b>' + esc(px.adversario) + '</b>' : ' · descansas esta ronda') + '.<br>' + (Date.now() < px.fechaEm ? 'Podes trocar a equipa até às <b>' + onlHora(px.fechaEm) + '</b> (só com os convocados).' : '🔒 Equipa fechada até ao jogo.') + ' Se não abrires a app, joga com a equipa atual.</span>' + (Date.now() < px.fechaEm ? ' <button data-act="onlteam" data-k="' + tipo + '">Atualizar equipa</button>' : '');
+        else if (px) t += '<span class="onl-t">⚽ Próximo jogo: <b>' + onlDia(px.em) + '</b> (daqui a ' + onlRest(px.em) + ')' + (px.adversario ? ' contra <b>' + esc(px.adversario) + '</b>' : ' · descansas esta ronda') + '.<br>' + (Date.now() < px.fechaEm ? 'Podes ajustar a tática até às <b>' + onlHora(px.fechaEm) + '</b> (só com os convocados).' : '🔒 Equipa fechada até ao jogo.') + ' Se não abrires a app, joga com a equipa atual.</span>' + (Date.now() < px.fechaEm ? ' <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button>' : '');
         return t + onlJogos(r) + onlTabela(r);
       }
       return (r.reais ? '<span class="onl-t">' + r.reais + ' já inscritos no escalão ' + eq.esc[0] + ' · arranca às ' + onlHora(r.arrancaEm) + '</span> ' : '') + '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>';
@@ -4866,10 +4918,10 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var cards = [['🏆', 'Taça diária', 'Eliminatória de 32 equipas, jogo único, <b>5 dias</b>: 1 ronda por dia às 21:00. Começa <b>2 horas</b> depois de abrir a inscrição. Perdeste, ficas fora.', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '8 equipas do mesmo escalão, ida e volta, 14 jogos, <b>1 por dia às 21:00</b>. Começa ao fim de <b>6 horas</b>, ou logo que as 8 vagas sejam de treinadores reais.', 'Inscrever no campeonato', 'camp']];
     var prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>🏅 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
-      '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo a solo continua <b>livre</b>, ao teu ritmo, e não é alterado. Cada torneio tem o seu calendário em dias reais: <b>1 jogo por dia às 21:00</b> (hora de Lisboa). Ao inscreveres-te fazes a <b>convocatória</b> (18 a 24 jogadores do teu plantel atual) e essa equipa fica fixa durante o torneio.</p>' +
+      '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo a solo continua <b>livre</b>, ao teu ritmo, e não é alterado. Cada torneio tem o seu calendário em dias reais: <b>1 jogo por dia às 21:00</b> (hora de Lisboa). Ao inscreveres-te fazes a <b>convocatória</b> (18 a 24 jogadores do teu plantel atual) e essa convocatória fica fixa durante o torneio; depois só ajustas a <b>tática</b> entre os convocados.</p>' +
       '<p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
       '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + prem +
-      '<div class="panel"><h3>Como funciona</h3><ul class="onl-ul"><li>📸 <b>Ao inscreveres-te escolhes a convocatória</b> (18 a 24 jogadores do teu plantel) e essa equipa fica fixa no torneio. Podes continuar a jogar a solo à vontade: isso não muda a equipa do torneio.</li><li>🔁 Até às <b>20:30</b> de cada dia de jogo podes atualizar a equipa, só com os <b>jogadores convocados</b> (onze, suplentes e tática) e sem saltos de qualidade. Depois fecha até ao jogo.</li><li>🎚️ O <b>escalão</b> vem da força do teu onze, não da divisão do clube. Vagas em falta: equipas de IA do mesmo escalão.</li><li>🕘 O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.</li><li>🏅 Os troféus ficam aqui e na <a data-act="tab" data-t="trophies">Sala de troféus</a>.</li><li>🔐 Precisas da conta Google (ou email), só na inscrição.</li></ul></div>' +
+      '<div class="panel"><h3>Como funciona</h3><ul class="onl-ul"><li>📸 <b>Ao inscreveres-te escolhes a convocatória</b> (18 a 24 jogadores do teu plantel) e essa equipa fica fixa no torneio. Podes continuar a jogar a solo à vontade: isso não muda a equipa do torneio.</li><li>🔁 Até às <b>20:30</b> de cada dia de jogo podes ajustar a <b>Tática</b> (formação, onze e suplentes), só com os <b>jogadores convocados</b>. Depois fecha até ao jogo.</li><li>🎚️ O <b>escalão</b> vem da força do teu onze, não da divisão do clube. Vagas em falta: equipas de IA do mesmo escalão.</li><li>🕘 O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.</li><li>🏅 Os troféus ficam aqui e na <a data-act="tab" data-t="trophies">Sala de troféus</a>.</li><li>🔐 Precisas da conta Google (ou email), só na inscrição.</li></ul></div>' +
       '<div class="panel"><h3>Prémios e justiça</h3><ul class="onl-ul"><li>🏆 Prémios: troféus e selos. <b>Sem Ouro, sem dinheiro de jogo, sem taxa.</b></li><li>⭐ O nível só dá acesso, não dá força.</li><li>⚖️ O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.</li></ul></div>' +
       '<div class="panel"><h3>Mais competições com o nível</h3>' + ONL_LADDER.map(function (r) { var ok = lv >= r[0]; return '<div class="ln"><span>' + (ok ? r[1] : '🔒') + '</span><span class="grow"><b>' + r[2] + '</b><br><small class="dim">' + r[3] + '</small></span><span class="chip">Nível ' + r[0] + '</span></div>'; }).join('') + '<p class="onl-t">Só abrem quando o primeiro pacote estiver a funcionar bem.</p></div>';
   }
@@ -6122,6 +6174,7 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.dataset.lform != null) { U.live.m.setForm(+t.dataset.lform, t.value); render(); }
+    if (t.dataset.ont) ontChange(t);
   });
 
   document.addEventListener('change', function (e) {
@@ -6284,8 +6337,10 @@ var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlenter': onlConv(d.k, 'enter'); break;
       case 'convtog': (function () { if (!ONL.cv) return; var id = d.id; if (ONL.cv.sel[id]) delete ONL.cv.sel[id]; else if (Object.keys(ONL.cv.sel).length < CV_MAX) ONL.cv.sel[id] = 1; else { toast('No máximo ' + CV_MAX + ' convocados.', true); return; } var k = t.querySelector('.cvk'); if (k) k.textContent = ONL.cv.sel[id] ? '✅' : '⬜'; cvRefresh(); })(); break;
       case 'convok': (function () { var cv = ONL.cv; if (!cv || !cvOk().ok) return; ONL.cv = null; closeOv(); onlAct(cv.tipo, cv.modo, Object.keys(cv.sel).map(Number)); })(); break;
-      case 'onlconv': onlConv(d.k, 'team'); break;
-      case 'onlteam': onlAct(d.k, 'team'); break;
+      case 'onltat': onlTat(d.k); break;
+      case 'ontclose': ONT = null; closeOv(); break;
+      case 'ontsave': ontSave(); break;
+      case 'ontsub': (function () { if (!ONT) return; var id = +d.id, i = ONT.subs.indexOf(id); if (i >= 0) ONT.subs.splice(i, 1); else if (ONT.subs.length < 9) ONT.subs.push(id); else { toast('No máximo 9 suplentes.', true); return; } ontRedraw(); })(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
