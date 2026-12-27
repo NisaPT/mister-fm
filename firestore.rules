@@ -41,6 +41,9 @@ service cloud.firestore {
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
     match /mundo/{w}/tjvivo/{id} { allow read, write: if false; } // v207: sessão do Torneio Jovem ao vivo (sementes secretas e fotografia do plantel): nem o dono lê
     match /mundo/{w}/tjresultados/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjolobby/{id} { allow read, write: if false; } // v242: edições dos Torneios online abertas à inscrição (só o servidor)
+    match /mundo/{w}/tjo/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjoinsc/{id} { allow read, write: if false; }
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
     // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (6 letras nas salas novas; 5 nas antigas); listar é proibido.

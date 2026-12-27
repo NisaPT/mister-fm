@@ -3029,10 +3029,10 @@ var G = (function () {
     { k: 'transfers', lv: 2, ic: '🔁', n: 'Mercado', tabs: ['transfers'] },
     { k: 'youth', lv: 3, ic: '🌱', n: 'Academia', tabs: ['youth'] },
     { k: 'dress', lv: 4, ic: '🧑‍🤝‍🧑', n: 'Balneário', tabs: ['dress'] },
-    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo e Torneios online', tabs: ['prep', 'online'] },
+    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo', tabs: ['prep'] },
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
-    { k: 'board', lv: 8, ic: '🏛️', n: 'Direção e equipa técnica', tabs: ['board'] },
+    { k: 'board', lv: 8, ic: '🏛️', n: 'Direção, equipa técnica e Torneios online', tabs: ['board', 'online'] },
     { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats', 'awards'] },
     { k: 'world', lv: 10, ic: '🌍', n: 'Histórico e mundo', tabs: ['history', 'browse', 'family'] }
   ];

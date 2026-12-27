@@ -1,4 +1,4 @@
-// v242: faixa «Guia» visível em cada página (node tools/v242-guia.js)
+// v243: faixa «Guia» visível em cada página (node tools/v243-guia.js)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };

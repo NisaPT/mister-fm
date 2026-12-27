@@ -6891,10 +6891,10 @@ var G = (function () {
     { k: 'transfers', lv: 2, ic: '🔁', n: 'Mercado', tabs: ['transfers'] },
     { k: 'youth', lv: 3, ic: '🌱', n: 'Academia', tabs: ['youth'] },
     { k: 'dress', lv: 4, ic: '🧑‍🤝‍🧑', n: 'Balneário', tabs: ['dress'] },
-    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo e Torneios online', tabs: ['prep', 'online'] },
+    { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo', tabs: ['prep'] },
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
-    { k: 'board', lv: 8, ic: '🏛️', n: 'Direção e equipa técnica', tabs: ['board'] },
+    { k: 'board', lv: 8, ic: '🏛️', n: 'Direção, equipa técnica e Torneios online', tabs: ['board', 'online'] },
     { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats', 'awards'] },
     { k: 'world', lv: 10, ic: '🌍', n: 'Histórico e mundo', tabs: ['history', 'browse', 'family'] }
   ];
@@ -8647,7 +8647,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v242'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v243'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -8659,8 +8659,8 @@ if (typeof module !== 'undefined') module.exports = G;
   // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
   // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
   var LOJA = !!(window.MISTER_FIREBASE && window.MISTER_FIREBASE.loja === true); // v205: DESLIGADA por defeito em todo o lado (site, PWA e app); só o firebase-config.js a liga (loja: true; no servidor LOJA_ON=1). Sem atalhos por URL
-  var FEATURES = { torneios: false, packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
-  var ONL_LV = 5, ROOMS_END = '26 de janeiro de 2027'; // v231: torneios online abrem no nível 5; as salas fecham 30 dias depois do aviso
+  var FEATURES = { torneios: true, packs: false, shop: LOJA, mundo: true, signFee: LOJA, signFeeHidden: false, ads: LOJA && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) }; // ads: só na app Android (Capacitor)
+  var ONL_LV = 8, ROOMS_END = '26 de janeiro de 2027'; // v231: torneios online abrem no nível 8 (v242); as salas fecham 30 dias depois do aviso
   var S = function () { return G.S; };
   function H() { return S().humans[S().turn]; }
   function myClub() { return S().clubs[H().club]; }
@@ -11115,7 +11115,7 @@ if (typeof module !== 'undefined') module.exports = G;
     contract: ['Contrato', ['Acerta salário, anos e cláusulas com o jogador.', 'Se a proposta for fraca, o jogador recusa ou pede mais.']],
     club: ['Clube', ['Mudar o nome do clube: a <b>1.ª vez é grátis</b>, depois custa <b>50 moedas Mister</b>.']],
     cups: ['Taças', ['Nas eliminatórias, quem perde fica fora.']],
-    online: ['Torneios online', ['Competições contra outros treinadores. Os botões que dizem <b>Abre em breve</b> ainda não estão disponíveis.']],
+    online: ['Torneios online', ['Competições contra outros treinadores. Abrem no nível 8. Inscreve-te: a taça começa 2 horas depois e o campeonato ao fim de 6 horas (ou quando as vagas reais estiverem cheias). As vagas que faltarem ficam com jogadores de IA.']],
     trophies: ['Sala de troféus', ['Aqui ficam os troféus que ganhares.', 'Cada título no fim da época dá <b>25 moedas Mister</b>.']],
     menu: ['Opções', ['Som, apagar a equipa para começar de novo e apagar a conta.', '<b>Apagar equipa</b> não tem volta.']],
     help: ['Ajuda', ['Revê aqui os tutoriais de cada zona.']],
@@ -11419,11 +11419,19 @@ if (typeof module !== 'undefined') module.exports = G;
 
 
   // ---------- painel inicial ----------
+  function youthTodo(c, h) { // v242: raridades por descobrir + jovens dos olheiros + torneio de juniores de hoje
+    var yAll = [G.JUN, 2, 1, 0].reduce(function (z, e) { return z.concat(G.escList(c.id, e)); }, []), rq = yAll.filter(function (p) { return p.rq; }).length;
+    var rep = (h.sreports || [])[0], sc = rep ? rep.items.filter(function (x) { var p = S().players[x.pid]; return p && p.club < 0 && p.pros; }).length : 0;
+    var tn = G.featOpen(h, 'youth') && G.ytNow(S().turn, true) ? 1 : 0;
+    return { rq: rq, sc: sc, tn: tn, n: rq + sc + tn };
+  }
   function tabBadge(t) {
     var c = myClub(), h = H();
     if (t === 'news') return vm(h).filter(function (m) { return !m.read; }).length;
     if (t === 'transfers') return S().offers.filter(function (o) { return (o.to === c.id || o.from === c.id) && o.st === 'pend' && o.by !== (o.from === c.id ? 'from' : 'to'); }).length + (H().loanReqs || []).filter(function (r) { return r.st === 'open'; }).length;
     if (t === 'squad') return G.squad(c.id).filter(function (p) { return p.inj > 0 || p.sus > 0; }).length;
+    if (t === 'dress') return (h.reqs || []).filter(function (r) { return r.st === 'open'; }).length; // v242: pedidos de jogadores à espera
+    if (t === 'youth') return youthTodo(c, h).n; // v242: o mesmo número dos separadores da Academia
     return 0;
   }
   function lastRes(cid, n) {
@@ -13328,13 +13336,36 @@ if (typeof module !== 'undefined') module.exports = G;
     var on = (h.trophies || []).filter(isTM).length + (h.otr || []).length, all = (h.trophies || []).length;
     return { on: on, solo: all - (h.trophies || []).filter(isTM).length, tot: all + (h.otr || []).length };
   }
+  // v242: estado das inscrições vem do servidor (tojEstado); inscrever e sair também. Só no Modo Online (o clube tem de estar no mundo).
+  var ONL = { st: null, t: 0, busy: '', err: '', tm: null };
+  function onlLoad(force) {
+    var api = S() && S().mundo && MD.api && MD.api(); if (!api || !api.tojEstado || ONL.busy) return;
+    if (!force && ONL.st && Date.now() - ONL.t < 20000) return;
+    ONL.t = Date.now(); api.tojEstado().then(function (r) { ONL.st = r; ONL.err = ''; if (U.tab === 'online') render(); }, function (e) { ONL.err = (e && e.message) || 'Não deu para ligar ao servidor.'; if (U.tab === 'online') render(); });
+  }
+  function onlHora(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function onlRest(ms) { var s = Math.max(0, Math.round((ms - Date.now()) / 60000)), h = Math.floor(s / 60); return h ? h + ' h ' + (s % 60) + ' min' : s + ' min'; }
+  function onlAct(tipo, sair) {
+    var api = MD.api(); if (!api || ONL.busy) return; ONL.busy = tipo; ONL.err = ''; render();
+    (sair ? api.tojSair(tipo) : api.tojInscrever(tipo)).then(function () { ONL.busy = ''; toast(sair ? 'Saíste do torneio.' : '🏆 Inscrição feita!'); onlLoad(true); }, function (e) { ONL.busy = ''; ONL.err = (e && e.message) || 'Não deu para concluir.'; toast(ONL.err, true); render(); });
+  }
   function tabOnline(m) {
-    var h = H(), lv = G.coachLv(h), open = G.featOpen(h, 'online'), on = FEATURES.torneios;
-    function btn(lbl) { return on && open ? '<button class="pri" data-act="onlenter">' + lbl + '</button>' : '<button disabled title="Abre em breve">' + (open ? 'Abre em breve' : 'Nível ' + ONL_LV) + '</button>'; }
-    var cards = [['🏆', 'Taça diária', 'Eliminatória de 32 ou 64 equipas, jogo único, 5 a 6 dias. Perdeste, ficas fora; ganhaste, jogas amanhã.', 'Inscrever na taça'], ['🥇', 'Campeonato paralelo', '8 equipas do mesmo escalão, ida e volta, 14 jogos, 1 por dia. Os 2 primeiros sobem e os 2 últimos descem.', 'Inscrever no campeonato']];
+    var h = H(), lv = G.coachLv(h), open = G.featOpen(h, 'online'), on = FEATURES.torneios, mundo = !!(S() && S().mundo);
+    if (open && mundo) { onlLoad(); if (!ONL.tm) ONL.tm = setInterval(function () { if (U.tab === 'online') onlLoad(true); else { clearInterval(ONL.tm); ONL.tm = null; } }, 30000); }
+    function btn(lbl, tipo) {
+      if (!open) return '<button disabled>Nível ' + ONL_LV + '</button>';
+      if (!mundo) return '<button disabled title="Só no Modo Online">Só no Modo Online</button>';
+      var r = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
+      if (ONL.busy === tipo) return '<button disabled>A enviar…</button>';
+      if (!r) return '<button disabled>' + (ONL.err ? 'Sem ligação' : 'A carregar…') + '</button>';
+      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · ' + r.reais + ' de ' + r.n + ' treinadores reais<br>Arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') ou quando as vagas reais estiverem todas cheias. Vagas em falta: jogadores de IA.</span> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
+      if (r.estado === 'a-decorrer') return '<span class="onl-t">▶️ A decorrer · ' + r.reais + ' reais e ' + r.ia + ' de IA. Primeiro jogo às <b>' + onlHora(r.primeiraEm) + '</b>.</span>';
+      return (r.reais ? '<span class="onl-t">' + r.reais + ' de ' + r.n + ' já inscritos · arranca às ' + onlHora(r.arrancaEm) + '</span> ' : '') + '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>';
+    }
+    var cards = [['🏆', 'Taça diária', 'Eliminatória de 32 equipas, jogo único. Começa <b>2 horas</b> depois de abrir a inscrição. Perdeste, ficas fora; ganhaste, jogas amanhã.', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '8 equipas do mesmo escalão, ida e volta, 14 jogos, 1 por dia. Começa ao fim de <b>6 horas</b>, ou logo que as 8 vagas sejam de treinadores reais. Os 2 primeiros sobem e os 2 últimos descem.', 'Inscrever no campeonato', 'camp']];
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
-      '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo continua ao teu ritmo. Aqui os jogos são todos às <b>21:00</b> (hora de Lisboa), um por dia, e jogas contra treinadores reais do teu escalão.' + (on ? '' : ' <b>Ainda estamos a preparar o servidor: as inscrições abrem em breve.</b>') + '</p></div>' +
-      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row">' + btn(c[3]) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo continua ao teu ritmo. Aqui os jogos são todos às <b>21:00</b> (hora de Lisboa), um por dia, e jogas contra treinadores reais do teu escalão.' + (ONL.err && open ? ' <b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
+      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' +
       '<div class="panel"><h3>Como funciona</h3><ul class="onl-ul"><li>🕘 <b>Jogo às 21:00.</b> O plantel e a tática fecham às <b>20:30</b>. Se não abrires a app, joga com a última tática.</li><li>📋 <b>O teu 11 é uma cópia do teu clube real</b>, no escalão da tua força. Não mexe no teu jogo: sem lesões, cartões nem dinheiro.</li><li>👀 O resultado fica no servidor; vês a repetição quando quiseres.</li><li>🏅 Os troféus vão para a <a data-act="tab" data-t="trophies">Sala de troféus</a>.</li><li>🔐 A conta Google só é pedida na inscrição. Um clube por conta.</li></ul></div>' +
       '<div class="panel"><h3>Prémios e justiça</h3><ul class="onl-ul"><li>💶 Prémios em moedas Mister, troféus e cosméticos. <b>Nunca em Ouro.</b></li><li>⭐ O nível não se compra: só dá acesso, não dá força.</li><li>⚖️ Prémios fixos e decididos no servidor, com teto semanal por conta.</li></ul></div>' +
       '<div class="panel"><h3>Mais competições com o nível</h3>' + ONL_LADDER.map(function (r) { var ok = lv >= r[0]; return '<div class="ln"><span>' + (ok ? r[1] : '🔒') + '</span><span class="grow"><b>' + r[2] + '</b><br><small class="dim">' + r[3] + '</small></span><span class="chip">Nível ' + r[0] + '</span></div>'; }).join('') + '<p class="onl-t">Só abrem quando o primeiro pacote estiver a funcionar bem.</p></div>';
@@ -14747,6 +14778,8 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
+      case 'onlenter': onlAct(d.k, false); break;
+      case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, true); }); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
       case 'tjplay': tjPlay(); break;
