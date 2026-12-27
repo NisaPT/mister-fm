@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 260, n: [['🔊', 'Sons de estádio', 'Público a vibrar durante o jogo, apito do árbitro, chutos, defesas, golos e cartões. Nas Opções podes ligar, desligar e ajustar o volume.']] },
   { v: 258, n: [['🎓', 'Júnior com 19 anos', 'O salário que aparece no aviso já é o mesmo que vais pagar ao subir o jogador.']] },
   { v: 257, n: [['🏆', 'Torneios online: convocatória e tática', 'Depois de te inscreveres a convocatória fica fechada. Podes mudar a tática (formação, onze e suplentes) até às 20:30 de cada dia de jogo.']] },
   { v: 256, n: [['🎓', 'Juniores com 19 anos', 'Quando um júnior faz 19 anos, tens de decidir: subir à equipa principal ou dispensar. Já não saem sozinhos.']] },
