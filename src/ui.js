@@ -1,4 +1,4 @@
-var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v239'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -562,7 +562,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip chclub addhuman ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -659,7 +659,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var el = $('#cldchip'); if (!el) return;
     var st = U.cloudSt;
     el.innerHTML = !CLD.ok ? '<i>💾</i>Só neste dispositivo' : st === 'busy' ? '<i>☁️</i>A sincronizar…' : st === 'err' ? '<i>⚠️</i>Falhou a sincronização' : st === 'conflict' ? '<i>⚠️</i>Conflito de gravação' : U.cloudAt ? '<i>☁️</i>Sincronizado ' + new Date(U.cloudAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '<i>☁️</i>Online';
-    el.title = !CLD.ok ? 'Sem sessão iniciada neste dispositivo: o jogo fica só aqui. Exporta uma cópia pelo menu.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
+    el.title = !CLD.ok ? 'Sem sessão iniciada neste dispositivo: o jogo fica só aqui.' : 'O jogo é gravado na tua conta e abre no telemóvel ou PC.';
   }
   var cloudBusy = false, cloudPend = null, cloudLast = 0, cloudTimer = null, cloudWait = [], cloudHash = {};
   function strHash(s) { var h = 5381, i, n = s.length; for (i = 0; i < n; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return n + ':' + h; }
@@ -707,26 +707,12 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!s.saveTitle) s.saveTitle = s.humans.length ? 'Jogo de ' + s.humans.map(function (h) { return h.name; }).join(', ') : 'Mundo editado';
     var str = G.serialize(), label = saveLabel();
     var cp = cloudPush(s.saveId, s.saveTitle, label, str, !!(title || force));
-    var lp = DB.put(s.saveId, label, str, s.saveTitle).then(function (ok) { if (!ok && !CLD.ok) toast('Não foi possível gravar neste browser. Usa "Exportar ficheiro" no menu.', true); return ok; });
+    var lp = DB.put(s.saveId, label, str, s.saveTitle).then(function (ok) { if (!ok && !CLD.ok) toast('Não foi possível gravar neste browser. Entra com a tua conta para guardar o jogo.', true); return ok; });
     saveGame.cloud = cp; // v113: quem precisa de esperar pela nuvem (botão Gravar) usa isto
     return lp;
   }
   var autoTimer = null;
   function autosaveSoon() { if (U.screen === 'editor') return; if (U.mundo) MD.uiSave(); if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function run() { autoTimer = null; if (!S()) return; if (U.screen === 'match' && U.live && U.live.run) { autoTimer = setTimeout(run, 4000); return; } saveGame(); }, 6000); } // v131: com o jogo ao vivo a correr não grava (serialize parava a animação ~0,1 s num jogo novo e muito mais num jogo grande); grava quando o jogo pára // v127: 6 s (antes 1,5 s) para não serializar 15-25 MB a cada toque; ao esconder a app grava logo
-  function exportFile() {
-    var data = G.serialize(), name = 'mister-' + S().season + '-semana' + S().week + '.json';
-    var fallback = function () {
-      try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
-      catch (e) { toast('Não foi possível exportar aqui.', true); }
-    };
-    var use = window.claude && window.claude.use;
-    if (!use) return fallback();
-    window.claude.use('downloads').then(function (dl) {
-      if (!dl) return fallback();
-      return dl.save({ filename: name, data: data }).then(function () { toast('Ficheiro exportado: ' + name); }, function () { toast('A transferência foi cancelada.', true); });
-    }, fallback);
-  }
-
   // ---------- render raiz ----------
   (function () {
     var q = 0;
@@ -833,6 +819,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }); })();
   function render() {
     var app = $('#app');
+    if (U.screen === 'deleting') return;
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
     if (needConsent()) return consentScreen(app);
@@ -1111,7 +1098,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var SUP_EMAIL = 'nisartspt@gmail.com';
   function faqPanel() {
     var Q = [
-      ['Perdi o meu jogo / mudei de telemóvel', 'Se entraste com Google, o jogo está na tua conta: entra com a mesma conta no outro aparelho. Sem conta, o jogo só existe nesse aparelho e não o conseguimos recuperar. Para o proteger, entra com Google (Opções → Conta) ou usa Opções → Exportar.'],
+      ['Perdi o meu jogo / mudei de telemóvel', 'Se entraste com Google, o jogo está na tua conta: entra com a mesma conta no outro aparelho. Sem conta, o jogo só existe nesse aparelho e não o conseguimos recuperar. Para o proteger, entra com Google (Opções → Conta).'],
       ['Comprei Ouro e não chegou', 'Abre a Loja com internet e espera um minuto: as compras por creditar são recuperadas sozinhas. Se continuar sem Ouro, escreve-nos com o número da encomenda do Google Play (GPA.xxxx-xxxx-xxxx-xxxxx).'],
       ['Como peço um reembolso?', 'As compras são feitas pela Google Play, por isso os reembolsos pedem-se à Google (play.google.com/store/account/orderhistory). A Google decide. Se uma compra for reembolsada, o Ouro dessa compra pode ser retirado.'],
       ['O que é o Ouro Mister?', 'É a moeda especial do jogo. Podes ganhá-la de graça (1 Ouro por dia ao ver um anúncio opcional, bónus de boas-vindas) e a Loja mostra o que cada compra dá. Não tem valor fora do jogo.'],
@@ -1607,14 +1594,14 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function acctPanel() {
     var A = AUTH(), u = A && A.user && A.user(); if (!u || u.anon) return '';
     return '<div class="panel"><h3>👤 Conta</h3><p class="dim" style="margin:0 0 8px">' + (u.prov === 'google' ? 'Google' : 'Email') + ': <b>' + esc(u.email || u.name || 'sem email') + '</b>. Os jogos gravados ficam nesta conta.</p>' +
-      '<div class="row"><button data-act="logout">Terminar sessão</button><span class="grow"></span><button class="bad" data-act="delacct">Apagar conta</button></div></div>';
+      '<div class="row"><button class="bad" data-act="delacct">Apagar conta</button></div></div>';
   }
   function delAcctModal() {
     var A = AUTH(), u = A.user(); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal delm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Apagar conta</h2>' +
       '<p>Vais apagar a conta <b>' + esc(u.email || u.name || '') + '</b> e todos os dados do Mister ligados a ela:</p>' +
       '<ul class="tutl"><li>todos os jogos gravados na tua conta (na nuvem);</li><li>os jogos gravados neste aparelho;</li><li>o teu lugar e os avisos nas salas online (os outros treinadores continuam com o jogo deles);</li><li>a conta de acesso ao Mister.</li></ul>' +
-      '<p class="loss"><b>Isto não dá para desfazer.</b> Se quiseres guardar um jogo, usa primeiro "Exportar ficheiro".</p>' +
+      '<p class="loss"><b>Isto não dá para desfazer.</b></p>' +
       (u.prov === 'password' ? '<label class="fld"><span>Palavra-passe</span><input id="delpw" type="password" autocomplete="current-password"></label>' : '<p class="dim">Pode aparecer a janela do Google para confirmares que és tu.</p>') +
       '<label class="fld"><span>Escreve <b>APAGAR</b> para confirmar</span><input id="delok" autocomplete="off" autocapitalize="characters"></label>' +
       '<div class="row" style="margin-top:10px"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="bad" id="delgo" data-act="delacctgo" disabled>Apagar conta para sempre</button></div></div></div>');
@@ -2123,7 +2110,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<div class="hm-row"><button class="hm-rl" data-act="load" data-n="' + esc(m.name) + '" data-cw="' + (m.cw || 0) + '" data-lw="' + (m.lw || 0) + '"><i aria-hidden="true">' + esc(((t.replace(/^Jogo de /, '').trim()[0]) || '?').toUpperCase()) + '</i><span><b>' + esc(t) + '</b><small>' + esc(p.who) + '</small><small>' + (p.date ? esc(p.date) + ' · ' : '') + 'gravado ' + hmAgo(m.when) + (m.cloud ? ' · ☁️' : '') + '</small></span><em aria-hidden="true">›</em></button>' +
       '<button class="hm-del" data-act="delsave" data-n="' + esc(m.name) + '" data-t="' + esc(t) + '" title="Apagar este jogo" aria-label="Apagar ' + esc(t) + '">' + HM_BIN + '</button></div>';
   }
-  // v233: ao abrir, vai direto ao último jogo a solo; sem jogos vai a Novo jogo; só com salas antigas fica no menu (Salas a fechar). Trocar, apagar e novo jogo: Opções > Gravar e opções > Os meus jogos.
+  // v233: ao abrir, vai direto ao último jogo a solo; sem jogos vai a Novo jogo; só com salas antigas fica no menu (Salas a fechar). Trocar, apagar e novo jogo: o ecrã «Os meus jogos» abre pelo «Voltar» do Novo jogo.
   // v233: 1.ª vez (sem jogos e sem ter visto a história neste aparelho): a história do treinador que chega ao clube, depois a criação do treinador e a escolha da equipa (setupScreen) e o tutorial
   var STORY = [
     ['🚌', 'A estrada', 'É de manhã cedo. Largas a mala à porta do estádio, ainda com o cheiro a relva molhada.'],
@@ -2459,7 +2446,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
-    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Gravar e opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
+    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
@@ -4654,41 +4641,24 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     return ''; // v237: já não se criam salas novas (fecham a 26 jan 2027)
   }
-  // v168 (D13): "Texto maior" nas Opções: escala a interface 15% (guardado neste aparelho)
-  function bigTextOn() { try { return localStorage.getItem('mfm_bigtext') === '1'; } catch (e) { return false; } }
-  function applyBigText() { document.documentElement.classList.toggle('bigtext', bigTextOn()); }
-  applyBigText();
-  function bigTextPanel() { return '<div class="panel"><h3>Texto maior</h3><p class="dim">Aumenta o tamanho de tudo no ecrã em cerca de 15%. Fica guardado neste aparelho.</p><div class="row"><button data-act="bigtext" aria-pressed="' + bigTextOn() + '">' + (bigTextOn() ? '✓ Texto maior ligado (desligar)' : 'Ligar texto maior') + '</button></div></div>'; }
   function somPanel() { var on = window.MisterSom && MisterSom.on(); return '<div class="panel"><h3>Sons</h3><p class="dim">Pequenos efeitos: golo, apito, cartões, avisos e contratações. Sem música e com volume baixo. Fica guardado neste aparelho.</p><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div></div>'; }
+  // v239: nas Opções ficam só o som, apagar a equipa (começar de novo) e apagar a conta
   function tabMenu(m) {
-    tabMenu0(m);
-    var g = m.querySelector('.grid2'); if (!g) return;
-    g.insertAdjacentHTML('afterbegin', onlinePanel()); g.insertAdjacentHTML('afterbegin', somPanel()); if (JN.ok()) g.insertAdjacentHTML('afterbegin', JN.panel()); g.insertAdjacentHTML('afterbegin', bigTextPanel()); if (window.MisterI18n) g.insertAdjacentHTML('afterbegin', MisterI18n.panelHtml());
-    var ap = acctPanel(); if (ap) g.insertAdjacentHTML('beforeend', ap);
-    if (U.mundo) { // v201: no Modo Online não há salas, vez, troca de clube nem gravação manual (grava sozinho)
-      [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (t && /Jogar online|Sala online|Mudar de clube|Juntar mais um|Como se joga|^Gravar$/.test(t.textContent.trim())) pn.remove(); });
-      g.insertAdjacentHTML('beforeend', '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>');
-    }
-    if (ON.code) [].slice.call(g.querySelectorAll('.panel')).forEach(function (pn) { var t = pn.querySelector('h3'); if (!t) return; if (/Mudar de clube/.test(t.textContent)) pn.remove(); else if (/Juntar mais um/.test(t.textContent)) { var okAdd = S().turn === ON.slot && !S().mday && CLD.ok; if (!okAdd) pn.innerHTML = '<h3>Juntar mais um treinador</h3><p class="dim">Só podes juntar um treinador à sala na tua vez, antes do jogo ao vivo. Quando for a tua vez, volta aqui.</p>'; else { var pp = pn.querySelector('p.dim'); if (pp) pp.textContent = 'Alguém quer entrar na sala ' + ON.code + '? Escolhe o nome e o clube. O novo treinador joga depois dos outros e entra com o código da sala (máximo 4 treinadores).'; } } });
+    var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
+    if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + (ON.code ? onlinePanel() : del) + acctPanel() + '</div>';
   }
-  // v220: nome do clube grátis, 1 vez a cada 30 dias (modos sozinho e com amigos)
-  function clubNomePanel() {
-    var cd = G.nameCool(S().turn, 'club'), when = esc(new Date(cd.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }));
-    return '<div class="panel"><h3>Nome do clube</h3><p class="dim">Mudar o nome do clube é grátis, mas só 1 vez a cada 30 dias. O emblema, as cores e o estádio ficam como estão.</p>' +
-      (cd.ok ? '<div class="row"><input id="clnm" type="text" maxlength="28" autocomplete="off" aria-label="Novo nome do clube" value="' + esc(myClub().name) + '"><button class="pri" data-act="clubnome">Guardar nome</button></div><p class="pnerr" id="clnerr" role="alert"></p>'
-        : '<p class="dim">Já mudaste o nome do clube há pouco. Podes voltar a mudar a <b>' + when + '</b>.</p>') + '</div>';
-  }
-  function tabMenu0(m) {
-    var free = S().clubs.filter(function (c) { return c.human < 0; });
-    m.innerHTML = '<div class="grid2"><div class="panel"><h3>Gravar</h3><p class="dim">O jogo grava sozinho, a cada ação e ao sair, neste aparelho (e na conta, se tiveres uma). Para guardar uma cópia segura ou passar para outro computador, exporta o ficheiro.</p>' +
-      '<div class="row"><button class="pri" data-act="export">Exportar ficheiro</button><button data-act="totitle">Os meus jogos</button></div></div>' +
-      (S().mundo ? '' : clubNomePanel()) + '<div class="panel"><h3>Mudar de clube</h3><p class="dim">Deixas o ' + esc(myClub().name) + ' e assinas por outro clube sem treinador humano.</p><div class="row"><select id="lgch">' + leagueOpts(U.chLg || myClub().lg) + '</select><select id="clch">' +
-      free.filter(function (c) { return c.lg === (U.chLg || myClub().lg); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="chclub">Mudar</button></div></div>' +
-      (S().humans.length >= 4 ? '' : '<div class="panel"><h3>Juntar mais um treinador</h3><p class="dim">Alguém quer entrar no jogo? Escolhe o nome e o clube.</p><div class="row"><input id="nhname" placeholder="Nome"><select id="nhlg">' + leagueOpts(U.nhLg || 'POR1') + '</select><select id="nhcl">' +
-      free.filter(function (c) { return c.lg === (U.nhLg || 'POR1'); }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select><button data-act="addhuman">Adicionar</button></div></div>') +
-      '<div class="panel"><h3>Como se joga</h3><p>Cada treinador faz a sua vez: vê as mensagens, escolhe a equipa na <b>Tática</b> e faz contratações nas <b>Transferências</b>. Depois carrega em <b>Concluir a minha vez</b> e passa ao próximo. Quando todos jogaram, a jornada é disputada e cada um vê o seu jogo ao vivo, podendo fazer substituições e mudar a tática.</p></div></div>';
-    $('#lgch').onchange = function () { U.chLg = this.value; render(); };
-    if ($('#nhlg')) $('#nhlg').onchange = function () { U.nhLg = this.value; render(); };
+  function deleteTeam() {
+    var id = S() && S().saveId;
+    // primeiro parar tudo o que grava, senão o jogo apagado voltava a aparecer
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } if (U.saveT) { clearTimeout(U.saveT); U.saveT = null; }
+    if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; } cloudPend = null; cloudWait = []; U.cfl = null; U.live = null;
+    U.screen = 'deleting'; $('#app').innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A apagar a equipa…</p></div></div>';
+    (function wait() {
+      if (cloudBusy) return setTimeout(wait, 500); // uma gravação na nuvem a meio tem de acabar antes
+      cloudPend = null; if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+      (id ? Promise.all([DB.del(id), CLD.del(id)]) : Promise.resolve()).then(function () { if (setup) setup.n = 1; U.world = null; U.tab = 'home'; U.screen = 'setup'; render(); });
+    })();
   }
 
   // ---------- editor ----------
@@ -5964,7 +5934,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!t) return;
     if ((t.dataset.act === 'closeov' || t.dataset.act === 'tclear') && e.target.closest('[data-stop]') && !e.target.closest('.x, button')) return;
     var a = t.dataset.act, d = t.dataset;
-    if (U.mundo && /^(endturn|autoday|ytplay|wtplay|chclub|addhuman)$/.test(a)) { toast('As jornadas do mundo são às 09:00 e às 20:00. Próxima ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
+    if (U.mundo && /^(endturn|autoday|ytplay|wtplay)$/.test(a)) { toast('As jornadas do mundo são às 09:00 e às 20:00. Próxima ' + MD.nextTxt() + '. Até lá podes fazer tudo o resto.', true); return; }
     if (U.wmode) { var wb = wBlocked(a, d); if (wb) { toast(wb === 'hire' ? 'Enquanto esperas podes fazer tudo menos contratar jogadores. Contratações só na tua vez.' : 'Isto só na tua vez: enquanto esperas o calendário não avança.', true); return; } }
     switch (a) {
       case 'wenter': WP.enter(); break;
@@ -6045,7 +6015,6 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'entend': entradaFim(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
-      case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
       case 'menu': U.screen = 'game'; U.tab = 'menu'; render(); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
@@ -6168,7 +6137,6 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'privopt': ADS.privacy(); break;
       case 'shopitem': shopItem(d.k); break;
       case 'shopmestre': shopMestreGo(+d.p); break;
-      case 'clubnome': (function () { var i = $('#clnm'), r = G.clubRename(S().turn, i ? i.value : ''); if (!r.ok) { var er = $('#clnerr'); if (er) er.textContent = r.txt; return toast(r.txt, true); } autosaveSoon(); render(); toast('✏️ ' + r.txt); })(); break;
       case 'shopnome': shopNomeGo(); break;
       case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
@@ -6263,10 +6231,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'autoxi': G.autoLineup(myClub()); render(); break;
       case 'ment': myClub().tac.ment = d.m; autosaveSoon(); render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
-      case 'export': exportFile(); break;
-      case 'chclub': (function () { var id = +$('#clch').value; if (isNaN(id)) return; ask('Mudar para o ' + esc(club(id).name) + '?', 'Mudar de clube', function () { G.changeClub(S().turn, id); U.tab = 'home'; U.msgSel = null; render(); }); })(); break;
-      case 'addhuman': if (ON.code) { (function () { var n = ($('#nhname').value || '').trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); toast('A juntar ' + n + ' à sala…'); ON.addH(n, id).then(function () { toast(n + ' entrou na sala ' + ON.code + '! Diz-lhe para escolher o treinador com o código.'); render(); }).catch(function (e) { toast((e && e.message) || 'Não consegui juntar o treinador.', true); render(); }); })(); break; }
-        (function () { if (S().humans.length >= 4) return toast('O máximo são 4 treinadores.', true); var n = $('#nhname').value.trim(), id = +$('#nhcl').value; if (!n || isNaN(id)) return toast('Escreve o nome e escolhe o clube.', true); if (G.badName(n)) return toast('Esse nome não é permitido. Escolhe outro.', true); G.addHuman(n, id, S().humans.length % 8); toast(n + ' entrou no jogo! Joga na próxima volta.'); render(); })(); break;
+      case 'delteam': ask('Apagar a equipa e começar de novo? Perdes este jogo neste aparelho e na tua conta. Não dá para desfazer.', 'Apagar equipa', deleteTeam); break;
       // jogo ao vivo
       case 'repname': (function () { var i = +d.i, x = ON.meta && ON.meta.slots[i]; if (!x || !AUTH().reportName) return; if (!confirm('Denunciar o nome «' + x.name + '» por ser ofensivo?')) return; AUTH().reportName(ON.code, i).then(function (r) { toast(r && r.trocado ? 'Obrigado. O nome foi trocado.' : 'Denúncia enviada. Obrigado.'); if (r && r.trocado) ON.tick(); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); })(); break;
       case 'cflkeep': (function () { var p = U.cfl; closeOv(); if (!p) return; CLD.setRev(p.id, CLD.conflictRev || 0); U.cfl = null; toast('A guardar este jogo na nuvem…'); cloudPush(p.id, p.title, p.label, p.str, true); })(); break;
@@ -6298,7 +6263,7 @@ var APP_V='v238'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v238: rede de segurança da gravação automática: qualquer toque num botão do jogo agenda uma gravação (junta toques seguidos em 6 s; a nuvem segue no máximo de 5 em 5 min e só se algo mudou)
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-act]'); if (!t) return;
-    if (/^(navback|navfwd|closeov|tclear|export|totitle)$/.test(t.dataset.act)) return;
+    if (/^(navback|navfwd|closeov|tclear|delteam|totitle)$/.test(t.dataset.act)) return;
     setTimeout(function () { if (S() && !U.mundo && !U.wmode && /^(game|results|match)$/.test(U.screen)) autosaveSoon(); }, 0);
   });
   document.addEventListener('input', function (e) {
