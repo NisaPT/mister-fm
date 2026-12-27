@@ -23,3 +23,18 @@
 Tamanho: 0 bytes de áudio no pacote. Volume: Opções → Sons (ligar/desligar e controlo de volume, guardado em `mfm_vol`).
 
 Nota: procurámos sons gratuitos (CC0) mas sem acesso à Freesound/OpenGameArt a partir do ambiente de trabalho, e preferimos não depender de ficheiros externos; a síntese evita qualquer dúvida de licença na Play Store. Se o Nelson quiser sons gravados (mais realistas), podemos acrescentar CC0 depois, registando fonte e licença aqui.
+
+
+## v265: sons gravados (CC0)
+
+| Ficheiro | Origem | Licença |
+|---|---|---|
+| `golo-festa.mp3` | mistura de `crowd-cheer-43` e `crowd-applause-01` (SFXMint) + voz «Goooolo! Golo!» sintetizada com Piper, voz pt_PT «tugão» | CC0 1.0 |
+| `ooh.mp3` | `crowd-ooh-01` (SFXMint), normalizado | CC0 1.0 |
+| `groan.mp3` | `crowd-groan-01` (SFXMint), normalizado | CC0 1.0 |
+| `vaia.mp3` | `crowd-boo-08` (SFXMint), normalizado | CC0 1.0 |
+
+- SFXMint: https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects (README: CC0 1.0, uso comercial livre, sem atribuição). **Os sons do SFXMint são gerados por IA (Stable Audio)**; se a Play Store pedir declaração de conteúdo gerado por IA, aplica-se.
+- Voz: https://huggingface.co/rhasspy/piper-voices (pt/pt_PT/tugão/medium). Modelo card: dataset CC0. Piper (MIT) só foi usado para gerar o ficheiro, não vai na app.
+- Processamento (ffmpeg): mono, 32 kHz, mp3 48–56 kbps, volume normalizado. Rejeitados: Freesound, OpenGameArt, Wikimedia e outros (inacessíveis a partir do ambiente de trabalho; não se usou nada sem licença verificada).
+- O murmúrio de fundo continua sintetizado por código.
