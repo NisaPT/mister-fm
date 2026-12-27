@@ -1,4 +1,4 @@
-var APP_V='v246'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v247'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3227,7 +3227,7 @@ var APP_V='v246'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<div class="fmst" data-act="tab" data-t="board" role="button" tabindex="0"><span>🎯 <b>Direção pede:</b></span>' + FM.l.map(function (x) { return '<span class="fmi' + (x.d ? ' ok' : x.late ? ' bad' : '') + '">' + (x.d ? '✔ ' : '') + esc(x.txt) + ' <b>' + x.v + '/' + x.n + '</b></span>'; }).join('') + '</div>';
   }
   function tabYouth(m) {
-    var c = myClub(), h = H(), cost = G.upgradeCost(c, 'ac'), E = G.ESC, J = G.JUN, lv = c.ac || 1, sub = U.ySub || 'jov';
+    var c = myClub(), h = H(), cost = G.facCost(c, 'ac'), E = G.ESC, J = G.JUN, lv = c.ac || 1, sub = U.ySub || 'jov';
     var sq = G.squad(c.id).slice().sort(function (a, b) { return b.ca - a.ca; }), bar = sq.length ? sq[Math.min(sq.length - 1, 13)].ca - 4 : 60;
     var yAll = [J, 2, 1, 0].reduce(function (z, e) { return z.concat(G.escList(c.id, e)); }, []), rqL = yAll.filter(function (p) { return p.rq; }), wtL = yAll.filter(rvWait);
     var ready = G.escList(c.id, J).filter(function (p) { return p.age >= 17 && p.ca >= bar; }).length;
@@ -3257,7 +3257,7 @@ var APP_V='v246'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         return '<div class="nx-li' + (open ? '' : ' off') + '"><i aria-hidden="true">' + (open ? ['🧒', '👦', '🧑', '🎓'][e] : '🔒') + '</i><span class="grow"><b>' + X.n + '</b><small>' + X.a0 + '-' + X.a1 + ' anos · ' + G.escFmt(e).t + '</small></span><b>' + (open ? n + '/' + X.mx : '<span class="dim">nível ' + X.ac + '</span>') + '</b></div>'; }).join('');
       html += '<div class="nx-cols">' + nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/' + G.AC_MAX + '</span><div class="nx-bar"><i style="width:' + lv / G.AC_MAX * 100 + '%"></i></div></div><p class="nx-sub">Uma academia melhor produz mais e melhores talentos todos os anos e abre escalões mais novos: os jovens ficam mais tempo na formação, mas evoluem devagar e com teto de qualidade até chegarem aos Juniores.</p>' +
           '<div class="nx-lis">' + ladder + '</div>' + projBar(c, 'ac', 'Obras na academia: nível ' + lv + ' → ' + (lv + 1)) +
-          '<div class="nx-acts" style="margin-top:10px">' + (lv >= G.AC_MAX ? '<span class="nx-sub">Academia no nível máximo.</span>' : '<button class="pri" data-act="upg" data-k="ac">⬆ Melhorar academia · ' + money(cost) + '</button>') + '</div>' +
+          '<div class="nx-acts" style="margin-top:10px">' + (lv >= G.AC_MAX ? '<span class="nx-sub">Academia no nível máximo.</span>' : G.projOf(c, 'ac') ? '' : '<button class="pri" data-act="fup" data-k="ac"' + (c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar academia · ' + money(cost) + ' · ' + G.facWeeks(c, 'ac') + ' sem.</button>') + '</div>' +
           '<p class="nx-sub" style="margin:10px 0 0">Os novos jovens entram no fim da época no escalão mais novo que tiveres aberto, e cada um sobe um escalão de cada vez quando faz a idade. Aos 18 sobem à equipa principal (podes subir um Júnior a partir dos 16, com menos 25% de pontos de evolução até fazer 18). Aos 19 têm de subir ou sair. Só os Juniores jogam os torneios e podem ser emprestados.</p>', { t: 'Academia', ic: '🏫', d: 1 }) +
         nxCard(h.yres.length ? '<div class="nx-lis">' + h.yres.slice(0, 7).map(function (r) { return '<div class="nx-li nx-res"><i aria-hidden="true" class="' + (r.gf > r.ga ? 'w' : r.gf < r.ga ? 'l' : 'd') + '">' + (r.gf > r.ga ? 'V' : r.gf < r.ga ? 'D' : 'E') + '</i><span class="grow"><b>' + esc(r.opp) + '</b><small>' + r.s + ' · semana ' + r.w + (r.sc.length ? ' · ⚽ ' + esc(r.sc.join(', ')) : '') + '</small></span><b>' + r.gf + '-' + r.ga + '</b></div>'; }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem jogos', 'Os juniores jogam todas as semanas de campeonato. Os resultados aparecem aqui.'), { t: 'Últimos jogos dos juniores', ic: '⚽', d: 2 }) + '</div>';
     }
