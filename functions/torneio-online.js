@@ -2,7 +2,7 @@
 // O modo solo não muda: o jogo só LÊ o plantel e manda um «retrato» (tojInscrever / tojEquipa). O servidor valida, congela e joga.
 // Dados (só o servidor lê e escreve; firestore.rules nega tudo ao cliente):
 //   mundo/w1/tjolobby/{tipo}_{escalao}   edição ABERTA à inscrição: abreEm (1.ª inscrição), membros {uid: {nome}}
-//   mundo/w1/tjoequipa/{uid}             último retrato aceite de cada conta (antes de arrancar): {retrato, media, escalao, revisao}
+//   mundo/w1/tjoequipa/{uid}             último retrato aceite de cada conta (antes de arrancar): {retrato, base (retrato da inscrição), media, escalao, revisao}
 //   mundo/w1/tjo/{id}                    edição que já arrancou: equipas, nomes, rondas, jogadas, ronda, primeiraEm, fim
 //   mundo/w1/tjo/{id}/equipas/{chave}    retrato congelado de cada equipa ('u:<uid>' real, 'i:<n>' IA): {retrato, base}
 //   mundo/w1/tjoinsc/{uid}               inscrições de cada conta: {taca|camp: {lobby|ed, desde}} (máx. 1 de cada tipo)
@@ -77,7 +77,7 @@ exports.tojSair = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
   return { ok: true };
 });
 
-// trocas: antes de arrancar, o retrato pode ser refeito (mesmo escalão); depois de arrancar, só até 30 min antes do jogo e com limites
+// trocas: antes de arrancar, só onze, suplentes e tática (convocatória fixa; mesmo escalão); depois de arrancar, só até 30 min antes do jogo e com limites
 exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), tipo = tipoDe(req), v = retratoDe(req), agora = Date.now();
   await naoBanido(uid);
@@ -86,7 +86,14 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   if (ja.lobby) {
     const esc = ja.lobby.split('_')[1];
     if (v.escalao !== esc) throw new HttpsError('failed-precondition', 'A equipa mudou de escalão (' + v.escalao + '). Sai do torneio e volta a inscrever-te.');
-    await col('tjoequipa').doc(uid).set({ retrato: v.retrato, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
+    // v257: a convocatória feita na inscrição é fixa também antes de arrancar: só muda onze, suplentes e tática (sem jogadores novos)
+    const eqRef = col('tjoequipa').doc(uid);
+    await getFirestore().runTransaction(async (tx) => {
+      const pS = await tx.get(eqRef), P = pS.exists ? pS.data() : null; if (!P || !P.retrato) throw new HttpsError('not-found', 'Equipa não encontrada.');
+      const base = P.base || P.retrato, t = C.trocaOk(base, v.retrato);
+      if (!t.ok) throw new HttpsError('failed-precondition', t.erro);
+      tx.set(eqRef, { retrato: v.retrato, base, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
+    });
     return Object.assign({ ok: true }, resumoRetrato(v));
   }
   const eRef = col('tjo').doc(ja.ed), eS = await eRef.get(); if (!eS.exists) throw new HttpsError('not-found', 'Edição não encontrada.');
