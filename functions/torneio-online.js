@@ -1,4 +1,4 @@
-// Mister – Torneios online (v245), parte do servidor. A lógica está em torneio-online-core.js (pura) e torneio-online-jogo.js (motor).
+// Mister – Torneios online (v246), parte do servidor. A lógica está em torneio-online-core.js (pura) e torneio-online-jogo.js (motor).
 // O modo solo não muda: o jogo só LÊ o plantel e manda um «retrato» (tojInscrever / tojEquipa). O servidor valida, congela e joga.
 // Dados (só o servidor lê e escreve; firestore.rules nega tudo ao cliente):
 //   mundo/w1/tjolobby/{tipo}_{escalao}   edição ABERTA à inscrição: abreEm (1.ª inscrição), membros {uid: {nome}}

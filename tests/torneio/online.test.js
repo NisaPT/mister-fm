@@ -1,4 +1,4 @@
-// Testes dos Torneios online (v245). Correr: node --test tests/torneio/online.test.js
+// Testes dos Torneios online (v246). Correr: node --test tests/torneio/online.test.js
 const test = require('node:test'), assert = require('node:assert');
 const C = require('../../functions/torneio-online-core.js');
 const J = require('../../functions/torneio-online-jogo.js');

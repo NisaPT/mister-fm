@@ -1,4 +1,4 @@
-// Mister – Torneios online (v245), jogo no servidor. Usa o motor (functions/motor) com um mundo «de bancada»: os jogadores vêm sempre
+// Mister – Torneios online (v246), jogo no servidor. Usa o motor (functions/motor) com um mundo «de bancada»: os jogadores vêm sempre
 // dos retratos congelados (já validados em torneio-online-core.js); nada do solo é tocado. Sem lesões, cartões nem dinheiro nas contas.
 const C = require('./torneio-online-core');
 const BASE = 9000000;

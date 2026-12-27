@@ -1,4 +1,4 @@
-// Mister – Torneios online (v245), parte pura: sem Firestore nem motor. Testada em tests/torneio/online.test.js.
+// Mister – Torneios online (v246), parte pura: sem Firestore nem motor. Testada em tests/torneio/online.test.js.
 // Regras (Nelson): cada jogador leva a equipa que tem no modo solo. O solo não muda nada: o jogo só LÊ o plantel e manda um «retrato».
 // Cada torneio tem o seu calendário próprio, em dias reais: 1 jogo por dia às 21:00 (Lisboa). Sem Ouro, sem taxa.
 // A taça arranca 2 h depois de abrir a inscrição (ou logo que esteja cheia de reais); o campeonato ao fim de 6 h (ou logo que as 8 vagas sejam reais).

@@ -1,4 +1,4 @@
-// v245: Torneios online com a equipa do solo (node tools/v245-torneios.js). Ecrã com servidor simulado + o retrato real validado pelo validador do servidor.
+// v246: Torneios online com a equipa do solo (node tools/v246-torneios.js). Ecrã com servidor simulado + o retrato real validado pelo validador do servidor.
 // Garante que o solo NÃO muda: o estado do jogo é igual antes e depois de abrir o separador, inscrever e atualizar a equipa.
 const { chromium } = require('playwright'), C = require('../functions/torneio-online-core.js'), G = require('../functions/motor/engine.js');
 (async () => {
@@ -34,7 +34,7 @@ const { chromium } = require('playwright'), C = require('../functions/torneio-on
     if (process.env.DBG) console.log(errs, (await p.textContent('#app')).slice(-1500), await p.$$eval('[data-act^=onl]', l => l.length));
     ok(await p.$('[data-act=onlenter][data-k=taca]') != null && await p.$('[data-act=onlenter][data-k=camp]') != null, `${w}x${h}: botões de inscrição (solo, sem Modo Online)`);
     ok((await p.textContent('#main, main, .main, #app')).includes('21:00'), 'texto menciona 21:00');
-    await p.screenshot({ path: `/tmp/v245-livre-${w}.png` });
+    await p.screenshot({ path: `/tmp/v246-livre-${w}.png` });
     await p.click('[data-act=onlenter][data-k=taca]'); await p.waitForTimeout(800); await clear();
     const T = await p.evaluate(() => window.__T.calls), ins = T.filter(c => c[0] === 'inscrever')[0];
     ok(!!ins, 'inscrever chamado');
@@ -42,7 +42,7 @@ const { chromium } = require('playwright'), C = require('../functions/torneio-on
     ok(v.ok, 'o retrato real passa o validador do servidor ' + (v.erro || ('média ' + v.media + ' ' + v.escalao)));
     ok(T.filter(c => c[0] === 'estado').every(c => /^E[1-4]$/.test(c[1])), 'estado pede o escalão certo');
     ok(await p.$('[data-act=onlleave][data-k=taca]') != null && await p.$('[data-act=onlteam][data-k=taca]') != null, 'espera: sair e atualizar equipa');
-    await p.screenshot({ path: `/tmp/v245-espera-${w}.png` });
+    await p.screenshot({ path: `/tmp/v246-espera-${w}.png` });
     await p.click('[data-act=onlteam][data-k=taca]'); await p.waitForTimeout(500); await clear();
     ok((await p.evaluate(() => window.__T.calls)).some(c => c[0] === 'equipa'), 'atualizar equipa chamado');
     await p.waitForTimeout(800); await clear();
@@ -50,7 +50,7 @@ const { chromium } = require('playwright'), C = require('../functions/torneio-on
     ok(/Próximo jogo/.test(txt) && /Os Leões de Lisboa/.test(txt) && /ronda/.test(txt), 'a decorrer: próximo jogo e adversário');
     ok(/Meu clube/.test(txt) && /2–1/.test(txt), 'resultados e tabela');
     ok(/Campeão/.test(txt), 'os teus resultados online');
-    await p.screenshot({ path: `/tmp/v245-decorrer-${w}.png` });
+    await p.screenshot({ path: `/tmp/v246-decorrer-${w}.png` });
     const sobra = await p.evaluate(() => { const bad = []; document.querySelectorAll('.panel').forEach(e => { if (e.scrollWidth > e.clientWidth + 2) bad.push(e.className); }); return bad.length; });
     ok(sobra === 0, 'sem painéis a transbordar na horizontal');
     const depois = await snap();

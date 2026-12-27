@@ -1278,7 +1278,8 @@ var G = (function () {
   function facIndex(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += (c[k] || 1) - facBase(c, k); }); return t / FAC_KEYS.length; }
   function facMult(c) { return clamp(1 + facIndex(c) * 0.04, 0.85, 1.7); }
   function upkeep(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += Math.max(0, c[k] - facBase(c, k)); }); return Math.round(t * c.tv * 0.0035); }
-  function facCost(c, k) { return Math.max(20000, Math.round(c.tv * 18 * FAC[k].k * Math.pow(1.17, c[k] - 5) / 1000) * 1000); }
+  // v245: a partir do nível 10 o preço sobe muito mais depressa (×1,25 extra por nível: 10→11 ×1,25; 15→16 ×3,8; 19→20 ×9,3)
+  function facCost(c, k) { return Math.max(20000, Math.round(c.tv * 18 * FAC[k].k * Math.pow(1.17, c[k] - 5) * (c[k] >= 10 ? Math.pow(1.25, c[k] - 9) : 1) / 1000) * 1000); }
   function facWeeks(c, k) { return (8 + Math.round(c[k] * 0.8)) * RT(); }
   function expandCost(c, pct) { var seats = Math.round(c.cap * pct / 100); return { seats: seats, cost: Math.round(seats * (1100 * DATA_.countries[c.c].coef + 0.06 * c.cap) / 1000) * 1000, wk: (10 + Math.round(pct / 2)) * RT() }; }
   function busy(c, k) { return c.proj.some(function (p) { return p.k === k; }); }
