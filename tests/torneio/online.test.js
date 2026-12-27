@@ -59,11 +59,12 @@ test('validar: limpa texto, ignora fit/moral/talentos inventados e marca equipas
   const forte = clone(base); forte.jogadores.forEach((j) => { j.ca = Math.max(j.ca, 160); j.pa = 170; });
   const w = C.validar(forte, OPC); assert.ok(w.ok && w.revisao, 'média ≥ 158 fica para revisão');
 });
-test('trocas: até 2 jogadores novos e sem saltos de qualidade', () => {
+test('trocas: convocatória fixa (0 jogadores novos) e sem saltos de qualidade', () => {
   const a = C.validar(retrato(pool.filter((p) => p.esc === 'E3')[0].id), OPC).retrato;
   const novo = (n, sobe) => { const r = clone(a); for (let i = 0; i < n; i++) r.jogadores[20 + i] = Object.assign({}, r.jogadores[20 + i], { id: 800000 + i }); if (sobe) r.jogadores[0].ca += sobe; return r; };
-  assert.ok(C.trocaOk(a, novo(2, 0)).ok);
-  assert.ok(!C.trocaOk(a, novo(3, 0)).ok);
+  assert.ok(C.trocaOk(a, novo(0, 0)).ok);
+  assert.ok(!C.trocaOk(a, novo(1, 0)).ok);
+  assert.ok(!C.trocaOk(a, novo(2, 0)).ok);
   assert.ok(C.trocaOk(a, novo(0, 4)).ok);
   assert.ok(!C.trocaOk(a, novo(0, 5)).ok);
 });

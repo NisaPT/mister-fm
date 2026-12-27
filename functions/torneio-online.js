@@ -43,6 +43,7 @@ async function naoBanido(uid) {
   const t = await col('treinadores').doc(uid).get();
   if (t.exists && t.data().banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar nos torneios online.');
 }
+const ids = (r) => (r && r.jogadores ? r.jogadores.map((j) => j.id) : null); // convocatória (ids) para o cliente
 const resumoRetrato = (v) => ({ media: v.media, escalao: v.escalao });
 
 exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
@@ -115,7 +116,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
     const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
     if (ja && ja.lobby) {
       const l = await col('tjolobby').doc(ja.lobby).get();
-      if (l.exists) { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', esc: L.esc, reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); }
+      if (l.exists) { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', esc: L.esc, reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); const qe = await col('tjoequipa').doc(uid).get(); r.convoc = qe.exists ? ids(qe.data().retrato) : null; }
     } else if (ja && ja.ed) {
       const eRef = col('tjo').doc(ja.ed), e = await eRef.get();
       if (e.exists) {
@@ -124,7 +125,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
         const jog = (E.jogadas || []).map((R) => ({ jogos: R.j.map((x) => ({ c: nome(x.c), f: nome(x.f), g: x.g, pen: x.pen, meu: x.c === eu || x.f === eu })) }));
         Object.assign(r, { estado: 'a-decorrer', esc: E.esc, reais: E.reais.length, ia: E.ia.length, primeiraEm: E.primeiraEm, ronda: E.ronda, fim: !!E.fim, eliminado: !!(E.elim && E.elim[eu] != null),
           proxima: E.fim ? null : { n: E.ronda + 1, em: C.rondaEm(E.primeiraEm, E.ronda), fechaEm: C.fechaEm(E.primeiraEm, E.ronda), adversario: adv ? nome(adv) : null, casa: par ? par[0] === eu : null },
-          jogadas: jog, equipa: qS.exists ? { media: qS.data().media } : null });
+          jogadas: jog, equipa: qS.exists ? { media: qS.data().media } : null, convoc: qS.exists ? ids(qS.data().retrato) : null });
         if (tipo === 'camp') r.tabela = C.tabela(E.equipas, (E.jogadas || []).map(C.aJogada)).map((x) => Object.assign({}, x, { nome: nome(x.e), eu: x.e === eu }));
       }
     } else if (escPedido) {

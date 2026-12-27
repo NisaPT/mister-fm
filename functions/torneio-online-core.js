@@ -10,7 +10,7 @@ const TIPOS = {
 };
 const MAX_POR_TIPO = 1;           // 1 campeonato e 1 taça ao mesmo tempo, por conta
 const FECHO_MS = 30 * 60e3;       // plantel e tática fecham 30 min antes do jogo (20:30)
-const MAX_TROCAS = 2;             // jogadores novos por ronda
+const MAX_TROCAS = 0;             // jogadores novos por ronda: 0 = a convocatória feita na inscrição fica fixa durante o torneio
 const MAX_SUBIDA_CA = 4;          // quanto pode subir a qualidade de um jogador entre rondas (treino no solo)
 const ESCALOES = [{ id: 'E1', min: 115, nome: 'Elite' }, { id: 'E2', min: 90, nome: 'Alto' }, { id: 'E3', min: 65, nome: 'Médio' }, { id: 'E4', min: 0, nome: 'Base' }];
 const LIM = { pmin: 14, pmax: 34, ca: 190, mediaMax: 172, revisao: 158, idadeMin: 15, idadeMax: 42, subs: 9 };
@@ -77,12 +77,12 @@ function validar(r, opts) {
   const out = { clube: txt(r.clube, 24) || 'Equipa', form: r.form, ment, ins: INS, xi: r.xi.slice(), subs, jogadores };
   return { ok: true, retrato: out, media: Math.round(media * 10) / 10, escalao: escalaoDe(media), revisao: media >= LIM.revisao };
 }
-// trocas entre rondas: só LIM «MAX_TROCAS» jogadores novos e ninguém sobe mais de MAX_SUBIDA_CA. antigo/novo = retratos já limpos.
+// trocas entre rondas: sem jogadores novos (MAX_TROCAS = 0, a convocatória é fixa; só muda onze, suplentes e tática)  e ninguém sobe mais de MAX_SUBIDA_CA. antigo/novo = retratos já limpos.
 function trocaOk(antigo, novo) {
   const velho = {}; antigo.jogadores.forEach((j) => { velho[j.id] = j; });
   let novos = 0;
   for (const j of novo.jogadores) { const o = velho[j.id]; if (!o) novos++; else if (j.ca > o.ca + MAX_SUBIDA_CA || j.pa > o.pa + MAX_SUBIDA_CA) return { ok: false, erro: 'A qualidade de um jogador subiu demais desde a última ronda.' }; }
-  if (novos > MAX_TROCAS) return { ok: false, erro: 'No máximo ' + MAX_TROCAS + ' jogadores novos por ronda.' };
+  if (novos > MAX_TROCAS) return { ok: false, erro: 'A convocatória é fixa durante o torneio: só podes usar os jogadores convocados na inscrição.' };
   return { ok: true };
 }
 
