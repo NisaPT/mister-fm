@@ -2462,6 +2462,31 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 /* v200: pergunta de idade e aceitação dos Termos */
 .agerow { display: flex; gap: 8px; flex-wrap: wrap; } .agebtn { flex: 1 1 110px; min-height: 44px; font-weight: 600; } .agebtn.on { background: var(--acc, #2ecc8a); color: #04110a; border-color: transparent; }
 .logincard .tc-r a { color: inherit; text-decoration: underline; }
+
+/* v236: entrada imersiva (túnel → estádio → boas-vindas). Só CSS; ~7 s; movimento reduzido mostra logo o fim. */
+.entov { position: fixed; inset: 0; z-index: 70; background: #02060b; color: #e8ecf4; overflow: hidden; cursor: pointer; transition: opacity .35s; text-align: center; font-family: inherit; }
+.entov.ent-out { opacity: 0; pointer-events: none; }
+.entov > * { position: absolute; }
+.ent-tun { inset: 0; background: radial-gradient(ellipse 14% 22% at 50% 50%, #fff 0, #cfe8ff 30%, rgba(8,20,34,0) 70%), radial-gradient(ellipse 90% 90% at 50% 50%, #0a1622, #010304 75%); transform-origin: 50% 50%; animation: entzoom 4.2s cubic-bezier(.6, 0, .9, .4) both; }
+.ent-lights { inset: 0; opacity: 0; animation: entlt 1.6s 3.4s ease-out both; }
+.ent-lights i { position: absolute; top: -10%; width: 26%; height: 120%; background: linear-gradient(180deg, rgba(255, 244, 214, .5), rgba(255, 244, 214, 0) 70%); transform: skewX(-12deg); filter: blur(8px); }
+.ent-lights i:nth-child(1) { left: 4%; } .ent-lights i:nth-child(2) { left: 28%; transform: skewX(8deg); } .ent-lights i:nth-child(3) { right: 28%; transform: skewX(-8deg); } .ent-lights i:nth-child(4) { right: 4%; transform: skewX(12deg); }
+.ent-pitch { left: 0; right: 0; bottom: 0; height: 42%; background: repeating-linear-gradient(90deg, #0f5a2b 0 8%, #11652f 8% 16%); opacity: 0; transform: perspective(500px) rotateX(40deg); transform-origin: 50% 100%; animation: entpitch 1.4s 3.6s ease-out both; box-shadow: 0 0 80px 10px var(--hc) inset; }
+.ent-t1 { left: 0; right: 0; top: 44%; font-size: clamp(16px, 3.2vw, 26px); letter-spacing: .12em; text-transform: uppercase; opacity: 0; animation: entfade 2.6s .3s ease-in-out both; }
+.ent-t2 { left: 0; right: 0; top: 22%; opacity: 0; animation: entrise 1.2s 4.2s ease-out both, entgone .6s 7.1s ease-in forwards; }
+.ent-crest { filter: drop-shadow(0 0 18px var(--hc)); } .ent-club { font-size: clamp(22px, 4.4vw, 40px); font-weight: 800; margin-top: 6px; } .ent-stad { font-size: clamp(12px, 2vw, 16px); opacity: .85; margin-top: 4px; }
+.ent-t3 { left: 0; right: 0; top: 24%; padding: 0 16px; opacity: 0; animation: entrise 1s 7.5s ease-out both; }
+.ent-w { font-size: clamp(22px, 4.6vw, 42px); } .ent-w b { color: var(--hc); } .ent-p { margin-top: 10px; font-size: clamp(14px, 2.4vw, 20px); } .ent-o { margin: 8px auto 16px; max-width: 560px; font-size: clamp(12px, 2vw, 16px); opacity: .85; }
+.ent-go { font-size: 18px; padding: 10px 26px; }
+.ent-skip { right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .1); color: #e8ecf4; border: 1px solid rgba(255, 255, 255, .25); border-radius: 18px; padding: 6px 14px; font-size: 13px; }
+@keyframes entzoom { 0% { transform: scale(1); opacity: 1; } 80% { transform: scale(7); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
+@keyframes entlt { to { opacity: 1; } } @keyframes entpitch { to { opacity: 1; } }
+@keyframes entfade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@keyframes entrise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes entgone { to { opacity: 0; } }
+.entov.ent-r .ent-tun, .entov.ent-r .ent-t1, .entov.ent-r .ent-t2 { display: none; }
+.entov.ent-r .ent-lights, .entov.ent-r .ent-pitch, .entov.ent-r .ent-t3 { animation: none; opacity: 1; }
+@media (max-height: 420px) { .ent-pitch { height: 24%; } .ent-t2 { top: 10%; } .ent-t3 { top: 12%; } .ent-crest svg { height: 54px; width: auto; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9479,8 +9504,27 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function tzOfFeat(k) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) return TZ_ORDER[i]; return 'home'; }
   function showTut(k, mode) { var z = k; for (var i = 0; i < TZ_ORDER.length; i++) if (TZ_FEAT[TZ_ORDER[i]] === k) z = TZ_ORDER[i]; showTz(z === 'base' ? 'home' : z, mode); }
+  // v236: entrada imersiva. Na 1.ª vez de cada treinador numa carreira nova (sem tutoriais já vistos), antes do tutorial: túnel escuro, luz do estádio, boas-vindas do presidente. Toque ou Enter salta; no fim abre o tutorial.
+  function entrada() {
+    var h = H(), c = myClub(); if (!h || !c || h.ent || h.tzOld || (h.tz && Object.keys(h.tz).length) || h.lvAll || document.querySelector('.entov')) return;
+    h.ent = 1; autosaveSoon();
+    G.ensureBoard(h); var P = h.board.pres, obj = c._obj || G.objective(c), col = COLORS[h.color % 8];
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.body.insertAdjacentHTML('beforeend', '<div class="entov' + (reduce ? ' ent-r' : '') + '" data-act="entend" role="dialog" aria-label="Entrada no clube" style="--hc:' + col + '">' +
+      '<div class="ent-tun"></div><div class="ent-lights"><i></i><i></i><i></i><i></i></div><div class="ent-pitch"></div>' +
+      '<div class="ent-t1">O túnel do estádio…</div>' +
+      '<div class="ent-t2"><div class="ent-crest">' + crest(c, 76) + '</div><div class="ent-club">' + esc(c.name) + '</div><div class="ent-stad">🏟️ ' + esc(c.stad + (c.city ? ', ' + c.city : '')) + ' · ' + c.cap.toLocaleString('pt-PT') + ' lugares</div></div>' +
+      '<div class="ent-t3"><div class="ent-w">Bem-vindo, <b>' + esc(h.name) + '</b></div><div class="ent-p">O presidente <b>' + esc(P.fn + ' ' + P.ln) + '</b> espera por ti.</div><div class="ent-o">Objetivo: ' + esc(obj.txt) + '</div><button class="pri ent-go" data-act="entend">Começar ▶</button></div>' +
+      '<button class="ent-skip" data-act="entend" aria-label="Saltar introdução">Saltar ⏭</button></div>');
+    try { if (window.MisterSom && MisterSom.play) MisterSom.play('notif'); } catch (e) { }
+  }
+  function entradaFim() {
+    var o = document.querySelector('.entov'); if (!o) return;
+    o.classList.add('ent-out'); setTimeout(function () { o.remove(); render(); }, reduce0() ? 0 : 350);
+  }
+  function reduce0() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function tzAuto() {
-    var s = S(), h = H(); if (!s || !h || U.screen !== 'game' || U.wmode || h.lvAll || document.querySelector('.ov, .sgov, .rvov, .ycov')) return false;
+    var s = S(), h = H(); if (!s || !h || U.screen !== 'game' || U.wmode || h.lvAll || document.querySelector('.ov, .sgov, .rvov, .ycov, .entov')) return false;
     var z = tzOf(U.tab); if (!z || tzSeen(h, z) || !tzOpen(h, z)) return false;
     showTz(z, 'first'); return true;
   }
@@ -14486,7 +14530,8 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'rndclub': (function () { var r = setup.rows[+d.i]; var cl = clubsOf(r.lg); r.club = cl[Math.floor(Math.random() * cl.length)]; render(); })(); break;
       case 'start': startGame(); break;
       case 'totitle': if (U.screen === 'setup') { U.screen = U.world ? 'editor' : (U.onNew ? 'friends' : 'solo'); render(); } else ask('Sair para o menu inicial? O jogo é gravado primeiro.', 'Gravar e sair', function () { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } var lp = saveGame(null, true), cp = saveGame.cloud || Promise.resolve(); Promise.all([lp, cp]).then(function () { U.screen = 'title'; render(); }); }); break;
-      case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; render(); break;
+      case 'beginturn': U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); render(); break;
+      case 'entend': entradaFim(); break;
       case 'avisojogo': JN.set(!JN.on()); break;
       case 'som': if (window.MisterSom) MisterSom.set(!MisterSom.on()); render(); break;
       case 'bigtext': try { localStorage.setItem('mfm_bigtext', bigTextOn() ? '0' : '1'); } catch (e) {} applyBigText(); render(); break;
