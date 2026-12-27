@@ -1,4 +1,4 @@
-var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v256'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -842,7 +842,7 @@ var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.screen === 'handover') return handoverScreen(app);
     if (U.screen === 'match') return matchScreen(app);
     if (U.screen === 'results') return resultsScreen(app);
-    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups();
+    gameScreen(app); cloudChip(); autoUI(); if (U.autoOn && !U.dt) autoStart(); lvPopups(); sgPopups(); rvPopups(); agePopups();
   }
 
   // ---------- v48: nível de treinador, funções desbloqueadas e tutoriais ----------
@@ -1250,6 +1250,30 @@ var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var p = G.rvNext(s.turn); if (p) rvAsk(p);
   }
   function rvBack(p) { return '<div class="rvpk rr0"><div class="rvpat"></div><div class="rvq">?</div><div class="rvlg">' + esc(myClub().name) + '</div></div>'; }
+  // ---------- v256: Juniores que fizeram 19 anos têm de subir à equipa principal ou ser dispensados (fila de popups, um de cada vez) ----------
+  function agePopups() {
+    var s = S(); if (!s || U.screen !== 'game' || U.wmode || document.querySelector('.ov, .sgov, .rvov')) return;
+    if (ON.code && s.turn !== ON.slot) return;
+    if (U.tab === 'youth') U.agSkip = null;
+    var p = G.ageOuts(H().club).filter(function (x) { return !(U.agSkip && U.agSkip[x.id]); })[0]; if (!p) return;
+    ageAsk(p);
+  }
+  function ageAsk(p) {
+    var h = H(), n = G.ageOuts(h.club).length, I = G.ageOutInfo(p), r = rarI(p), c = myClub(), blind = !!p.rq;
+    var st = function (l, v) { return '<span><small>' + l + '</small><b>' + v + '</b></span>'; };
+    var rar = blind ? '<span class="dim">Raridade por descobrir</span>' : r >= 0 ? '<span class="rarb r' + r + '">' + G.RAR[r].n + '</span>' : '<span class="dim">Raridade ?</span>';
+    var wl = I.sent ? 'Volta com o contrato que tinha (' + money(I.wage) + '/sem)' : 'Salário na equipa principal: cerca de <b>' + money(I.wage) + '/sem</b>';
+    closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov ageov"><div class="modal ageask" data-stop="1" role="alertdialog" aria-label="Júnior com 19 anos">' +
+      '<div class="agehd"><span class="dim">🎓 Idade máxima dos Juniores' + (n > 1 ? ' · ' + n + ' à espera' : '') + '</span><h2>' + esc(G.fullName(p)) + ' fez ' + p.age + ' anos</h2></div>' +
+      '<div class="agebd"><div class="agepl"><span class="agev">' + avFor(p, 64) + '</span><div class="agei"><div>' + posTag(p.pos) + ' ' + flagH(p.nat, 1) + ' ' + rar + '</div><div>' + starStr(G.starsPA(p, c.id)) + '</div></div><div class="ageq"><b>' + q(p) + '</b><small>QUAL.</small></div></div>' +
+      '<div class="agest">' + st('J', p.ya || 0) + st('G', p.yg || 0) + st('A', p.yas || 0) + st('Nota', p.ya ? (p.yrt / p.ya).toFixed(1) : '–') + st('Idade', p.age) + '</div>' +
+      '<p class="agetx">Já não pode continuar nos Juniores. Tens de decidir: <b>subir à equipa principal</b> (' + wl + ') ou <b>dispensar</b> (indemnização ' + money(I.comp) + '). Sem decidir, os dias não avançam.</p>' +
+      (blind ? '<p class="agewh">🔍 Descobre primeiro a raridade para decidires com todos os dados.</p>' : !I.can ? '<p class="agewh">⚠ ' + esc(I.why) + '</p>' : '') + '</div>' +
+      '<div class="row agebt">' + (!I.can && !blind ? '<button data-act="agelater" data-p="' + p.id + '">Ver plantel</button>' : '') + '<span class="grow"></span>' +
+      (blind ? '<button class="pri" data-act="rvopen" data-p="' + p.id + '">🔍 Descobrir raridade</button>' :
+        '<button class="bad" data-act="agedis" data-p="' + p.id + '">Dispensar</button><button class="pri" data-act="ypromote" data-p="' + p.id + '"' + (I.can ? '' : ' disabled') + '>⬆ Subir à equipa principal</button>') + '</div></div></div>');
+  }
   function rvAsk(p) {
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov rvaskov"><div class="modal rvask" data-stop="1"><div class="rvmini">' + rvBack(p) + '</div><div class="rvtx"><div class="dim">🔍 Momento da verdade</div><h2 style="margin:2px 0 6px">Raridade por descobrir</h2>' +
@@ -2529,6 +2553,7 @@ var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var h = H(), s = S(), out = [];
     var rq = (h.reqs || []).filter(function (r) { return r.st === 'open'; });
     if (rq.length) out.push({ ic: '📨', t: '<b>' + rq.length + '</b> pedido' + (rq.length === 1 ? '' : 's') + ' de jogadores à espera de resposta', tab: 'dress' });
+    var ao = G.ageOuts(h.club); if (ao.length) out.push({ ic: '🎓', t: '<b>' + ao.length + '</b> júnior' + (ao.length === 1 ? '' : 'es') + ' com 19 anos: subir à equipa principal ou dispensar', tab: 'youth' });
     var tr = G.squad(h.club).filter(function (p) { return p.trial && p.trial.c === h.club && p.trial.end <= G.nowT(); });
     tr.forEach(function (p) { out.push({ ic: '🧪', t: 'Experiência de <b>' + esc(G.fullName(p)) + '</b> terminou: decide', tab: 'squad' }); });
     return out;
@@ -6305,7 +6330,7 @@ var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'rvgo': rvGo(+d.p); break;
       case 'rvwhy': (function () { var p = S().players[+d.p]; if (p) toast('🔍 ' + G.pname(p) + ': ' + rvNeed(p).txt + '. Nessa altura aparece o botão Descobrir raridade (aqui e na ficha dele).'); })(); break;
       case 'rvopen': rvGo(+d.p, document.querySelector('.ov .pc3') ? 'ficha' : null); break;
-      case 'rvlater': G.rvLater(S().turn, +d.p); autosaveSoon(); closeOv(); toast('Fica para depois: o botão Descobrir raridade está na ficha dele e na Academia.'); break;
+      case 'rvlater': G.rvLater(S().turn, +d.p); autosaveSoon(); closeOv(); toast('Fica para depois: o botão Descobrir raridade está na ficha dele e na Academia.'); agePopups(); break;
       case 'rwdone': G.rwDone(S().turn); rwSave(); closeOv(); if (G.rwCur(H())) { showRw(); } else render(); break;
       case 'rwficha': G.rwDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); break;
       case 'invuse': invUse(d.k); break;
@@ -6390,7 +6415,9 @@ var APP_V='v255'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'wallet': openWallet(); break;
       case 'clren': openClubName(); break;
       case 'clrensave': (function () { var r = G.clubRename(S().turn, $('#clnm').value); if (!r.ok) { $('#clerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast('O clube passou a chamar-se ' + myClub().name + '.'); })(); break;
-      case 'closeov': closeOv(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
+      case 'agelater': U.agSkip = U.agSkip || {}; U.agSkip[+d.p] = 1; closeOv(); gotoTab('squad'); toast('Faz espaço no plantel principal (máx. 30) ou dispensa o júnior. Ao voltares à Academia, a decisão reaparece.', true); break;
+      case 'agedis': (function () { var pp = S().players[+d.p]; if (!pp) return; ask('Dispensar ' + esc(G.fullName(pp)) + ' (' + pp.age + ' anos)? Indemnização de ' + money(G.releaseComp(pp)) + '. Fica livre no mercado.', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); closeOv(); render(); }); })(); break;
+      case 'closeov': closeOv(); agePopups(); U.wtRO = 0; if (U.wtBack) { U.wtBack = 0; if (U.wtP) wtPick(); } break;
       case 'wtpl': U.wtBack = 1; U.wtRO = U.ytm !== 'yt' && !U.wmode; openPlayer(+d.p); break;
       case 'pname': (function () { var p = S().players[+d.p]; if (!p) return; closeOv();
         if (!S().mundo && G.mmOf(H()) < G.MM.player) { toast('Precisas de ' + G.MM.player + ' moedas Mister (tens ' + G.mmOf(H()) + ').', true); return; }

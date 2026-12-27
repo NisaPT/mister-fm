@@ -2614,3 +2614,14 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .mmfx .mmplus { position: absolute; left: 0; top: 0; font: 900 .38em/1 system-ui, sans-serif; color: #ffd45a; text-shadow: 0 0 .2em #ffb02e, 0 .05em .15em #000; white-space: nowrap; opacity: 0; }
 .walchip.mmhit { background: #2ecc5f33; transition: background .3s; }
 .wal-how { font-size: 13px; line-height: 1.4; text-align: left; margin: 8px 0 10px; } .wal-how ul { margin: 2px 0 8px; padding-left: 18px; }
+
+/* v256: popup dos Juniores que fizeram 19 anos (subir ou dispensar) */
+.ageask { width: min(480px, 94vw); max-height: 92vh; overflow-y: auto; }
+.ageask .agehd h2 { margin: 2px 0 8px; font-size: 20px; }
+.ageask .agepl { display: flex; align-items: center; gap: 12px; }
+.ageask .agei { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ageask .ageq { text-align: center; } .ageask .ageq b { display: block; font-size: 26px; line-height: 1; } .ageask .ageq small { font-size: 10px; opacity: .7; }
+.ageask .agest { display: flex; gap: 6px; margin: 10px 0; } .ageask .agest span { flex: 1; text-align: center; background: rgba(255,255,255,.06); border-radius: 8px; padding: 4px 2px; } .ageask .agest small { display: block; font-size: 10px; opacity: .7; }
+.ageask .agetx { margin: 6px 0; font-size: 14px; } .ageask .agewh { margin: 6px 0; font-size: 13px; color: #e0903a; }
+.ageask .agebt { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+@media (max-height: 420px) { .ageask { padding: 10px 14px; } .ageask .agehd h2 { font-size: 17px; margin-bottom: 4px; } .ageask .agest { margin: 6px 0; } .ageask .agetx { font-size: 12.5px; margin: 4px 0; } .ageask .agebt { margin-top: 6px; } }
