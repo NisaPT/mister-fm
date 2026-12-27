@@ -35,7 +35,8 @@
   // v194: som da intro (6 s). Alinhado com a animação: swell suave, 6 notas (uma por letra) e brilho final. Corre num barramento próprio para poder parar ao saltar.
   var ib = null;
   var introLive = false;
-  function introStop() { introLive = false; try { if (ib && ctx) { ib.gain.cancelScheduledValues(ctx.currentTime); ib.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); } } catch (e) {} ib = null; }
+  // v260: o silêncio é cortado à saída (ib = ganho final, depois do reverb) e o nó é desligado: no iPhone/Safari o fade só no barramento deixava o reverb (e o resto agendado) a tocar depois de saltar.
+  function introStop() { introLive = false; var o = ib; ib = null; if (!o) return; try { var n = ctx.currentTime; o.gain.cancelScheduledValues(n); o.gain.setValueAtTime(0, n); } catch (e) {} try { o.gain.value = 0; } catch (e) {} try { o.disconnect(); } catch (e) {} setTimeout(function () { try { o.disconnect(); } catch (e) {} }, 80); }
   // v225: som da abertura realista, só agudos (sem sintetizador): foguetes de fogo de artifício feitos de ruído filtrado + envolventes + reverberação.
   // Lançamento (silvo + sopro), rebentamento (estalo seco + corpo + ar), chuva de estalidos (crackle) e eco do espaço (convolução). Nada abaixo de ~700 Hz.
   // Sincronizado com o vídeo (explosão às 6,0 s) e com o nome (cada letra = um foguete que rebenta; finale às 13,9 s). getT(): segundos desde o início (0 = início do vídeo); base = 10 quando só há a animação do nome. Devolve true se agendou.
@@ -51,7 +52,7 @@
         // reverberação: resposta ao impulso de ruído brilhante a decair (2,4 s, estéreo)
         var rl = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, rl, c.sampleRate);
         for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch), pv = 0; for (var i = 0; i < rl; i++) { var w = Math.random() * 2 - 1; d[i] = (w - pv * 0.6) * Math.pow(1 - i / rl, 2.6) * 0.5; pv = w; } }
-        rv.buffer = ir; wet.gain.value = 0.55; rv.connect(wet); wet.connect(cp); bus.connect(cp); cp.connect(mg); ib = bus;
+        rv.buffer = ir; wet.gain.value = 0.55; rv.connect(wet); wet.connect(cp); bus.connect(cp); var fin = c.createGain(); cp.connect(fin); fin.connect(mg); ib = fin;
         var nl = c.sampleRate * 3, nb = c.createBuffer(1, nl, c.sampleRate), nd = nb.getChannelData(0); for (var k0 = 0; k0 < nl; k0++) nd[k0] = Math.random() * 2 - 1; // ruído partilhado
         var ev = function (at, fn) { if (at >= el - 0.02) fn(Math.max(t0 + at, c.currentTime)); };
         function nz(t, d, o) { // ruído filtrado: f1→f2, Q, ataque a, volume v, reverb o.w, posição o.pan
@@ -127,5 +128,6 @@
   }
   // toque discreto nos botões (só em <button> e ligações com data-act, nunca em campos de texto)
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('button,[data-act]'); if (b && !b.disabled) play('tap'); }, true);
+  try { addEventListener('pagehide', introStop); } catch (e) {}
   window.MisterSom = { play: play, intro: introPlay, introStop: introStop, live: function () { return introLive; }, on: enabled, set: function (v) { setOn(v); if (v) { unlocked = true; play('notif'); } } };
 })();
