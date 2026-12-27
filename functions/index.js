@@ -51,3 +51,6 @@ Object.assign(exports, require('./conta-inativa'));
 
 // v207: Torneio Jovem ao vivo (o servidor joga, o telemóvel só decide)
 Object.assign(exports, require('./torneio-vivo'));
+
+// v242: Torneios online abertos desde o nível 8 (ver torneio-online.js)
+Object.assign(exports, require('./torneio-online'));

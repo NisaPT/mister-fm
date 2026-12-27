@@ -1,4 +1,4 @@
-// v242: faixa «Guia» visível em cada página (node tools/v242-guia.js)
+// v243: faixa «Guia» visível em cada página (node tools/v243-guia.js)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
         ok(!r.pw, `${w}x${h} ${t}: sem scroll horizontal da página`); if (h < 521) ok(r.h <= 34, `${w}x${h} ${t}: faixa ${Math.round(r.h)}px ≤ 34`); }
     }
     ok(n >= 15, `${w}x${h}: ${n} páginas com guia`);
-    await clear(); await p.click('.rail2 [data-act=tab][data-t=squad]'); await clear(); await p.screenshot({ path: `/tmp/v242-squad-${w}.png` });
+    await clear(); await p.click('.rail2 [data-act=tab][data-t=squad]'); await clear(); await p.screenshot({ path: `/tmp/v243-squad-${w}.png` });
     await p.click('.pg-guide .pgg-x'); ok(!(await p.$('.pg-guide')), '✕ esconde'); 
     ok(await p.evaluate(() => JSON.parse(localStorage.getItem('mister.guide')).squad === 1), 'guardado em localStorage');
     await clear(); await p.click('.rail2 [data-act=tab][data-t=help]'); await clear(); await p.click('[data-act=guideon]'); await clear();

@@ -313,7 +313,7 @@ async function publicar(G, antes, dono, resultados, tick, estat, vmap) {
     vistos[o.uid] = { c, r, h, hora };
     if (h.fer) b.set(dbm().collection('clubes').doc(String(c.id)), { visto: FieldValue.serverTimestamp(), avisado: false }, { merge: true }); // v234: Modo Férias: o clube não fica livre por inatividade enquanto durar (máx. 14 dias, 1 vez por 30; engine feriasLigar)
     const E = estat[o.uid] || {};
-    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
+    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, nivel: G.coachLv(h), lg: c.lg, tier: (S.leagues[c.lg] || {}).tier || 0, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
       // v201: registo «missão + dia» (só o servidor escreve): missões feitas e moedas pagas por dia
       ...(h.dm && h.dm.d ? { missoes: { [h.dm.d]: { feitas: Object.keys(h.dm.ok || {}), moedas: h.dm.c || 0 } } } : {}),
       // v201: registo do Torneio Jovem (pontos de evolução pagos por dia; os tetos por jogador estão no motor)
