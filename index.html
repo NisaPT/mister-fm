@@ -2609,6 +2609,10 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .ov .modal { border: 1px solid #ffffff2b; border-top: 4px solid #d9b865; border-radius: 16px; background: linear-gradient(180deg, #10251a, #07110d 70%); }
 
 .hqbox li.hqh { display: block; border: 0; padding: 10px 0 2px; font: 700 12px/1.2 var(--fd); letter-spacing: .08em; text-transform: uppercase; color: #d9b865; } .hqbox li.hqh:first-of-type { padding-top: 0; }
+
+/* v250: moeda Mister a saltar para a carteira */
+.mmfx { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; will-change: transform, opacity; display: flex; align-items: center; gap: 6px; } .mmfx .gcoin { filter: drop-shadow(0 6px 10px #0009); } .mmfx b { font: 800 22px/1 system-ui, sans-serif; color: #f0d98f; text-shadow: 0 2px 6px #000c; } .walchip.mmhit { background: #2ecc5f33; transition: background .3s; }
+.wal-how { font-size: 13px; line-height: 1.4; text-align: left; margin: 8px 0 10px; } .wal-how ul { margin: 2px 0 8px; padding-left: 18px; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8637,7 +8641,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v249'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v250'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11099,6 +11103,7 @@ if (typeof module !== 'undefined') module.exports = G;
   var HELPX = {
     title: ['Como se joga', ['És o treinador e gestor de um clube. Escolhes a equipa, a tática e os negócios.', 'Começa em <b>Nova carreira</b> ou continua a que já tens. O jogo grava sozinho.', 'Dentro do jogo, o <b>?</b> explica o menu onde estás.']],
     setup: ['Novo jogo', ['Escreve o teu nome, escolhe o país, a divisão e o clube.', 'As estrelas indicam a força do clube: quanto mais fraco, mais difícil.', 'Carrega em <b>Assinar contrato</b> para começar.']],
+    home: ['Painel', ['<b>Moedas Mister</b> (a moeda verde ao lado do dinheiro): ganhas <b>+1</b> por vitória e <b>+25</b> por cada título; gastas <b>3</b> a mudar o nome de um jogador e <b>50</b> a mudar o do clube (a 1.ª vez é grátis). Toca na carteira para ver os detalhes.']],
     squad: ['Plantel', ['Mudar o nome de um jogador custa <b>3 moedas Mister</b> de cada vez.']],
     transfers: ['Mercado', ['Numa proposta podes usar dinheiro, prestações, bónus, percentagem de venda futura e até 3 jogadores na troca.', 'Os botões −10% e +10% ajustam o valor.']],
     deal: ['Negociar', ['<b>Valor</b>: o que se paga pela transferência. Os botões −10% e +10% ajustam-no.', '<b>Pagamento</b>: de uma vez ou em 2 ou 3 prestações anuais.', '<b>Bónus</b>: valor extra se o jogador chegar a um número de jogos ou de golos.', '<b>Venda futura</b>: percentagem da próxima venda.', 'Podes juntar até 3 jogadores à troca.']],
@@ -11126,7 +11131,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var h = H(), c = myClub(); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Carteira</h2>' +
       '<div class="wal-g"><div><i>💰</i><span>Dinheiro do clube</span><b>' + money(c.bal) + '</b></div><div class="gold">' + GCOIN + '<span>Moedas Mister</span><b>' + G.mmOf(h) + '</b></div></div>' +
-      '<p class="dim">Ganhas <b>1</b> moeda por vitória e <b>25</b> por cada título. Mudar o nome de um jogador custa <b>3</b>; o do clube é grátis a 1.ª vez e depois <b>50</b>.</p>' +
+      '<div class="wal-how"><b>Como ganhar</b><ul><li>Começas com <b>' + G.MM.start + '</b> moedas.</li><li><b>+' + G.MM.win + '</b> por cada vitória (campeonato ou taça).</li><li><b>+' + G.MM.title + '</b> por cada título no fim da época (liga, taça nacional, Liga dos Campeões, Liga Europa ou Liga Conferência).</li></ul><b>Como gastar</b><ul><li>Mudar o nome de um jogador: <b>' + G.MM.player + '</b> de cada vez.</li><li>Mudar o nome do clube: a 1.ª vez é grátis, depois <b>' + G.MM.club + '</b>.</li></ul></div>' +
       (U.mundo ? '' : '<button class="pri" data-act="clren">✏️ Mudar o nome do clube</button>') + '</div></div>');
   }
   function openClubName() {
@@ -11274,9 +11279,37 @@ if (typeof module !== 'undefined') module.exports = G;
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
     fitInbox(); requestAnimationFrame(fitInbox);
-    thRestore(m); uiSave();
+    thRestore(m); uiSave(); mmFx(h);
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
     else if (snap) scrollBack(snap);
+  }
+  // v250: moeda Mister ganha = a moeda salta para a frente do ecrã e sobe para a carteira (só visual, não mexe em valores; sem movimento se o aparelho pedir menos movimento)
+  function mmFx(h) {
+    try {
+      var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
+      if (!P || P.k !== k || P.s !== S()) { U.mmP = { k: k, s: S(), n: n }; return; }
+      if (n <= P.n) { P.n = n; return; }
+      var chip = document.querySelector('.walchip .gcoin'); if (!chip || !chip.getBoundingClientRect().width) return; // sem carteira visível: fica para o próximo ecrã
+      var d = n - P.n; P.n = n;
+      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, box = chip.closest('.walchip');
+      var pulse = function () { if (box && box.animate && !calm) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); else if (box) { box.classList.add('mmhit'); setTimeout(function () { box.classList.remove('mmhit'); }, 900); } };
+      if (calm || !document.body.animate) { pulse(); return; }
+      var r = chip.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, sz = Math.round(Math.max(46, Math.min(84, Hh * 0.2)));
+      var el = document.createElement('div'); el.className = 'mmfx'; el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<span class="gcoin" style="font-size:' + sz + 'px">M</span>' + (d > 1 ? '<b>+' + d + '</b>' : '');
+      document.body.appendChild(el);
+      var cx = W / 2 - sz * 0.625, cy = Hh * 0.52 - sz * 0.625, tx = r.left + r.width / 2 - sz * 0.625, ty = r.top + r.height / 2 - sz * 0.625, sc = (r.width || 18) / (sz * 1.25);
+      var a = el.animate([
+        { transform: 'translate(' + cx + 'px,' + (cy + 70) + 'px) scale(.15)', opacity: 0, offset: 0 },
+        { transform: 'translate(' + cx + 'px,' + (cy - 30) + 'px) scale(1.25)', opacity: 1, offset: .22, easing: 'ease-out' },
+        { transform: 'translate(' + cx + 'px,' + (cy + 18) + 'px) scale(1)', opacity: 1, offset: .38, easing: 'ease-in' },
+        { transform: 'translate(' + cx + 'px,' + (cy - 12) + 'px) scale(1.06)', opacity: 1, offset: .5, easing: 'ease-out' },
+        { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(1)', opacity: 1, offset: .62, easing: 'ease-in' },
+        { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', opacity: 1, offset: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }
+      ], { duration: 1500, fill: 'forwards' });
+      var done = function () { if (el.parentNode) el.remove(); pulse(); };
+      a.onfinish = done; a.oncancel = done; setTimeout(function () { if (el.parentNode) done(); }, 2600);
+    } catch (e) {}
   }
   // v173: simular rápido (ideia 1 do Bruno). Encadeia o fim de vez + jogar jornada sem jogo ao vivo; não mexe no motor nem nos saves
   function fastOk() { var s = S(); return !!s && !U.mundo && !ON.code && !U.wmode && s.humans.length === 1 && s.pass == null && !s.mday; }
