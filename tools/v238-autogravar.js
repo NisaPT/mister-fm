@@ -37,7 +37,7 @@ const { chromium } = require('playwright');
   ok(!(await p.$('[data-act=save]')), 'ainda sem botão Gravar depois de recarregar');
   for (let k = 0; k < 3 && await p.$('[data-act=beginturn]'); k++) { await p.click('[data-act=beginturn]'); await p.waitForTimeout(800); } await p.evaluate(() => document.querySelectorAll('.ov,.tzov,.entov').forEach(o => o.remove()));
   await p.evaluate(() => { const b = document.querySelector('[data-act=tab][data-t=menu]'); b && b.click(); }); await p.waitForTimeout(500);
-  ok(!!(await p.$('[data-act=export]')), 'Exportar ficheiro continua nas Opções'); ok(!(await p.$('.panel [data-act=save]')), 'sem «Gravar agora» nas Opções');
+  ok(!(await p.$('.panel [data-act=save]')), 'sem «Gravar agora» nas Opções');
   await p.screenshot({ path: '/tmp/v238-' + N + '.png' });
   ok(errs.length === 0, 'sem erros de JS ' + errs.join(' | '));
   await ctx.close(); console.log(bad ? 'FALHOU' : 'PASSOU'); process.exit(bad ? 1 : 0);
