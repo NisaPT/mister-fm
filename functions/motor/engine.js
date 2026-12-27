@@ -2287,14 +2287,15 @@ var G = (function () {
     // camadas jovens: promoção, dispensas e nova fornada
     buildIndex();
     S.clubs.forEach(function (c) {
-      var lvl = teamLevel(c.rep), prom = [], rel = [], ups = [];
+      var lvl = teamLevel(c.rep), prom = [], rel = [], ups = [], late = [];
       ensureFac(c); if (c.human < 0) { FAC_KEYS.forEach(function (k) { c[k] = facBase(c, k); }); c.tix = 1; }
       youthOf(c.id).slice().forEach(function (p) {
         p.rdy = 0;
         var e = escOf(p);
         if (e < JUN) { if (p.age >= ESC[e + 1].a0) { p.esc = e + 1; ups.push(p); } return; } // sobe só um escalão de cada vez
         var ready = p.ca >= lvl - 26 || p.pa >= lvl + 18, ok = p.ca >= lvl - 30 || p.pa >= lvl + 8;
-        if (p.age >= 19 || (c.human < 0 && p.age >= 18 && ready)) {
+        if (c.human >= 0) { if (p.age >= 19) late.push(p); return; } // v254: num clube humano, quem faz 19 anos fica à espera de decisão (ageOuts): subir ou dispensar
+        if (p.age >= 19 || (p.age >= 18 && ready)) {
           if (ok && squad(c.id).length < (c.human < 0 ? 26 : 30)) { moveIdx(p, c.id, 0); p.wage = wageFor(p.ca, p.age); p.cy = S.season + RT() * ri(2, 4); p.val = valueOf(p); prom.push(p); }
           else { moveIdx(p, -1); p.listed = false; rel.push(p); }
         }
@@ -2305,6 +2306,7 @@ var G = (function () {
       if (c.human >= 0) {
         var h = S.humans[c.human];
         if (ups.length) msg(h, 'Subidas de escalão na academia', [2, 1, 0].map(function (e) { var L = ups.filter(function (p) { return p.esc === e + 1; }); return L.length ? '<b>' + ESC[e].n + ' → ' + ESC[e + 1].n + ':</b> ' + L.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + pname(p) + '</a> (' + p.age + ')'; }).join(', ') : ''; }).filter(Boolean).join('<br>') + '<br><span class="dim">Cada jovem sobe um escalão de cada vez, quando tem idade para isso.</span>');
+        if (late.length) { rarCheck(); msg(h, '🎓 Juniores que fizeram 19 anos: decide', 'Chegaram à idade máxima dos Juniores: ' + late.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a>'; }).join(', ') + '. Cada um tem de <b>subir à equipa principal</b> ou ser <b>dispensado</b>. Não dá para avançar os dias sem decidir.'); }
         if (prom.length || rel.length) msg(h, 'Juniores que fizeram 19 anos', (prom.length ? 'Subiram à equipa principal: ' + prom.map(function (p) { return pname(p) + ' (' + POS_PT[p.pos] + ', qual. ' + Math.round(p.ca / 2) + ')'; }).join(', ') + '. ' : '') + (rel.length ? 'Libertados por não terem nível: ' + rel.map(pname).join(', ') + '. Ficam disponíveis no mercado de jovens.' : ''));
         kids.sort(function (a, b) { return b.pa - a.pa; });
         if (kids.length) msg(h, 'Nova fornada na academia', 'Chegaram ' + kids.length + ' jovens aos ' + ESC[e0].n + ' (academia nível ' + c.ac + '). Os mais promissores: ' + kids.slice(0, 3).map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ', potencial ' + '★'.repeat(Math.floor(starsPA(p, c.id))) + ')'; }).join(', ') + '.');
@@ -2407,6 +2409,11 @@ var G = (function () {
   }
   function freeKids() { var o = []; for (var k in S.players) { var p = S.players[k]; if (p.club < 0 && p.age <= 18) o.push(p); } return o; }
   // v105: subir ao plantel principal exige um contrato profissional (o primeiro): promoteCheck valida, promoteDo muda o jogador, promoteYouth faz as duas com o contrato por defeito
+  // v254: juniores com 19 anos ou mais num clube humano: têm de subir à equipa principal ou ser dispensados antes de os dias avançarem.
+  // Calculado de cada vez (sem marca guardada), por isso vale também para saves antigos. O mais velho primeiro, depois a melhor qualidade.
+  function ageOuts(cid) { var c = S.clubs[cid]; if (!c || c.human < 0) return []; return juniors(cid).filter(function (p) { return p.age >= 19 && p.own < 0; }).sort(function (a, b) { return b.age - a.age || b.ca - a.ca || a.id - b.id; }); }
+  function ageOutNext(hIdx) { var h = S.humans[hIdx]; return h ? ageOuts(h.club)[0] || null : null; }
+  function ageOutInfo(p) { var ck = promoteCheck(p.id); return { can: ck.ok, why: ck.ok ? '' : ck.txt, wage: Math.max(sentContract(p) ? p.w0 : p.wage, sentContract(p) ? 0 : wageFor(p.ca, p.age)), comp: releaseComp(p), sent: sentContract(p) }; }
   function promoteCheck(pid) {
     var p = S.players[pid], c = p && S.clubs[p.club];
     if (!p || !p.yth) return { ok: false, txt: 'Este jogador não está na academia.' };
@@ -4795,7 +4802,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, ageOuts: ageOuts, releaseComp: releaseComp, ageOutNext: ageOutNext, ageOutInfo: ageOutInfo, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, mundoMigrar: mundoMigrar, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
