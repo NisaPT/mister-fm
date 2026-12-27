@@ -1,4 +1,4 @@
-var APP_V='v236'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v237'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -852,6 +852,7 @@ var APP_V='v236'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.screen === 'join') return joinScreen(app);
     if (U.screen === 'handover' && ON.code && S() && S().turn !== ON.slot) return waitScreen(app);
     if (U.screen === 'handover' && ON.code && S() && S().turn === ON.slot) { if (S().mday) { U.screen = 'match0'; setTimeout(playMine, 0); return; } U.screen = 'game'; U.msgSel = null; }
+    if (U.screen === 'handover' && !ON.code && S() && S().humans.length === 1) { U.screen = 'game'; U.tab = 'home'; U.msgSel = null; entrada(); } // v237: com 1 treinador não há ecrã «É a vez de…»: entra direto no jogo
     if (U.screen === 'handover') return handoverScreen(app);
     if (U.screen === 'match') return matchScreen(app);
     if (U.screen === 'results') return resultsScreen(app);
