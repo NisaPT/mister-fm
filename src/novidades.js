@@ -5,7 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 263, n: [['⚽', 'Jogo em direto em ecrã completo', 'O campo ocupa o ecrã todo, com o placar e os botões por cima. As bolinhas mostram o número da camisola.'], ['🟨', 'Marcadores e cartões', 'Nova aba «Marcadores» com golos, assistências e cartões de cada equipa. A aba das substituições ficou só com notas e trocas.'], ['🏆', 'Competição sempre visível', 'Vês em baixo, no canto, se o jogo é de campeonato, taça ou outra competição.']] },
+  { v: 264, n: [['⚽', 'Jogo em direto em ecrã completo', 'O campo ocupa o ecrã todo, com o placar e os botões por cima. As bolinhas mostram o número da camisola.'], ['🟨', 'Marcadores e cartões', 'Nova aba «Marcadores» com golos, assistências e cartões de cada equipa. A aba das substituições ficou só com notas e trocas.'], ['🏆', 'Competição sempre visível', 'Vês em baixo, no canto, se o jogo é de campeonato, taça ou outra competição.']] },
   { v: 262, n: [['🔊', 'Sons de estádio', 'Público a vibrar durante o jogo, apito do árbitro, chutos, defesas, golos e cartões. Nas Opções podes ligar, desligar e ajustar o volume.']] },
   { v: 261, n: [['🔇', 'Som da abertura', 'No iPhone, o som da abertura já pára quando tocas para saltar.']] },
   { v: 260, n: [['🏆', 'Tática do torneio igual à do solo', 'O botão «Tática» dos torneios online abre o mesmo ecrã da Tática: campo, banco, sistema, mentalidade e instruções. Só com os convocados, e não muda a tática do teu jogo a solo.']] },

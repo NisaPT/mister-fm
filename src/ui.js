@@ -1,4 +1,4 @@
-var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v264'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5308,7 +5308,7 @@ var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<svg class="lpitch" viewBox="0 0 200 110" preserveAspectRatio="none">' + net + '<rect x="6" y="2" width="188" height="106" rx="1" class="pl"/><line x1="100" y1="2" x2="100" y2="108" class="pl"/>' + ar +
       '<rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" class="gl"/><rect x="2.4" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/><rect x="194" y="' + y0 + '" width="3.6" height="' + g + '" fill="url(#net)"/></svg>';
   }
-  // v263: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
+  // v264: número da camisola dentro da bolinha (por posição; quem entra fica com o primeiro livre a partir do 12)
   var SHIRT = { GK: [1, 25], DR: [2, 15], DL: [3, 14], DC: [4, 5, 15, 16], DM: [6, 14, 18], MC: [8, 6, 16, 17], HM: [6, 8], MR: [7, 17], ML: [11, 19], WR: [7, 17], WL: [11, 19], AM: [10, 20], ST: [9, 19, 21], CF: [9] };
   function shirtNo(L, p) {
     var m = L.nums || (L.nums = {}), id = p.p.id; if (m[id]) return m[id].n;
@@ -5870,7 +5870,7 @@ var APP_V='v263'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
   }
-  // v263: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
+  // v264: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
   function drawGc(force) {
     var L = U.live, M = L.m, el = $('#gcw'); if (!el) return; if (!force && L.tab !== 'gc') return;
     var P = S().players, nm = function (id) { var p = P[id]; return p ? esc(G.pname(p)) : '?'; };
