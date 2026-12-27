@@ -157,4 +157,7 @@ const aPares = (R) => R.j.map((x) => [x.c, x.f]);
 const deJogada = (pares, res) => ({ j: pares.map((p, i) => ({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null })) });
 const aJogada = (R) => ({ jogos: R.j.map((x) => [x.c, x.f]), res: R.j.map((x) => ({ g: x.g, pen: x.pen })) });
 
-module.exports = { dePares, aPares, deJogada, aJogada, TIPOS, MAX_POR_TIPO, FECHO_MS, MAX_TROCAS, MAX_SUBIDA_CA, ESCALOES, LIM, idLobby, escalaoDe, decidir, rng, validar, trocaOk, escolherIA, as21, diaLx, primeiraRondaMs, rondaEm, fechaEm, calendarioLiga, chaveTaca, arrancar, vencedor, proximaTaca, tabela };
+// teto do escalão: depois de arrancar, a equipa nunca pode ficar mais forte do que o escalão da edição (E1 é o mais forte)
+const acimaDoEscalao = (escEdicao, media) => escIdx(escalaoDe(media)) < escIdx(escEdicao);
+
+module.exports = { acimaDoEscalao, dePares, aPares, deJogada, aJogada, TIPOS, MAX_POR_TIPO, FECHO_MS, MAX_TROCAS, MAX_SUBIDA_CA, ESCALOES, LIM, idLobby, escalaoDe, decidir, rng, validar, trocaOk, escolherIA, as21, diaLx, primeiraRondaMs, rondaEm, fechaEm, calendarioLiga, chaveTaca, arrancar, vencedor, proximaTaca, tabela };

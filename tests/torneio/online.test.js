@@ -138,3 +138,11 @@ test('o motor do servidor não ficou sujo depois de jogar (jogadores de bancada 
   const antes = Object.keys(G.S.players).length, a = C.validar(retrato(pool.filter((x) => x.esc === 'E2')[0].id), OPC).retrato;
   J.jogar(G, a, a, 'z', false); assert.equal(Object.keys(G.S.players).length, antes);
 });
+
+test('teto do escalão: depois de arrancar não se fica mais forte do que a edição (v245 Sofia)', () => {
+  assert.ok(C.acimaDoEscalao('E4', 120));   // Elite numa edição Base: recusado
+  assert.ok(C.acimaDoEscalao('E3', 95));    // Alto numa edição Médio: recusado
+  assert.ok(!C.acimaDoEscalao('E4', 60));   // dentro do escalão
+  assert.ok(!C.acimaDoEscalao('E3', 40));   // mais fraco é sempre permitido
+  assert.ok(!C.acimaDoEscalao('E1', 172));
+});

@@ -38,10 +38,16 @@ function retratoDe(req) {
   if (badName(v.retrato.clube)) throw new HttpsError('invalid-argument', 'O nome do clube não é permitido nos torneios online. Muda-o no jogo e tenta outra vez.');
   return v;
 }
+// contas banidas no Modo Online (treinadores/{uid}.banido) também não jogam torneios
+async function naoBanido(uid) {
+  const t = await col('treinadores').doc(uid).get();
+  if (t.exists && t.data().banido) throw new HttpsError('permission-denied', 'Esta conta não pode jogar nos torneios online.');
+}
 const resumoRetrato = (v) => ({ media: v.media, escalao: v.escalao });
 
 exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), tipo = tipoDe(req), T = C.TIPOS[tipo], v = retratoDe(req);
+  await naoBanido(uid);
   await getFirestore().runTransaction(async (tx) => {
     const iRef = col('tjoinsc').doc(uid), iS = await tx.get(iRef), mine = iS.exists ? iS.data() : {}, ja = mine[tipo];
     if (ja && !(ja.ed && Date.now() - ms(ja.desde) > LIVRE_APOS_MS)) throw new HttpsError('already-exists', 'Já estás inscrito neste torneio.');
@@ -73,6 +79,7 @@ exports.tojSair = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
 // trocas: antes de arrancar, o retrato pode ser refeito (mesmo escalão); depois de arrancar, só até 30 min antes do jogo e com limites
 exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), tipo = tipoDe(req), v = retratoDe(req), agora = Date.now();
+  await naoBanido(uid);
   const iS = await col('tjoinsc').doc(uid).get(), ja = iS.exists ? iS.data()[tipo] : null;
   if (!ja) throw new HttpsError('failed-precondition', 'Não estás inscrito neste torneio.');
   if (ja.lobby) {
@@ -84,6 +91,7 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   const eRef = col('tjo').doc(ja.ed), eS = await eRef.get(); if (!eS.exists) throw new HttpsError('not-found', 'Edição não encontrada.');
   const E = eS.data();
   if (E.fim) throw new HttpsError('failed-precondition', 'Este torneio já acabou.');
+  if (C.acimaDoEscalao(E.esc, v.media)) throw new HttpsError('failed-precondition', 'A equipa ficou mais forte do que o escalão deste torneio (' + E.esc + ').');
   if (agora >= C.fechaEm(E.primeiraEm, E.ronda)) throw new HttpsError('failed-precondition', 'A equipa está fechada até ao jogo das 21:00.');
   const qRef = eRef.collection('equipas').doc(chaveU(uid));
   await getFirestore().runTransaction(async (tx) => {
