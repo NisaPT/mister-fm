@@ -1,4 +1,4 @@
-var APP_V='v233'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v236'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2450,8 +2450,7 @@ var APP_V='v233'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="hocrest">' + crest(c, 64) + '</div><div style="font-size:20px;margin:8px 0">' + esc(c.name) + ' <span class="dim">· ' + esc(S().leagues[c.lg].name) + '</span></div>' +
       (nf ? '<p>Próximo jogo: <b>' + esc(club(nf.h).name) + ' – ' + esc(club(nf.a).name) + '</b> <span class="dim">(' + esc(G.compName(nf)) + ', ' + G.weekDate(S().season, nf.w) + ')</span></p>' : '') +
       (unread ? '<p class="acc">Tens ' + unread + ' mensage' + (unread === 1 ? 'm nova' : 'ns novas') + '.</p>' : '') +
-      '<button class="pri" style="font-size:18px;padding:12px 26px" data-act="beginturn">Começar a minha vez ▶</button><br><br>' +
-      '<button class="sm" data-act="menu">Menu</button></div></div>';
+      '<button class="pri" style="font-size:18px;padding:12px 26px" data-act="beginturn">Começar a minha vez ▶</button></div></div>'; // v236: sem botão «Menu» (trocar de jogo e gravar: Opções > Gravar e opções > Os meus jogos)
   }
 
   // ---------- ecrã principal ----------
