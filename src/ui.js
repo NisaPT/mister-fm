@@ -4208,11 +4208,13 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v207: Torneio Jovem AO VIVO. O servidor joga os 4 jogos; aqui só se vê o relato e se mandam decisões (substituição, formação, mentalidade). Sem resposta, o jogo corre sozinho.
   // O resultado e os pontos são só do servidor (somam-se na jornada das 09:00 ou das 20:00); fechar este ecrã não pára o jogo.
   var TJV = { t: null, desde: 0, log: [], res: null, busy: false, ok: false, err: '' };
+  // erros técnicos do Firebase («internal», «not-found», sem rede…) não aparecem em bruto: enquanto o servidor ao vivo não estiver publicado, o jogador vê uma frase simples e «Só simular» continua a funcionar
+  function tjvErro(e, p) { var m = e && e.message, c = e && e.code; if (!m || /^(internal|not-found|unavailable|unknown|network-request-failed|deadline-exceeded|failed to fetch)$/i.test(String(m).trim()) || c === 'functions/internal' || c === 'functions/not-found' || c === 'functions/unavailable') return 'O jogo ao vivo ainda não está disponível. Podes usar «Só simular».'; return m || p; }
   function tjvStop() { if (TJV.t) { clearTimeout(TJV.t); TJV.t = null; } TJV.ok = false; }
   function tjvOpen() {
     var api = MD.api(); if (!api || !api.tjvIniciar || !U.mundo || U.mundo.replay) return toast('O jogo ao vivo só está disponível no Modo Online.', true);
     tjvStop(); TJV.desde = 0; TJV.log = []; TJV.res = null; TJV.err = ''; TJV.ok = true;
-    api.tjvIniciar({}).then(function () { tjvShow(); tjvPoll(); }, function (e) { TJV.ok = false; toast((e && e.message) || 'Não consegui abrir o jogo ao vivo.', true); });
+    api.tjvIniciar({}).then(function () { tjvShow(); tjvPoll(); }, function (e) { TJV.ok = false; toast(tjvErro(e, 'Não consegui abrir o jogo ao vivo.'), true); });
   }
   function tjvPoll(dec) {
     var api = MD.api(); if (!TJV.ok || !api) return; if (TJV.t) { clearTimeout(TJV.t); TJV.t = null; }
@@ -4222,7 +4224,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (r.v && r.v.lances) { if (r.jogo !== TJV.jogo) { TJV.jogo = r.jogo; TJV.log = []; TJV.desde = 0; } r.v.lances.forEach(function (l) { if (l.i >= TJV.desde) { TJV.log.unshift(l); TJV.desde = l.i + 1; } }); }
       TJV.res = r; tjvDraw();
       if (!(r.fim && r.fechado)) TJV.t = setTimeout(function () { tjvPoll(); }, 1300);
-    }, function (e) { TJV.err = (e && e.message) || 'Sem ligação.'; tjvDraw(); if (TJV.ok) TJV.t = setTimeout(function () { tjvPoll(); }, 3000); });
+    }, function (e) { TJV.err = tjvErro(e, 'Sem ligação.'); tjvDraw(); if (TJV.ok) TJV.t = setTimeout(function () { tjvPoll(); }, 3000); });
   }
   function tjvShow() { closeOv(); document.body.insertAdjacentHTML('beforeend', '<div class="ov" id="tjv" role="dialog" aria-modal="true" aria-label="Torneio Jovem ao vivo"><div class="modal" style="width:min(520px,96vw);max-height:94vh;overflow:auto"></div></div>'); tjvDraw(); }
   function tjvDraw() {
@@ -4242,7 +4244,7 @@ var APP_V='v230'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       (TJV.err ? '<p class="dim" role="alert">' + esc(TJV.err) + '</p>' : '') + '<p class="dim" style="margin:6px 0">O jogo corre no servidor: se saíres, a tática continua sozinha e os pontos contam na mesma. Substituições e mudanças de tática têm limites.</p><div class="row"><span class="grow"></span><button data-act="tjvclose">Fechar</button></div>';
     box.innerHTML = h;
   }
-  function tjvDec(d) { if (TJV.busy) return; TJV.busy = true; var api = MD.api(); api.tjvJogar({ desde: TJV.desde, dec: d }).then(function (r) { TJV.busy = false; TJV.res = r; if (r.v) r.v.lances.forEach(function (l) { if (l.i >= TJV.desde) { TJV.log.unshift(l); TJV.desde = l.i + 1; } }); tjvDraw(); }, function (e) { TJV.busy = false; toast((e && e.message) || 'Decisão recusada.', true); }); }
+  function tjvDec(d) { if (TJV.busy) return; TJV.busy = true; var api = MD.api(); api.tjvJogar({ desde: TJV.desde, dec: d }).then(function (r) { TJV.busy = false; TJV.res = r; if (r.v) r.v.lances.forEach(function (l) { if (l.i >= TJV.desde) { TJV.log.unshift(l); TJV.desde = l.i + 1; } }); tjvDraw(); }, function (e) { TJV.busy = false; toast(tjvErro(e, 'Decisão recusada.'), true); }); }
   function tjPlay() {
     if (!U.mundo || U.mundo.replay) return; MD.dm();
     var r = G.torneioJovem(S().turn, MD.dayKey()); if (!r.ok) return toast(r.txt, true);
