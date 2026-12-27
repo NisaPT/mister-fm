@@ -37,7 +37,7 @@ const { chromium } = require('playwright'), C = require('../functions/torneio-on
     await p.screenshot({ path: `/tmp/v249-livre-${w}.png` });
     await p.click('[data-act=onlenter][data-k=taca]'); await p.waitForSelector('.cvr');
     const nSel0 = await p.$$eval('.cvk', l => l.filter(x => x.textContent === '✅').length);
-    ok(nSel0 >= 16 && nSel0 <= 23, 'convocatória pré-selecionada com ' + nSel0);
+    ok(nSel0 >= 18 && nSel0 <= 24, 'convocatória pré-selecionada com ' + nSel0);
     await p.screenshot({ path: `/tmp/v249-convocatoria-${w}.png` });
     const rows = await p.$$('.cvr'); await rows[rows.length - 1].click(); await rows[rows.length - 2].click();
     const btnOk = await p.$eval('#cvok', b => !b.disabled); ok(btnOk, 'botão inscrever ativo');
@@ -45,7 +45,7 @@ const { chromium } = require('playwright'), C = require('../functions/torneio-on
     const T = await p.evaluate(() => window.__T.calls), ins = T.filter(c => c[0] === 'inscrever')[0];
     ok(!!ins, 'inscrever chamado');
     const v = C.validar(ins[2], { formacoes: G.FORMATIONS, talentos: G.TAL });
-    ok(ins[2].jogadores.length >= 16 && ins[2].jogadores.length <= 23, 'só os convocados vão ao servidor (' + ins[2].jogadores.length + ')');
+    ok(ins[2].jogadores.length >= 18 && ins[2].jogadores.length <= 24, 'só os convocados vão ao servidor (' + ins[2].jogadores.length + ')');
     ok(v.ok, 'o retrato real passa o validador do servidor ' + (v.erro || ('média ' + v.media + ' ' + v.escalao)));
     ok(T.filter(c => c[0] === 'estado').every(c => /^E[1-4]$/.test(c[1])), 'estado pede o escalão certo');
     ok(await p.$('[data-act=onlleave][data-k=taca]') != null && await p.$('[data-act=onlconv][data-k=taca]') != null, 'espera: sair e mudar convocatória');

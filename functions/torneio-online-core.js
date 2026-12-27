@@ -13,7 +13,7 @@ const FECHO_MS = 30 * 60e3;       // plantel e tática fecham 30 min antes do jo
 const MAX_TROCAS = 0;             // jogadores novos por ronda: 0 = a convocatória feita na inscrição fica fixa durante o torneio
 const MAX_SUBIDA_CA = 4;          // quanto pode subir a qualidade de um jogador entre rondas (treino no solo)
 const ESCALOES = [{ id: 'E1', min: 115, nome: 'Elite' }, { id: 'E2', min: 90, nome: 'Alto' }, { id: 'E3', min: 65, nome: 'Médio' }, { id: 'E4', min: 0, nome: 'Base' }];
-const LIM = { pmin: 14, pmax: 34, ca: 190, mediaMax: 172, revisao: 158, idadeMin: 15, idadeMax: 42, subs: 9 };
+const LIM = { pmin: 18, pmax: 24, ca: 190, mediaMax: 172, revisao: 158, idadeMin: 15, idadeMax: 42, subs: 9 };
 const POS = ['GK', 'DL', 'DR', 'DC', 'HM', 'MC', 'ML', 'MR', 'WL', 'WR', 'AM', 'ST'];
 const MENT = ['def', 'bal', 'att'];
 
@@ -68,6 +68,7 @@ function validar(r, opts) {
   if (!Array.isArray(r.xi) || r.xi.length !== slots.length) return no('O onze tem de ter ' + slots.length + ' jogadores.');
   const usado = {};
   for (const id of r.xi) { if (!ps[id] || usado[id]) return no('Onze inválido.'); usado[id] = 1; }
+  if (!jogadores.some((j) => j.pos === 'GK')) return no('A convocatória precisa de pelo menos um guarda-redes.');
   const gks = r.xi.filter((id, i) => slots[i] === 'GK').length;
   if (gks !== 1) return no('O onze precisa de um guarda-redes.');
   const subs = (Array.isArray(r.subs) ? r.subs : []).filter((id) => ps[id] && !usado[id]).filter((id, i, a) => a.indexOf(id) === i).slice(0, LIM.subs);
