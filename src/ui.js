@@ -1,4 +1,4 @@
-var APP_V='v253'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v254'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2795,7 +2795,7 @@ var APP_V='v253'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
   // v72: filtros e ordenações ficam guardados (nesta sessão e nas próximas aberturas da app); scroll mantido quando o menu não muda
-  var UI_KEEP = ['calF', 'calV', 'filt', 'sqF', 'sqSort', 'sqDir', 'sqView', 'yView', 'trView', 'msgF', 'fMore', 'thSort', 'awSc', 'stKey'];
+  var UI_KEEP = ['calF', 'calV', 'filt', 'sqF', 'sqSort', 'sqDir', 'sqView', 'yView', 'yEsc', 'trView', 'msgF', 'fMore', 'thSort', 'awSc', 'stKey'];
   function uiSave() { try { var o = {}; UI_KEEP.forEach(function (k) { if (U[k] != null) o[k] = U[k]; }); var j = JSON.stringify(o); if (j !== U.uiJ) { U.uiJ = j; localStorage.setItem('mister.ui', j); } } catch (e) {} }
   (function () { try { var o = JSON.parse(localStorage.getItem('mister.ui') || '{}') || {}; UI_KEEP.forEach(function (k) { if (o[k] != null) U[k] = o[k]; }); if (!U.filt || typeof U.filt !== 'object') U.filt = {}; } catch (e) {} })();
   var SCR_SEL = '.tbl-wrap, .nx-msgs, .nx-feed, .plist, .nx-tabs, .nx-chips, .nx-seg, .calbar';
@@ -3309,9 +3309,12 @@ var APP_V='v253'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<p class="nx-sub" style="margin:8px 0 0">A raridade de um jovem fica escondida até ele mostrar o que vale: <b>5 jogos numa época</b> (Juniores ou equipa principal) ou <b>19 anos</b>. Nessa altura recebes um aviso e aparece o botão <b>🔍 Descobrir raridade</b> no cartão dele e na ficha.' + (wtL.length ? ' Ainda à espera: ' + wtL.length + ' (toca em <b>🔒 Raridade</b> para ver o que falta).' : '') + '</p>', { t: 'Raridade dos jovens', ic: '🔍', cls: 'rvinfo' + (rqL.length ? ' hot' : '') });
       var any = 0, k = 0, yv = U.yView || 'cards';
       html += '<div class="nx-rh"><b>' + yAll.length + '</b><span>jove' + (yAll.length === 1 ? 'm' : 'ns') + '</span><span class="grow"></span>' + nxSeg('yview', yv, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + '</div>';
-      [J, 2, 1, 0].forEach(function (e, gi) {
+      var ye = U.yEsc != null ? U.yEsc : J; // v253: um botão por escalão; só aparece a equipa do escalão escolhido
+      html += '<div class="nx-seg nx-esc" role="group" aria-label="Escalão">' + [J, 2, 1, 0].map(function (e) { var op = G.escOpen(c, e); return '<button class="' + (e === ye ? 'on' : '') + (op ? '' : ' off') + '" data-act="yesc" data-k="' + e + '" aria-pressed="' + (e === ye) + '">' + (op ? ['🧒', '👦', '🧑', '🎓'][e] : '🔒') + ' ' + E[e].n + ' <small>' + G.escList(c.id, e).length + '</small></button>'; }).join('') + '</div>';
+      [ye].forEach(function (e, gi) {
         var X = E[e], ys = G.escList(c.id, e).sort(function (a, b) { return b.pa - a.pa || b.ca - a.ca; }), jun = e === J;
-        if (!G.escOpen(c, e) && !ys.length) return; any++;
+        any++;
+        if (!G.escOpen(c, e) && !ys.length) { html += nxCard(nxEmpty('🔒', X.n + ' ainda bloqueado', 'Abre quando a academia chegar ao nível ' + X.ac + '. Tens nível ' + lv + '.', '<button data-act="ysub" data-s="acd">🏫 Ver nível</button>'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: '🔒', cls: 'nx-grp', d: 1 }); return; }
         var rdy = jun ? ys.filter(function (p) { return p.age >= 17 && p.ca >= bar; }).length : 0;
         var note = '⚽ ' + G.escFmt(e).t[0].toUpperCase() + G.escFmt(e).t.slice(1) + ' · ' + (jun ? (rdy ? rdy + ' perto do nível da equipa principal. ' : '') + 'Sobem à equipa principal aos 18 (ou a partir dos 16, com penalização).' : 'Sobem para os ' + E[e + 1].n + ' aos ' + E[e + 1].a0 + ' anos · teto de qualidade: ' + Math.round(X.f * 100) + '% do potencial.');
         html += nxCard(ys.length ? (yv === 'table' ? yTable(ys, e, bar) : '<div class="nx-grid">' + ys.map(function (p) { return yCard(p, e, bar, k++); }).join('') + '</div>') : nxEmpty('🌱', 'Sem jovens neste escalão', 'Os novos chegam no fim da época ou pelos olheiros.'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: ['🧒', '👦', '🧑', '🎓'][e] || '🌱', n: ys.length + '/' + X.mx, sub: note, cls: 'nx-grp', d: gi + 1 });
@@ -6345,6 +6348,7 @@ var APP_V='v253'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'sqview': U.sqView = d.k; render(); break;
       case 'sqcols': U.sqCols = d.k; render(); break;
       case 'yview': U.yView = d.k; render(); break;
+      case 'yesc': U.yEsc = +d.k; render(); break;
       case 'trview': U.trView = d.k; render(); break;
       case 'msgsel': if (d.id) { var ms = (H().msgs || []).filter(function (x) { return x.id === +d.id; })[0]; U.msgSel = +d.id; if (ms) ms.read = true; render(); var rr = document.querySelector('.nx-mr2'); if (rr) rr.scrollTop = 0; } break;
       case 'msgf': U.msgF = d.k; render(); break;
