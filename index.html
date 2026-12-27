@@ -11368,11 +11368,19 @@ if (typeof module !== 'undefined') module.exports = G;
 
 
   // ---------- painel inicial ----------
+  function youthTodo(c, h) { // v242: raridades por descobrir + jovens dos olheiros + torneio de juniores de hoje
+    var yAll = [G.JUN, 2, 1, 0].reduce(function (z, e) { return z.concat(G.escList(c.id, e)); }, []), rq = yAll.filter(function (p) { return p.rq; }).length;
+    var rep = (h.sreports || [])[0], sc = rep ? rep.items.filter(function (x) { var p = S().players[x.pid]; return p && p.club < 0 && p.pros; }).length : 0;
+    var tn = G.featOpen(h, 'youth') && G.ytNow(S().turn, true) ? 1 : 0;
+    return { rq: rq, sc: sc, tn: tn, n: rq + sc + tn };
+  }
   function tabBadge(t) {
     var c = myClub(), h = H();
     if (t === 'news') return vm(h).filter(function (m) { return !m.read; }).length;
     if (t === 'transfers') return S().offers.filter(function (o) { return (o.to === c.id || o.from === c.id) && o.st === 'pend' && o.by !== (o.from === c.id ? 'from' : 'to'); }).length + (H().loanReqs || []).filter(function (r) { return r.st === 'open'; }).length;
     if (t === 'squad') return G.squad(c.id).filter(function (p) { return p.inj > 0 || p.sus > 0; }).length;
+    if (t === 'dress') return (h.reqs || []).filter(function (r) { return r.st === 'open'; }).length; // v242: pedidos de jogadores à espera
+    if (t === 'youth') return youthTodo(c, h).n; // v242: o mesmo número dos separadores da Academia
     return 0;
   }
   function lastRes(cid, n) {
