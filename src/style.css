@@ -2636,3 +2636,8 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .newsask .newsbt { margin-top: 10px; flex: 0 0 auto; }
 .newsask .newsbt button { min-height: 44px; }
 @media (max-height: 420px) { .newsask { padding: 8px 12px; width: min(560px, 94vw); max-height: 94vh; max-height: 94dvh; } .newsask .newshd h2 { font-size: 16px; margin-bottom: 4px; } .newsask .newslist { gap: 5px; } .newsask .newslist li { padding: 5px 8px; } .newsask .newslist b { font-size: 13px; } .newsask .newslist li span:not(.newsic) { font-size: 12px; } .newsask .newsbt { margin-top: 6px; } }
+
+/* v260: barra da Tática do torneio */
+.tor-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:6px 10px;border:1px solid rgba(217,184,101,.4);border-radius:10px;background:rgba(217,184,101,.08);font-size:13px}
+.tor-bar .grow{flex:1 1 200px;min-width:0}
+@media (max-height:520px){.tor-bar{padding:4px 8px;margin-bottom:6px;font-size:12px}}
