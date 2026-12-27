@@ -6287,7 +6287,7 @@ var G = (function () {
   // Calculado de cada vez (sem marca guardada), por isso vale também para saves antigos. O mais velho primeiro, depois a melhor qualidade.
   function ageOuts(cid) { var c = S.clubs[cid]; if (!c || c.human < 0) return []; return juniors(cid).filter(function (p) { return p.age >= 19 && p.own < 0; }).sort(function (a, b) { return b.age - a.age || b.ca - a.ca || a.id - b.id; }); }
   function ageOutNext(hIdx) { var h = S.humans[hIdx]; return h ? ageOuts(h.club)[0] || null : null; }
-  function ageOutInfo(p) { var ck = promoteCheck(p.id); return { can: ck.ok, why: ck.ok ? '' : ck.txt, wage: Math.max(sentContract(p) ? p.w0 : p.wage, sentContract(p) ? 0 : wageFor(p.ca, p.age)), comp: releaseComp(p), sent: sentContract(p) }; }
+  function ageOutInfo(p) { var ck = promoteCheck(p.id); return { can: ck.ok, why: ck.ok ? '' : ck.txt, wage: sentContract(p) ? p.w0 : Math.round(contractPreview(S.clubs[p.club].human, p.id, { wage: 100, yrs: 3 }, 'pro').W0 / 50) * 50, comp: releaseComp(p), sent: sentContract(p) }; }
   function promoteCheck(pid) {
     var p = S.players[pid], c = p && S.clubs[p.club];
     if (!p || !p.yth) return { ok: false, txt: 'Este jogador não está na academia.' };
@@ -8699,7 +8699,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v257'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v258'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
