@@ -2483,3 +2483,14 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 @media (max-height: 420px) { .onl-ul li { margin: 4px 0; } }
 .hm-tile[hidden] { display: none; } .hm-onl { flex-basis: 100%; grid-column: 1 / -1; width: 100%; }
 .onl-t { color: var(--dim, #8b97ab); margin: 6px 0; line-height: 1.4; font-size: 13px; }
+
+/* v233: história do treinador que chega (1.ª vez) */
+.hm-story .hm-main { display: flex; justify-content: center; align-items: center; grid-template-columns: none; }
+.hm-story .hm-hero { width: 100%; max-width: 640px; }
+.hm-story .st-ic { font-size: clamp(44px, 12vh, 72px); line-height: 1; margin-bottom: 6px; }
+.hm-story .st-tx { max-width: 560px; margin: 10px auto 14px; font-size: clamp(15px, 3.2vw, 20px); line-height: 1.4; }
+.hm-story .st-dots { display: flex; gap: 6px; justify-content: center; margin: 0 0 14px; }
+.hm-story .st-dots i { width: 8px; height: 8px; border-radius: 50%; background: #fff3; }
+.hm-story .st-dots i.on { background: #46d16a; }
+.hm-story .st-go { min-height: 44px; padding: 0 22px; }
+@media (max-height: 460px) and (orientation: landscape) { .hm-story .st-ic { font-size: 36px; } .hm-story .st-tx { margin: 4px auto 8px; font-size: 14px; } .hm-story .st-dots { margin-bottom: 8px; } }
