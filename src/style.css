@@ -2580,3 +2580,23 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .tt .tt-go { min-height: 52px; padding: 0 30px; border: 0; border-radius: 14px; background: linear-gradient(160deg, #f6e3a1, #c2983f); color: #1b1405; font-weight: 800; font-size: 18px; }
 @media (orientation: portrait) { .tt { position: static; min-height: 100dvh; grid-template-columns: 1fr; grid-template-rows: auto; overflow: visible; } .tt-brand img { max-height: 30vh; } }
 @media (prefers-reduced-motion: reduce) { .tt-cont { animation: none; } }
+
+/* v241: «?», carteira e o desenho do Novo jogo (campo escuro, dourado, cores do clube) em todos os menus */
+.hq { flex: none; width: 28px; height: 28px; min-width: 28px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #f6e3a1aa; background: #06140d; color: #f6e3a1; font: 800 15px/1 var(--fd); display: inline-grid; place-items: center; box-shadow: none; text-shadow: none; }
+.walchip .gcoin { margin: 0 3px 0 8px; } .walchip .mmn { color: #f0d98f; }
+.hqov { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 10px; background: #000b; }
+.hqbox { position: relative; width: min(540px, 100%); max-height: 100%; overflow: auto; border-radius: 16px; padding: 12px 14px; border: 1px solid #ffffff2b; border-top: 4px solid #d9b865; background: linear-gradient(180deg, #10251a, #07110d); color: #eef2f8; }
+.hqbox .x { position: sticky; top: 0; float: right; }
+.hqbox h2, .wal h2 { margin: 0 0 8px; font-family: var(--fd); color: #f0d98f; text-transform: uppercase; letter-spacing: .06em; font-size: 19px; }
+.hqbox ul { list-style: none; margin: 0; padding: 0; } .hqbox li { display: flex; gap: 10px; border-top: 1px solid #ffffff17; padding: 8px 0; } .hqbox li i { font-style: normal; } .hqbox li p { margin: 2px 0 0; font-size: 13px; color: #cbd6cf; }
+.wal { width: min(460px, 94vw); }
+.wal-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .wal-g > div { display: grid; justify-items: center; gap: 3px; padding: 10px; border-radius: 12px; border: 1px solid #ffffff1f; background: #07130e; } .wal-g i { font-style: normal; font-size: 22px; } .wal-g span { font-size: 12px; } .wal-g b { font-size: 20px; } .wal-g .gold { border-color: #f6e3a1; } .wal-g .gold b { color: #f0d98f; } .wal-g .gold .gcoin { font-size: 15px; }
+.shell2 .nx-head { border-radius: 16px; border: 1px solid #ffffff2b; border-top: 4px solid var(--c2, #d9b865); background: linear-gradient(180deg, color-mix(in srgb, var(--c1, #16402b) 40%, #07110d), #07110d 85%); }
+.shell2 .nx-head::after { display: none; }
+.shell2 .nx-ht h2 { font-family: var(--fd); color: #f0d98f; text-transform: uppercase; letter-spacing: .06em; }
+.shell2 .nx-card, .shell2 .panel { background: #07130ee6; border: 1px solid #ffffff1f; border-bottom: 3px solid color-mix(in srgb, var(--c1, #d9b865) 70%, #d9b865); border-radius: 14px; }
+.shell2 .nx-card h3, .shell2 .panel h3 { font-family: var(--fd); color: #f0d98f; }
+.shell2 .nx-tabs button { border-radius: 999px; }
+.shell2 .nx-tabs button.on, .shell2 .nx-chips button.on, .shell2 .nx-seg button.on { background: linear-gradient(160deg, #f6e3a1, #c2983f); color: #1b1405; border-color: #f6e3a1; }
+.shell2 button.pri, .modal button.pri { background: linear-gradient(160deg, #f6e3a1, #c2983f); color: #1b1405; border: 0; font-weight: 800; text-shadow: none; }
+.ov .modal { border: 1px solid #ffffff2b; border-top: 4px solid #d9b865; border-radius: 16px; background: linear-gradient(180deg, #10251a, #07110d 70%); }
