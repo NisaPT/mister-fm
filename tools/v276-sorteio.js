@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
     await p.click('.rail2 [data-act=tab][data-t=tactics]'); await p.waitForTimeout(800);
     ok(await badge() === '', `${w}x${h}: sem aviso enquanto está à espera`);
     await p.click('.rail2 [data-act=tab][data-t=online]'); await p.waitForTimeout(800);
-    ok((await p.textContent('body')).includes('O sorteio é feito quando arrancar'), 'à espera: explica quando é o sorteio');
+    ok((await p.textContent('body')).includes('Inscrito') && (await p.textContent('body')).includes('arranca às'), 'à espera: mostra «Inscrito · arranca às»');
     await p.click('.rail2 [data-act=tab][data-t=home]'); await p.waitForTimeout(500);
     // 2) o servidor faz o sorteio; passam 5 minutos (leitura em segundo plano)
     await p.evaluate(() => { window.__T.st = 'dec'; }); await p.clock.fastForward(310000); await p.waitForTimeout(600);
