@@ -2694,6 +2694,12 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 @media (max-height:520px){.tor-bar{padding:4px 8px;margin-bottom:6px;font-size:12px}}
 /* v264: popups (.ov) por cima do placar e das abas do jogo em direto (o «Continuar» do fim do jogo ficava tapado) */
 body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
+
+/* v269: escolha da nova posição */
+.pchg { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin: 0 0 10px; }
+.pchg button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; min-height: 44px; }
+.pchg small { opacity: .8; font-size: 11px; }
+.mmfx .mmplus.mmminus { color: #ff8a7a; text-shadow: 0 0 .2em #c0392b, 0 .05em .15em #000; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -6923,7 +6929,7 @@ var G = (function () {
   }
   function nameCoolTxt(c, what) { return 'Só podes mudar o nome ' + what + ' 1 vez a cada 30 dias. Podes voltar a mudar a ' + new Date(c.next).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'; }
   // v241: moedas Mister ganhas a jogar (por treinador, guardadas no jogo): começa com 10, +1 por vitória oficial, +25 por título
-  var MM = { start: 10, win: 1, title: 25, player: 3, club: 50 };
+  var MM = { start: 10, win: 1, title: 25, player: 3, club: 50, pos: 50, cut: 25 };
   function mmOf(h) { if (!(h.mm >= 0)) h.mm = MM.start; return h.mm; }
   function mmClubCost(h) { return h.rnCn ? MM.club : 0; } // a 1.ª mudança do nome do clube é grátis
   function renamePlayer(hIdx, pid, fn, ln) {
@@ -6938,6 +6944,39 @@ var G = (function () {
     if (fn === p.fn && ln === p.ln) return { ok: false, txt: 'O nome é o mesmo.' };
     var old = fullName(p); p.fn = fn; p.ln = ln; if (!S.mundo) h.mm = mmOf(h) - MM.player;
     return { ok: true, txt: old + ' passou a chamar-se ' + fullName(p) + '.' };
+  }
+  // v269: gastar moedas Mister no plantel (modos sozinho e com amigos; no Modo Online o servidor decide). Só jogadores adultos do teu clube.
+  // Mudar a posição (MM.pos): só para posições vizinhas (as que o jogo já considera compatíveis, nunca de/para guarda-redes). O jogador fica natural na nova posição, mas perde qualidade: (1 - compatibilidade) x 25% (de 2% a 9%).
+  // Baixar o salário (MM.cut): -10% (arredondado a 10 €), 1 vez por contrato; o contador repõe-se sozinho quando o contrato muda (renovação, nova assinatura). Nunca abaixo de WAGE_MIN.
+  var WAGE_CUT = 0.1, WAGE_MIN = 150;
+  function ownPlayerChk(hIdx, pid) {
+    var h = S.humans[hIdx], p = S.players[pid]; if (!h || !p) return { err: 'Jogador inválido.' };
+    if (S.mundo) return { err: 'Esta opção não está disponível no Modo Online.' };
+    if (p.club !== h.club || (p.own >= 0 && p.own !== h.club) || p.yth || p.trial) return { err: 'Só podes usar isto em jogadores do teu plantel principal (não emprestados nem à experiência).' };
+    return { h: h, p: p };
+  }
+  function posOpts(p) {
+    if (!p || p.pos === 'GK') return [];
+    return Object.keys(REL[p.pos] || {}).map(function (k) { var r = REL[p.pos][k]; return { pos: k, ca: Math.max(20, Math.round(p.ca * (1 - (1 - r) * 0.25))) }; });
+  }
+  function changePos(hIdx, pid, np) {
+    var c = ownPlayerChk(hIdx, pid); if (c.err) return { ok: false, txt: c.err }; var h = c.h, p = c.p;
+    if (p.pos === 'GK') return { ok: false, txt: 'Não se muda a posição de um guarda-redes.' };
+    var o = posOpts(p).filter(function (x) { return x.pos === np; })[0];
+    if (!o) return { ok: false, txt: 'Essa posição não é compatível com ' + p.pos + '.' };
+    if (mmOf(h) < MM.pos) return { ok: false, txt: 'Precisas de ' + MM.pos + ' moedas Mister (tens ' + mmOf(h) + ').' };
+    var old = p.pos, ca0 = p.ca; p.pos = np; p.ca = o.ca; if (p.pa < p.ca) p.pa = p.ca; p.val = valueOf(p); h.mm = mmOf(h) - MM.pos;
+    return { ok: true, cost: MM.pos, txt: fullName(p) + ' passou de ' + old + ' a ' + np + ' (qualidade ' + ca0 + ' → ' + p.ca + ').' };
+  }
+  function wageCutUsed(p) { return !!(p.wcut && p.wcut[0] === p.cy && p.wcut[1] === p.wage); }
+  function wageCutNew(p) { return Math.max(WAGE_MIN, Math.round(p.wage * (1 - WAGE_CUT) / 10) * 10); }
+  function wageCut(hIdx, pid) {
+    var c = ownPlayerChk(hIdx, pid); if (c.err) return { ok: false, txt: c.err }; var h = c.h, p = c.p;
+    if (wageCutUsed(p)) return { ok: false, txt: fullName(p) + ' já teve o salário baixado neste contrato. Só voltas a poder quando o contrato for renovado.' };
+    var nw = wageCutNew(p); if (nw >= p.wage) return { ok: false, txt: fullName(p) + ' já ganha o mínimo (' + money(WAGE_MIN) + '/sem.).' };
+    if (mmOf(h) < MM.cut) return { ok: false, txt: 'Precisas de ' + MM.cut + ' moedas Mister (tens ' + mmOf(h) + ').' };
+    var w0 = p.wage; p.wage = nw; p.wcut = [p.cy, nw]; p.val = valueOf(p); h.mm = mmOf(h) - MM.cut;
+    return { ok: true, cost: MM.cut, txt: 'Salário de ' + fullName(p) + ': ' + money(w0) + ' → ' + money(nw) + ' por semana.' };
   }
   // v252: regras do capitão (pedido do Nelson). Só se nomeia outro capitão se o atual está ausente (lesionado, castigado, vendido/emprestado, já não está no plantel) ou passadas CAP_COOL semanas desde a nomeação. A moral: +CAP_NOM só ao nomeado (1 vez, sem acumular) e, por semana, o capitão levanta o grupo no máximo +CAP_WK, só até CAP_CEIL (acima disso o grupo não sobe por causa do capitão).
   var CAP_COOL = 20, CAP_NOM = 3, CAP_WK = 0.2, CAP_CEIL = 75;
@@ -8750,7 +8789,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, nameCool: nameCool, clubRename: clubRename, MM: MM, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, MM: MM, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
@@ -8761,7 +8800,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v267'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11457,6 +11496,26 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   // v252: moeda Mister ganha = saltam tantas moedas verdes (M dourado, brilho, faíscas, confetis) quantas as ganhas (máx. MMCAP no ecrã) e voam uma a uma para a carteira. Só visual (transform/opacity); com reduzir movimento só pisca a carteira
   var MMCAP = 30;
+  // v269: moedas Mister gastas: saem da carteira em arco para cima, esbatem-se e aparece «−N». Só visual; com reduzir movimento só pisca a carteira
+  function mmSpendFx(n) {
+    try {
+      var chip = document.querySelector('.walchip .gcoin'), box = chip && chip.closest('.walchip'), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!chip || !chip.getBoundingClientRect().width || !document.body.animate) return;
+      if (calm) { if (box && box.animate) box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.6)' }, { filter: 'brightness(1)' }], { duration: 400 }); return; }
+      var r = chip.getBoundingClientRect(), m = Math.min(n, 12), sz = Math.max(24, Math.min(40, innerHeight * 0.09)), half = sz / 2, ox = r.left + r.width / 2 - half, oy = r.top + r.height / 2 - half, rnd = Math.random;
+      var el = document.createElement('div'); el.className = 'mmfx mmspend'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
+      var h2 = ''; for (var i = 0; i < m; i++) h2 += '<span class="mmc"><b class="mmci">M</b></span>';
+      el.innerHTML = h2 + '<span class="mmplus mmminus">−' + n + '</span>'; document.body.appendChild(el);
+      [].forEach.call(el.querySelectorAll('.mmc'), function (c, j) {
+        var dx = (rnd() * 2 - 1) * 110, dy = sz * (1.6 + rnd() * 2.2) + innerHeight * 0.08;
+        c.animate([{ transform: 'translate(' + ox + 'px,' + oy + 'px) scale(1)', opacity: 1, offset: 0 }, { transform: 'translate(' + (ox + dx * .6) + 'px,' + (oy + dy * .55) + 'px) scale(1.05)', opacity: 1, offset: .35, easing: 'ease-out' }, { transform: 'translate(' + (ox + dx) + 'px,' + (oy + dy) + 'px) scale(.7)', opacity: 0, offset: 1 }], { duration: 1100, delay: j * 45, fill: 'both', easing: 'ease-in' });
+      });
+      var pl = el.querySelector('.mmplus'); pl.style.left = (r.left + r.width / 2) + 'px'; pl.style.top = (r.bottom + 6) + 'px';
+      pl.animate([{ transform: 'translate(-50%,-6px) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,6px) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,14px) scale(1)', opacity: 0 }], { duration: 1500, fill: 'both' });
+      if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)', filter: 'brightness(.7)' }, { transform: 'scale(1)' }], { duration: 320 });
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 1500 + m * 45 + 400);
+    } catch (e) {}
+  }
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
@@ -12270,7 +12329,7 @@ if (typeof module !== 'undefined') module.exports = G;
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
     if (p.sched) return '<div class="trialbox">📅 <b>Transferência agendada</b> para o ' + esc(club(p.sched.to).name) + ' · concretiza-se na reabertura do mercado.</div><div class="row">' + wb + '</div>';
@@ -15265,6 +15324,20 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
         if (!r.ok) { var er = $('#pnerr'); if (er) er.textContent = r.txt; return; }
         autosaveSoon(); render(); openPlayer(+d.p); toast('✏️ ' + r.txt); })(); break;
+      // v269: gastar moedas Mister no jogador: mudar a posição (50) e baixar o salário (25), sempre com confirmação
+      case 'pchg': (function () { var p = S().players[+d.p]; if (!p) return; var h = H(), os = G.posOpts(p);
+        if (G.mmOf(h) < G.MM.pos) { toast('Precisas de ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        closeOv();
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + p.ca + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + p.ca + ' → <b>' + o.ca + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
+      case 'pchgsel': (function () { var p = S().players[+d.p], pid = +d.p, np = d.pos; if (!p) return; var h = H(), o = G.posOpts(p).filter(function (x) { return x.pos === np; })[0]; if (!o) return;
+        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + p.ca + ' para ' + o.ca + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
+          var r = G.changePos(S().turn, pid, np); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('🔀 ' + r.txt); }); })(); break;
+      case 'pcut': (function () { var p = S().players[+d.p], pid = +d.p; if (!p) return; var h = H();
+        if (G.mmOf(h) < G.MM.cut) { toast('Precisas de ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        ask('Baixar o salário de ' + esc(G.fullName(p)) + ' de ' + money(p.wage) + ' para <b>' + money(G.wageCutNew(p)) + '</b> por semana? Só podes fazer isto 1 vez por contrato (volta a ser possível quando renovares). Custa ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.cut) + ').', 'Baixar salário', function () {
+          var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
@@ -17647,6 +17720,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 269, n: [['🔀', 'Mudar a posição', 'Na ficha do jogador, gasta 50 moedas Mister para o passar a uma posição vizinha. Fica natural lá, mas perde um pouco de qualidade.'], ['✂️', 'Baixar o salário', 'Por 25 moedas Mister baixas 10% ao salário de um jogador, 1 vez por contrato. Quando renovares, podes voltar a fazê-lo.']] },
   { v: 267, n: [['🎉', 'Mais festa no golo', 'O golo tem agora gritos, cânticos, palmas e fogo de artifício. Sem golo, os adeptos já não fazem «óóó».']] },
   { v: 264, n: [['⚽', 'Jogo em direto em ecrã completo', 'O campo ocupa o ecrã todo, com o placar e os botões por cima. As bolinhas mostram o número da camisola.'], ['🟨', 'Marcadores e cartões', 'Nova aba «Marcadores» com golos, assistências e cartões de cada equipa. A aba das substituições ficou só com notas e trocas.'], ['🏆', 'Competição sempre visível', 'Vês em baixo, no canto, se o jogo é de campeonato, taça ou outra competição.']] },
   { v: 262, n: [['🔊', 'Sons de estádio', 'Público a vibrar durante o jogo, apito do árbitro, chutos, defesas, golos e cartões. Nas Opções podes ligar, desligar e ajustar o volume.']] },
