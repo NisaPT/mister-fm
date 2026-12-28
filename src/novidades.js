@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 273, n: [['⚽', 'Marcadores mais claros', 'Golos e cartões aparecem numa linha do tempo, com o minuto ao centro e cada equipa de seu lado.']] },
   { v: 271, n: [['⏩', 'Jogo em direto mais limpo', 'O botão de saltar o jogo saiu. Ficam só Lento, Normal e Rápido.']] },
   { v: 270, n: [['👕', 'Equipamentos diferentes', 'Se duas equipas têm a mesma cor, a visitante joga com o segundo equipamento.'], ['🚩', 'Menos foras de jogo', 'Os avançados respeitam a linha do penúltimo defesa e só de vez em quando passam dela.']] },
   { v: 269, n: [['🔀', 'Mudar a posição', 'Na ficha do jogador, gasta 50 moedas Mister para o passar a uma posição vizinha. Fica natural lá, mas perde um pouco de qualidade.'], ['✂️', 'Baixar o salário', 'Por 40 moedas Mister baixas 10% ao salário de um jogador, 1 vez por contrato e no máximo 3 vezes por época.']] },
