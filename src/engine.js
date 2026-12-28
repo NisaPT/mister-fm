@@ -2599,7 +2599,7 @@ var G = (function () {
     var ca = clamp(pa * (0.33 + rnd() * 0.17) + (age - 15) * 3, 18, Math.min(100, E.cap, Math.max(18, E.f * pa - 3))), pos = focus && FOCUS_POS[focus] ? pick(FOCUS_POS[focus]) : pick(POS);
     var p = newPlayer({ pos: pos, ca: ca, age: age, pa: pa, origin: reg.o, club: -1 });
     p.wage = youthWage(p); p.val = valueOf(p);
-    p.pros = { h: hIdx, r: reg.id, until: nowT() + 12, src: srcClub(reg), est: Math.round(clamp(pa + gauss() * Math.max(2, (21 - sk) * 0.9), 40, 195)) };
+    p.pros = { h: hIdx, r: reg.id, until: nowT() + scoutPer(), src: srcClub(reg), est: Math.round(clamp(pa + gauss() * Math.max(2, (21 - sk) * 0.9), 40, 195)) };
     return p;
   }
   function scoutMonthly() {
@@ -2611,12 +2611,12 @@ var G = (function () {
       var items = [], cost = 0;
       act.forEach(function (a) {
         var reg = regionById(a.s.r); if (!reg) return; cost += scoutCost(c, reg) * 3; // v268: 3 meses de despesas, a mesma por mês que antes
-        var n = 4; // v268: cada olheiro traz 4 jovens por entrega (eram 2 por mês), de um escalão desbloqueado ao acaso
+        var n = 6; // v268: cada olheiro traz 6 jovens por entrega (eram 2 por mês, 6 em 12 semanas), de um escalão desbloqueado ao acaso
         for (var k = 0; k < n; k++) { var p = genProspect(hi, c, reg, a.s.f); items.push({ pid: p.id, slot: a.i, city: reg.n, src: p.pros.src }); }
       });
       c.bal -= cost;
       h.sreports.unshift({ s: S.season, w: S.week, items: items, cost: cost }); if (h.sreports.length > 4) h.sreports.pop();
-      msg(h, 'Lista trimestral dos olheiros: ' + items.length + ' jovens', 'Os teus olheiros entregaram a lista dos últimos 3 meses (despesas ' + money(cost) + '). Abre <b>Academia → Olheiros</b> para ver os jovens e decidir quem queres contratar. Os talentos ficam disponíveis durante 12 semanas. A próxima lista chega daqui a 12 semanas.<br>' + items.slice(0, 6).map(function (x) { var p = S.players[x.pid]; return '• <a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ' anos, ' + x.city + ')'; }).join('<br>') + (items.length > 6 ? '<br>…' : ''));
+      msg(h, 'Lista trimestral dos olheiros: ' + items.length + ' jovens', 'Os teus olheiros entregaram a lista dos últimos 3 meses (despesas ' + money(cost) + '). Abre <b>Academia → Olheiros</b> para ver os jovens e decidir quem queres contratar. Os talentos ficam disponíveis durante ' + scoutPer() + ' semanas. A próxima lista chega daqui a ' + scoutPer() + ' semanas.<br>' + items.slice(0, 6).map(function (x) { var p = S.players[x.pid]; return '• <a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ' anos, ' + x.city + ')'; }).join('<br>') + (items.length > 6 ? '<br>…' : ''));
     });
     // expiram
     for (var k in S.players) { var p = S.players[k]; if (p.pros && p.club < 0 && nowT() > p.pros.until) delete S.players[k]; }

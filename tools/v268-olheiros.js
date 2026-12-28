@@ -6,7 +6,7 @@ const regs = G.scoutRegions(); h.scouts[0].r = regs[0].id;
 const got = []; let guard = 0, bal0 = c.bal;
 while (S.week < 50 && guard++ < 60) { const n0 = (h.sreports || []).length; const w = S.week; G.endWeek(); if ((h.sreports || []).length > n0) got.push({ w, n: h.sreports[0].items.length, cost: h.sreports[0].cost }); }
 ok(got.length >= 3 && got.map(x => x.w).slice(0, 3).join() === '12,24,36', 'entregas nas semanas 12, 24, 36: ' + got.map(x => x.w));
-ok(got.every(x => x.n === 4 * 1), 'cada olheiro traz 4 jovens por entrega: ' + got.map(x => x.n));
+ok(got.every(x => x.n === 6), 'cada olheiro traz 6 jovens por entrega: ' + got.map(x => x.n));
 ok(got.every(x => x.cost === G.scoutCost(c, regs[0]) * 3), 'despesa = 3 meses de uma vez');
 S.week = 1; ok(G.scoutRest() === 11, 'contador scoutRest: ' + G.scoutRest());
 S.week = 12; ok(G.scoutRest() === 1, 'semana 12 entrega no fim desta semana (resto ' + G.scoutRest() + ')');
