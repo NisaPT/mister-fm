@@ -155,8 +155,8 @@ function tabela(equipas, jogadas) {
 // Firestore não aceita listas dentro de listas: as rondas guardam-se como { j: [{ c, f }] } e as jogadas como { j: [{ c, f, g, pen }] }
 const dePares = (pares) => ({ j: pares.map((p) => ({ c: p[0], f: p[1] })) });
 const aPares = (R) => R.j.map((x) => [x.c, x.f]);
-const deJogada = (pares, res) => ({ j: pares.map((p, i) => ({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null })) });
-const aJogada = (R) => ({ jogos: R.j.map((x) => [x.c, x.f]), res: R.j.map((x) => ({ g: x.g, pen: x.pen })) });
+const deJogada = (pares, res) => ({ j: pares.map((p, i) => Object.assign({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null }, res[i].ev ? { ev: res[i].ev } : {})) });
+const aJogada = (R) => ({ jogos: R.j.map((x) => [x.c, x.f]), res: R.j.map((x) => ({ g: x.g, pen: x.pen, ev: x.ev })) });
 
 // teto do escalão: depois de arrancar, a equipa nunca pode ficar mais forte do que o escalão da edição (E1 é o mais forte)
 const acimaDoEscalao = (escEdicao, media) => escIdx(escalaoDe(media)) < escIdx(escEdicao);

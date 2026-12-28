@@ -129,10 +129,13 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
       if (e.exists) {
         const E = e.data(), eu = chaveU(uid), nome = (k) => (E.nomes && E.nomes[k]) || k, qS = await eRef.collection('equipas').doc(eu).get();
         const par = (E.rondas[E.ronda] ? C.aPares(E.rondas[E.ronda]) : []).filter((p) => p.indexOf(eu) >= 0)[0], adv = par ? (par[0] === eu ? par[1] : par[0]) : null;
-        const jog = (E.jogadas || []).map((R) => ({ jogos: R.j.map((x) => ({ c: nome(x.c), f: nome(x.f), g: x.g, pen: x.pen, meu: x.c === eu || x.f === eu })) }));
+        const jog = (E.jogadas || []).map((R) => ({ jogos: R.j.map((x) => ({ c: nome(x.c), f: nome(x.f), g: x.g, pen: x.pen, ev: x.ev || null, meu: x.c === eu || x.f === eu })) }));
+        // v275: marcadores e assistentes do torneio (só dos jogos que já têm detalhe)
+        const mar = {}; (E.jogadas || []).forEach((R) => R.j.forEach((x) => (x.ev || []).forEach((v) => { if (v.t !== 'g' || !v.n) return; const k = (v.s ? x.f : x.c) + '|' + v.n, a = mar[k] || (mar[k] = { n: v.n, c: nome(v.s ? x.f : x.c), g: 0, a: 0 }); a.g++; if (v.a) { const k2 = (v.s ? x.f : x.c) + '|' + v.a, b = mar[k2] || (mar[k2] = { n: v.a, c: nome(v.s ? x.f : x.c), g: 0, a: 0 }); b.a++; } })));
+        const marc = Object.keys(mar).map((k) => mar[k]).sort((p, q) => q.g - p.g || q.a - p.a || (p.n < q.n ? -1 : 1)).slice(0, 15);
         Object.assign(r, { estado: 'a-decorrer', esc: E.esc, reais: E.reais.length, ia: E.ia.length, primeiraEm: E.primeiraEm, ronda: E.ronda, fim: !!E.fim, eliminado: !!(E.elim && E.elim[eu] != null),
           proxima: E.fim ? null : { n: E.ronda + 1, em: C.rondaEm(E.primeiraEm, E.ronda), fechaEm: C.fechaEm(E.primeiraEm, E.ronda), adversario: adv ? nome(adv) : null, casa: par ? par[0] === eu : null },
-          jogadas: jog, equipa: qS.exists ? { media: qS.data().media } : null, convoc: qS.exists ? ids(qS.data().retrato) : null });
+          jogadas: jog, marcadores: marc, equipa: qS.exists ? { media: qS.data().media } : null, convoc: qS.exists ? ids(qS.data().retrato) : null });
         if (tipo === 'camp') r.tabela = C.tabela(E.equipas, (E.jogadas || []).map(C.aJogada)).map((x) => Object.assign({}, x, { nome: nome(x.e), eu: x.e === eu }));
       }
     } else if (escPedido) {

@@ -1,4 +1,4 @@
-var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v275'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4909,6 +4909,41 @@ var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!r.tabela) return '';
     return '<div class="tbl-wrap"><table><tr><th>#</th><th>Equipa</th><th class="n">J</th><th class="n">V</th><th class="n">E</th><th class="n">D</th><th class="n">GM-GS</th><th class="n">Pts</th></tr>' + r.tabela.map(function (x, i) { return '<tr class="' + (x.eu ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.nome) + '</td><td class="n">' + x.j + '</td><td class="n">' + x.v + '</td><td class="n">' + x.em + '</td><td class="n">' + x.d + '</td><td class="n">' + x.gm + '-' + x.gs + '</td><td class="n"><b>' + x.pts + '</b></td></tr>'; }).join('') + '</table></div>';
   }
+  // v275: ver o torneio por dentro: resultados de todos os jogos (com «Ver jogo»), classificação ou quadro, e marcadores
+  var ONL_RD = { taca: ['16 avos de final', 'Oitavos de final', 'Quartos de final', 'Meias-finais', 'Final'] };
+  function onlRdNome(tipo, i, r) { return tipo === 'taca' ? (ONL_RD.taca[i] || 'Ronda ' + (i + 1)) : 'Jornada ' + (i + 1) + ' de ' + (r.rondas || 14); }
+  function onlVer(tipo) { return (ONL.ver = ONL.ver || {})[tipo] || (ONL.ver[tipo] = { sec: 'res', rd: -1, jg: -1 }); }
+  function onlRelato(j) {
+    var h = '<div class="onl-relato"><div class="onl-rh"><b>' + esc(j.c) + ' ' + j.g[0] + '–' + j.g[1] + ' ' + esc(j.f) + '</b>' + (j.pen ? ' <small class="dim">(' + esc(j.pen === 'c' ? j.c : j.f) + ' ganha nos penáltis)</small>' : '') + '</div>';
+    if (!j.ev || !j.ev.length) return h + '<p class="onl-t">' + (j.g[0] + j.g[1] ? 'Este jogo foi jogado antes de os golos ficarem guardados, por isso só há o resultado.' : 'Jogo sem golos.') + '</p></div>';
+    return h + j.ev.map(function (e) {
+      var ic = e.t === 'g' ? '⚽' : e.t === 'y' ? '🟨' : '🟥', tx = esc(e.n || '?') + (e.a ? ' <small class="dim">(ass. ' + esc(e.a) + ')</small>' : '');
+      return '<div class="onl-ev ' + (e.s ? 'f' : 'c') + '"><span class="dim">' + e.m + '\'</span> ' + ic + ' ' + tx + '</div>';
+    }).join('') + '</div>';
+  }
+  function onlDetalhe(tipo, r) {
+    var V = onlVer(tipo), J = r.jogadas || [], k = tipo, h = '';
+    if (!J.length) return '<p class="onl-t">Ainda não houve jogos. Os resultados de todos os jogos aparecem aqui depois das 21:00.</p>';
+    if (V.rd < 0 || V.rd >= J.length) V.rd = J.length - 1;
+    var secs = [['res', '📅 Resultados'], [tipo === 'camp' ? 'cls' : 'qua', tipo === 'camp' ? '📊 Classificação' : '🗂️ Quadro'], ['mar', '⚽ Marcadores']];
+    h += '<div class="onl-sec">' + secs.map(function (x) { return '<button class="sm' + (V.sec === x[0] ? ' pri' : '') + '" data-act="onlsec" data-k="' + k + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    function jogo(j, ri, ji, click) {
+      var on = V.sec === 'res' && V.rd === ri && V.jg === ji;
+      return '<div class="ln onl-j' + (j.meu ? ' me' : '') + '"' + (click ? ' data-act="onljogo" data-k="' + k + '" data-r="' + ri + '" data-j="' + ji + '" style="cursor:pointer"' : '') + '><span class="grow">' + esc(j.c) + '</span><b>' + j.g[0] + '–' + j.g[1] + '</b><span class="grow" style="text-align:right">' + esc(j.f) + (j.pen ? ' <small class="dim">(pen.)</small>' : '') + '</span>' + (click ? '<span class="chip">' + (on ? 'Fechar' : '▶ Ver jogo') + '</span>' : '') + '</div>' + (on ? onlRelato(j) : '');
+    }
+    if (V.sec === 'res') {
+      h += '<div class="onl-sec">' + J.map(function (R, i) { return '<button class="sm' + (V.rd === i ? ' pri' : '') + '" data-act="onlrd" data-k="' + k + '" data-v="' + i + '">' + (tipo === 'taca' ? ONL_RD.taca[i] || 'R' + (i + 1) : 'J' + (i + 1)) + '</button>'; }).join('') + '</div>';
+      h += '<h4 style="margin:8px 0 4px">' + onlRdNome(tipo, V.rd, r) + '</h4>' + J[V.rd].jogos.map(function (j, ji) { return jogo(j, V.rd, ji, true); }).join('');
+    } else if (V.sec === 'cls') {
+      h += onlTabela(r);
+    } else if (V.sec === 'qua') {
+      h += J.map(function (R, i) { return '<h4 style="margin:8px 0 4px">' + onlRdNome(tipo, i, r) + '</h4>' + R.jogos.map(function (j) { return jogo(j, i, -1, false); }).join(''); }).join('');
+    } else {
+      var M = r.marcadores || [];
+      h += M.length ? '<div class="tbl-wrap"><table><tr><th>#</th><th>Jogador</th><th>Equipa</th><th class="n">Golos</th><th class="n">Ass.</th></tr>' + M.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td class="n"><b>' + x.g + '</b></td><td class="n">' + x.a + '</td></tr>'; }).join('') + '</table></div><p class="onl-t">Só contam os jogos com golos guardados.</p>' : '<p class="onl-t">Ainda não há golos guardados. Aparecem depois do próximo jogo (21:00).</p>';
+    }
+    return '<div class="onl-det">' + h + '</div>';
+  }
   function tabOnline(m) {
     var h = H(), lv = G.coachLv(h), open = G.featOpen(h, 'online'), on = FEATURES.torneios, api = onlApi();
     if (open && api) { onlLoad(); if (!ONL.tm) ONL.tm = setInterval(function () { if (U.tab === 'online') onlLoad(true); else { clearInterval(ONL.tm); ONL.tm = null; } }, 30000); }
@@ -4924,7 +4959,9 @@ var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         if (r.fim) t += '<span class="onl-t">🏁 Terminou. Os resultados ficam abaixo até te inscreveres de novo.</span>';
         else if (r.eliminado) t += '<span class="onl-t">❌ Foste eliminado. Vê o resto da taça abaixo.</span>';
         else if (px) t += '<span class="onl-t">⚽ Próximo jogo: <b>' + onlDia(px.em) + '</b> (daqui a ' + onlRest(px.em) + ')' + (px.adversario ? ' contra <b>' + esc(px.adversario) + '</b>' : ' · descansas esta ronda') + '.<br>' + (Date.now() < px.fechaEm ? 'Podes ajustar a tática até às <b>' + onlHora(px.fechaEm) + '</b> (só com os convocados).' : '🔒 Equipa fechada até ao jogo.') + ' Se não abrires a app, joga com a equipa atual.</span>' + (Date.now() < px.fechaEm ? ' <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button>' : '');
-        return t + onlJogos(r) + onlTabela(r);
+        var mj = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j, ji) { if (j.meu) mj = { r: i, j: ji }; }); });
+        if (mj) t += '<div class="row" style="margin:6px 0"><button class="pri sm" data-act="onljogo" data-k="' + tipo + '" data-r="' + mj.r + '" data-j="' + mj.j + '" data-open="1">▶ Ver o meu último jogo</button></div>';
+        return t;
       }
       return (r.reais ? '<span class="onl-t">' + r.reais + ' já inscritos no escalão ' + eq.esc[0] + ' · arranca às ' + onlHora(r.arrancaEm) + '</span> ' : '') + '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>';
     }
@@ -4933,7 +4970,7 @@ var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
       '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo a solo continua <b>livre</b>, ao teu ritmo, e não é alterado. Cada torneio tem o seu calendário em dias reais: <b>1 jogo por dia às 21:00</b> (hora de Lisboa). Ao inscreveres-te fazes a <b>convocatória</b> (18 a 24 jogadores do teu plantel atual) e essa convocatória fica fixa durante o torneio; depois só ajustas a <b>tática</b> entre os convocados.</p>' +
       '<p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
-      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + prem +
+      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + ': jogos, ' + (c[4] === 'camp' ? 'classificação' : 'quadro') + ' e marcadores</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem +
       '<div class="panel"><h3>Como funciona</h3><ul class="onl-ul"><li>📸 <b>Ao inscreveres-te escolhes a convocatória</b> (18 a 24 jogadores do teu plantel) e essa equipa fica fixa no torneio. Podes continuar a jogar a solo à vontade: isso não muda a equipa do torneio.</li><li>🔁 Até às <b>20:30</b> de cada dia de jogo podes ajustar a <b>Tática</b> (formação, onze e suplentes), só com os <b>jogadores convocados</b>. Depois fecha até ao jogo.</li><li>🎚️ O <b>escalão</b> vem da força do teu onze, não da divisão do clube. Vagas em falta: equipas de IA do mesmo escalão.</li><li>🕘 O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.</li><li>🏅 Os troféus ficam aqui e na <a data-act="tab" data-t="trophies">Sala de troféus</a>.</li><li>🔐 Precisas da conta Google (ou email), só na inscrição.</li></ul></div>' +
       '<div class="panel"><h3>Prémios e justiça</h3><ul class="onl-ul"><li>🏆 Prémios: troféus e selos. <b>Sem Ouro, sem dinheiro de jogo, sem taxa.</b></li><li>⭐ O nível só dá acesso, não dá força.</li><li>⚖️ O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.</li></ul></div>' +
       '<div class="panel"><h3>Mais competições com o nível</h3>' + ONL_LADDER.map(function (r) { var ok = lv >= r[0]; return '<div class="ln"><span>' + (ok ? r[1] : '🔒') + '</span><span class="grow"><b>' + r[2] + '</b><br><small class="dim">' + r[3] + '</small></span><span class="chip">Nível ' + r[0] + '</span></div>'; }).join('') + '<p class="onl-t">Só abrem quando o primeiro pacote estiver a funcionar bem.</p></div>';
@@ -6416,6 +6453,9 @@ var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onltat': onlTat(d.k); break;
       case 'torsave': torSave(); break;
       case 'torcancel': torEnd(); U.tab = 'online'; render(); break;
+      case 'onlsec': onlVer(d.k).sec = d.v; render(); break;
+      case 'onlrd': var V1 = onlVer(d.k); V1.sec = 'res'; V1.rd = +d.v; V1.jg = -1; render(); break;
+      case 'onljogo': var V2 = onlVer(d.k), r2 = +d.r, j2 = +d.j; if (d.open) { V2.sec = 'res'; V2.rd = r2; V2.jg = j2; } else { V2.jg = V2.rd === r2 && V2.jg === j2 ? -1 : j2; V2.rd = r2; } render(); if (d.open) setTimeout(function () { var el = document.getElementById('onl-det-' + d.k); if (el) el.scrollIntoView({ block: 'start' }); }, 50); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;

@@ -147,3 +147,13 @@ test('teto do escalão: depois de arrancar não se fica mais forte do que a edi�
   assert.ok(!C.acimaDoEscalao('E3', 40));   // mais fraco é sempre permitido
   assert.ok(!C.acimaDoEscalao('E1', 172));
 });
+
+test('v275: o jogo guarda os golos (quem, minuto) e batem com o resultado', () => {
+  const a = retrato(pool[0].id), b = retrato(pool[1].id); let vistos = 0;
+  for (let i = 0; i < 6; i++) {
+    const r = J.jogar(G, a, b, 'ev' + i, false), g = (r.ev || []).filter((e) => e.t === 'g');
+    assert.equal(g.length, r.g[0] + r.g[1]); g.forEach((e) => { assert.ok(e.n && e.m >= 1); vistos++; });
+    const j = C.aJogada(C.deJogada([['a', 'b']], [r])); assert.deepEqual(j.res[0].ev, r.ev);
+  }
+  assert.ok(vistos > 0);
+});
