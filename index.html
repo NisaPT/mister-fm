@@ -7247,16 +7247,16 @@ var G = (function () {
     var Z = pzEnsure(h); if (Z.ms[key]) return null;
     Z.ms[key] = S.season; return pzGive(h, 'ms', t, d);
   }
-  // v127: metas de carreira (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
+  // v127: metas de carreira (ids q120/q150 mantidos para os saves antigos; v274: metas 60 e 75 na qualidade mostrada) (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
   var CG = [
     { id: 't1', ic: '🏆', t: 'Ganhar o 1.º título', k: 't', n: 1 }, { id: 't3', ic: '🏆', t: 'Ganhar 3 títulos', k: 't', n: 3 }, { id: 't10', ic: '🏆', t: 'Ganhar 10 títulos', k: 't', n: 10 },
     { id: 's3', ic: '📅', t: 'Treinar durante 3 épocas', k: 's', n: 3 }, { id: 's10', ic: '📅', t: 'Treinar durante 10 épocas', k: 's', n: 10 },
     { id: 'l5', ic: '⭐', t: 'Chegar ao nível 5 de treinador', k: 'l', n: 5 }, { id: 'l10', ic: '⭐', t: 'Chegar ao nível 10 de treinador', k: 'l', n: 10 },
-    { id: 'q120', ic: '💎', t: 'Ter um jogador com qualidade 120', k: 'q', n: 120 }, { id: 'q150', ic: '💎', t: 'Ter um jogador com qualidade 150', k: 'q', n: 150 }
+    { id: 'q120', ic: '💎', t: 'Ter um jogador com qualidade 60', k: 'q', n: 60 }, { id: 'q150', ic: '💎', t: 'Ter um jogador com qualidade 75', k: 'q', n: 75 }
   ];
   function cgVal(h, k) {
     if (k === 't') return (h.trophies || []).length; if (k === 's') return (h.seasons || []).length; if (k === 'l') return coachLv(h);
-    var m = 0; squad(h.club).forEach(function (p) { if (!p.yth && p.ca > m) m = Math.round(p.ca); }); return m;
+    var m = 0; squad(h.club).forEach(function (p) { var q = Math.round(p.ca / 2); if (!p.yth && q > m) m = q; }); return m; // v274: qualidade na escala mostrada (ca/2, 0-100)
   }
   function cgList(h) { var Z = pzEnsure(h); return CG.map(function (g) { var v = cgVal(h, g.k); return { id: g.id, ic: g.ic, t: g.t, cur: Math.min(v, g.n), n: g.n, done: v >= g.n, paid: !!Z.ms['cg_' + g.id] }; }); }
   function cgCheck(h) { cgList(h).forEach(function (g) { if (g.done && !g.paid) pzMilestone(h, 'cg_' + g.id, '🏁 Meta de carreira: ' + g.t, 'Cumpriste a meta "' + g.t + '". Ganhas 1 caixa de prémios!'); }); }
@@ -8818,7 +8818,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v273'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v274'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -17777,6 +17777,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 274, n: [['💎', 'Metas de qualidade certas', 'As metas «Ter um jogador com qualidade» passam a usar a qualidade que vês (0-100): 60 e 75. Quem já tinha cumprido não perde nada.']] },
   { v: 273, n: [['⚽', 'Marcadores mais claros', 'Golos e cartões aparecem numa linha do tempo, com o minuto ao centro e cada equipa de seu lado.']] },
   { v: 271, n: [['⏩', 'Jogo em direto mais limpo', 'O botão de saltar o jogo saiu. Ficam só Lento, Normal e Rápido.']] },
   { v: 270, n: [['👕', 'Equipamentos diferentes', 'Se duas equipas têm a mesma cor, a visitante joga com o segundo equipamento.'], ['🚩', 'Menos foras de jogo', 'Os avançados respeitam a linha do penúltimo defesa e só de vez em quando passam dela.']] },
