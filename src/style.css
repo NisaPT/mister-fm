@@ -2687,3 +2687,9 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 @media (max-height:520px){.tor-bar{padding:4px 8px;margin-bottom:6px;font-size:12px}}
 /* v264: popups (.ov) por cima do placar e das abas do jogo em direto (o «Continuar» do fim do jogo ficava tapado) */
 body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
+
+/* v269: escolha da nova posição */
+.pchg { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin: 0 0 10px; }
+.pchg button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; min-height: 44px; }
+.pchg small { opacity: .8; font-size: 11px; }
+.mmfx .mmplus.mmminus { color: #ff8a7a; text-shadow: 0 0 .2em #c0392b, 0 .05em .15em #000; }

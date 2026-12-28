@@ -1,4 +1,4 @@
-var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v270'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2590,7 +2590,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function projCard(h, c, d) {
     var rows = [], pj = (c.proj || []);
     pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, Math.ceil((p.wl || 1) - 1e-6)); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
-    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
+    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, rest = G.scoutRest();
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
     if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
     if (S().ritmo2) { var fx = h.fx || []; fx.forEach(function (x, i) { var F = G.FX[x.k]; if (F) rows.push(nxLi(F.ic, '<b>' + esc(F.n) + '</b><small>Acaba ' + projTickTxt(Math.max(1, Math.ceil(x.wl - 1e-6))) + '</small>', { act: ' data-act="fxopen"', r: 'Faixa' })); }); if (fx.length < G.FX_SLOTS) rows.push(nxLi('➕', '<b>Faixa livre (' + fx.length + ' de ' + G.FX_SLOTS + ')</b><small>Põe uma tarefa curta a correr: treino, balneário ou olheiros.</small>', { act: ' data-act="fxopen"' })); } // v231
@@ -2606,7 +2606,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (exp.length) L.push({ k: 'exp', tab: 'squad', t: exp.length + (exp.length === 1 ? ' contrato acaba' : ' contratos acabam') + ' em Junho' });
     var um = vm(h).filter(function (x) { return !x.read; });
     if (um.some(function (x) { return /Obras conclu/i.test(x.t || ''); })) L.push({ k: 'obra', tab: 'club', t: 'Obra concluída: começa outra' });
-    if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
+    if (um.some(function (x) { return /Lista (mensal|trimestral) dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
     if (um.length) L.push({ k: 'msg', tab: 'news', t: um.length + (um.length === 1 ? ' mensagem por ler' : ' mensagens por ler') });
     var hurt = sq.filter(function (p) { return p.inj > 0; }).length, sus = sq.filter(function (p) { return p.sus > 0; }).length;
     if (hurt || sus) L.push({ k: 'inj', tab: 'tactics', t: 'Rever o onze (' + hurt + ' lesionado' + (hurt === 1 ? '' : 's') + ', ' + sus + ' castigado' + (sus === 1 ? '' : 's') + ')' });
@@ -2694,6 +2694,26 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // v252: moeda Mister ganha = saltam tantas moedas verdes (M dourado, brilho, faíscas, confetis) quantas as ganhas (máx. MMCAP no ecrã) e voam uma a uma para a carteira. Só visual (transform/opacity); com reduzir movimento só pisca a carteira
   var MMCAP = 30;
+  // v269: moedas Mister gastas: saem da carteira em arco para cima, esbatem-se e aparece «−N». Só visual; com reduzir movimento só pisca a carteira
+  function mmSpendFx(n) {
+    try {
+      var chip = document.querySelector('.walchip .gcoin'), box = chip && chip.closest('.walchip'), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!chip || !chip.getBoundingClientRect().width || !document.body.animate) return;
+      if (calm) { if (box && box.animate) box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.6)' }, { filter: 'brightness(1)' }], { duration: 400 }); return; }
+      var r = chip.getBoundingClientRect(), m = Math.min(n, 12), sz = Math.max(24, Math.min(40, innerHeight * 0.09)), half = sz / 2, ox = r.left + r.width / 2 - half, oy = r.top + r.height / 2 - half, rnd = Math.random;
+      var el = document.createElement('div'); el.className = 'mmfx mmspend'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
+      var h2 = ''; for (var i = 0; i < m; i++) h2 += '<span class="mmc"><b class="mmci">M</b></span>';
+      el.innerHTML = h2 + '<span class="mmplus mmminus">−' + n + '</span>'; document.body.appendChild(el);
+      [].forEach.call(el.querySelectorAll('.mmc'), function (c, j) {
+        var dx = (rnd() * 2 - 1) * 110, dy = sz * (1.6 + rnd() * 2.2) + innerHeight * 0.08;
+        c.animate([{ transform: 'translate(' + ox + 'px,' + oy + 'px) scale(1)', opacity: 1, offset: 0 }, { transform: 'translate(' + (ox + dx * .6) + 'px,' + (oy + dy * .55) + 'px) scale(1.05)', opacity: 1, offset: .35, easing: 'ease-out' }, { transform: 'translate(' + (ox + dx) + 'px,' + (oy + dy) + 'px) scale(.7)', opacity: 0, offset: 1 }], { duration: 1100, delay: j * 45, fill: 'both', easing: 'ease-in' });
+      });
+      var pl = el.querySelector('.mmplus'); pl.style.left = (r.left + r.width / 2) + 'px'; pl.style.top = (r.bottom + 6) + 'px';
+      pl.animate([{ transform: 'translate(-50%,-6px) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,6px) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,14px) scale(1)', opacity: 0 }], { duration: 1500, fill: 'both' });
+      if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)', filter: 'brightness(.7)' }, { transform: 'scale(1)' }], { duration: 320 });
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 1500 + m * 45 + 400);
+    } catch (e) {}
+  }
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
@@ -2921,7 +2941,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) { // v162: tarefas concretas: obra concluída e lista nova dos olheiros (mensagens por ler)
       var um = vm(h).filter(function (x) { return !x.read; });
       um.filter(function (x) { return /Obras conclu/i.test(x.t || ''); }).slice(0, 1).forEach(function (x) { add('🏗️', '<b>Obra concluída</b>: ' + esc((x.t || '').replace(/^Obras conclu[ií]das:\s*/i, '')) + '<small>Já podes começar outra.</small>', 'club'); });
-      if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista mensal nova<small>Vê os jovens que encontraram.</small>', 'youth');
+      if (um.some(function (x) { return /Lista (mensal|trimestral) dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista nova de três em três meses<small>Vê os jovens que encontraram.</small>', 'youth');
     }
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
@@ -2998,7 +3018,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (R(/Observado/i)) return ['transfers', 'watch'];
     if (x.offer || R(/Proposta|Contraproposta|Negócio|Transferência|Venda|Compra agendada|Sem resposta|Cláusula/i)) return ['transfers', 'deals'];
     if (R(/Mercado:|Rumor/i)) return ['transfers', 'search'];
-    if (R(/Lista mensal dos olheiros/i)) return ['youth', 'sct'];
+    if (R(/Lista (mensal|trimestral) dos olheiros/i)) return ['youth', 'sct'];
     if (R(/Torneio de espera|Taça do Bairro|Torneio Sub/i)) return ['youth', 'tor'];
     if (R(/Torneio de espera|Juvenis|Juniores|Iniciados|Infantis|escalão|Escalões|Jovem em destaque|Pronto para a equipa|fornada|Camadas jovens/i)) return ['youth'];
     if (R(/Contas do jogo|Obras concluídas/i)) return ['club'];
@@ -3168,9 +3188,9 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var list = rep ? (items.length ? '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Cidade</th><th>Vem de</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Luvas</th><th></th></tr>' + items.map(function (x) {
       var p = S().players[x.pid];
       return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(x.city) + '</td><td class="dim">' + esc(x.src) + '</td><td class="n">' + p.ca + '</td><td>' + starStr(G.stars(p.pros.est)) + '</td><td class="n">' + money(G.prospectFee(p)) + '</td><td class="nw"><button class="pri sm" data-act="prosign" data-p="' + p.id + '">Contratar</button> <button class="sm" data-act="prodis" data-p="' + p.id + '">Dispensar</button></td></tr>';
-    }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista mensal (a cada 4 semanas).</p>';
-    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 2 jovens por mês, de um escalão aberto ao acaso. Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
-      '<div class="panel"><div class="row"><h2 class="grow">Lista mensal' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
+    }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista de três em três meses (a cada 12 semanas).</p>';
+    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 6 jovens de três em três meses, de um escalão aberto ao acaso. Próximos jogadores em ' + G.scoutRest() + ' semana(s). Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
+      '<div class="panel"><div class="row"><h2 class="grow">Lista trimestral' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
   }
   // ---------- direção e equipa técnica ----------
   function boardView(c, B) { // v103: o que a direção acha que tem de melhorar (mesmos dados que a confiança usa)
@@ -3507,7 +3527,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
     if (p.sched) return '<div class="trialbox">📅 <b>Transferência agendada</b> para o ' + esc(club(p.sched.to).name) + ' · concretiza-se na reabertura do mercado.</div><div class="row">' + wb + '</div>';
@@ -6529,6 +6549,20 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
         if (!r.ok) { var er = $('#pnerr'); if (er) er.textContent = r.txt; return; }
         autosaveSoon(); render(); openPlayer(+d.p); toast('✏️ ' + r.txt); })(); break;
+      // v269: gastar moedas Mister no jogador: mudar a posição (50) e baixar o salário (25), sempre com confirmação
+      case 'pchg': (function () { var p = S().players[+d.p]; if (!p) return; var h = H(), os = G.posOpts(p);
+        if (G.mmOf(h) < G.MM.pos) { toast('Precisas de ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        closeOv();
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + p.ca + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + p.ca + ' → <b>' + o.ca + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
+      case 'pchgsel': (function () { var p = S().players[+d.p], pid = +d.p, np = d.pos; if (!p) return; var h = H(), o = G.posOpts(p).filter(function (x) { return x.pos === np; })[0]; if (!o) return;
+        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + p.ca + ' para ' + o.ca + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
+          var r = G.changePos(S().turn, pid, np); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('🔀 ' + r.txt); }); })(); break;
+      case 'pcut': (function () { var p = S().players[+d.p], pid = +d.p; if (!p) return; var h = H();
+        if (G.mmOf(h) < G.MM.cut) { toast('Precisas de ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        ask('Baixar o salário de ' + esc(G.fullName(p)) + ' de ' + money(p.wage) + ' para <b>' + money(G.wageCutNew(p)) + '</b> por semana? Só podes fazer isto 1 vez por contrato (volta a ser possível quando renovares) e no máximo ' + G.CUT_MAX + ' vezes por época no clube (restam ' + G.cutsLeft(h) + '). Custa ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.cut) + ').', 'Baixar salário', function () {
+          var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
