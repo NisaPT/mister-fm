@@ -64,6 +64,10 @@ function jogar(G, A, B, semente, ko) {
     for (let g = 0; !M.done && g < 6000; g++) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } M.pauseReq = null; }
     if (!M.done) throw new Error('jogo não acabou');
     r = { g: M.score.slice(), pen: M.pens ? (M.pens.w === cl[0].id ? 'c' : 'f') : null };
+    // v275: golos e cartões (quem, quando, assistência) para «Ver jogo» e para os marcadores do torneio. Nomes lidos antes de apagar os jogadores de bancada.
+    const nm = (id) => { const p = id != null && S.players[id]; return p ? (p.fn ? p.fn.charAt(0) + '. ' : '') + p.ln : null; };
+    const ev = []; (M.ev || []).forEach((e) => { if (e.t === 'g' || e.t === 'y' || e.t === 'r') { const o = { t: e.t, s: e.side ? 1 : 0, m: e.min, n: nm(e.p) }; if (e.t === 'g' && e.as != null && nm(e.as)) o.a = nm(e.as); ev.push(o); } });
+    ev.sort((x, y) => x.m - y.m); if (ev.length) r.ev = ev;
   } finally {
     G.seedRnd(null);
     criados.forEach((id) => { delete S.players[id]; });

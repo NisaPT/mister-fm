@@ -2706,3 +2706,8 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 .pchg button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; min-height: 44px; }
 .pchg small { opacity: .8; font-size: 11px; }
 .mmfx .mmplus.mmminus { color: #ff8a7a; text-shadow: 0 0 .2em #c0392b, 0 .05em .15em #000; }
+/* v275: torneios online por dentro */
+.onl-det{margin-top:8px}.onl-sec{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.onl-j{gap:8px;align-items:center}.onl-j.me{background:rgba(255,200,60,.1);border-radius:8px}
+.onl-relato{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 10px;margin:2px 0 6px}
+.onl-ev.f{text-align:right}.onl-rh{margin-bottom:4px}
