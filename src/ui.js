@@ -1,4 +1,4 @@
-var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v278'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -562,7 +562,7 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -3822,7 +3822,7 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq"><b>+</b></div><div class="pn">Vazio</div></div>';
     var f = fitCls(p, slotName || p.pos), qv = slotName ? Math.round(G.eff(p, slotName) / 2) : q(p), warn = p.ylw >= 3 ? '<span class="cd">🟨' + p.ylw + '</span>' : '', gl = p.g ? '<span>⚽' + p.g + '</span>' : '', as = p.as ? '<span>🅰' + p.as + '</span>' : '';
     return '<div class="pcard ' + f + ' rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '">' + (slotName ? '<div class="ps">' + G.POS_PT[slotName] + '</div>' : '') +
-      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 7, 9) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
+      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 9, 11) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
       '<div class="pb" title="Forma física ' + Math.round(p.fit) + '%"><i style="width:' + Math.round(p.fit) + '%;background:' + (p.fit > 80 ? '#3fae6a' : p.fit > 60 ? '#d9b865' : '#e23a2a') + '"></i></div>' +
       (small ? '' : '<div class="pi">' + (formOf(p) ? '<span>' + formOf(p).toFixed(1) + '</span>' : '') + gl + as + warn + '</div>') + '</div>';
   }
@@ -5551,6 +5551,11 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     Object.keys(base).forEach(function (id) { if (lblN[lbl[id]] > 1) lbl[id] = surname(base[id].p, true); });
     var lbl2 = {}; Object.keys(base).forEach(function (id) { lbl2[lbl[id]] = (lbl2[lbl[id]] || 0) + 1; });
     Object.keys(base).forEach(function (id) { if (lbl2[lbl[id]] > 1) { var q = base[id].p, t = (q.fn || '').slice(0, 3) + '. ' + (q.ln || ''); lbl[id] = t.length > 11 ? t.slice(0, 10).replace(/\s+$/, '') + '.' : t; } });
+    var star = {}, capId = {}; // v278: craque = melhor qualidade em campo; capitão = o escolhido no Balneário (só nas equipas com treinador humano)
+    [0, 1].forEach(function (s2) {
+      var bi = null; Object.keys(base).forEach(function (id) { if (base[id].s === s2 && (bi == null || base[id].p.ca > base[bi].p.ca)) bi = id; }); if (bi != null) star[bi] = 1;
+      var hi = M.side[s2].human, hh = hi >= 0 ? S().humans[hi] : null, cp = hh ? G.captainOf(hh) : null; if (cp && base[cp.id]) capId[cp.id] = 1;
+    });
     Object.keys(base).forEach(function (id) {
       var p = base[id], en = L.ents[id], el = L.dots[id];
       if (!en) en = L.ents[id] = { id: +id, x: p.x, y: p.y, vx: 0, vy: 0, ph: Math.random() * 6.28 };
@@ -5561,7 +5566,10 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         d.appendChild(el); L.dots[id] = el; en.hb = false; en.up = false;
       }
       var k = kit[p.s], dr = el.firstChild;
-      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      // v278: camisola em vez de bolinha. As cores vão em variáveis CSS (corpo --k1, mangas --k2); marca dourada no craque (★) ou no capitão (C); anel pela forma física com que começou o jogo.
+      el.style.setProperty('--k1', p.gk ? '#1b1f2b' : k[0]); el.style.setProperty('--k2', p.gk ? '#f0d98f' : k[1]); dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      dr.dataset.b = star[id] ? '★' : capId[id] ? 'C' : ''; el.dataset.f = p.p.fit < 55 ? '2' : p.p.fit < 75 ? '1' : '0';
+      el.title = G.fullName(p.p) + (star[id] ? ' · craque da equipa' : '') + (capId[id] ? ' · capitão' : '') + ' · forma física ' + Math.round(p.p.fit) + '%';
       dr.textContent = shirtNo(L, p); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
@@ -6291,12 +6299,53 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     });
     at(t + 200, function () { box.classList.remove('anim'); var sk = box.querySelector('.fskip'); if (sk) sk.remove(); });
   }
+  // v278: fim de jogo com emoção primeiro. VITÓRIA / EMPATE / DERROTA com cor e animação curta, golos em destaque,
+  // homem do jogo e uma frase do treinador. As contas e os pontos de evolução ficam no botão «Contas e evolução» (financeModal).
+  function resPhrase(o, gd, seed) {
+    var P = {
+      W: ['Grande exibição! A equipa esteve ao seu melhor nível.', 'Foi uma vitória merecida. Os rapazes deram tudo.', 'Três pontos de ouro. Vamos manter este ritmo!'],
+      WB: ['Que exibição! Dominámos o jogo do princípio ao fim.', 'Goleada! A equipa jogou com confiança total.', 'Noite perfeita. Os adeptos foram a casa felizes.'],
+      D: ['Um ponto que sabe a pouco, mas há que somar.', 'Equilibrado. Podíamos ter ganho, mas não perdemos.', 'Ficou tudo na mesma. Vamos trabalhar para a próxima.'],
+      L: ['Não foi o nosso dia. Cabeça levantada e trabalho.', 'Dói perder, mas já estou a pensar no próximo jogo.', 'Falhámos. Vamos corrigir o que não esteve bem.'],
+      LB: ['Um resultado duro. Temos de olhar para dentro e reagir.', 'Exibição para esquecer. Vai haver trabalho esta semana.', 'Assumo a responsabilidade. Isto não pode voltar a acontecer.']
+    }, k = o === 'W' ? (gd >= 3 ? 'WB' : 'W') : o === 'L' ? (gd >= 3 ? 'LB' : 'L') : 'D';
+    return P[k][seed % 3];
+  }
+  function resultScreen(M, next) {
+    var f = M.f, me = [0, 1].filter(function (s) { return ctl(M, s); }), side = me.length === 1 ? me[0] : -1, gf, ga, o, tag, ic, pen = '';
+    var g0 = M.score[0], g1 = M.score[1];
+    if (side < 0) { o = 'N'; tag = 'FIM DO JOGO'; ic = '🏁'; gf = g0; ga = g1; }
+    else {
+      gf = M.score[side]; ga = M.score[1 - side]; o = gf > ga ? 'W' : gf < ga ? 'L' : 'D';
+      if (o === 'D' && f.pw != null) { o = f.pw === M.side[side].id ? 'W' : 'L'; pen = 'Nos penáltis: ' + f.pt; }
+      tag = o === 'W' ? 'VITÓRIA' : o === 'L' ? 'DERROTA' : 'EMPATE'; ic = o === 'W' ? '🏆' : o === 'L' ? '😞' : '🤝';
+    }
+    var P = S().players, evs = M.ev.filter(function (e) { return e.t === 'g'; }).sort(function (a, b) { return a.min - b.min; });
+    var sc = function (s) {
+      var by = {}, order = [];
+      evs.filter(function (e) { return e.side === s; }).forEach(function (e) { var k = e.p; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(e.min + '\'' + (e.how === 'pen' ? ' (p)' : '')); });
+      return order.map(function (k) { var p = P[k]; return '<div class="rs-g"><span>⚽</span><b>' + (p ? esc(G.pname(p)) : '?') + '</b><em>' + by[k].join(' · ') + '</em></div>'; }).join('') || '<div class="rs-g none">—</div>';
+    };
+    var mv = f.mvp && P[f.mvp.id], cls = o === 'W' ? 'win' : o === 'L' ? 'loss' : o === 'D' ? 'draw' : 'neu';
+    var conf = ''; if (o === 'W') { for (var i = 0; i < 24; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--dx:' + ((Math.random() * 2 - 1) * 60).toFixed(0) + 'px;--d:' + (Math.random() * 0.9).toFixed(2) + 's;--h:' + (Math.random() * 360 | 0) + '"></i>'; }
+    var phrase = side < 0 ? '' : resPhrase(o, gf - ga, (g0 * 7 + g1 * 3 + M.min + (f.w || 0)) | 0);
+    var html = '<div class="ov res-ov"><div class="modal rsm ' + cls + '" id="rsm" data-stop="1" role="alertdialog" aria-label="' + tag + '">' + (conf ? '<div class="rs-conf" aria-hidden="true">' + conf + '</div>' : '') +
+      '<div class="rs-ban"><span class="rs-ic" aria-hidden="true">' + ic + '</span><b>' + tag + '</b></div>' +
+      '<div class="rs-score"><span class="rs-t">' + crest(M.side[0], 30) + '<span>' + esc(M.side[0].name) + '</span></span><b class="rs-n">' + g0 + ' – ' + g1 + '</b><span class="rs-t a"><span>' + esc(M.side[1].name) + '</span>' + crest(M.side[1], 30) + '</span></div>' +
+      (pen ? '<div class="rs-pen">' + esc(pen) + '</div>' : '') +
+      '<div class="rs-goals"><div class="rs-c">' + sc(0) + '</div><div class="rs-c a">' + sc(1) + '</div></div>' +
+      '<div class="rs-ft">' + (mv ? '<div class="rs-mvp"><span aria-hidden="true">🏅</span><div><small>Homem do jogo</small><b>' + esc(G.fullName(mv)) + '</b><em>nota ' + f.mvp.rt.toFixed(1) + '</em></div></div>' : '') +
+      (phrase ? '<div class="rs-say"><span aria-hidden="true">🧑‍💼</span><q>' + phrase + '</q></div>' : '') + '</div>' +
+      '<div class="row rs-bt"><button data-act="resfin">💰 Contas e evolução</button><span class="grow"></span><button class="pri" data-act="resok">Continuar</button></div></div></div>';
+    closeOv(); document.body.insertAdjacentHTML('beforeend', html); U.resNext = next;
+  }
   function endMatch() {
     var L = U.live, M = L.m, box = document.getElementById('pzbox'); if (box) box.remove();
     if (L.yt) return wtEnd();
     if (M.f.done) return; // v65: um segundo toque em Continuar não volta a aplicar o resultado
     G.applyResult(M.f, M.result());
-    financeModal(M.f, nextLive);
+    if (!Object.keys(M.f.fin || {}).length) return financeModal(M.f, nextLive); // sem contas (ex.: jogos sem treinador humano a pagar): segue como antes
+    resultScreen(M, function () { financeModal(M.f, nextLive); });
   }
 
   // ---------- resultados da semana ----------
@@ -6757,6 +6806,8 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
           autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
+      case 'resok': closeOv(); nextLive(); break;
+      case 'resfin': (function () { var fn = U.resNext; U.resNext = null; if (fn) fn(); else nextLive(); })(); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
       case 'list': (function () { var p = S().players[+d.p]; if (!p.listed && G.sellLock(p)) return toast(G.sellLockTxt(p), true); p.listed = !p.listed; closeOv(); render(); toast(p.listed ? G.pname(p) + ' está na lista de transferências.' : G.pname(p) + ' saiu da lista.'); })(); break;
