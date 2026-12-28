@@ -2633,14 +2633,27 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 .ageask .agebt { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 @media (max-height: 420px) { .ageask { padding: 10px 14px; } .ageask .agehd h2 { font-size: 17px; margin-bottom: 4px; } .ageask .agest { margin: 6px 0; } .ageask .agetx { font-size: 12.5px; margin: 4px 0; } .ageask .agebt { margin-top: 6px; } }
 
-/* v262: separador Marcadores (golos, assistências, cartões) */
-.gcw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; align-items: start; }
-.gcs { padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid #ffffff14; min-width: 0; }
-.gcs h5 { margin: 8px 0 3px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #aeb8cc; }
-.gcr { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 4px 0; border-top: 1px solid #ffffff0d; font-size: 13px; }
-.gcr .gm { color: var(--neo); font-weight: 800; font-variant-numeric: tabular-nums; }
-.gcr .gp { min-width: 0; overflow-wrap: anywhere; } .gcr .gp small { display: block; color: var(--dim); font-size: 11.5px; font-weight: 400; }
-.gcn { margin: 2px 0; color: var(--dim); font-size: 12px; }
+/* v272: Marcadores em linha do tempo (substitui as duas caixas por equipa) */
+.gcw { display: flex; flex-direction: column; gap: 8px; }
+.gct { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: linear-gradient(180deg, #ffffff10, #ffffff05); border: 1px solid #ffffff14; }
+.gtm { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 13px; } .gtm.a { flex-direction: row-reverse; text-align: right; } .gtm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gres { font: 800 26px/1 var(--fd, sans-serif); font-variant-numeric: tabular-nums; } .gres i { color: var(--dim); font-style: normal; font-weight: 400; margin: 0 6px; }
+.gcchips { display: flex; gap: 6px; }
+.gcc { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 9px; border-radius: 99px; background: #ffffff0a; border: 1px solid #ffffff12; font-size: 11.5px; color: #c4ccdc; white-space: nowrap; }
+.gcc b { color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; } .gcc b em { color: var(--dim); font-style: normal; margin: 0 3px; }
+.gcd { display: inline-block; width: 12px; height: 17px; border-radius: 2px; flex: none; vertical-align: middle; } .gcc .gcd { width: 9px; height: 12px; }
+.gcd.y { background: #f5c518; } .gcd.r { background: #ff4040; } .gcd.yy { background: linear-gradient(135deg, #f5c518 50%, #ff4040 50%); }
+.gtl { position: relative; padding: 2px 0; }
+.gtl::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(#ffffff00, #ffffff26 6%, #ffffff26 94%, #ffffff00); }
+.gev { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); align-items: center; min-height: 42px; position: relative; }
+.gmn { justify-self: center; z-index: 1; min-width: 38px; text-align: center; padding: 3px 0; border-radius: 99px; background: #121a28; border: 1.5px solid #ffffff30; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gev.g .gmn { border-color: var(--neo); color: var(--neo); box-shadow: 0 0 0 3px #6dff9c1a; } .gev.y .gmn { border-color: #f5c518; color: #f5c518; } .gev.r .gmn { border-color: #ff5b5b; color: #ff5b5b; }
+.gcx { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 5px 10px; border-radius: 10px; background: #ffffff0a; border: 1px solid #ffffff10; font-size: 13px; line-height: 1.25; }
+.gcx.h { justify-self: end; flex-direction: row-reverse; text-align: right; border-right: 3px solid #f2c230; } .gcx.a { justify-self: start; border-left: 3px solid #fff; }
+.gcx > div { min-width: 0; } .gcx b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gcx small { display: block; color: var(--dim); font-size: 11px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gic { flex: none; font-size: 16px; }
+.gcn { margin: 8px 0; text-align: center; color: var(--dim); font-size: 13px; }
+@media (orientation: landscape) and (max-height: 520px) { .gct { padding: 5px 8px; } .gres { font-size: 22px; } .gcc { padding: 2px 8px; } .gev { min-height: 38px; } }
+@media (min-width: 900px) and (min-height: 600px) { .gres { font-size: 32px; } .gtm { font-size: 15px; } .gcx { font-size: 14.5px; } .gev { min-height: 50px; } }
 .mcp { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 3px 10px; border-radius: 99px; background: rgba(240, 181, 43, .1); border: 1px solid rgba(240, 181, 43, .4); color: #ffd76a; font-size: 12px; line-height: 1.2; }
 .mcp b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 @media (orientation: landscape) and (max-height: 520px) { .mcp { padding: 1px 8px; font-size: 11px; } }
@@ -8805,7 +8818,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v271'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v272'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -14727,14 +14740,22 @@ if (typeof module !== 'undefined') module.exports = G;
   // v264: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
   function drawGc(force) {
     var L = U.live, M = L.m, el = $('#gcw'); if (!el) return; if (!force && L.tab !== 'gc') return;
+    // v272: Marcadores em linha do tempo: minutos ao centro, equipa da casa à esquerda e visitante à direita
     var P = S().players, nm = function (id) { var p = P[id]; return p ? esc(G.pname(p)) : '?'; };
-    var html = '';
-    [0, 1].forEach(function (s) {
-      var gs = M.ev.filter(function (e) { return e.t === 'g' && e.side === s; }), cs = M.ev.filter(function (e) { return (e.t === 'y' || e.t === 'r') && e.side === s; });
-      html += '<section class="gcs"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b><span class="nx-pill">' + gs.length + ' golo' + (gs.length === 1 ? '' : 's') + '</span></header>' +
-        '<h5>⚽ Golos</h5>' + (gs.length ? gs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b>' + (e.how === 'pen' ? ' <small>(penálti)</small>' : e.how === 'fk' ? ' <small>(livre)</small>' : '') + (e.as != null ? '<small>🅰 ' + nm(e.as) + '</small>' : '') + '</span></div>'; }).join('') : '<p class="gcn">Ainda sem golos.</p>') +
-        '<h5>🟨 Cartões</h5>' + (cs.length ? cs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b><small>' + (e.t === 'y' ? '🟨 Amarelo' : e.second ? '🟥 Segundo amarelo' : '🟥 Vermelho') + '</small></span></div>'; }).join('') : '<p class="gcn">Sem cartões.</p>') + '</section>';
-    });
+    var evs = M.ev.filter(function (e) { return e.t === 'g' || e.t === 'y' || e.t === 'r'; }).map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return a.e.min - b.e.min || a.i - b.i; }).map(function (x) { return x.e; });
+    var cnt = function (t, s) { return evs.filter(function (e) { return e.t === t && e.side === s; }).length; };
+    var chip = function (ic, lb, t) { return '<div class="gcc"><span>' + ic + ' ' + lb + '</span><b>' + cnt(t, 0) + '<em>·</em>' + cnt(t, 1) + '</b></div>'; };
+    var html = '<div class="gct"><div class="gtm">' + crest(M.side[0], 24) + '<span>' + esc(M.side[0].name) + '</span></div><div class="gres">' + cnt('g', 0) + '<i>–</i>' + cnt('g', 1) + '</div><div class="gtm a">' + crest(M.side[1], 24) + '<span>' + esc(M.side[1].name) + '</span></div></div>' +
+      '<div class="gcchips">' + chip('⚽', 'Golos', 'g') + chip('<i class="gcd y"></i>', 'Amarelos', 'y') + chip('<i class="gcd r"></i>', 'Vermelhos', 'r') + '</div>';
+    if (!evs.length) { el.innerHTML = html + '<p class="gcn">Ainda sem golos nem cartões.</p>'; return; }
+    html += '<div class="gtl">' + evs.map(function (e) {
+      var k = e.t === 'g' ? 'g' : e.t === 'y' ? 'y' : 'r', sub, ic;
+      if (e.t === 'g') { ic = '<span class="gic">⚽</span>'; sub = e.how === 'pen' ? 'Penálti' : e.how === 'fk' ? 'Livre direto' : e.as != null ? 'Assist. ' + nm(e.as) : ''; }
+      else if (e.t === 'y') { ic = '<span class="gcd y"></span>'; sub = 'Amarelo'; }
+      else { ic = '<span class="gcd ' + (e.second ? 'yy' : 'r') + '"></span>'; sub = e.second ? '2.º amarelo · Expulso' : 'Vermelho · Expulso'; }
+      var card = '<div class="gcx ' + (e.side === 0 ? 'h' : 'a') + '">' + ic + '<div><b>' + nm(e.p) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+      return '<div class="gev ' + k + '">' + (e.side === 0 ? card : '<span></span>') + '<span class="gmn">' + e.min + '\'</span>' + (e.side === 0 ? '<span></span>' : card) + '</div>';
+    }).join('') + '</div>';
     el.innerHTML = html;
   }
   function drawRates(force) {

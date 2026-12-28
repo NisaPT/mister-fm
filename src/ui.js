@@ -1,4 +1,4 @@
-var APP_V='v271'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v272'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5920,14 +5920,22 @@ var APP_V='v271'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v264: separador Marcadores (golos, assistências e cartões de cada equipa); a zona de substituições fica só com notas e trocas
   function drawGc(force) {
     var L = U.live, M = L.m, el = $('#gcw'); if (!el) return; if (!force && L.tab !== 'gc') return;
+    // v272: Marcadores em linha do tempo: minutos ao centro, equipa da casa à esquerda e visitante à direita
     var P = S().players, nm = function (id) { var p = P[id]; return p ? esc(G.pname(p)) : '?'; };
-    var html = '';
-    [0, 1].forEach(function (s) {
-      var gs = M.ev.filter(function (e) { return e.t === 'g' && e.side === s; }), cs = M.ev.filter(function (e) { return (e.t === 'y' || e.t === 'r') && e.side === s; });
-      html += '<section class="gcs"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b><span class="nx-pill">' + gs.length + ' golo' + (gs.length === 1 ? '' : 's') + '</span></header>' +
-        '<h5>⚽ Golos</h5>' + (gs.length ? gs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b>' + (e.how === 'pen' ? ' <small>(penálti)</small>' : e.how === 'fk' ? ' <small>(livre)</small>' : '') + (e.as != null ? '<small>🅰 ' + nm(e.as) + '</small>' : '') + '</span></div>'; }).join('') : '<p class="gcn">Ainda sem golos.</p>') +
-        '<h5>🟨 Cartões</h5>' + (cs.length ? cs.map(function (e) { return '<div class="gcr"><span class="gm">' + e.min + '\'</span><span class="gp"><b>' + nm(e.p) + '</b><small>' + (e.t === 'y' ? '🟨 Amarelo' : e.second ? '🟥 Segundo amarelo' : '🟥 Vermelho') + '</small></span></div>'; }).join('') : '<p class="gcn">Sem cartões.</p>') + '</section>';
-    });
+    var evs = M.ev.filter(function (e) { return e.t === 'g' || e.t === 'y' || e.t === 'r'; }).map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return a.e.min - b.e.min || a.i - b.i; }).map(function (x) { return x.e; });
+    var cnt = function (t, s) { return evs.filter(function (e) { return e.t === t && e.side === s; }).length; };
+    var chip = function (ic, lb, t) { return '<div class="gcc"><span>' + ic + ' ' + lb + '</span><b>' + cnt(t, 0) + '<em>·</em>' + cnt(t, 1) + '</b></div>'; };
+    var html = '<div class="gct"><div class="gtm">' + crest(M.side[0], 24) + '<span>' + esc(M.side[0].name) + '</span></div><div class="gres">' + cnt('g', 0) + '<i>–</i>' + cnt('g', 1) + '</div><div class="gtm a">' + crest(M.side[1], 24) + '<span>' + esc(M.side[1].name) + '</span></div></div>' +
+      '<div class="gcchips">' + chip('⚽', 'Golos', 'g') + chip('<i class="gcd y"></i>', 'Amarelos', 'y') + chip('<i class="gcd r"></i>', 'Vermelhos', 'r') + '</div>';
+    if (!evs.length) { el.innerHTML = html + '<p class="gcn">Ainda sem golos nem cartões.</p>'; return; }
+    html += '<div class="gtl">' + evs.map(function (e) {
+      var k = e.t === 'g' ? 'g' : e.t === 'y' ? 'y' : 'r', sub, ic;
+      if (e.t === 'g') { ic = '<span class="gic">⚽</span>'; sub = e.how === 'pen' ? 'Penálti' : e.how === 'fk' ? 'Livre direto' : e.as != null ? 'Assist. ' + nm(e.as) : ''; }
+      else if (e.t === 'y') { ic = '<span class="gcd y"></span>'; sub = 'Amarelo'; }
+      else { ic = '<span class="gcd ' + (e.second ? 'yy' : 'r') + '"></span>'; sub = e.second ? '2.º amarelo · Expulso' : 'Vermelho · Expulso'; }
+      var card = '<div class="gcx ' + (e.side === 0 ? 'h' : 'a') + '">' + ic + '<div><b>' + nm(e.p) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+      return '<div class="gev ' + k + '">' + (e.side === 0 ? card : '<span></span>') + '<span class="gmn">' + e.min + '\'</span>' + (e.side === 0 ? '<span></span>' : card) + '</div>';
+    }).join('') + '</div>';
     el.innerHTML = html;
   }
   function drawRates(force) {
