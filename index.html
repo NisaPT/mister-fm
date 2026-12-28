@@ -8805,7 +8805,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v270'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11767,7 +11767,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var w = [], d = 1;
     // próximo jogo
     if (nf) {
-      var hc = clubColors(club(nf.h)), ac = clubColors(club(nf.a)), home = nf.h === c.id;
+      var kp = kitPair(club(nf.h), club(nf.a)), hc = kp[0], ac = kp[1], home = nf.h === c.id;
       var side = function (id) { var cc = club(id); return '<div class="nxt' + (id === c.id ? ' me' : '') + '">' + crest(cc, 52) + '<b class="nxn">' + esc(cc.name) + '</b><span class="nxf">' + formDots(id) + '</span></div>'; };
       w.push('<section class="nx-card nx-wide nx-next nxm h-next" style="--d:' + (d++) + ';--ca:' + hc[0] + ';--cb:' + ac[0] + '"><header class="nx-ch"><h3><i aria-hidden="true">⏭</i>Próximo jogo</h3>' + nxPill(nf.n ? 'Neutro' : home ? '🏠 Em casa' : '✈️ Fora', home ? 'on' : 'info') + '</header><div class="nxg">' + side(nf.h) +
         '<div class="nxc"><span class="nxv">VS</span><span class="nxd">' + G.weekDate(s.season, nf.w) + '</span></div>' + side(nf.a) + '</div>' +
@@ -14023,8 +14023,22 @@ if (typeof module !== 'undefined') module.exports = G;
   // ---------- ecrã do jogo ao vivo ----------
   var KIND = { g: ['⚽', 'GOLO!'], ch: ['🔥', 'Oportunidade'], sv: ['🧤', 'Defesa'], ms: ['💨', 'Falhou'], y: ['🟨', 'Cartão amarelo'], r: ['🟥', 'Cartão vermelho'], i: ['🩹', 'Lesão'], sb: ['🔁', 'Substituição'], fl: ['•', ''], x: ['📣', ''] };
   function kitOf(c) { var k = clubColors(c); return k; }
+  // v270: duas equipas com a mesma cor (ou muito parecida) não jogam com o mesmo equipamento: a visitante passa para o 2.º equipamento
+  // (a sua cor secundária) ou, se esta também chocar, para branco/escuro/amarelo, o que ficar mais longe da cor da casa. Distância «redmean» (0 a 765).
+  var KIT_CLASH = 140;
+  function colRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return [128, 128, 128]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
+  function colDist(a, b) { var p = colRgb(a), q = colRgb(b), m = (p[0] + q[0]) / 2, dr = p[0] - q[0], dg = p[1] - q[1], db = p[2] - q[2]; return Math.sqrt((2 + m / 256) * dr * dr + 4 * dg * dg + (2 + (255 - m) / 256) * db * db); }
+  function kitPair(cH, cA) {
+    var h = clubColors(cH).slice(), a = clubColors(cA).slice(), i, best, bd = -1, d, k;
+    if (colDist(h[0], a[0]) >= KIT_CLASH) return [h, a];
+    var cand = [a[1], '#ffffff', '#12161d', '#f2c300', '#e8352c', '#2f78d6'];
+    for (i = 0; i < cand.length; i++) { d = Math.min(colDist(h[0], cand[i]), colDist(h[1], cand[i]) + 40); if (d >= KIT_CLASH) { bd = d; best = cand[i]; break; } if (d > bd) { bd = d; best = cand[i]; } }
+    k = [best, colDist(best, a[0]) >= 60 ? a[0] : (colDist(best, '#ffffff') > 200 ? '#ffffff' : '#12161d')];
+    return [h, k];
+  }
+  function matchKits(M) { return kitPair(M.side[0], M.side[1]); }
   function matchScreen(app) {
-    var L = U.live, M = L.m, f = M.f, kA = kitOf(M.side[0]), kB = kitOf(M.side[1]);
+    var L = U.live, M = L.m, f = M.f, kk = matchKits(M), kA = kk[0], kB = kk[1];
     var sides = [0, 1].filter(function (s) { return M.side[s].human >= 0 && !(M.aiS && M.aiS[s]); });
     if (!L.tab) L.tab = 'ev';
     var tabs = [['ev', '<i aria-hidden="true">📋</i> Jogo'], ['rt', '<i aria-hidden="true">🔁</i> Substituições'], ['gc', '<i aria-hidden="true">⚽</i> Marcadores'], ['ct', '<i aria-hidden="true">⚙️</i> Tática']];
@@ -14146,7 +14160,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function drawPitch(M) {
     var L = U.live, d = $('#dots'); if (!d) return;
-    var base = layout(M, -1, null, true), kit = [kitOf(M.side[0]), kitOf(M.side[1])]; L.kc = [kit[0][0], kit[1][0]];
+    var base = layout(M, -1, null, true), kit = matchKits(M); L.kc = [kit[0][0], kit[1][0]];
     L.ents = L.ents || {}; L.dots = L.dots || {};
     L.ball = L.ball || { x: 0.5, y: GY, z: 0, own: null, fl: null, team: 0 };
     Object.keys(L.ents).forEach(function (id) {
@@ -14235,7 +14249,8 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function decide(e) {
     var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28) * (pg < 0.5 ? 0.45 : pg < 0.7 ? 0.7 : 1); // v134: menos perdas de bola atrás, a bola chega mais vezes ao ataque
-    var mates = teamEnts(s).filter(function (x) { return x !== e; }), direct = insOf(s, 'pass');
+    // v270: não passa a quem está em fora de jogo (à frente do penúltimo adversário e da bola), salvo nas poucas corridas marcadas com off
+    var ol = Math.max(offLine(s, L.tsNow), pg) + 0.01, mates = teamEnts(s).filter(function (x) { return x !== e && (x.gk || progOf(s, x.x) <= ol || (x.run && x.run.off)); }), direct = insOf(s, 'pass');
     if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { var w = direct === 2 ? [0, 0.6, 1, 1.5, 2][x.ln] : direct === 0 ? [0, 2.2, 1.2, 0.4, 0.2][x.ln] : [0, 2, 1.2, 0.6, 0.4][x.ln]; return w / (0.3 + Math.abs(eDist(e, x) - (direct === 2 ? 0.5 : 0.3))); }));
     if (pg > 0.7 && Math.abs(e.y - GY) > 0.22 && r < (pg > 0.84 ? 0.75 : 0.35)) return crossBall(e); // v79: na linha cruza quase sempre
     // v79: no último terço, pelo meio, abre muitas vezes para a ala (quem lá estiver segue pela linha e cruza)
@@ -14267,6 +14282,16 @@ if (typeof module !== 'undefined') module.exports = G;
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
   // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
   var LN_ATT = [null, [0.18, 0.56], [0.36, 0.76], [0.5, 0.88], [0.6, 0.94]], LN_DEF = [null, [0.08, 0.38], [0.2, 0.54], [0.34, 0.64], [0.46, 0.72]]; // v132b: médios e defesas também sobem (antes só os avançados passavam de 0,6)
+  // v270: linha de fora de jogo do ponto de vista da equipa s: progresso do penúltimo adversário (o GR conta), calculado uma vez por imagem
+  function offLine(s, ts) { var L = U.live, c = L.offC || (L.offC = [{}, {}]); if (c[s].t === ts) return c[s].v; var v = teamEnts(1 - s).map(function (o) { return progOf(s, o.x); }).sort(function (a, b) { return b - a; }); c[s].t = ts; c[s].v = v.length > 1 ? v[1] : 1; return c[s].v; }
+  // v270: regra do fora de jogo para quem tem um destino forçado (lances, passes, corridas): não passa do penúltimo adversário nem da bola
+  // enquanto outro tem a bola. Livres: o portador, quem recebe um passe a caminho, o marcador com a bola no ar, canto, penálti, recomeços e as corridas marcadas (6%).
+  function offBound(e, tg, ts) {
+    var L = U.live, b = L.ball, s = e.s, sc = L.script;
+    if (e.gk || b.team !== s || e === b.own || (b.fl && (b.fl.to === e || (sc && sc.scorer === e))) || (e.run && e.run.off) || L.pen || L.kickUntil || (L.noOff && performance.now() < L.noOff) || (sc && sc.kind === 'co')) return tg;
+    var lim = Math.max(offLine(s, ts), progOf(s, b.x)) - 0.015; if (progOf(s, tg.x) <= lim) return tg;
+    return { x: absX(s, lim), y: tg.y, sp: tg.sp };
+  }
   function teamTarget(e, ts) {
     var L = U.live, b = L.ball, s = e.s;
     if (L.kickUntil) return { x: absX(s, Math.min(progOf(s, e.bx), 0.46)), y: e.by };
@@ -14294,6 +14319,8 @@ if (typeof module !== 'undefined') module.exports = G;
     // v135: corrida sem bola (o jogador sobe/abre num canal e volta) e marcação dos defesas (ficam do lado da baliza do avançado mais perto)
     var rn = e.run;
     if (rn) { var u = (ts - rn.t0) / rn.dur; if (u >= 1) e.run = null; else { var env = Math.sin(Math.PI * u); pg = Math.min(0.95, pg + rn.dp * env); y += rn.dy * env; } }
+    // v270: fora de jogo — quem ataca fica ao nível do penúltimo adversário ou atrás dele (ou da bola); só nalgumas corridas (6%) se passa da linha
+    if (inP && e !== b.own && !(rn && rn.off) && !(L.noOff && performance.now() < L.noOff)) { var ol = Math.max(offLine(s, ts), bp) - 0.015; if (pg > ol) pg = ol; }
     if (!inP && e.ln === 1 && !L.pen) {
       if (!e.mkT || ts - e.mkT > 0.9) { e.mkT = ts; var bm = null, bd = 9; fieldEnts(1 - s).forEach(function (o) { if (o.ln < 3) return; var dd = Math.abs(o.y - e.by) + Math.abs(progOf(1 - s, o.x) - (1 - pg)) * 0.5; if (dd < bd) { bd = dd; bm = o; } }); e.mk = bm; }
       if (e.mk && L.ents[e.mk.id] === e.mk) { var mg = clampN(1 - progOf(1 - s, e.mk.x) - 0.04, 0.06, 0.72); pg = lerp(pg, mg, 0.55); y = lerp(y, e.mk.y, 0.45); }
@@ -14315,11 +14342,11 @@ if (typeof module !== 'undefined') module.exports = G;
       L.runT[s] = ts + rr(0.9, 1.9);
       var cs = fieldEnts(s).filter(function (x) { return x !== b.own && x.ln >= 2 && !x.run; }); if (!cs.length) return;
       var r = wpickE(cs, function (x) { return x.ln; }), up = progOf(s, r.x) < 0.85;
-      r.run = { t0: ts, dur: rr(1.6, 2.8), dp: up ? rr(0.1, 0.2) : -rr(0.03, 0.08), dy: (r.y < GY ? -1 : 1) * rr(0.04, 0.16) * (Math.random() < 0.3 ? -1 : 1) };
+      r.run = { off: Math.random() < 0.06, t0: ts, dur: rr(1.6, 2.8), dp: up ? rr(0.1, 0.2) : -rr(0.03, 0.08), dy: (r.y < GY ? -1 : 1) * rr(0.04, 0.16) * (Math.random() < 0.3 ? -1 : 1) };
       if (r.run.dp > 0) ln2(r.x, r.y, absX(s, Math.min(0.95, progOf(s, r.x) + r.run.dp)), r.y + r.run.dy, s, 'rln');
     });
     Object.keys(L.ents).forEach(function (id) {
-      var e = L.ents[id], tg = e.ovr || teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
+      var e = L.ents[id], tg = e.ovr ? offBound(e, e.ovr, ts) : teamTarget(e, ts), dx = tg.x - e.x, dy = tg.y - e.y, dm = Math.sqrt(dx * dx + dy * dy * FPX * FPX);
       var vmax = tg.sp || (e.gk ? 0.1 : 0.13), sp = Math.min(vmax, dm * 2.4), vx = 0, vy = 0;
       if (dm > 0.002) { vx = dx / dm * sp; vy = dy / dm * sp / FPX; }
       var k = Math.min(1, pt * 5); e.vx += (vx - e.vx) * k; e.vy += (vy - e.vy) * k;
@@ -14407,7 +14434,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var L = U.live, b = L.ball; if (!L.ents || !b || L.script) return;
     if (b.own) b.own.ovr = null; L.kickUntil = 0;
     launchPt({ x: clampN(pt.x, 0.01, 0.99), y: clampN(pt.y, 0.02, 0.98) }, 0.3 + eDist(b, pt) * 0.7, 0.15);
-    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1;
+    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1; L.noOff = performance.now() + ((hold || 1.1) + 1.5) * 1000; // v270: lançamento lateral, pontapé de baliza e recomeços: sem fora de jogo
     if (who) who.ovr = { x: pt.x, y: pt.y, sp: 0.24 };
   }
   function giveTo(s, list, pt) { var L = U.live, b = L.ball, t = nearestTo(list.length ? list : fieldEnts(s), pt || b); if (!t || L.script) return; if (b.own === t) return; launch(t, 0.35 + eDist(b, t) * 1.2, 0.15); b.team = s; }
@@ -14543,7 +14570,7 @@ if (typeof module !== 'undefined') module.exports = G;
     else if (ok2 === 'post') wait(0.4);
     else if (res === 'g') wait(0.5); else wait(0.3);
     steps.forEach(function (st) { st.t = 0; });
-    L.script = { steps: steps, i: 0, total: 0, out: res, scorer: sh, side: s };
+    L.script = { steps: steps, i: 0, total: 0, out: res, scorer: sh, side: s, kind: kind };
     L.kickUntil = 0; b.team = s; b.fetch = null;
     return true;
   }
@@ -14904,7 +14931,7 @@ if (typeof module !== 'undefined') module.exports = G;
       nxKpi('✅', 'Vitórias', W, W ? 'gold' : '') + nxKpi('🤝', 'Empates', D) + nxKpi('❌', 'Derrotas', Lo, Lo ? 'bad' : ''));
     if (!R.fx.length) html += nxCard(nxEmpty('🌍', 'Semana sem jogos para os vossos clubes', 'O resto do mundo continuou a jogar!'), { d: 1 });
     R.fx.forEach(function (f, i) {
-      var hc = clubColors(club(f.h)), ac = clubColors(club(f.a)), me = mine[f.h] ? f.h : f.a, gf = me === f.h ? f.hg : f.ag, ga = me === f.h ? f.ag : f.hg, res = gf > ga ? ['Vitória', 'on'] : gf < ga ? ['Derrota', 'off'] : ['Empate', 'info'];
+      var kp = kitPair(club(f.h), club(f.a)), hc = kp[0], ac = kp[1], me = mine[f.h] ? f.h : f.a, gf = me === f.h ? f.hg : f.ag, ga = me === f.h ? f.ag : f.hg, res = gf > ga ? ['Vitória', 'on'] : gf < ga ? ['Derrota', 'off'] : ['Empate', 'info'];
       var side = function (id) { var cc = club(id); return '<div class="nxt' + (mine[id] ? ' me' : '') + '">' + crest(cc, 46) + '<b class="nxn">' + esc(cc.name) + '</b></div>'; };
       var goals = (f.ev || []).filter(function (e) { return e[0] === 'g'; }).map(function (e) { var p = s.players[e[3]]; return '<span>⚽ ' + (p ? esc(G.pname(p)) : '?') + ' ' + e[2] + '\'</span>'; }).join('');
       var mv = f.mvp && s.players[f.mvp.id];
@@ -17725,6 +17752,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 270, n: [['👕', 'Equipamentos diferentes', 'Se duas equipas têm a mesma cor, a visitante joga com o segundo equipamento.'], ['🚩', 'Menos foras de jogo', 'Os avançados respeitam a linha do penúltimo defesa e só de vez em quando passam dela.']] },
   { v: 269, n: [['🔀', 'Mudar a posição', 'Na ficha do jogador, gasta 50 moedas Mister para o passar a uma posição vizinha. Fica natural lá, mas perde um pouco de qualidade.'], ['✂️', 'Baixar o salário', 'Por 40 moedas Mister baixas 10% ao salário de um jogador, 1 vez por contrato e no máximo 3 vezes por época.']] },
   { v: 268, n: [['🔭', 'Olheiros de três em três meses', 'Os olheiros passam a trazer jovens só de três em três meses, mas agora cada um traz 6 de cada vez (antes eram 2 por mês). Vês quanto falta para a próxima lista na Academia.']] },
   { v: 267, n: [['🎉', 'Mais festa no golo', 'O golo tem agora gritos, cânticos, palmas e fogo de artifício. Sem golo, os adeptos já não fazem «óóó».']] },
