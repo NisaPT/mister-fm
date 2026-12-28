@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 278, n: [['🏆', 'Fim de jogo com emoção', 'Ao apitar o fim vês logo VITÓRIA, EMPATE ou DERROTA, os golos, o homem do jogo e o que diz o treinador. As contas ficam no botão «Contas e evolução».'], ['👕', 'Camisolas no campo', 'Os jogadores têm a camisola do clube com o número. A ★ dourada marca o craque, o C o capitão e um anel avisa quem veio com pouca forma.'], ['📱', 'Mais espaço no telemóvel deitado', 'O cabeçalho ficou mais fino e a Tática mostra o relvado inteiro.']] },
   { v: 277, n: [['❓', 'Menus mais limpos', 'As explicações saíram dos menus e estão todas no botão «?». Os Torneios online também ficaram mais simples.']] },
   { v: 276, n: [['🎲', 'Sorteio e aviso nos Torneios online', 'Vê o sorteio da taça e do campeonato e recebe um número vermelho no ícone dos Torneios online quando há novidades.']] },
   { v: 275, n: [['🌐', 'Torneios online por dentro', 'Vê os resultados de todos os jogos, o quadro ou a classificação, os marcadores e o relato do teu jogo (golos e cartões).']] },

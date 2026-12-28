@@ -2718,6 +2718,91 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 .onl-j{gap:8px;align-items:center}.onl-j.me{background:rgba(255,200,60,.1);border-radius:8px}
 .onl-relato{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 10px;margin:2px 0 6px}
 .onl-ev.f{text-align:right}.onl-rh{margin-bottom:4px}
+
+/* ===== v278 (redesign, 1.ª ronda): cabeçalho compacto no telemóvel deitado =====
+   Antes: barra do topo 38 + cabeçalho 44 + folgas 12 = 96 px de 390 (25%). Agora uma única faixa fina de 26 px. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx { gap: 5px; }
+  .shell2 .nx-head, .nx-head { min-height: 0 !important; height: 28px; padding: 0 8px !important; border-radius: 10px; border-top-width: 2px; box-shadow: none; animation: none; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+  .nx-head .nx-ht { flex: 0 1 auto; gap: 6px; min-width: 0; flex-wrap: nowrap; }
+  .nx-head .nx-ht > i { width: 20px; height: 20px; font-size: 12px; border-radius: 6px; }
+  .nx-head .nx-ht h2 { font-size: 13px; letter-spacing: .05em; white-space: nowrap; }
+  .nx-head .nx-ht small, .nx-head .nx-ht p { display: none; }
+  .nx-head .grow { display: none; }
+  .nx-head .nx-ht .nx-pill, .nx-head .nx-ht > :not(i):not(div) { flex: none; }
+  .nx-head .nx-kpis { position: static !important; transform: none !important; width: auto !important; flex: 1 1 auto; margin: 0 !important; display: flex; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .nx-head .nx-kpi { padding: 0 8px; min-height: 22px; border-radius: 999px; flex: 0 1 auto; max-width: 30%; gap: 5px; }
+  .nx-head .nx-kpi span { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+  .nx-head .nx-kpi small { display: inline; font-size: 9px; letter-spacing: .04em; }
+  .nx-head .nx-kpi b { display: inline; font-size: 12px; }
+  .page2 { padding-top: 3px; }
+}
+
+/* v278: Tática em horizontal baixo: o relvado inteiro cabe no ecrã (sem rolar) e os nomes ficam legíveis. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-xi .pitch { width: 100% !important; max-width: none; aspect-ratio: auto !important; height: max(190px, calc(100dvh - 156px)); border-radius: 10px; }
+  .nx-xi .nx-ch { margin-bottom: 2px; } .nx-xi .nx-ch h3 { font-size: 13px; } .nx-xi .nx-ch .sm { min-height: 24px; padding: 1px 8px; font-size: 11px; }
+  .nx-xi > .legend { margin: 0 0 3px; font-size: 10px; gap: 0 8px; line-height: 1.2; }
+  .nx-xi { padding: 6px 8px 8px; }
+  .nx-xi .slot2 { width: 17%; max-width: 64px; }
+  .nx-xi .slot2 .pcard { padding: 1px 1px 1px; } .nx-xi .slot2 .pcard .pb { display: none; }
+  .nx-xi .slot2 .pcard .pn { font-size: 10.5px; line-height: 1.15; overflow: visible; text-overflow: clip; letter-spacing: -.02em; white-space: nowrap; }
+  .nx-xi .slot2 .pcard .pq { width: 20px; height: 20px; line-height: 16px; font-size: 10.5px; margin: 0 auto 1px; }
+}
+
+/* ===== v278: fim de jogo com emoção primeiro (VITÓRIA / EMPATE / DERROTA) ===== */
+.res-ov { z-index: 60; }
+.rsm { position: relative; width: min(640px, 96vw); height: auto; max-height: 94dvh; overflow: auto; padding: 14px 18px 12px; text-align: center; border-radius: 16px; border: 1px solid #ffffff2b; --rc: #d9b865; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--rc) 30%, transparent), transparent 62%), linear-gradient(#121826, #090c13); box-shadow: 0 0 0 1px #000, 0 0 46px color-mix(in srgb, var(--rc) 35%, transparent), 0 18px 60px #000; animation: rsin .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+.rsm.win { --rc: #3fd16a; } .rsm.loss { --rc: #e2483a; } .rsm.draw { --rc: #7fc4ec; } .rsm.neu { --rc: #d9b865; }
+.rsm.loss { background: radial-gradient(120% 90% at 50% 0%, #5a1410aa, transparent 62%), linear-gradient(#171216, #0a0709); }
+.rs-ban { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.rs-ban .rs-ic { font-size: 44px; line-height: 1; filter: drop-shadow(0 0 14px var(--rc)); animation: rsic .7s .15s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rs-ban b { font: 900 40px/1 var(--fd, inherit); letter-spacing: .1em; color: var(--rc); text-shadow: 0 0 22px color-mix(in srgb, var(--rc) 70%, transparent), 0 2px 0 #000; animation: rstx .55s .1s cubic-bezier(.2, 1.3, .4, 1) both; }
+.rsm.win .rs-ban b { color: #f0d98f; text-shadow: 0 0 24px #3fd16a, 0 2px 0 #000; }
+.rs-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0 4px; }
+.rs-t { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; min-width: 0; } .rs-t > span:not(.crest) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rs-t.a { justify-content: flex-end; }
+.rs-n { font: 900 34px/1 var(--fd, inherit); letter-spacing: .04em; padding: 0 6px; }
+.rs-pen { font-size: 13px; color: #f0d98f; margin: 0 0 4px; font-weight: 700; }
+.rs-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0; padding: 8px 10px; background: rgba(0, 0, 0, .3); border-radius: 10px; max-height: 30dvh; overflow: auto; text-align: left; }
+.rs-c.a { text-align: right; } .rs-c.a .rs-g { justify-content: flex-end; }
+.rs-g { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 13px; padding: 1px 0; animation: rsup .4s both; } .rs-g em { font-style: normal; opacity: .75; font-size: 12px; } .rs-g.none { opacity: .4; }
+.rs-ft { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: stretch; margin: 6px 0 8px; text-align: left; } .rs-ft:has(> :only-child) { grid-template-columns: 1fr; }
+.rs-mvp, .rs-say { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid #ffffff1a; }
+.rs-mvp > span, .rs-say > span { font-size: 22px; } .rs-mvp small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; } .rs-mvp b { display: block; font-size: 14px; } .rs-mvp em { font-style: normal; font-size: 12px; opacity: .8; }
+.rs-say q { font-size: 13.5px; font-style: italic; quotes: "«" "»"; line-height: 1.3; }
+.rs-bt { margin-top: 4px; } .rs-bt .pri { min-width: 130px; }
+.rs-conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.rs-conf i { position: absolute; top: -10px; width: 7px; height: 11px; background: hsl(var(--h), 85%, 60%); opacity: 0; animation: rsfall 2.4s var(--d) ease-in forwards; }
+@keyframes rsin { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes rsic { from { opacity: 0; transform: scale(.2) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes rstx { from { opacity: 0; transform: scale(1.7); letter-spacing: .3em; } to { opacity: 1; transform: none; } }
+@keyframes rsup { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rsfall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 420px) rotate(540deg); } }
+.rsm.loss .rs-ban .rs-ic { animation: rsic .7s .15s ease-out both, rssad 2.2s 1s ease-in-out infinite; } @keyframes rssad { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .rsm, .rs-ban .rs-ic, .rs-ban b, .rs-g, .rsm.loss .rs-ban .rs-ic { animation: none !important; } .rs-conf { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rsm { width: min(720px, 96vw); height: auto; padding: 8px 14px 8px; border-radius: 12px; }
+  .rs-ban { gap: 8px; } .rs-ban .rs-ic { font-size: 30px; } .rs-ban b { font-size: 28px; }
+  .rs-score { margin: 4px 0 2px; } .rs-n { font-size: 28px; } .rs-t { font-size: 12.5px; }
+  .rs-goals { margin: 4px 0; padding: 4px 8px; max-height: 80px; } .rs-g { font-size: 12px; }
+  .rs-ft { margin: 4px 0 6px; gap: 8px; } .rs-mvp, .rs-say { padding: 4px 8px; } .rs-mvp > span, .rs-say > span { font-size: 18px; } .rs-mvp b { font-size: 12.5px; } .rs-say q { font-size: 12px; }
+}
+
+/* ===== v278: camisolas no jogo em direto (em vez de bolinhas) =====
+   Corpo --k1 e mangas --k2 vêm do equipamento (kitPair). O contorno escuro é um drop-shadow no pai (recorta-se só o ::before).
+   ★ dourada = craque da equipa; C = capitão; anel âmbar/vermelho = começou o jogo com pouca forma física; anel branco = tem a bola; anel coral = selecionado. */
+#dots .dt { --s: 22px; }
+@media (min-width: 1200px) and (min-height: 600px) { #dots .dt { --s: 30px; } }
+@media (orientation: landscape) and (max-height: 520px) { #dots .dt { --s: 21px; } }
+#dots .dt .dr { position: relative; isolation: isolate; display: grid; place-items: center; width: var(--s); height: var(--s); border: 0 !important; border-radius: 0; background: none !important; box-shadow: none; padding-top: calc(var(--s) * .16); font-size: calc(var(--s) * .44); font-weight: 800; letter-spacing: -.03em; line-height: 1; filter: drop-shadow(0 0 .7px #000) drop-shadow(0 1px 2px #000c); }
+#dots .dt .dr::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--k2, #fff) 0 23%, var(--k1, #888) 23% 77%, var(--k2, #fff) 77% 100%);
+  clip-path: polygon(0% 30%, 28% 0%, 40% 0%, 50% 13%, 60% 0%, 72% 0%, 100% 30%, 86% 49%, 77% 41%, 77% 100%, 23% 100%, 23% 41%, 14% 49%); }
+#dots .dt .dr::after { content: attr(data-b); position: absolute; top: -4px; right: -6px; min-width: calc(var(--s) * .5); height: calc(var(--s) * .5); display: grid; place-items: center; border-radius: 50%; background: #f0d98f; color: #2a1d00; font: 800 calc(var(--s) * .36)/1 "Segoe UI", sans-serif; box-shadow: 0 0 0 1px #000a; }
+#dots .dt .dr[data-b=""]::after { display: none; }
+#dots .dt::after { content: ''; position: absolute; left: 50%; top: calc(var(--s) / 2); width: calc(var(--s) + 7px); height: calc(var(--s) + 7px); transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid transparent; pointer-events: none; z-index: 1; }
+#dots .dt[data-f="1"]::after { border-color: #ffb02e; } #dots .dt[data-f="2"]::after { border-color: #ff4d3d; }
+#dots .dt.hasb::after { border-color: #fff; box-shadow: 0 0 10px #fff8; } #dots .dt.sel::after { border-color: #e8705a; border-width: 3px; box-shadow: 0 0 12px #e8705a; }
+#dots .dt.sel .dr, #dots .dt.hasb .dr { box-shadow: none; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -8823,7 +8908,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v278'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9387,7 +9472,7 @@ if (typeof module !== 'undefined') module.exports = G;
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -12647,7 +12732,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!p) return '<div class="pcard empty' + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '"><div class="pq"><b>+</b></div><div class="pn">Vazio</div></div>';
     var f = fitCls(p, slotName || p.pos), qv = slotName ? Math.round(G.eff(p, slotName) / 2) : q(p), warn = p.ylw >= 3 ? '<span class="cd">🟨' + p.ylw + '</span>' : '', gl = p.g ? '<span>⚽' + p.g + '</span>' : '', as = p.as ? '<span>🅰' + p.as + '</span>' : '';
     return '<div class="pcard ' + f + ' rr' + rarI(p) + (p.ca >= 189 ? ' fire' : '') + (sel ? ' sel' : '') + (small ? ' sm' : '') + '" data-act="tslot" data-t="' + act + '" data-i="' + idx + '">' + (slotName ? '<div class="ps">' + G.POS_PT[slotName] + '</div>' : '') +
-      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 7, 9) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
+      '<div class="pq"><b>' + qv + '</b><i class="fsb ' + f + '" aria-hidden="true">' + (FSYM[f] || '') + '</i></div><div class="pn" title="' + esc(G.fullName(p)) + '">' + esc(small || window.innerWidth <= 560 || window.innerHeight <= 520 ? (window.innerHeight <= 520 ? shortLn(p.ln, 9, 11) : shortLn(p.ln, 8, 10)) : shortLn(p.ln, 11)) + ' ' + formArrow(p) + '</div>' +
       '<div class="pb" title="Forma física ' + Math.round(p.fit) + '%"><i style="width:' + Math.round(p.fit) + '%;background:' + (p.fit > 80 ? '#3fae6a' : p.fit > 60 ? '#d9b865' : '#e23a2a') + '"></i></div>' +
       (small ? '' : '<div class="pi">' + (formOf(p) ? '<span>' + formOf(p).toFixed(1) + '</span>' : '') + gl + as + warn + '</div>') + '</div>';
   }
@@ -14376,6 +14461,11 @@ if (typeof module !== 'undefined') module.exports = G;
     Object.keys(base).forEach(function (id) { if (lblN[lbl[id]] > 1) lbl[id] = surname(base[id].p, true); });
     var lbl2 = {}; Object.keys(base).forEach(function (id) { lbl2[lbl[id]] = (lbl2[lbl[id]] || 0) + 1; });
     Object.keys(base).forEach(function (id) { if (lbl2[lbl[id]] > 1) { var q = base[id].p, t = (q.fn || '').slice(0, 3) + '. ' + (q.ln || ''); lbl[id] = t.length > 11 ? t.slice(0, 10).replace(/\s+$/, '') + '.' : t; } });
+    var star = {}, capId = {}; // v278: craque = melhor qualidade em campo; capitão = o escolhido no Balneário (só nas equipas com treinador humano)
+    [0, 1].forEach(function (s2) {
+      var bi = null; Object.keys(base).forEach(function (id) { if (base[id].s === s2 && (bi == null || base[id].p.ca > base[bi].p.ca)) bi = id; }); if (bi != null) star[bi] = 1;
+      var hi = M.side[s2].human, hh = hi >= 0 ? S().humans[hi] : null, cp = hh ? G.captainOf(hh) : null; if (cp && base[cp.id]) capId[cp.id] = 1;
+    });
     Object.keys(base).forEach(function (id) {
       var p = base[id], en = L.ents[id], el = L.dots[id];
       if (!en) en = L.ents[id] = { id: +id, x: p.x, y: p.y, vx: 0, vy: 0, ph: Math.random() * 6.28 };
@@ -14386,7 +14476,10 @@ if (typeof module !== 'undefined') module.exports = G;
         d.appendChild(el); L.dots[id] = el; en.hb = false; en.up = false;
       }
       var k = kit[p.s], dr = el.firstChild;
-      dr.style.background = p.gk ? '#1b1f2b' : k[0]; dr.style.borderColor = p.gk ? '#f0d98f' : k[1]; dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      // v278: camisola em vez de bolinha. As cores vão em variáveis CSS (corpo --k1, mangas --k2); marca dourada no craque (★) ou no capitão (C); anel pela forma física com que começou o jogo.
+      el.style.setProperty('--k1', p.gk ? '#1b1f2b' : k[0]); el.style.setProperty('--k2', p.gk ? '#f0d98f' : k[1]); dr.style.color = p.gk ? '#f0d98f' : inkOn(k[0]);
+      dr.dataset.b = star[id] ? '★' : capId[id] ? 'C' : ''; el.dataset.f = p.p.fit < 55 ? '2' : p.p.fit < 75 ? '1' : '0';
+      el.title = G.fullName(p.p) + (star[id] ? ' · craque da equipa' : '') + (capId[id] ? ' · capitão' : '') + ' · forma física ' + Math.round(p.p.fit) + '%';
       dr.textContent = shirtNo(L, p); el.lastChild.textContent = lbl[id] + ' ' + rtOf(M, p.p).toFixed(1); if (L.psz) L.psz.n = 0;
       if (human[p.s]) { el.dataset.act = 'subout'; el.dataset.s = p.s; el.dataset.p = id; el.classList.add('tap'); }
       var sel = L.sel && L.sel[p.s] && L.sel[p.s].out === +id; el.classList.toggle('sel', !!sel);
@@ -15116,12 +15209,53 @@ if (typeof module !== 'undefined') module.exports = G;
     });
     at(t + 200, function () { box.classList.remove('anim'); var sk = box.querySelector('.fskip'); if (sk) sk.remove(); });
   }
+  // v278: fim de jogo com emoção primeiro. VITÓRIA / EMPATE / DERROTA com cor e animação curta, golos em destaque,
+  // homem do jogo e uma frase do treinador. As contas e os pontos de evolução ficam no botão «Contas e evolução» (financeModal).
+  function resPhrase(o, gd, seed) {
+    var P = {
+      W: ['Grande exibição! A equipa esteve ao seu melhor nível.', 'Foi uma vitória merecida. Os rapazes deram tudo.', 'Três pontos de ouro. Vamos manter este ritmo!'],
+      WB: ['Que exibição! Dominámos o jogo do princípio ao fim.', 'Goleada! A equipa jogou com confiança total.', 'Noite perfeita. Os adeptos foram a casa felizes.'],
+      D: ['Um ponto que sabe a pouco, mas há que somar.', 'Equilibrado. Podíamos ter ganho, mas não perdemos.', 'Ficou tudo na mesma. Vamos trabalhar para a próxima.'],
+      L: ['Não foi o nosso dia. Cabeça levantada e trabalho.', 'Dói perder, mas já estou a pensar no próximo jogo.', 'Falhámos. Vamos corrigir o que não esteve bem.'],
+      LB: ['Um resultado duro. Temos de olhar para dentro e reagir.', 'Exibição para esquecer. Vai haver trabalho esta semana.', 'Assumo a responsabilidade. Isto não pode voltar a acontecer.']
+    }, k = o === 'W' ? (gd >= 3 ? 'WB' : 'W') : o === 'L' ? (gd >= 3 ? 'LB' : 'L') : 'D';
+    return P[k][seed % 3];
+  }
+  function resultScreen(M, next) {
+    var f = M.f, me = [0, 1].filter(function (s) { return ctl(M, s); }), side = me.length === 1 ? me[0] : -1, gf, ga, o, tag, ic, pen = '';
+    var g0 = M.score[0], g1 = M.score[1];
+    if (side < 0) { o = 'N'; tag = 'FIM DO JOGO'; ic = '🏁'; gf = g0; ga = g1; }
+    else {
+      gf = M.score[side]; ga = M.score[1 - side]; o = gf > ga ? 'W' : gf < ga ? 'L' : 'D';
+      if (o === 'D' && f.pw != null) { o = f.pw === M.side[side].id ? 'W' : 'L'; pen = 'Nos penáltis: ' + f.pt; }
+      tag = o === 'W' ? 'VITÓRIA' : o === 'L' ? 'DERROTA' : 'EMPATE'; ic = o === 'W' ? '🏆' : o === 'L' ? '😞' : '🤝';
+    }
+    var P = S().players, evs = M.ev.filter(function (e) { return e.t === 'g'; }).sort(function (a, b) { return a.min - b.min; });
+    var sc = function (s) {
+      var by = {}, order = [];
+      evs.filter(function (e) { return e.side === s; }).forEach(function (e) { var k = e.p; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(e.min + '\'' + (e.how === 'pen' ? ' (p)' : '')); });
+      return order.map(function (k) { var p = P[k]; return '<div class="rs-g"><span>⚽</span><b>' + (p ? esc(G.pname(p)) : '?') + '</b><em>' + by[k].join(' · ') + '</em></div>'; }).join('') || '<div class="rs-g none">—</div>';
+    };
+    var mv = f.mvp && P[f.mvp.id], cls = o === 'W' ? 'win' : o === 'L' ? 'loss' : o === 'D' ? 'draw' : 'neu';
+    var conf = ''; if (o === 'W') { for (var i = 0; i < 24; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--dx:' + ((Math.random() * 2 - 1) * 60).toFixed(0) + 'px;--d:' + (Math.random() * 0.9).toFixed(2) + 's;--h:' + (Math.random() * 360 | 0) + '"></i>'; }
+    var phrase = side < 0 ? '' : resPhrase(o, gf - ga, (g0 * 7 + g1 * 3 + M.min + (f.w || 0)) | 0);
+    var html = '<div class="ov res-ov"><div class="modal rsm ' + cls + '" id="rsm" data-stop="1" role="alertdialog" aria-label="' + tag + '">' + (conf ? '<div class="rs-conf" aria-hidden="true">' + conf + '</div>' : '') +
+      '<div class="rs-ban"><span class="rs-ic" aria-hidden="true">' + ic + '</span><b>' + tag + '</b></div>' +
+      '<div class="rs-score"><span class="rs-t">' + crest(M.side[0], 30) + '<span>' + esc(M.side[0].name) + '</span></span><b class="rs-n">' + g0 + ' – ' + g1 + '</b><span class="rs-t a"><span>' + esc(M.side[1].name) + '</span>' + crest(M.side[1], 30) + '</span></div>' +
+      (pen ? '<div class="rs-pen">' + esc(pen) + '</div>' : '') +
+      '<div class="rs-goals"><div class="rs-c">' + sc(0) + '</div><div class="rs-c a">' + sc(1) + '</div></div>' +
+      '<div class="rs-ft">' + (mv ? '<div class="rs-mvp"><span aria-hidden="true">🏅</span><div><small>Homem do jogo</small><b>' + esc(G.fullName(mv)) + '</b><em>nota ' + f.mvp.rt.toFixed(1) + '</em></div></div>' : '') +
+      (phrase ? '<div class="rs-say"><span aria-hidden="true">🧑‍💼</span><q>' + phrase + '</q></div>' : '') + '</div>' +
+      '<div class="row rs-bt"><button data-act="resfin">💰 Contas e evolução</button><span class="grow"></span><button class="pri" data-act="resok">Continuar</button></div></div></div>';
+    closeOv(); document.body.insertAdjacentHTML('beforeend', html); U.resNext = next;
+  }
   function endMatch() {
     var L = U.live, M = L.m, box = document.getElementById('pzbox'); if (box) box.remove();
     if (L.yt) return wtEnd();
     if (M.f.done) return; // v65: um segundo toque em Continuar não volta a aplicar o resultado
     G.applyResult(M.f, M.result());
-    financeModal(M.f, nextLive);
+    if (!Object.keys(M.f.fin || {}).length) return financeModal(M.f, nextLive); // sem contas (ex.: jogos sem treinador humano a pagar): segue como antes
+    resultScreen(M, function () { financeModal(M.f, nextLive); });
   }
 
   // ---------- resultados da semana ----------
@@ -15582,6 +15716,8 @@ if (typeof module !== 'undefined') module.exports = G;
           var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
           autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
+      case 'resok': closeOv(); nextLive(); break;
+      case 'resfin': (function () { var fn = U.resNext; U.resNext = null; if (fn) fn(); else nextLive(); })(); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
       case 'list': (function () { var p = S().players[+d.p]; if (!p.listed && G.sellLock(p)) return toast(G.sellLockTxt(p), true); p.listed = !p.listed; closeOv(); render(); toast(p.listed ? G.pname(p) + ' está na lista de transferências.' : G.pname(p) + ' saiu da lista.'); })(); break;
@@ -18032,6 +18168,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 278, n: [['🏆', 'Fim de jogo com emoção', 'Ao apitar o fim vês logo VITÓRIA, EMPATE ou DERROTA, os golos, o homem do jogo e o que diz o treinador. As contas ficam no botão «Contas e evolução».'], ['👕', 'Camisolas no campo', 'Os jogadores têm a camisola do clube com o número. A ★ dourada marca o craque, o C o capitão e um anel avisa quem veio com pouca forma.'], ['📱', 'Mais espaço no telemóvel deitado', 'O cabeçalho ficou mais fino e a Tática mostra o relvado inteiro.']] },
   { v: 277, n: [['❓', 'Menus mais limpos', 'As explicações saíram dos menus e estão todas no botão «?». Os Torneios online também ficaram mais simples.']] },
   { v: 276, n: [['🎲', 'Sorteio e aviso nos Torneios online', 'Vê o sorteio da taça e do campeonato e recebe um número vermelho no ícone dos Torneios online quando há novidades.']] },
   { v: 275, n: [['🌐', 'Torneios online por dentro', 'Vê os resultados de todos os jogos, o quadro ou a classificação, os marcadores e o relato do teu jogo (golos e cartões).']] },
