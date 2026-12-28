@@ -1,4 +1,4 @@
-var APP_V='v267'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5206,7 +5206,7 @@ var APP_V='v267'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
       '<div class="mt">' + crest(M.side[1], 30) + '<span class="nm">' + esc(M.side[1].name) + hdot(M.side[1]) + '</span></div>' +
       '<div class="mxc"><div class="seg">' + [[1800, 'Lento'], [1000, 'Normal'], [400, 'Rápido']].map(function (s) { return '<button class="' + (L.speed === s[0] ? 'on' : '') + '" data-act="speed" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
-      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Ver resumo ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button><button data-act="skip" title="Saltar para o final">⏭</button>') + '</div>' +
+      '<button class="pri" id="playbtn" data-act="playpause">' + (M.done ? 'Ver resumo ▶' : L.started ? (L.paused ? 'Retomar ▶' : 'Pausa ❚❚') : 'Começar ▶') + '</button>' + (M.done ? '' : '<button data-act="advtog" title="Sugestões do adjunto">' + (L.noadv ? '🧢✕' : '🧢') + '</button>') + '</div>' +
       '<div class="prog"><i id="prog"></i></div></div>' +
       '<div class="mxb"><div class="mxl">' +
       '<div class="mcp" id="mcp" title="Competição"><span aria-hidden="true">' + (f.comp === 'TR' ? '🤝' : f.comp.indexOf('CUP_') === 0 || f.comp === 'SUC' || f.comp.indexOf('SUP_') === 0 ? '🏆' : f.comp === 'CL' || f.comp === 'EL' || f.comp === 'ECL' ? '⭐' : '⚽') + '</span><b>' + esc(G.compName(f)) + '</b></div>' +
@@ -6589,7 +6589,11 @@ var APP_V='v267'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'repname': (function () { var i = +d.i, x = ON.meta && ON.meta.slots[i]; if (!x || !AUTH().reportName) return; if (!confirm('Denunciar o nome «' + x.name + '» por ser ofensivo?')) return; AUTH().reportName(ON.code, i).then(function (r) { toast(r && r.trocado ? 'Obrigado. O nome foi trocado.' : 'Denúncia enviada. Obrigado.'); if (r && r.trocado) ON.tick(); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); })(); break;
       case 'cflkeep': (function () { var p = U.cfl; closeOv(); if (!p) return; CLD.setRev(p.id, CLD.conflictRev || 0); U.cfl = null; toast('A guardar este jogo na nuvem…'); cloudPush(p.id, p.title, p.label, p.str, true); })(); break;
       case 'cflcloud': (function () { var p = U.cfl; closeOv(); if (!p) return; U.cfl = null; cloudPend = null; toast('A carregar o jogo da nuvem…'); loadSave(p.id, true).then(function () { cloudHash[p.id] = null; afterLoad(); }).catch(function () { toast('Não consegui abrir o jogo da nuvem.', true); }); })(); break;
-      case 'speed': U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
+      case 'speed': if (+d.s === 1800 && U.live && !U.live.m.done) { // v269: saltar o jogo é escondido: 5 toques seguidos em «Lento» (janela de 3 s), sem nenhuma pista
+          var nowT = Date.now(), tp = U.lenTaps = (U.lenTaps || []).filter(function (t) { return nowT - t < 3000; }); tp.push(nowT);
+          if (tp.length >= 5) { U.lenTaps = []; skipMatch(); break; }
+        } else U.lenTaps = [];
+        U.speed = U.live.speed = +d.s; document.querySelectorAll('[data-act=speed]').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === U.speed); }); break;
       case 'playpause': (function () { var L = U.live; if (L.m.done) { L.endAuto = 1; return endMatch(); } if (!L.started || L.paused) play(); else { L.paused = true; stopLoop(L); render(); } })(); break;
       case 'advyes': (function () { var L = U.live, ok = L.m.applyAdvice(L.adv); L.adv = null; toast(ok ? 'Sugestão aplicada.' : 'Já não era possível aplicar.', !ok); var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) { L.shown = L.m.log.length; play(); } })(); break;
       case 'advno': (function () { var L = U.live; if (L.adv) { L.m.advNo = L.m.advNo || {}; L.m.advNo[L.adv.s + L.adv.key] = 1; } L.adv = null; var ap = $('.advpop'); if (ap) ap.remove(); if (L.paused) play(); })(); break;
