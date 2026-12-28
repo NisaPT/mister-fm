@@ -1,4 +1,4 @@
-// v272: metas «Ter um jogador com qualidade 60/75» na escala mostrada (ca/2, 0-100). Uso: node tools/v272-metas-qualidade.js
+// v273: metas «Ter um jogador com qualidade 60/75» na escala mostrada (ca/2, 0-100). Uso: node tools/v273-metas-qualidade.js
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), dir = path.join(__dirname, '../src');
 const d = fs.readFileSync(dir + '/data.js', 'utf8'), e = fs.readFileSync(dir + '/engine.js', 'utf8');
 function mk() { const ctx = { console, Math, Date, JSON, performance: { now: () => Date.now() } }; vm.createContext(ctx); vm.runInContext(d + ';' + e.replace('if (typeof module', '//') + ';this.G=G;', ctx); return ctx.G; }

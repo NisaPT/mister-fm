@@ -6970,7 +6970,7 @@ var G = (function () {
     if (!o) return { ok: false, txt: 'Essa posição não é compatível com ' + p.pos + '.' };
     if (mmOf(h) < MM.pos) return { ok: false, txt: 'Precisas de ' + MM.pos + ' moedas Mister (tens ' + mmOf(h) + ').' };
     var old = p.pos, ca0 = p.ca; p.pos = np; p.ca = o.ca; if (p.pa < p.ca) p.pa = p.ca; p.val = valueOf(p); h.mm = mmOf(h) - MM.pos;
-    return { ok: true, cost: MM.pos, txt: fullName(p) + ' passou de ' + old + ' a ' + np + ' (qualidade ' + ca0 + ' → ' + p.ca + ').' };
+    return { ok: true, cost: MM.pos, txt: fullName(p) + ' passou de ' + old + ' a ' + np + ' (qualidade ' + Math.round(ca0 / 2) + ' → ' + Math.round(p.ca / 2) + ').' };
   }
   function wageCutUsed(p) { return !!(p.wcut && p.wcut[0] === p.cy && p.wcut[1] === p.wage); }
   function wageCutNew(p) { return Math.max(WAGE_MIN, Math.round(p.wage * (1 - WAGE_CUT) / 10) * 10); }
@@ -7234,7 +7234,7 @@ var G = (function () {
     var Z = pzEnsure(h); if (Z.ms[key]) return null;
     Z.ms[key] = S.season; return pzGive(h, 'ms', t, d);
   }
-  // v127: metas de carreira (ids q120/q150 mantidos para os saves antigos; v272: metas 60 e 75 na qualidade mostrada) (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
+  // v127: metas de carreira (ids q120/q150 mantidos para os saves antigos; v273: metas 60 e 75 na qualidade mostrada) (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
   var CG = [
     { id: 't1', ic: '🏆', t: 'Ganhar o 1.º título', k: 't', n: 1 }, { id: 't3', ic: '🏆', t: 'Ganhar 3 títulos', k: 't', n: 3 }, { id: 't10', ic: '🏆', t: 'Ganhar 10 títulos', k: 't', n: 10 },
     { id: 's3', ic: '📅', t: 'Treinar durante 3 épocas', k: 's', n: 3 }, { id: 's10', ic: '📅', t: 'Treinar durante 10 épocas', k: 's', n: 10 },
@@ -7243,7 +7243,7 @@ var G = (function () {
   ];
   function cgVal(h, k) {
     if (k === 't') return (h.trophies || []).length; if (k === 's') return (h.seasons || []).length; if (k === 'l') return coachLv(h);
-    var m = 0; squad(h.club).forEach(function (p) { var q = Math.round(p.ca / 2); if (!p.yth && q > m) m = q; }); return m; // v272: qualidade na escala mostrada (ca/2, 0-100)
+    var m = 0; squad(h.club).forEach(function (p) { var q = Math.round(p.ca / 2); if (!p.yth && q > m) m = q; }); return m; // v273: qualidade na escala mostrada (ca/2, 0-100)
   }
   function cgList(h) { var Z = pzEnsure(h); return CG.map(function (g) { var v = cgVal(h, g.k); return { id: g.id, ic: g.ic, t: g.t, cur: Math.min(v, g.n), n: g.n, done: v >= g.n, paid: !!Z.ms['cg_' + g.id] }; }); }
   function cgCheck(h) { cgList(h).forEach(function (g) { if (g.done && !g.paid) pzMilestone(h, 'cg_' + g.id, '🏁 Meta de carreira: ' + g.t, 'Cumpriste a meta "' + g.t + '". Ganhas 1 caixa de prémios!'); }); }
@@ -8805,7 +8805,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v272'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v273'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -13655,7 +13655,7 @@ if (typeof module !== 'undefined') module.exports = G;
     return '<div class="ov"><div class="modal" style="width:min(560px,96vw);max-height:92vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px">📋 Convocatória do torneio</h3>' +
       '<p class="onl-t" style="margin:0 0 6px">Escolhe de <b>' + CV_MIN + '</b> a <b>' + CV_MAX + '</b> jogadores do teu plantel. Esta é a equipa do torneio e <b>fica fixa</b> até ao fim: só podes mudar o onze, os suplentes e a tática entre os convocados. O solo não muda.</p>' +
       '<p class="onl-t" id="cvcnt" style="margin:0 0 6px"></p><div style="overflow:auto;flex:1;min-height:80px">' +
-      sq.map(function (p) { return '<div class="ln cvr" data-act="convtog" data-id="' + p.id + '" style="cursor:pointer"><span class="cvk">' + (cv.sel[p.id] ? '✅' : '⬜') + '</span><span class="grow"><b>' + esc(p.fn + ' ' + p.ln) + '</b></span><span class="chip">' + p.pos + '</span><span class="chip" title="Qualidade">Qualidade <b>' + Math.round(p.ca) + '</b></span><span class="chip" title="Idade">' + p.age + ' anos</span></div>'; }).join('') +
+      sq.map(function (p) { return '<div class="ln cvr" data-act="convtog" data-id="' + p.id + '" style="cursor:pointer"><span class="cvk">' + (cv.sel[p.id] ? '✅' : '⬜') + '</span><span class="grow"><b>' + esc(p.fn + ' ' + p.ln) + '</b></span><span class="chip">' + p.pos + '</span><span class="chip" title="Qualidade">Qualidade <b>' + q(p) + '</b></span><span class="chip" title="Idade">' + p.age + ' anos</span></div>'; }).join('') +
       '</div><div class="row" style="margin-top:8px"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" id="cvok" data-act="convok">' + (cv.modo === 'team' ? 'Guardar convocatória' : 'Inscrever') + '</button></div></div></div>';
   }
   function cvRefresh() { var cv0 = G.squad(myClub().id).length, v = cvOk(), c = document.getElementById('cvcnt'), b = document.getElementById('cvok'); if (c) c.innerHTML = 'Convocados: <b>' + v.n + '</b> de ' + CV_MAX + (v.gk < 1 ? ' · <b>falta um guarda-redes</b>' : v.gk < 2 ? ' · só 1 guarda-redes' : '') + (v.n < CV_MIN ? ' · mínimo ' + CV_MIN : '') + (cv0 < CV_MIN ? '<br><b>O teu plantel tem só ' + cv0 + ' jogadores e a convocatória precisa de pelo menos ' + CV_MIN + '. Contrata mais jogadores para te inscreveres.</b>' : ''); if (b) b.disabled = !v.ok; }
@@ -15360,9 +15360,9 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'pchg': (function () { var p = S().players[+d.p]; if (!p) return; var h = H(), os = G.posOpts(p);
         if (G.mmOf(h) < G.MM.pos) { toast('Precisas de ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
         closeOv();
-        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + p.ca + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + p.ca + ' → <b>' + o.ca + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + q(p) + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + q(p) + ' → <b>' + Math.round(o.ca / 2) + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
       case 'pchgsel': (function () { var p = S().players[+d.p], pid = +d.p, np = d.pos; if (!p) return; var h = H(), o = G.posOpts(p).filter(function (x) { return x.pos === np; })[0]; if (!o) return;
-        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + p.ca + ' para ' + o.ca + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
+        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + q(p) + ' para ' + Math.round(o.ca / 2) + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
           var r = G.changePos(S().turn, pid, np); if (!r.ok) { toast(r.txt, true); return; }
           autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('🔀 ' + r.txt); }); })(); break;
       case 'pcut': (function () { var p = S().players[+d.p], pid = +d.p; if (!p) return; var h = H();

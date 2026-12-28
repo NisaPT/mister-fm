@@ -3028,7 +3028,7 @@ var G = (function () {
     if (!o) return { ok: false, txt: 'Essa posição não é compatível com ' + p.pos + '.' };
     if (mmOf(h) < MM.pos) return { ok: false, txt: 'Precisas de ' + MM.pos + ' moedas Mister (tens ' + mmOf(h) + ').' };
     var old = p.pos, ca0 = p.ca; p.pos = np; p.ca = o.ca; if (p.pa < p.ca) p.pa = p.ca; p.val = valueOf(p); h.mm = mmOf(h) - MM.pos;
-    return { ok: true, cost: MM.pos, txt: fullName(p) + ' passou de ' + old + ' a ' + np + ' (qualidade ' + ca0 + ' → ' + p.ca + ').' };
+    return { ok: true, cost: MM.pos, txt: fullName(p) + ' passou de ' + old + ' a ' + np + ' (qualidade ' + Math.round(ca0 / 2) + ' → ' + Math.round(p.ca / 2) + ').' };
   }
   function wageCutUsed(p) { return !!(p.wcut && p.wcut[0] === p.cy && p.wcut[1] === p.wage); }
   function wageCutNew(p) { return Math.max(WAGE_MIN, Math.round(p.wage * (1 - WAGE_CUT) / 10) * 10); }
@@ -3292,7 +3292,7 @@ var G = (function () {
     var Z = pzEnsure(h); if (Z.ms[key]) return null;
     Z.ms[key] = S.season; return pzGive(h, 'ms', t, d);
   }
-  // v127: metas de carreira (ids q120/q150 mantidos para os saves antigos; v272: metas 60 e 75 na qualidade mostrada) (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
+  // v127: metas de carreira (ids q120/q150 mantidos para os saves antigos; v273: metas 60 e 75 na qualidade mostrada) (longo prazo, sempre visíveis): cada uma dá 1 caixa de prémios, uma só vez
   var CG = [
     { id: 't1', ic: '🏆', t: 'Ganhar o 1.º título', k: 't', n: 1 }, { id: 't3', ic: '🏆', t: 'Ganhar 3 títulos', k: 't', n: 3 }, { id: 't10', ic: '🏆', t: 'Ganhar 10 títulos', k: 't', n: 10 },
     { id: 's3', ic: '📅', t: 'Treinar durante 3 épocas', k: 's', n: 3 }, { id: 's10', ic: '📅', t: 'Treinar durante 10 épocas', k: 's', n: 10 },
@@ -3301,7 +3301,7 @@ var G = (function () {
   ];
   function cgVal(h, k) {
     if (k === 't') return (h.trophies || []).length; if (k === 's') return (h.seasons || []).length; if (k === 'l') return coachLv(h);
-    var m = 0; squad(h.club).forEach(function (p) { var q = Math.round(p.ca / 2); if (!p.yth && q > m) m = q; }); return m; // v272: qualidade na escala mostrada (ca/2, 0-100)
+    var m = 0; squad(h.club).forEach(function (p) { var q = Math.round(p.ca / 2); if (!p.yth && q > m) m = q; }); return m; // v273: qualidade na escala mostrada (ca/2, 0-100)
   }
   function cgList(h) { var Z = pzEnsure(h); return CG.map(function (g) { var v = cgVal(h, g.k); return { id: g.id, ic: g.ic, t: g.t, cur: Math.min(v, g.n), n: g.n, done: v >= g.n, paid: !!Z.ms['cg_' + g.id] }; }); }
   function cgCheck(h) { cgList(h).forEach(function (g) { if (g.done && !g.paid) pzMilestone(h, 'cg_' + g.id, '🏁 Meta de carreira: ' + g.t, 'Cumpriste a meta "' + g.t + '". Ganhas 1 caixa de prémios!'); }); }
