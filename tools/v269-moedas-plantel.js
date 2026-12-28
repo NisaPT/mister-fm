@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
-  for (const [w, h, tag] of [[780, 360, 'hor'], [1280, 720, 'pc']]) {
+  for (const [w, h, tag] of [[844, 390, "hor"], [667, 375, "hor2"], [1280, 720, "pc"]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'pt-PT' }), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
     await p.route('**/firebase-adapter.js', r => r.fulfill({ body: '' })); await p.route('**/gstatic.com/**', r => r.fulfill({ body: '' }));
