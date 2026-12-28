@@ -1,4 +1,4 @@
-var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v270'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2694,6 +2694,26 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // v252: moeda Mister ganha = saltam tantas moedas verdes (M dourado, brilho, faíscas, confetis) quantas as ganhas (máx. MMCAP no ecrã) e voam uma a uma para a carteira. Só visual (transform/opacity); com reduzir movimento só pisca a carteira
   var MMCAP = 30;
+  // v269: moedas Mister gastas: saem da carteira em arco para cima, esbatem-se e aparece «−N». Só visual; com reduzir movimento só pisca a carteira
+  function mmSpendFx(n) {
+    try {
+      var chip = document.querySelector('.walchip .gcoin'), box = chip && chip.closest('.walchip'), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!chip || !chip.getBoundingClientRect().width || !document.body.animate) return;
+      if (calm) { if (box && box.animate) box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.6)' }, { filter: 'brightness(1)' }], { duration: 400 }); return; }
+      var r = chip.getBoundingClientRect(), m = Math.min(n, 12), sz = Math.max(24, Math.min(40, innerHeight * 0.09)), half = sz / 2, ox = r.left + r.width / 2 - half, oy = r.top + r.height / 2 - half, rnd = Math.random;
+      var el = document.createElement('div'); el.className = 'mmfx mmspend'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
+      var h2 = ''; for (var i = 0; i < m; i++) h2 += '<span class="mmc"><b class="mmci">M</b></span>';
+      el.innerHTML = h2 + '<span class="mmplus mmminus">−' + n + '</span>'; document.body.appendChild(el);
+      [].forEach.call(el.querySelectorAll('.mmc'), function (c, j) {
+        var dx = (rnd() * 2 - 1) * 110, dy = sz * (1.6 + rnd() * 2.2) + innerHeight * 0.08;
+        c.animate([{ transform: 'translate(' + ox + 'px,' + oy + 'px) scale(1)', opacity: 1, offset: 0 }, { transform: 'translate(' + (ox + dx * .6) + 'px,' + (oy + dy * .55) + 'px) scale(1.05)', opacity: 1, offset: .35, easing: 'ease-out' }, { transform: 'translate(' + (ox + dx) + 'px,' + (oy + dy) + 'px) scale(.7)', opacity: 0, offset: 1 }], { duration: 1100, delay: j * 45, fill: 'both', easing: 'ease-in' });
+      });
+      var pl = el.querySelector('.mmplus'); pl.style.left = (r.left + r.width / 2) + 'px'; pl.style.top = (r.bottom + 6) + 'px';
+      pl.animate([{ transform: 'translate(-50%,-6px) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,6px) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,14px) scale(1)', opacity: 0 }], { duration: 1500, fill: 'both' });
+      if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)', filter: 'brightness(.7)' }, { transform: 'scale(1)' }], { duration: 320 });
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 1500 + m * 45 + 400);
+    } catch (e) {}
+  }
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
@@ -3507,7 +3527,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
     if (p.sched) return '<div class="trialbox">📅 <b>Transferência agendada</b> para o ' + esc(club(p.sched.to).name) + ' · concretiza-se na reabertura do mercado.</div><div class="row">' + wb + '</div>';
@@ -6502,6 +6522,20 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
         if (!r.ok) { var er = $('#pnerr'); if (er) er.textContent = r.txt; return; }
         autosaveSoon(); render(); openPlayer(+d.p); toast('✏️ ' + r.txt); })(); break;
+      // v269: gastar moedas Mister no jogador: mudar a posição (50) e baixar o salário (25), sempre com confirmação
+      case 'pchg': (function () { var p = S().players[+d.p]; if (!p) return; var h = H(), os = G.posOpts(p);
+        if (G.mmOf(h) < G.MM.pos) { toast('Precisas de ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        closeOv();
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + p.ca + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + p.ca + ' → <b>' + o.ca + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
+      case 'pchgsel': (function () { var p = S().players[+d.p], pid = +d.p, np = d.pos; if (!p) return; var h = H(), o = G.posOpts(p).filter(function (x) { return x.pos === np; })[0]; if (!o) return;
+        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + p.ca + ' para ' + o.ca + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
+          var r = G.changePos(S().turn, pid, np); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('🔀 ' + r.txt); }); })(); break;
+      case 'pcut': (function () { var p = S().players[+d.p], pid = +d.p; if (!p) return; var h = H();
+        if (G.mmOf(h) < G.MM.cut) { toast('Precisas de ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        ask('Baixar o salário de ' + esc(G.fullName(p)) + ' de ' + money(p.wage) + ' para <b>' + money(G.wageCutNew(p)) + '</b> por semana? Só podes fazer isto 1 vez por contrato (volta a ser possível quando renovares) e no máximo ' + G.CUT_MAX + ' vezes por época no clube (restam ' + G.cutsLeft(h) + '). Custa ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.cut) + ').', 'Baixar salário', function () {
+          var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
@@ -6589,7 +6623,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'repname': (function () { var i = +d.i, x = ON.meta && ON.meta.slots[i]; if (!x || !AUTH().reportName) return; if (!confirm('Denunciar o nome «' + x.name + '» por ser ofensivo?')) return; AUTH().reportName(ON.code, i).then(function (r) { toast(r && r.trocado ? 'Obrigado. O nome foi trocado.' : 'Denúncia enviada. Obrigado.'); if (r && r.trocado) ON.tick(); }, function (e) { toast((e && e.message) || 'Não consegui denunciar.', true); }); })(); break;
       case 'cflkeep': (function () { var p = U.cfl; closeOv(); if (!p) return; CLD.setRev(p.id, CLD.conflictRev || 0); U.cfl = null; toast('A guardar este jogo na nuvem…'); cloudPush(p.id, p.title, p.label, p.str, true); })(); break;
       case 'cflcloud': (function () { var p = U.cfl; closeOv(); if (!p) return; U.cfl = null; cloudPend = null; toast('A carregar o jogo da nuvem…'); loadSave(p.id, true).then(function () { cloudHash[p.id] = null; afterLoad(); }).catch(function () { toast('Não consegui abrir o jogo da nuvem.', true); }); })(); break;
-      case 'speed': if (+d.s === 1800 && U.live && !U.live.m.done) { // v269: saltar o jogo é escondido: 5 toques seguidos em «Lento» (janela de 3 s), sem nenhuma pista
+      case 'speed': if (+d.s === 1800 && U.live && !U.live.m.done) { // v270: saltar o jogo é escondido: 5 toques seguidos em «Lento» (janela de 3 s), sem nenhuma pista
           var nowT = Date.now(), tp = U.lenTaps = (U.lenTaps || []).filter(function (t) { return nowT - t < 3000; }); tp.push(nowT);
           if (tp.length >= 5) { U.lenTaps = []; skipMatch(); break; }
         } else U.lenTaps = [];
