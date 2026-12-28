@@ -1,4 +1,4 @@
-var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v270'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2694,6 +2694,26 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // v252: moeda Mister ganha = saltam tantas moedas verdes (M dourado, brilho, faíscas, confetis) quantas as ganhas (máx. MMCAP no ecrã) e voam uma a uma para a carteira. Só visual (transform/opacity); com reduzir movimento só pisca a carteira
   var MMCAP = 30;
+  // v269: moedas Mister gastas: saem da carteira em arco para cima, esbatem-se e aparece «−N». Só visual; com reduzir movimento só pisca a carteira
+  function mmSpendFx(n) {
+    try {
+      var chip = document.querySelector('.walchip .gcoin'), box = chip && chip.closest('.walchip'), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!chip || !chip.getBoundingClientRect().width || !document.body.animate) return;
+      if (calm) { if (box && box.animate) box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(.6)' }, { filter: 'brightness(1)' }], { duration: 400 }); return; }
+      var r = chip.getBoundingClientRect(), m = Math.min(n, 12), sz = Math.max(24, Math.min(40, innerHeight * 0.09)), half = sz / 2, ox = r.left + r.width / 2 - half, oy = r.top + r.height / 2 - half, rnd = Math.random;
+      var el = document.createElement('div'); el.className = 'mmfx mmspend'; el.setAttribute('aria-hidden', 'true'); el.style.fontSize = sz + 'px';
+      var h2 = ''; for (var i = 0; i < m; i++) h2 += '<span class="mmc"><b class="mmci">M</b></span>';
+      el.innerHTML = h2 + '<span class="mmplus mmminus">−' + n + '</span>'; document.body.appendChild(el);
+      [].forEach.call(el.querySelectorAll('.mmc'), function (c, j) {
+        var dx = (rnd() * 2 - 1) * 110, dy = sz * (1.6 + rnd() * 2.2) + innerHeight * 0.08;
+        c.animate([{ transform: 'translate(' + ox + 'px,' + oy + 'px) scale(1)', opacity: 1, offset: 0 }, { transform: 'translate(' + (ox + dx * .6) + 'px,' + (oy + dy * .55) + 'px) scale(1.05)', opacity: 1, offset: .35, easing: 'ease-out' }, { transform: 'translate(' + (ox + dx) + 'px,' + (oy + dy) + 'px) scale(.7)', opacity: 0, offset: 1 }], { duration: 1100, delay: j * 45, fill: 'both', easing: 'ease-in' });
+      });
+      var pl = el.querySelector('.mmplus'); pl.style.left = (r.left + r.width / 2) + 'px'; pl.style.top = (r.bottom + 6) + 'px';
+      pl.animate([{ transform: 'translate(-50%,-6px) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,0) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,6px) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,14px) scale(1)', opacity: 0 }], { duration: 1500, fill: 'both' });
+      if (box && box.animate) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92)', filter: 'brightness(.7)' }, { transform: 'scale(1)' }], { duration: 320 });
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 1500 + m * 45 + 400);
+    } catch (e) {}
+  }
   function mmFx(h) {
     try {
       var n = G.mmOf(h), k = S().humans.indexOf(h) + ':' + h.club, P = U.mmP;
@@ -3507,7 +3527,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return (G.canTrain(p, c.id) ? trainRow(p) : '') + (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button><button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
     if (p.sched) return '<div class="trialbox">📅 <b>Transferência agendada</b> para o ' + esc(club(p.sched.to).name) + ' · concretiza-se na reabertura do mercado.</div><div class="row">' + wb + '</div>';
@@ -5196,7 +5216,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- ecrã do jogo ao vivo ----------
   var KIND = { g: ['⚽', 'GOLO!'], ch: ['🔥', 'Oportunidade'], sv: ['🧤', 'Defesa'], ms: ['💨', 'Falhou'], y: ['🟨', 'Cartão amarelo'], r: ['🟥', 'Cartão vermelho'], i: ['🩹', 'Lesão'], sb: ['🔁', 'Substituição'], fl: ['•', ''], x: ['📣', ''] };
   function kitOf(c) { var k = clubColors(c); return k; }
-  // v269: duas equipas com a mesma cor (ou muito parecida) não jogam com o mesmo equipamento: a visitante passa para o 2.º equipamento
+  // v270: duas equipas com a mesma cor (ou muito parecida) não jogam com o mesmo equipamento: a visitante passa para o 2.º equipamento
   // (a sua cor secundária) ou, se esta também chocar, para branco/escuro/amarelo, o que ficar mais longe da cor da casa. Distância «redmean» (0 a 765).
   var KIT_CLASH = 140;
   function colRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return [128, 128, 128]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
@@ -5422,7 +5442,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function decide(e) {
     var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28) * (pg < 0.5 ? 0.45 : pg < 0.7 ? 0.7 : 1); // v134: menos perdas de bola atrás, a bola chega mais vezes ao ataque
-    // v269: não passa a quem está em fora de jogo (à frente do penúltimo adversário e da bola), salvo nas poucas corridas marcadas com off
+    // v270: não passa a quem está em fora de jogo (à frente do penúltimo adversário e da bola), salvo nas poucas corridas marcadas com off
     var ol = Math.max(offLine(s, L.tsNow), pg) + 0.01, mates = teamEnts(s).filter(function (x) { return x !== e && (x.gk || progOf(s, x.x) <= ol || (x.run && x.run.off)); }), direct = insOf(s, 'pass');
     if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { var w = direct === 2 ? [0, 0.6, 1, 1.5, 2][x.ln] : direct === 0 ? [0, 2.2, 1.2, 0.4, 0.2][x.ln] : [0, 2, 1.2, 0.6, 0.4][x.ln]; return w / (0.3 + Math.abs(eDist(e, x) - (direct === 2 ? 0.5 : 0.3))); }));
     if (pg > 0.7 && Math.abs(e.y - GY) > 0.22 && r < (pg > 0.84 ? 0.75 : 0.35)) return crossBall(e); // v79: na linha cruza quase sempre
@@ -5455,9 +5475,9 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
   // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
   var LN_ATT = [null, [0.18, 0.56], [0.36, 0.76], [0.5, 0.88], [0.6, 0.94]], LN_DEF = [null, [0.08, 0.38], [0.2, 0.54], [0.34, 0.64], [0.46, 0.72]]; // v132b: médios e defesas também sobem (antes só os avançados passavam de 0,6)
-  // v269: linha de fora de jogo do ponto de vista da equipa s: progresso do penúltimo adversário (o GR conta), calculado uma vez por imagem
+  // v270: linha de fora de jogo do ponto de vista da equipa s: progresso do penúltimo adversário (o GR conta), calculado uma vez por imagem
   function offLine(s, ts) { var L = U.live, c = L.offC || (L.offC = [{}, {}]); if (c[s].t === ts) return c[s].v; var v = teamEnts(1 - s).map(function (o) { return progOf(s, o.x); }).sort(function (a, b) { return b - a; }); c[s].t = ts; c[s].v = v.length > 1 ? v[1] : 1; return c[s].v; }
-  // v269: regra do fora de jogo para quem tem um destino forçado (lances, passes, corridas): não passa do penúltimo adversário nem da bola
+  // v270: regra do fora de jogo para quem tem um destino forçado (lances, passes, corridas): não passa do penúltimo adversário nem da bola
   // enquanto outro tem a bola. Livres: o portador, quem recebe um passe a caminho, o marcador com a bola no ar, canto, penálti, recomeços e as corridas marcadas (6%).
   function offBound(e, tg, ts) {
     var L = U.live, b = L.ball, s = e.s, sc = L.script;
@@ -5492,7 +5512,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v135: corrida sem bola (o jogador sobe/abre num canal e volta) e marcação dos defesas (ficam do lado da baliza do avançado mais perto)
     var rn = e.run;
     if (rn) { var u = (ts - rn.t0) / rn.dur; if (u >= 1) e.run = null; else { var env = Math.sin(Math.PI * u); pg = Math.min(0.95, pg + rn.dp * env); y += rn.dy * env; } }
-    // v269: fora de jogo — quem ataca fica ao nível do penúltimo adversário ou atrás dele (ou da bola); só nalgumas corridas (6%) se passa da linha
+    // v270: fora de jogo — quem ataca fica ao nível do penúltimo adversário ou atrás dele (ou da bola); só nalgumas corridas (6%) se passa da linha
     if (inP && e !== b.own && !(rn && rn.off) && !(L.noOff && performance.now() < L.noOff)) { var ol = Math.max(offLine(s, ts), bp) - 0.015; if (pg > ol) pg = ol; }
     if (!inP && e.ln === 1 && !L.pen) {
       if (!e.mkT || ts - e.mkT > 0.9) { e.mkT = ts; var bm = null, bd = 9; fieldEnts(1 - s).forEach(function (o) { if (o.ln < 3) return; var dd = Math.abs(o.y - e.by) + Math.abs(progOf(1 - s, o.x) - (1 - pg)) * 0.5; if (dd < bd) { bd = dd; bm = o; } }); e.mk = bm; }
@@ -5607,7 +5627,7 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var L = U.live, b = L.ball; if (!L.ents || !b || L.script) return;
     if (b.own) b.own.ovr = null; L.kickUntil = 0;
     launchPt({ x: clampN(pt.x, 0.01, 0.99), y: clampN(pt.y, 0.02, 0.98) }, 0.3 + eDist(b, pt) * 0.7, 0.15);
-    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1; L.noOff = performance.now() + ((hold || 1.1) + 1.5) * 1000; // v269: lançamento lateral, pontapé de baliza e recomeços: sem fora de jogo
+    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1; L.noOff = performance.now() + ((hold || 1.1) + 1.5) * 1000; // v270: lançamento lateral, pontapé de baliza e recomeços: sem fora de jogo
     if (who) who.ovr = { x: pt.x, y: pt.y, sp: 0.24 };
   }
   function giveTo(s, list, pt) { var L = U.live, b = L.ball, t = nearestTo(list.length ? list : fieldEnts(s), pt || b); if (!t || L.script) return; if (b.own === t) return; launch(t, 0.35 + eDist(b, t) * 1.2, 0.15); b.team = s; }
@@ -6529,6 +6549,20 @@ var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'pnsave': (function () { var r = G.renamePlayer(S().turn, +d.p, $('#pnfn').value, $('#pnln').value);
         if (!r.ok) { var er = $('#pnerr'); if (er) er.textContent = r.txt; return; }
         autosaveSoon(); render(); openPlayer(+d.p); toast('✏️ ' + r.txt); })(); break;
+      // v269: gastar moedas Mister no jogador: mudar a posição (50) e baixar o salário (25), sempre com confirmação
+      case 'pchg': (function () { var p = S().players[+d.p]; if (!p) return; var h = H(), os = G.posOpts(p);
+        if (G.mmOf(h) < G.MM.pos) { toast('Precisas de ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        closeOv();
+        document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="pnback" data-p="' + p.id + '"><div class="modal pnmod" data-stop="1" style="width:min(440px,94vw)"><h3 style="margin:0 0 4px">🔀 Mudar a posição</h3><p class="dim" style="margin:0 0 8px">' + esc(G.fullName(p)) + ' joga como ' + posTag(p.pos) + ' (qualidade ' + p.ca + '). Escolhe uma posição vizinha: fica natural lá, mas perde um pouco de qualidade. Custa <b>' + G.MM.pos + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').</p><div class="pchg">' + os.map(function (o) { return '<button data-act="pchgsel" data-p="' + p.id + '" data-pos="' + o.pos + '">' + posTag(o.pos) + '<small>qualidade ' + p.ca + ' → <b>' + o.ca + '</b></small></button>'; }).join('') + '</div><div class="row"><span class="grow"></span><button data-act="pnback" data-p="' + p.id + '">Cancelar</button></div></div></div>'); })(); break;
+      case 'pchgsel': (function () { var p = S().players[+d.p], pid = +d.p, np = d.pos; if (!p) return; var h = H(), o = G.posOpts(p).filter(function (x) { return x.pos === np; })[0]; if (!o) return;
+        ask('Mudar ' + esc(G.fullName(p)) + ' de <b>' + G.POS_PT[p.pos] + '</b> para <b>' + G.POS_PT[np] + '</b>? A qualidade passa de ' + p.ca + ' para ' + o.ca + '. Custa ' + G.MM.pos + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.pos) + ').', 'Mudar posição', function () {
+          var r = G.changePos(S().turn, pid, np); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('🔀 ' + r.txt); }); })(); break;
+      case 'pcut': (function () { var p = S().players[+d.p], pid = +d.p; if (!p) return; var h = H();
+        if (G.mmOf(h) < G.MM.cut) { toast('Precisas de ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ').', true); return; }
+        ask('Baixar o salário de ' + esc(G.fullName(p)) + ' de ' + money(p.wage) + ' para <b>' + money(G.wageCutNew(p)) + '</b> por semana? Só podes fazer isto 1 vez por contrato (volta a ser possível quando renovares) e no máximo ' + G.CUT_MAX + ' vezes por época no clube (restam ' + G.cutsLeft(h) + '). Custa ' + G.MM.cut + ' moedas Mister (tens ' + G.mmOf(h) + ', ficas com ' + (G.mmOf(h) - G.MM.cut) + ').', 'Baixar salário', function () {
+          var r = G.wageCut(S().turn, pid); if (!r.ok) { toast(r.txt, true); return; }
+          autosaveSoon(); render(); mmSpendFx(r.cost); openPlayer(pid); toast('✂️ ' + r.txt); }); })(); break;
       case 'ptab': openPlayer(+d.p, d.tab); break;
       case 'finok': finTimers.forEach(clearTimeout); finTimers = []; finGen++; closeOv(); nextLive(); break;
       case 'fxdetail': fxDetail(+d.w, +d.h); break;
