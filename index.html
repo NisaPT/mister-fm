@@ -8823,7 +8823,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v275'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10339,20 +10339,20 @@ if (typeof module !== 'undefined') module.exports = G;
       '<p class="dim" style="margin:6px 0">' + (Z.capWk >= Z.capWkMax ? 'Já ganhaste as ' + Z.capWkMax + ' caixas de objetivos desta época. Voltam na próxima!' : Z.nofx ? 'Esta semana não tens jogo, por isso não há metas.' : 'Sem metas esta semana.') + '</p>';
     var dots = ''; for (var i = 1; i <= Z.streakMax; i++) dots += '<i class="' + (i <= Z.streak ? 'on' : '') + '"></i>';
     return '<div class="panel pzpan"><div class="row"><h3 class="grow" style="margin:0">🎯 Objetivos e caixas de prémios</h3>' + (Z.pend ? '<button class="pri sm" data-act="pzopen">🎁 Abrir caixas (' + Z.pend + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 6px">Cada caixa mostra 7 cartas viradas (10.000 €, 5.000 €' + (LOJA ? ' ou, no jogo online com conta, <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia),' : ',') + ' 25.000 €, 5 dias de obras, 20 pontos de atributos, 50.000 €, 1 semana de obras) e abres só <b>1</b>.</p>' +
-      '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· cumpre as 3 para ganhar 1 caixa (' + Z.capWk + '/' + Z.capWkMax + ' nesta época)</span>' + gl + '</div>' +
-      '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· 7 dias = 1 caixa</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
-      '<div class="pzsec"><b>Metas de carreira</b> <span class="dim">· 1 caixa cada, uma só vez</span><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
-      '<div class="pzsec"><b>Marcos da carreira</b> <span class="dim">· 1 caixa cada</span><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
-      '<div class="pzsec"><b>Fim de época</b> <span class="dim">· objetivo da direção cumprido = 1 caixa, campeão = +1 (' + Z.capSe + '/' + Z.capSeMax + ' nesta época)</span></div></div>';
+      (LOJA ? '<p class="dim" style="margin:4px 0 6px">No jogo online com conta, uma carta pode dar <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia).</p>' : '') +
+      '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· ' + Z.capWk + '/' + Z.capWkMax + ' caixas nesta época</span>' + gl + '</div>' +
+      '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· ' + Z.streak + '/' + Z.streakMax + '</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
+      '<div class="pzsec"><b>Metas de carreira</b><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
+      '<div class="pzsec"><b>Marcos da carreira</b><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
+      '<div class="pzsec"><b>Fim de época</b> <span class="dim">· ' + Z.capSe + '/' + Z.capSeMax + ' nesta época</span></div></div>';
   }
   // inventário (menu Treinador)
   function invPanel(h) {
     var inv = G.invOf(h), R = h.rwq ? h.rwq.length : 0;
     var it = function (k, n, extra) { var I = G.RW_IT[k]; return '<button class="invt' + (n ? '' : ' none') + '" data-act="invuse" data-k="' + k + '"><span class="rwic">' + I.ic + '</span><span class="grow"><b>' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</b><small>' + (extra || esc(I.d)) + '</small></span><b class="invn">' + n + '</b></button>'; };
     return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' +
-      '<p class="dim" style="margin:4px 0 8px">Cada subida de nível dá cartas: escolhes 2 itens. Os bilhetes ficam aqui guardados até os usares.</p><div class="invg">' +
-      it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div><p class="dim" style="margin:8px 0 0">⏱️ Hat-trick ou 3 assistências de um jogador teu num jogo = Relógio da Construção de 1 dia.</p></div>';
+      '<div class="invg">' +
+      it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
   }
   function invUse(k) {
     var h = H(), inv = G.invOf(h), I = G.RW_IT[k], c = myClub(), html;
@@ -11342,7 +11342,7 @@ if (typeof module !== 'undefined') module.exports = G;
     contract: ['Contrato', ['Acerta salário, anos e cláusulas com o jogador.', 'Se a proposta for fraca, o jogador recusa ou pede mais.']],
     club: ['Clube', ['Mudar o nome do clube: a <b>1.ª vez é grátis</b>, depois custa <b>50 moedas Mister</b>.', 'O limite do terreno e das licenças do estádio sobe com a reputação do clube e com a compra de terreno. Ampliar só vale a pena se o estádio já esgota.', 'Os prémios por jogo dependem só da divisão (iguais para todos os clubes dela). As instalações acima da média custam manutenção.']],
     cups: ['Taças', ['Nas eliminatórias, quem perde fica fora.', 'As seleções e a Taça Planetária de Clubes são simuladas em segundo plano no fim de cada época. Os teus jogadores voltam com a moral em alta se forem campeões e os clubes recebem os prémios.']],
-    online: ['Torneios online', ['Competições contra outros treinadores. Abrem no nível 8. Inscreve-te: a taça começa 2 horas depois e o campeonato ao fim de 6 horas (ou quando as vagas reais estiverem cheias). As vagas que faltarem ficam com jogadores de IA.']],
+    online: ['Torneios online', ['Competições contra outros treinadores. Abrem no nível 8. Inscreve-te: a taça começa 2 horas depois e o campeonato ao fim de 6 horas (ou quando as vagas reais estiverem cheias). As vagas que faltarem ficam com equipas de IA.']],
     trophies: ['Sala de troféus', ['Aqui ficam os troféus que ganhares.', 'Cada título no fim da época dá <b>25 moedas Mister</b>.']],
     menu: ['Opções', ['Som, apagar a equipa para começar de novo e apagar a conta.', '<b>Apagar equipa</b> não tem volta.']],
     help: ['Ajuda', ['Revê aqui os tutoriais de cada zona.']],
@@ -11355,7 +11355,8 @@ if (typeof module !== 'undefined') module.exports = G;
     var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '.'); };
     R = (helpRules()[k] || []).map(function (r) { return '<li><i aria-hidden="true">' + r[0] + '</i><div><b>' + esc(r[1]) + '</b><p>' + esc(cap(r[2])) + '</p></div></li>'; });
     var hh = function (x) { return '<li class="hqh">' + x + '</li>'; };
-    var li = (R.length ? [hh('Regras e valores')].concat(R) : []).concat(Z ? [hh('Passo a passo')] : []).concat(Z ? Z.s.map(function (s) { return '<li><i aria-hidden="true">' + s.ic + '</i><div><b>' + s.t + '</b><p>' + s.x + '</p></div></li>'; }) : []).concat((X ? X[1] : []).map(function (x) { return '<li><i aria-hidden="true">📌</i><div><p>' + x + '</p></div></li>'; }));
+    var HW = (helpHow()[k] || []).map(function (r) { return '<li><i aria-hidden="true">' + r[0] + '</i><div><b>' + r[1] + '</b><p>' + r[2] + '</p></div></li>'; }); // v277: explicações dos menus vivem aqui (texto próprio, sem entrada do jogador)
+    var li = (HW.length ? [hh('Como funciona')].concat(HW) : []).concat(R.length ? [hh('Regras e valores')].concat(R) : []).concat(Z ? [hh('Passo a passo')] : []).concat(Z ? Z.s.map(function (s) { return '<li><i aria-hidden="true">' + s.ic + '</i><div><b>' + s.t + '</b><p>' + s.x + '</p></div></li>'; }) : []).concat((X ? X[1] : []).map(function (x) { return '<li><i aria-hidden="true">📌</i><div><p>' + x + '</p></div></li>'; }));
     document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); });
     document.body.insertAdjacentHTML('beforeend', '<div class="hqov" data-act="ajudax" role="dialog" aria-modal="true"><div class="hqbox" data-stop="1"><button class="x sm" data-act="ajudax" aria-label="Fechar">✕</button><h2>' + esc(t) + '</h2><ul>' + li.join('') + '</ul></div></div>');
   }
@@ -11687,8 +11688,89 @@ if (typeof module !== 'undefined') module.exports = G;
       stats: [['🏅', 'Gala', 'prémios no fim da época']],
       awards: [['🏅', 'Gala', 'prémios no fim da época']],
       trophies: [['🥇', 'Cada título', '+' + G.MM.title + ' moedas Mister']],
-      online: [['⏳', 'Abre em breve', 'ainda indisponível']],
+      online: [['🔓', 'Nível', 'abrem no nível ' + ONL_LV], ['⏰', 'Jogos', '1 por dia às 21:00 (Lisboa)'], ['🆓', 'Custo', 'grátis, sem Ouro']],
       menu: [['⚠️', 'Apagar equipa', 'não tem volta']]
+    };
+  }
+  // v277: «Como funciona» de cada menu. O texto explicativo saiu dos menus e fica só aqui (popup do «?»); cada item: [ícone, título, texto HTML fixo].
+  function helpHow() {
+    var c = myClub(), lv = G.coachLv(H());
+    return {
+      online: [
+        ['🎮', 'Jogo a solo', 'O teu jogo a solo continua <b>livre</b>, ao teu ritmo, e não é alterado. Cada torneio tem o seu calendário em dias reais: <b>1 jogo por dia às 21:00</b> (hora de Lisboa).'],
+        ['📸', 'Convocatória', 'Ao inscreveres-te fazes a <b>convocatória</b> (18 a 24 jogadores do teu plantel atual) e essa convocatória fica fixa durante o torneio; depois só ajustas a <b>tática</b> entre os convocados. Podes continuar a jogar a solo à vontade: isso não muda a equipa do torneio.'],
+        ['🏆', 'Taça diária', 'Eliminatória de 32 equipas, jogo único, <b>5 dias</b>: 1 ronda por dia às 21:00. Começa <b>2 horas</b> depois de abrir a inscrição. Perdeste, ficas fora.'],
+        ['🥇', 'Campeonato paralelo', '8 equipas do mesmo escalão, ida e volta, 14 jogos, <b>1 por dia às 21:00</b>. Começa ao fim de <b>6 horas</b>, ou logo que as 8 vagas sejam de treinadores reais.'],
+        ['🆓', 'Custo e limites', 'Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.'],
+        ['✅', 'Depois de te inscreveres', 'O torneio arranca à hora indicada ou quando as vagas reais estiverem todas cheias. Vagas em falta: equipas de IA do mesmo escalão. O primeiro jogo é às 21:00 do dia seguinte.'],
+        ['🎲', 'Sorteio', 'Quando o torneio arranca, o servidor sorteia as equipas e os jogos. Vês tudo no cartão do torneio, em «🎲 Sorteio». Quando há novidades (sorteio, jogo novo, resultado), aparece um número vermelho no ícone dos Torneios online.'],
+        ['🔁', 'Tática', 'Até às <b>20:30</b> de cada dia de jogo podes ajustar a <b>Tática</b> (formação, onze e suplentes), só com os <b>jogadores convocados</b>. Depois fecha até ao jogo. Se não abrires a app, joga com a equipa atual.'],
+        ['🎚️', 'Escalão', 'O <b>escalão</b> vem da força do teu onze, não da divisão do clube.'],
+        ['🕘', 'Os jogos', 'O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.'],
+        ['🏅', 'Troféus', 'Os troféus ficam aqui e na Sala de troféus.'],
+        ['🔐', 'Conta', 'Precisas da conta Google (ou email), só na inscrição.'],
+        ['🏆', 'Prémios', 'Troféus e selos. <b>Sem Ouro, sem dinheiro de jogo, sem taxa.</b> O nível só dá acesso, não dá força.'],
+        ['⚖️', 'Justiça', 'O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.']
+      ].concat(ONL_LADDER.map(function (r) { return [lv >= r[0] ? r[1] : '🔒', 'Nível ' + r[0] + ': ' + r[2], r[3] + (lv >= r[0] ? '' : '. Só abre quando o primeiro pacote estiver a funcionar bem.')]; })),
+      coach: [
+        ['🎁', 'Caixas de prémios', 'Cada caixa mostra 7 cartas viradas e abres só 1.'],
+        ['🎯', 'Metas da semana', 'Cumpre as 3 metas para ganhar 1 caixa (há um limite de caixas por época).'],
+        ['🔥', 'Dias seguidos a jogar', '7 dias seguidos a jogar = 1 caixa.'],
+        ['🏁', 'Metas de carreira', '1 caixa cada, uma só vez.'],
+        ['🏆', 'Marcos da carreira', '1 caixa cada: primeira vitória fora de casa, primeiro jovem formado na equipa principal e cada subida de divisão.'],
+        ['📅', 'Fim de época', 'Objetivo da direção cumprido = 1 caixa, campeão = +1.'],
+        ['🎒', 'Inventário', 'Cada subida de nível dá cartas: escolhes 2 itens. Os bilhetes ficam guardados até os usares.'],
+        ['⏱️', 'Relógio da Construção', 'Hat-trick ou 3 assistências de um jogador teu num jogo = Relógio da Construção de 1 dia.']
+      ],
+      stats: [
+        ['🌍', 'Que jogos contam', 'Inclui jogos de todas as competições da época.'],
+        ['🔤', 'Legenda', '👕 jogos · ⚽ golos · 🅰 assistências · ⭐ nota média · 🏅 homem do jogo · 🟨 🟥 cartões'],
+        ['🏆', 'Prémios do top 10', 'Nas listas com 🏆, no fim da época o clube de cada jogador do top 10 recebe um prémio que só depende da posição: o 1.º leva o valor máximo e vai descendo até ao 10.º (um décimo), igual para todos os clubes da divisão.'],
+        ['💰', 'O teu clube nos rankings', 'Golos, assistências, nota média, homens do jogo e guarda-redes de baliza inviolada dão dinheiro ao clube.']
+      ],
+      awards: [['🏅', 'Gala', 'Entregues na gala do fim da época. Cada vencedor dá dinheiro ao clube (mais nos prémios mundiais) e moral ao jogador.']],
+      fixtures: [
+        ['👆', 'Meses', 'Toca num mês para o abrir.'],
+        ['🎨', 'Cores', 'mercado aberto, seleções, torneios de juniores.'],
+        ['🔴', 'Pontos', 'jogos: verde vitória, amarelo empate, vermelho derrota, branco por jogar.']
+      ],
+      tables: [['🎨', 'Cores', '<span class="win">▌</span> subida/campeão · <span style="color:var(--blue)">▌</span> Grande Taça Europeia · <span class="loss">▌</span> descida']],
+      squad: [
+        ['💎', 'Raridades', '<span class="rlg r0">Comum</span> <span class="rlg r1">Raro</span> <span class="rlg r2">Épico</span> <span class="rlg r3">Lendário</span> <span class="rlg r4">Mestre</span> <span class="rlg rq">Por descobrir</span><br>A raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros.'],
+        ['📊', 'Qual. e estrelas', 'Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.']
+      ],
+      youth: [
+        ['⬆️', 'Subir à equipa principal', 'Sobem à equipa principal aos 18 (ou a partir dos 16, com penalização). Os escalões mais novos sobem para o seguinte à idade indicada no cartão, com teto de qualidade.'],
+        ['🌱', 'Novos jovens', 'Os novos jovens entram no fim da época. Os olheiros encontram-nos mais cedo.'],
+        ['⚽', 'Jogos', 'Os juniores jogam todas as semanas de campeonato. Os resultados aparecem na Academia.'],
+        ['🔄', 'Empréstimos', 'Escolhe o destino: um jovem evolui mais se jogar. Um clube onde é titular dá minutos; um clube maior dá exigência mas menos jogos. Ele fica até ao fim da época e recebes um relatório todos os meses.'],
+        ['📈', 'Como evoluir um jovem', 'Na ficha de um jogador teu usa <b>Treino intensivo</b> (cerca de +1,5 de qualidade, qualquer idade) ou <b>Treino de potencial</b> (cerca de +2,5 de potencial, até aos 23 anos). O potencial é o limite até onde a qualidade pode crescer: o treino de potencial não mexe na qualidade, só abre espaço para ela subir depois. Na equipa principal os pontos vêm só de grandes exibições (nota alta, golos, assistências, balizas a zero, homem do jogo) e valem menos com a idade. Cada treino do mesmo jogador fica 20% mais caro e nenhum passa do teto da raridade.'],
+        ['🏆', 'Torneios', 'Os torneios (Sub-18 e Taça do Bairro) são só para os <b>Juniores</b> e jogam-se em <b>futebol de 7</b>; os escalões mais novos ganham pontos nos jogos semanais (Juvenis em futebol de 7, Iniciados e Infantis em futebol de 5), com menos pontos por jogo. A <b>Taça do Bairro</b> (só clubes do teu país) dá mais pontos, um troféu e o prémio de Melhor Jovem do Torneio, que pode subir a raridade.']
+      ],
+      club: [
+        ['🏗️', 'Manutenção', 'Instalações acima da média do clube não mudam os prémios (esses dependem só da divisão), mas custam manutenção (' + G.money(G.upkeep(c)) + '/sem).'],
+        ['🌱', 'Academia', 'Nível 10 abre os Juvenis, 20 os Iniciados e 30 os Infantis.']
+      ],
+      dress: [
+        ['🎖️', 'Capitão', 'Um bom capitão ajuda a moral do grupo (pouco, e só até aos ' + G.CAP_CEIL + '%) e acalma conflitos no balneário.'],
+        ['💬', 'Pedidos', 'Quem for ignorado fica descontente e a moral desce.']
+      ],
+      acc: [['📤', 'Empréstimos', 'Empresta jovens na ficha do jogador para ganharem rodagem.']],
+      transfers: [
+        ['🤝', 'Negociações', 'Propostas enviadas e recebidas. Podes responder com trocas de jogadores, prestações, bónus e percentagem de venda futura.'],
+        ['📝', 'Como negociar', 'Abre a ficha de um jogador e carrega em Negociar transferência. As propostas que receberes também aparecem aqui.'],
+        ['👁', 'Observar', 'Abre a ficha de um jogador e carrega em Observar. Avisamos-te quando ficar livre, for listado ou entrar no último ano de contrato.'],
+        ['🔭', 'Relatórios dos olheiros', 'Os relatórios chegam às Mensagens a cada duas semanas. Define onde procurar.']
+      ],
+      rewards: [
+        ['🎁', 'Anúncios', 'Os anúncios são opcionais: só vês um se quiseres a recompensa.'],
+        ['📅', 'Limites', 'Os limites contam por dia (hora de Lisboa) e são verificados no servidor.'],
+        ['🌐', 'Modo Online', 'No Modo Online o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa. Nas salas online também não há bónus.'],
+        ['🪙', 'Ouro Mister', 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia. Há um limite de Ouro grátis por conta.']
+      ],
+      trophies: [['💎', 'Raros', 'Só se ganham em torneios online. Não se compram.']],
+      menu: [['🔊', 'Sons', 'Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.']],
+      shop: [['🛍️', 'Itens', 'Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.']]
     };
   }
   function rerender() { var p = $('#page'); U.keepScroll = p ? p.scrollTop : null; render(); }
@@ -11996,7 +12078,7 @@ if (typeof module !== 'undefined') module.exports = G;
       SQ_GRP.forEach(function (g, gi) { var L = sq.filter(function (p) { return sqLine(p) === g[0]; }); if (!L.length) return;
         html += nxCard('<div class="nx-grid">' + L.map(function (p) { return sqCard(p, i++, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>', { t: g[1], ic: g[2], n: L.length, d: gi + 1, cls: 'nx-grp' }); });
     } else html += '<div class="nx-grid">' + sq.map(function (p, i) { return sqCard(p, i, xiSet[p.id], sbSet[p.id]); }).join('') + '</div>';
-    html += '<div class="rlegend nx-leg"><span class="rlg r0">Comum</span><span class="rlg r1">Raro</span><span class="rlg r2">Épico</span><span class="rlg r3">Lendário</span><span class="rlg r4">Mestre</span><span class="rlg rq">Por descobrir</span><span>· a raridade vem do potencial; nos mais novos descobre-se com jogos ou olheiros. Qual. = qualidade atual (0-100), estrelas = potencial estimado pelos olheiros.</span></div></div>';
+    html += '</div>';
     m.innerHTML = html;
     var ss = $('#sqsel'); if (ss) ss.onchange = function () { U.sqSort = ss.value; U.sqDir = 0; render(); };
   }
@@ -12088,7 +12170,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var p = S().players[pid]; if (!G.WINDOW(S().week)) { toast('O mercado está fechado. Só podes emprestar com o mercado aberto.', true); return; }
     var o = G.loanOpts(S().turn, pid); if (!o.length) { toast('Nenhum clube quer este jogador por empréstimo neste momento.', true); return; }
     var html = '<div class="ov" data-act="closeov"><div class="modal wide lnm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h3>Emprestar ' + esc(G.fullName(p)) + '</h3>' +
-      '<p class="dim">Escolhe o destino. Um jovem evolui mais se jogar: um clube onde é titular dá minutos; um clube maior dá exigência mas menos jogos. Ele fica até ao fim da época e recebes um relatório todos os meses.</p>' +
+      '<p class="dim">Escolhe o destino. Fica até ao fim da época.</p>' +
       '<div class="lnl">' + o.map(function (x) { return '<div class="lno"><div class="grow"><b>' + esc(x.n) + '</b><br><span class="dim">' + esc(x.lg) + ' · nível ' + x.lvl + '</span></div><span class="chip r' + x.role + '">' + x.rn + '</span><button class="pri sm" data-act="yloango" data-p="' + pid + '" data-c="' + x.cid + '">Emprestar</button></div>'; }).join('') + '</div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
@@ -12105,7 +12187,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var cur = t && t.s === s ? '<div class="yt"><b>' + esc(t.n) + '</b>' + (t.champ ? ' <span class="chip win">🏆 Campeões</span>' : t.alive ? ' <span class="chip">em jogo</span>' : ' <span class="chip">eliminados</span>') + '<table>' + t.log.map(function (r) { return '<tr><td class="dim">' + r.rd + '</td><td>' + esc(r.opp) + '</td><td class="n"><b class="' + (r.win ? 'win' : 'loss') + '">' + r.gf + '–' + r.ga + (r.pen != null ? (r.pen ? ' (g.p.)' : ' (perd. g.p.)') : '') + '</b></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem torneio em curso.</p>';
     return ytBanner() + '<div class="grid2"><div class="panel"><div class="row"><h3 class="grow">🏆 Torneios de juniores</h3></div><p class="dim">Cada jogo e torneio dá pontos de evolução <b>a cada jogador</b>, conforme as exibições dele (golos, assistências, nota). Gasta-os na ficha do próprio jovem para subir a qualidade ou o potencial. Próximo: ' + esc(nxt) + '.</p>' + cur + '</div>' +
       '<div class="panel"><h3>📜 Histórico dos torneios</h3>' + ytHist() + '</div>' +
-      '<div class="panel"><h3>Como evoluir um jovem</h3><p class="dim">Abre a ficha de um jogador teu e usa <b>Treino intensivo</b> (cerca de +1,5 de qualidade, qualquer idade) ou <b>Treino de potencial</b> (cerca de +2,5 de potencial, até aos 23 anos). O potencial é o limite até onde a qualidade pode crescer: o treino de potencial não mexe na qualidade, só abre espaço para ela subir depois (com treino intensivo e com o crescimento natural dos jovens). Na equipa principal os pontos vêm só de grandes exibições (nota alta, golos, assistências, balizas a zero, homem do jogo) e valem menos com a idade. Cada treino do mesmo jogador fica 20% mais caro e nenhum passa do teto da raridade. Os torneios (Sub-18 e Taça do Bairro) são só para os <b>Juniores</b> e jogam-se em <b>futebol de 7</b>; os escalões mais novos ganham pontos nos jogos semanais (Juvenis em futebol de 7, Iniciados e Infantis em futebol de 5), com menos pontos por jogo. A <b>Taça do Bairro</b> (só clubes do teu país) dá mais pontos, um troféu e o prémio de Melhor Jovem do Torneio, que pode subir a raridade.</p></div></div>';
+      '</div>';
   }
   // ---------- balneário ----------
   function tabDress(m) {
@@ -12118,14 +12200,14 @@ if (typeof module !== 'undefined') module.exports = G;
     var mood = sq.slice().sort(function (a, b) { return a.mor - b.mor; }).slice(0, 12);
     var mc = function (v) { return v >= 75 ? 'win' : v >= 55 ? 'acc' : 'loss'; };
     m.innerHTML = '<div class="grid2"><div class="panel"><div class="row"><h3 class="grow">🎖️ Capitão</h3><span class="chip">Ambiente ' + Math.round(avgM) + '%</span></div>' +
-      (cap ? '<p><b><a data-act="player" data-p="' + cap.id + '">' + esc(G.fullName(cap)) + '</a></b> · liderança ' + Math.round(G.ldrOf(cap)) + '. Um bom capitão ajuda a moral do grupo (pouco, e só até aos ' + G.CAP_CEIL + '%) e acalma conflitos no balneário.</p>' + (capOk ? '<p class="mut">' + (G.capAbsent(h) ? 'O capitão está ausente: podes nomear outro.' : 'Já podes trocar de capitão.') + '</p>' : '<p class="mut">🔒 Só podes trocar de capitão daqui a ' + G.capWaitLeft(h) + ' semana' + (G.capWaitLeft(h) === 1 ? '' : 's') + ', ou se o capitão ficar ausente (lesionado, castigado ou fora do clube).</p>') : '<p class="dim">Sem capitão.</p>') +
+      (cap ? '<p><b><a data-act="player" data-p="' + cap.id + '">' + esc(G.fullName(cap)) + '</a></b> · liderança ' + Math.round(G.ldrOf(cap)) + '.</p>' + (capOk ? '<p class="mut">' + (G.capAbsent(h) ? 'O capitão está ausente: podes nomear outro.' : 'Já podes trocar de capitão.') + '</p>' : '<p class="mut">🔒 Só podes trocar de capitão daqui a ' + G.capWaitLeft(h) + ' semana' + (G.capWaitLeft(h) === 1 ? '' : 's') + ', ou se o capitão ficar ausente (lesionado, castigado ou fora do clube).</p>') : '<p class="dim">Sem capitão.</p>') +
       '<table><tr><th>Candidato</th><th class="n">Liderança</th><th class="n">Moral</th><th></th></tr>' + cands.map(function (p) { return '<tr><td>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b> <span class="dim">' + p.age + ' anos</span></td><td class="n">' + Math.round(G.ldrOf(p)) + '</td><td class="n ' + mc(p.mor) + '">' + Math.round(p.mor) + '</td><td>' + (cap && cap.id === p.id ? '<span class="chip">Capitão</span>' : '<button class="sm" data-act="capset" data-p="' + p.id + '"' + (capOk && !(p.inj > 0 || p.sus > 0) ? '' : ' disabled') + '>Nomear</button>') + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="panel"><h3>📨 Pedidos dos jogadores (' + reqs.length + ')</h3>' + (reqs.length ? reqs.map(function (r) {
         var p = S().players[r.pid], left = Math.max(0, r.due - G.nowT());
         return '<div class="req"><div class="row"><b class="grow"><a data-act="player" data-p="' + p.id + '">' + esc(G.fullName(p)) + '</a></b><span class="dim">' + left + ' sem. para responder</span></div>' +
           (r.t === 'raise' ? '<p>Ganha ' + money(p.wage) + '/sem. e quer <b>' + money(r.want) + '/sem.</b></p><div class="row"><button class="pri sm" data-act="reqr" data-r="' + r.id + '" data-a="yes">Aceitar aumento</button><button class="sm bad" data-act="reqr" data-r="' + r.id + '" data-a="no">Recusar</button></div>' :
             '<p>Joga pouco (' + p.ap + ' jogos) e quer mais minutos.</p><div class="row"><button class="pri sm" data-act="reqr" data-r="' + r.id + '" data-a="yes">Prometer minutos</button><button class="sm" data-act="reqr" data-r="' + r.id + '" data-a="list">Pôr na lista</button><button class="sm bad" data-act="reqr" data-r="' + r.id + '" data-a="no">Recusar</button></div>') + '</div>';
-      }).join('') : '<p class="dim">Nenhum pedido pendente. Quem for ignorado fica descontente e a moral desce.</p>') + '</div>' +
+      }).join('') : '<p class="dim">Sem pedidos pendentes.</p>') + '</div>' +
       '<div class="panel"><h3>😟 Jogadores menos motivados</h3><table>' + mood.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><b>' + esc(G.pname(p)) + '</b>' + (p.unrest ? ' <span class="chip loss">descontente</span>' : '') + (p.rust > 0 ? ' <span class="chip">sem ritmo</span>' : '') + '</td><td><i class="abar"><u class="' + (p.mor >= 70 ? 'a3' : p.mor >= 50 ? 'a2' : 'a1') + '" style="width:' + Math.round(p.mor) + '%"></u></i></td><td class="n ' + mc(p.mor) + '">' + Math.round(p.mor) + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="panel"><h3>🌍 Grupos do balneário</h3>' + (groups.length ? groups.map(function (g) { return '<div class="row"><b>' + esc(G.NAT_PT && G.NAT_PT[g.n] || g.n) + '</b><span class="dim grow">' + g.ps.slice(0, 4).map(function (p) { return esc(G.pname(p)); }).join(', ') + (g.c > 4 ? '…' : '') + '</span><span class="' + mc(g.m) + '">' + g.c + ' · ' + Math.round(g.m) + '%</span></div>'; }).join('') : '<p class="dim">Sem grupos grandes por nacionalidade.</p>') + '</div></div>';
   }
@@ -12161,7 +12243,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var spark = L.hist.slice(0, 8).reverse().map(function (x) { return cats.reduce(function (z, k) { return z + (x.m[k[0]] || 0); }, 0); }), mx = Math.max.apply(null, spark.map(Math.abs).concat([1]));
     m.innerHTML = '<div class="grid2"><div class="panel"><h3>📒 Contas do clube</h3><table><tr><th>Rubrica</th><th class="n">Mês atual</th><th class="n">Mês anterior</th><th class="n">Época</th></tr>' + tr + '<tr><td><b>Saldo</b></td>' + tot(L.m) + tot(last) + tot(L.s) + '</tr></table>' +
       (spark.length ? '<div class="spark">' + spark.map(function (v) { return '<i class="' + (v >= 0 ? 'up' : 'dn') + '" style="height:' + Math.max(4, Math.abs(v) / mx * 46) + 'px" title="' + money(v) + '"></i>'; }).join('') + '</div><p class="dim">Resultado dos últimos meses (4 semanas cada).</p>' : '<p class="dim">As contas mensais aparecem depois do primeiro mês.</p>') + '</div>' +
-      '<div class="panel"><h3>🔄 Jogadores emprestados (' + loans.length + ')</h3>' + (loans.length ? '<div class="tbl-wrap"><table><tr><th>Jogador</th><th>Clube</th><th class="n">Jogos</th><th class="n">G/A</th><th class="n">Pontos</th><th class="n">Nota</th><th class="n">Qual.</th><th>Avaliação</th><th></th></tr>' + loans.map(function (p) { var x = G.loanLine(p); return '<tr><td>' + posTag(p.pos) + ' <a data-act="player" data-p="' + p.id + '">' + esc(G.pname(p)) + '</a> <span class="dim">' + p.age + ' a.</span></td><td>' + esc(club(p.club).name) + '<br><span class="dim">' + x.role + '</span></td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '/' + x.as + '</td><td class="n"><b class="acc">+' + x.pts.toFixed(1) + '</b></td><td class="n">' + (x.ap ? x.rt.toFixed(1) : '—') + '</td><td class="n ' + (x.dq > 0 ? 'win' : x.dq < 0 ? 'loss' : 'dim') + '">' + (x.dq > 0 ? '+' : '') + x.dq + '</td><td class="' + x.v[0] + '">' + x.v[1] + '</td><td><button class="sm" data-act="lrecall" data-p="' + p.id + '">Chamar</button></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Não tens ninguém emprestado. Empresta jovens na ficha do jogador para ganharem rodagem.</p>') + '</div></div>';
+      '<div class="panel"><h3>🔄 Jogadores emprestados (' + loans.length + ')</h3>' + (loans.length ? '<div class="tbl-wrap"><table><tr><th>Jogador</th><th>Clube</th><th class="n">Jogos</th><th class="n">G/A</th><th class="n">Pontos</th><th class="n">Nota</th><th class="n">Qual.</th><th>Avaliação</th><th></th></tr>' + loans.map(function (p) { var x = G.loanLine(p); return '<tr><td>' + posTag(p.pos) + ' <a data-act="player" data-p="' + p.id + '">' + esc(G.pname(p)) + '</a> <span class="dim">' + p.age + ' a.</span></td><td>' + esc(club(p.club).name) + '<br><span class="dim">' + x.role + '</span></td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '/' + x.as + '</td><td class="n"><b class="acc">+' + x.pts.toFixed(1) + '</b></td><td class="n">' + (x.ap ? x.rt.toFixed(1) : '—') + '</td><td class="n ' + (x.dq > 0 ? 'win' : x.dq < 0 ? 'loss' : 'dim') + '">' + (x.dq > 0 ? '+' : '') + x.dq + '</td><td class="' + x.v[0] + '">' + x.v[1] + '</td><td><button class="sm" data-act="lrecall" data-p="' + p.id + '">Chamar</button></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem emprestados.</p>') + '</div></div>';
   }
   // v68: Academia com o estilo nx-* (separadores Jovens / Olheiros / Torneios / Academia; jovens em cartões por escalão)
   function nxOld(html) { return html.replace(/class="panel/g, 'class="nx-card nx-old').replace(/<div class="grid2">/g, '<div class="nx-cols">'); }
@@ -12216,10 +12298,10 @@ if (typeof module !== 'undefined') module.exports = G;
         any++;
         if (!G.escOpen(c, e) && !ys.length) { html += nxCard(nxEmpty('🔒', X.n + ' ainda bloqueado', 'Abre quando a academia chegar ao nível ' + X.ac + '. Tens nível ' + lv + '.', '<button data-act="ysub" data-s="acd">🏫 Ver nível</button>'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: '🔒', cls: 'nx-grp', d: 1 }); return; }
         var rdy = jun ? ys.filter(function (p) { return p.age >= 17 && p.ca >= bar; }).length : 0;
-        var note = '⚽ ' + G.escFmt(e).t[0].toUpperCase() + G.escFmt(e).t.slice(1) + ' · ' + (jun ? (rdy ? rdy + ' perto do nível da equipa principal. ' : '') + 'Sobem à equipa principal aos 18 (ou a partir dos 16, com penalização).' : 'Sobem para os ' + E[e + 1].n + ' aos ' + E[e + 1].a0 + ' anos · teto de qualidade: ' + Math.round(X.f * 100) + '% do potencial.');
+        var note = '⚽ ' + G.escFmt(e).t[0].toUpperCase() + G.escFmt(e).t.slice(1) + ' · ' + (jun ? (rdy ? rdy + ' perto do nível da equipa principal' : 'sobem aos 18') : 'sobem aos ' + E[e + 1].a0 + ' · teto ' + Math.round(X.f * 100) + '%');
         html += nxCard(ys.length ? (yv === 'table' ? yTable(ys, e, bar) : '<div class="nx-grid">' + ys.map(function (p) { return yCard(p, e, bar, k++); }).join('') + '</div>') : nxEmpty('🌱', 'Sem jovens neste escalão', 'Os novos chegam no fim da época ou pelos olheiros.'), { t: X.n + ' <small class="nx-age">' + X.a0 + '-' + X.a1 + ' anos</small>', ic: ['🧒', '👦', '🧑', '🎓'][e] || '🌱', n: ys.length + '/' + X.mx, sub: note, cls: 'nx-grp', d: gi + 1 });
       });
-      if (!any) html += nxCard(nxEmpty('🌱', 'Ainda sem jovens', 'Os novos jovens entram no fim da época. Envia olheiros para os encontrares mais cedo.', '<button class="pri" data-act="ysub" data-s="sct">🔭 Olheiros</button>'));
+      if (!any) html += nxCard(nxEmpty('🌱', 'Ainda sem jovens', 'Os novos entram no fim da época.', '<button class="pri" data-act="ysub" data-s="sct">🔭 Olheiros</button>'));
     } else if (sub === 'sct') html += nxOld(scoutPanel());
     else if (sub === 'tor') html += nxOld(youthTourPanel());
     else {
@@ -12807,7 +12889,7 @@ if (typeof module !== 'undefined') module.exports = G;
       nxKpi('📊', 'Posição', posIn(c.id) + 'º'));
     html += '<div class="cal-bar">' + nxSeg('calv', V, [['m', '🗓️ Mês'], ['e', '📆 Época'], ['j', '⚽ Jogos']], 'Vista') +
       '<div class="cal-f" role="group" aria-label="Mostrar">' + CAL_F.map(function (x) { if (x[0] === 'yt' && !G.featOpen(H(), 'youth')) return ''; return '<button class="cfc c' + x[0] + (F[x[0]] ? ' on' : '') + '" data-act="calf" data-k="' + x[0] + '" aria-pressed="' + F[x[0]] + '"><b></b>' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div></div>';
-    if (V === 'e') html += nxCard(calSeason(D, F, L, today), { t: 'Época ' + s.season + '/' + String(s.season + 1).slice(2), ic: '📆', sub: 'Toca num mês para o abrir. Cores: mercado aberto, seleções, torneios de juniores. Pontos: jogos (verde vitória, amarelo empate, vermelho derrota, branco por jogar).', d: 1 });
+    if (V === 'e') html += nxCard(calSeason(D, F, L, today), { t: 'Época ' + s.season + '/' + String(s.season + 1).slice(2), ic: '📆', d: 1 });
     else if (V === 'j') html += nxCard(calList(D, L, today), { t: 'Jogos do ' + esc(c.name), ic: '⚽', n: D.fx.length, sub: 'Toca num jogo para ver o dia, o resultado e os atalhos.', d: 1, cls: 'cal-jl' });
     else {
       var nav = '<div class="cal-nav"><button class="sm" data-act="calm" data-d="-1"' + (mi ? '' : ' disabled') + ' aria-label="Mês anterior">‹</button><b>' + MESES[M.m] + ' <small>' + M.y + '</small></b><button class="sm" data-act="calm" data-d="1"' + (mi < L.length - 1 ? '' : ' disabled') + ' aria-label="Mês seguinte">›</button>' + (today < M.a || today > M.b ? '<button class="sm" data-act="calgo" data-i="' + today + '">Hoje</button>' : '') + '</div>';
@@ -12858,7 +12940,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var g = U.grpSel != null && U.grpSel < L.groups.length ? U.grpSel : (lg === c.lg ? c.grp : 0);
     var html = '<div class="panel"><div class="row"><select id="lgsel">' + leagueOpts(lg) + '</select>' +
       (L.groups.length > 8 ? '<select id="grpsel">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === g ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' : L.groups.length > 1 ? '<div class="seg">' + L.groupNames.map(function (n, i) { return '<button class="' + (i === g ? 'on' : '') + '" data-act="grp" data-g="' + i + '">' + n + '</button>'; }).join('') + '</div>' : '') + '</div><br>' +
-      tableHTML(lg, g, L) + '<p class="dim"><span class="win">▌</span> subida/campeão &nbsp; <span style="color:var(--blue)">▌</span> Grande Taça Europeia &nbsp; <span class="loss">▌</span> descida</p></div>';
+      tableHTML(lg, g, L) + '</div>';
     // resultados recentes
     var wk = U.resWeek || lastPlayedWeek(lg);
     var res = S().fx.filter(function (f) { return f.comp === lg && f.g === g && f.w === wk; });
@@ -13020,7 +13102,7 @@ if (typeof module !== 'undefined') module.exports = G;
       : !FEATURES.ads ? '<p class="nx-sub">As compras de Ouro Mister só estão disponíveis na app Android, pelo Google Play. O teu saldo é o mesmo em todos os aparelhos.</p>'
       : '<p class="nx-sub">Pagas com o Google Play, com o preço local indicado em cada pacote. O Ouro é entregue de imediato e os reembolsos são tratados pelo Google Play. Ao comprar, aceitas a entrega imediata. O Ouro não se transfere entre contas. Para menores de 18 anos, compra só com autorização de um adulto. Gastaste mais de 50 € num mês? Faz uma pausa.</p>';
     if (FEATURES.packs && remote && SHOP.packsOk == null && !SHOP.pkBusy) { SHOP.pkBusy = true; AUTH().wallet.packsOk().then(function (ok) { SHOP.packsOk = ok; }, function () { SHOP.packsOk = false; }).then(function () { SHOP.pkBusy = false; if (U.tab === 'shop') render(); }); }
-    var items = '<p class="nx-sub">Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.' + (FEATURES.packs ? ' Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).map(function (it) {
+    var items = '<p class="nx-sub">' + (FEATURES.packs ? 'Nos packs vês as probabilidades antes de comprar.' + (SHOP.packsOk ? '' : ' Os packs aleatórios não estão disponíveis na tua região (ou ainda não fizeste uma compra de Ouro).') : '') + '</p><div class="shop-items">' + SHOP_ITEMS.filter(function (it) { return S() && S().mundo ? it.k === 'nome' : (it.k !== 'nome' && (it.k !== 'pk' || (FEATURES.packs && SHOP.packsOk))); }).map(function (it) {
       return '<button class="shop-it' + (itG(it) > (SHOP.bal || 0) ? ' poor' : '') + '" data-act="shopitem" data-k="' + it.id + '"' + (SHOP.busy ? ' disabled' : '') + '><span class="si-ic" aria-hidden="true">' + it.ic + '</span><span class="si-t"><b>' + it.n + '</b><small>' + it.d + '</small></span><span class="si-p">' + GCOIN + goldFmt(it.g) + '</span></button>';
     }).join('') + '</div>';
     if (remote && !BONUS.tried) bonusVer();
@@ -13207,18 +13289,15 @@ if (typeof module !== 'undefined') module.exports = G;
     var bf = c.buff ? '<p class="nx-sub"><b>Bónus ativo:</b> +' + Math.round(c.buff.v * 100) + '% de ' + (c.buff.k === 'att' ? 'ataque' : 'defesa') + ' no próximo jogo.</p>' : '';
     var lbl = function (t) { return no ? t.replace('Ver anúncio e ', '') : t; };
     var cash = G.adCashAmt(c);
-    var ouro = mode === 'sala' ? 'Nas salas online os vídeos dão só dinheiro do jogo.'
-      : !conta ? 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia.'
-      : left.srv && !left.ouro ? '✅ Já ganhaste o Ouro de hoje.' : '🪙 O 1.º vídeo de cada dia dá também <b>1 Ouro Mister</b> (há um limite de Ouro grátis por conta).';
-    var rew = '<p class="nx-sub">' + (no ? 'Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.' : 'Os anúncios são opcionais: só vês um se quiseres a recompensa.') + '</p>' + bf +
+    var ouro = mode === 'sala' ? ''
+      : !conta ? 'Entra com a tua conta Google para ganhar Ouro.'
+      : left.srv && !left.ouro ? '✅ Já ganhaste o Ouro de hoje.' : '🪙 1.º vídeo do dia: <b>+1 Ouro Mister</b>.';
+    var rew = (no ? '<p class="nx-sub">Tens a compra «sem anúncios»: as recompensas abrem sem ver anúncios.</p>' : '') + bf +
       '<div class="shop-items">' +
       '<button class="shop-it" data-act="adcash"' + dis + (left.cs ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">💶</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar ' + G.money(cash)) + '</b><small>15% da TV semanal (' + G.money(C.cashMin) + ' a ' + G.money(C.cashMax) + ') · hoje: ' + (maxCs - left.cs) + ' de ' + maxCs + '</small></span></button>' +
       (mode === 'solo' ? '<button class="shop-it" data-act="adbuff" data-k="att"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">⚔️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de ataque') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' +
       '<button class="shop-it" data-act="adbuff" data-k="def"' + dis + (left.bf ? '' : ' disabled') + '><span class="si-ic" aria-hidden="true">🛡️</span><span class="si-t"><b>' + lbl('Ver anúncio e ganhar +10% de defesa') + '</b><small>No próximo jogo · hoje: ' + (C.buffsDay - left.bf) + ' de ' + C.buffsDay + '</small></span></button>' : '') +
-      '</div><p class="nx-sub">' + ouro + '</p>' +
-      (mode === 'mundo' ? '<p class="nx-sub">No Modo Online o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa.</p>' : '') +
-      (mode === 'sala' ? '<p class="nx-sub">Nas salas online não há bónus de ataque ou defesa.</p>' : '') +
-      '<p class="nx-sub">Os limites contam por dia (hora de Lisboa) e são verificados no servidor.</p>';
+      '</div>' + (ouro ? '<p class="nx-sub">' + ouro + '</p>' : '');
     var pay = no ? '<p class="nx-sub">✅ Compra «sem anúncios» ativa nesta conta.</p><div class="row"><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>'
       : '<p class="nx-sub">Uma compra única remove os anúncios para sempre: as recompensas abrem logo, sem ver nada.</p><div class="row"><button class="pri" data-act="noadsbuy"' + dis + '>Jogar sem anúncios' + (ADS.price ? ' · ' + esc(ADS.price) : '') + '</button><button data-act="noadsrestore"' + dis + '>Restaurar compra</button></div>';
     m.innerHTML = '<div class="nx">' + nxHead('🎁', 'Recompensas', 'Opcional: ver um anúncio para ganhar um extra', '', '') +
@@ -13424,17 +13503,17 @@ if (typeof module !== 'undefined') module.exports = G;
   function trDeals(m) {
     var c = myClub(), L = S().offers.filter(function (o) { return (o.from === c.id || o.to === c.id) && (o.st === 'pend' || o.st === 'agreed' || o.st === 'sched'); }).sort(function (a, b) { return b.id - a.id; });
     var stOf = function (o) { var mine = o.from === c.id; if (o.st === 'sched') return ['📅 Agendado', 'info']; if (o.st === 'agreed') return mine ? ['✍️ Falta o contrato', 'hot'] : ['🤝 Acordo fechado', 'on']; if ((o.to === c.id && o.by === 'from') || (mine && o.by === 'to')) return ['⚡ À tua espera', 'hot']; return ['⏳ À espera da resposta', '']; };
-    m.innerHTML = (L.length ? '<p class="nx-hint">Propostas enviadas e recebidas. Podes responder com trocas de jogadores, prestações, bónus e percentagem de venda futura.</p><div class="nx-list">' + L.map(function (o, i) {
+    m.innerHTML = (L.length ? '<div class="nx-list">' + L.map(function (o, i) {
       var p = S().players[o.pid], buy = o.from === c.id, other = club(buy ? o.to : o.from), s = stOf(o);
       return '<section class="nx-card nx-deal ' + (buy ? 'buy' : 'sell') + '" style="--d:' + Math.min(i, 10) + '"><header class="nx-dh">' + (p ? '<span class="nx-av tapc" data-act="player" data-p="' + p.id + '" role="button" tabindex="0">' + avFor(p, 40) + '</span>' : '') +
         '<span class="nx-pm"><b class="nx-pn">' + (p ? esc(G.fullName(p)) : '-') + '</b><span class="nx-ps">' + (p ? posTag(p.pos) + '<span>' + p.age + ' anos</span>' : '') + '<span class="nx-dir">' + (buy ? '⬇ Compra ao ' : '⬆ Venda ao ') + crest(other, 14) + ' ' + esc(other.name) + '</span></span></span>' + nxPill(s[0], s[1]) + '</header>' +
         '<div class="nx-db">' + offerBlock(o, true) + '</div></section>';
-    }).join('') + '</div>' : nxCard(nxEmpty('🤝', 'Sem negociações', 'Abre a ficha de um jogador e carrega em Negociar transferência. As propostas que receberes também aparecem aqui.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>')));
+    }).join('') + '</div>' : nxCard(nxEmpty('🤝', 'Sem negociações', 'Nada em curso.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>')));
   }
   function trWatch(m) {
     var h = H(), L = h.watch.map(function (id) { return S().players[id]; }).filter(Boolean);
     m.innerHTML = L.length ? '<div class="nx-rh"><b>' + L.length + '</b><span>observado' + (L.length === 1 ? '' : 's') + '</span><span class="grow"></span>' + trViewSeg() + '</div><p class="nx-hint">Recebes uma mensagem quando um destes ficar livre, for listado ou entrar no último ano de contrato.</p>' + nxGrid(L) :
-      nxCard(nxEmpty('👁', 'Ainda não observas ninguém', 'Abre a ficha de um jogador e carrega em Observar. Avisamos-te quando ficar livre, for listado ou entrar no último ano de contrato.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>'));
+      nxCard(nxEmpty('👁', 'Ainda não observas ninguém', 'Observa jogadores na ficha deles.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>'));
   }
   function trScout(m) {
     var c = myClub(), h = H(), f = h.scout, cost = G.upgradeCost(c, 'sc'), lv = c.sc || 1;
@@ -13566,9 +13645,9 @@ if (typeof module !== 'undefined') module.exports = G;
       html += nxCard(nxMini([['Capacidade', c.cap.toLocaleString('pt-PT')], ['Inicial', c.cap0.toLocaleString('pt-PT')], ['Limite', smax.toLocaleString('pt-PT')], ['Licenças', lic + '/' + G.LIC_MAX]]) +
         '<div class="nx-opts">' + ex + '</div>', { t: esc(c.stad + (c.city ? ', ' + c.city : '')), ic: '🏟️', d: 2 });
     } else if (sub === 'fac') {
-      html += '<p class="nx-hint">Instalações acima da média do clube não mudam os prémios (esses dependem só da divisão), mas custam manutenção (' + money(G.upkeep(c)) + '/sem).</p><div class="nx-cols nx-facs">' + G.FAC_KEYS.map(function (k, i) {
+      html += '<div class="nx-cols nx-facs">' + G.FAC_KEYS.map(function (k, i) {
         var F = G.FAC[k], lv = c[k], mx = k === 'ac' ? G.AC_MAX : 20, base = G.facBase(c, k), pr = busyK(k), cost = G.facCost(c, k);
-        return nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/' + mx + '</span>' + (lv > base ? nxPill('acima da média', 'on') : lv < base ? nxPill('abaixo da média', 'off') : nxPill('na média', '')) + '<div class="nx-bar"><i style="width:' + lv / mx * 100 + '%"></i></div></div><p class="nx-sub">' + F.d + (k === 'ac' ? ' Nível 10 abre os Juvenis, 20 os Iniciados e 30 os Infantis.' : '') + '</p>' +
+        return nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/' + mx + '</span>' + (lv > base ? nxPill('acima da média', 'on') : lv < base ? nxPill('abaixo da média', 'off') : nxPill('na média', '')) + '<div class="nx-bar"><i style="width:' + lv / mx * 100 + '%"></i></div></div><p class="nx-sub">' + F.d + '</p>' +
           (pr ? projBar(c, k) : lv >= mx ? '<p class="nx-sub"><b>Nível máximo.</b></p>' : '<div class="nx-acts"><button class="pri" data-act="fup" data-k="' + k + '"' + (c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + ' · ' + G.facWeeks(c, k) + ' sem.</button></div>'), { t: F.n, ic: FAC_IC[k] || '🏗️', d: i + 1, cls: pr ? 'hot' : '' });
       }).join('') + '</div>';
     } else {
@@ -13605,15 +13684,15 @@ if (typeof module !== 'undefined') module.exports = G;
     var val = function (v) { return D.fmt === 'd' ? v.toFixed(2) : v; };
     m.innerHTML = '<div class="panel"><div class="row"><select id="stlg"><option value="*"' + (world ? ' selected' : '') + '>🌍 Mundo inteiro</option>' + leagueOpts(lg) + '</select>' +
       (L && L.groups.length > 1 ? '<select id="stgrp">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === grp ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' : '') +
-      '<span class="dim">Inclui jogos de todas as competições da época.</span></div>' +
+      '</div>' +
       '<div class="chips stk">' + G.STAT_ORDER.map(function (k) { var d = G.STATS[k]; return '<button class="chip2 ' + (k === key ? 'on' : '') + (d.prize ? ' w' : '') + '" data-act="stkey" data-k="' + k + '">' + d.n + '</button>'; }).join('') + '</div>' +
-      '<p class="dim" style="margin:6px 0 0">' + (D.prize ? '🏆 No fim da época, o clube de cada jogador do top 10 desta lista recebe um prémio que só depende da posição: o 1.º leva o valor máximo e vai descendo até ao 10.º (um décimo), igual para todos os clubes da divisão.' : 'Indicador sem prémio.') + '</p></div>' +
-      '<div class="grid2"><div class="panel"><h3>' + D.n + (world ? ' · mundo' : '') + '</h3>' + '<p class="dim" style="margin:0 0 4px;font-size:11px">👕 jogos · ⚽ golos · 🅰 assistências · ⭐ nota média · 🏅 homem do jogo · 🟨 🟥 cartões</p>' + (rows.length ? '<div class="tbl-wrap"><table class="sttab"><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n stv">' + (STSHORT[key] || 'Valor') + '</th>' + (prized ? '<th class="n">Prémio</th>' : '') + '</tr>' +
+      '</div>' +
+      '<div class="grid2"><div class="panel"><h3>' + D.n + (world ? ' · mundo' : '') + '</h3>' + (rows.length ? '<div class="tbl-wrap"><table class="sttab"><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n stv">' + (STSHORT[key] || 'Valor') + '</th>' + (prized ? '<th class="n">Prémio</th>' : '') + '</tr>' +
         rows.map(function (r) { var p = r.p, c = club(p.club), mine = c.id === me.id, hum = c.human >= 0;
           return '<tr class="click ' + (mine ? 'me' : hum ? 'hum' : '') + '" data-act="player" data-p="' + p.id + '"><td>' + r.rank + '</td><td>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b><small class="stl"><span class="stc">' + cnC(c, 13) + '</span>' + XC.map(function (x) { return '<span' + (x[0] === key ? ' class="on"' : '') + ' title="' + x[2] + '">' + x[1] + ' <b>' + x[3](p) + '</b></span>'; }).join('') + '</small></td><td class="cn">' + cnC(c, 15) + '</td><td class="n stv"><b>' + val(r.v) + '</b></td>' +
             (prized ? '<td class="n ' + (r.prize ? 'win' : 'dim') + '">' + (r.prize ? '+' + money(r.prize) : '—') + '</td>' : '') + '</tr>'; }).join('') + '</table></div>' : '<p class="dim">Ainda não há dados. Joga algumas jornadas.</p>') + '</div>' +
       '<div class="panel"><h3>O teu clube nos rankings</h3>' + (world ? '<p class="dim">Escolhe a tua liga para ver os prémios.</p>' : pv.length ? '<p>Se a época acabasse hoje, o ' + cnC(me, 16) + ' receberia <b class="win">+' + money(tot) + '</b>:</p><table>' + pv.sort(function (a, b) { return b.amt - a.amt; }).map(function (x) { return '<tr class="click" data-act="player" data-p="' + x.p.id + '"><td>' + x.rank + 'º</td><td>' + esc(G.STATS[x.key].n) + '<br><span class="dim">' + esc(G.pname(x.p)) + '</span></td><td class="n win">+' + money(x.amt) + '</td></tr>'; }).join('') + '</table>'
-        : '<p class="dim">Nenhum jogador teu está no top 10 de uma lista com prémio. Golos, assistências, nota média, homens do jogo e guarda-redes de baliza inviolada dão dinheiro ao clube.</p>') + '</div></div>';
+        : '<p class="dim">Nenhum jogador teu no top 10.</p>') + '</div></div>';
     $('#stlg').onchange = function () { U.stLg = this.value; U.stGrp = null; render(); };
     var sg = $('#stgrp'); if (sg) sg.onchange = function () { U.stGrp = +this.value; U.stGrpLg = lg; render(); };
   }
@@ -13632,7 +13711,7 @@ if (typeof module !== 'undefined') module.exports = G;
     };
     m.innerHTML = '<div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="awsc"><option value="*"' + (w ? ' selected' : '') + '>🌍 Mundo</option>' +
       cs.map(function (c) { return '<option value="' + c + '"' + (c === sc ? ' selected' : '') + '>' + esc(nm(c)) + '</option>'; }).join('') + '</select>' +
-      '<span class="dim">Entregues na gala do fim da época. Cada vencedor dá dinheiro ao clube (mais nos prémios mundiais) e moral ao jogador.</span></div></div>' +
+      '</div></div>' +
       '<div class="panel"><h3>Corrida aos prémios · ' + esc(nm(sc)) + ' <span class="dim">(se a época acabasse hoje)</span></h3><div class="awg">' + G.AWK.map(function (a, i) { return card(a, race[a[0]], i === 0); }).join('') + '</div></div>' +
       '<div class="panel"><h3>Galas anteriores · ' + esc(nm(sc)) + '</h3>' + (hof.length ? '<div class="tbl-wrap"><table><tr><th>Época</th>' + G.AWK.map(function (a) { return '<th>' + a[1] + ' ' + esc(w ? a[2] : a[3]) + '</th>'; }).join('') + '</tr>' +
         hof.map(function (r) { var R = w ? r.w : (r.n[sc] || {}); return '<tr><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td>' + G.AWK.map(function (a) { var e = R[a[0]] && R[a[0]][0]; return '<td' + (e && e.cid === me.id ? ' class="win"' : '') + '>' + (e ? '<b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'
@@ -13848,7 +13927,7 @@ if (typeof module !== 'undefined') module.exports = G;
       var r = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
       if (ONL.busy === tipo) return '<button disabled>A enviar…</button>';
       if (!r) return '<button disabled>' + (ONL.err ? 'Sem ligação' : 'A carregar…') + '</button>';
-      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' treinadores reais<br>Arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') ou quando as vagas reais estiverem todas cheias. Vagas em falta: equipas de IA do mesmo escalão. O primeiro jogo é às 21:00 do dia seguinte. 🎲 O sorteio é feito quando arrancar e aparece aqui, com um aviso 🔴 no menu.</span> <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
+      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' reais · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ')</span> <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
       if (r.estado === 'a-decorrer') {
         var px = r.proxima, t = '<span class="onl-t">▶️ A decorrer · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' reais e ' + r.ia + ' de IA · ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas + '.</span>';
         if (r.fim) t += '<span class="onl-t">🏁 Terminou. Os resultados ficam abaixo até te inscreveres de novo.</span>';
@@ -13860,15 +13939,11 @@ if (typeof module !== 'undefined') module.exports = G;
       }
       return (r.reais ? '<span class="onl-t">' + r.reais + ' já inscritos no escalão ' + eq.esc[0] + ' · arranca às ' + onlHora(r.arrancaEm) + '</span> ' : '') + '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>';
     }
-    var cards = [['🏆', 'Taça diária', 'Eliminatória de 32 equipas, jogo único, <b>5 dias</b>: 1 ronda por dia às 21:00. Começa <b>2 horas</b> depois de abrir a inscrição. Perdeste, ficas fora.', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '8 equipas do mesmo escalão, ida e volta, 14 jogos, <b>1 por dia às 21:00</b>. Começa ao fim de <b>6 horas</b>, ou logo que as 8 vagas sejam de treinadores reais.', 'Inscrever no campeonato', 'camp']];
+    var cards = [['🏆', 'Taça diária', '<span class="chip">32 equipas</span> <span class="chip">5 dias</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '<span class="chip">8 equipas</span> <span class="chip">14 jogos</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever no campeonato', 'camp']];
     var prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>🏅 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
-      '<div class="panel"><h3>Compete com outros treinadores</h3><p class="onl-t">O teu jogo a solo continua <b>livre</b>, ao teu ritmo, e não é alterado. Cada torneio tem o seu calendário em dias reais: <b>1 jogo por dia às 21:00</b> (hora de Lisboa). Ao inscreveres-te fazes a <b>convocatória</b> (18 a 24 jogadores do teu plantel atual) e essa convocatória fica fixa durante o torneio; depois só ajustas a <b>tática</b> entre os convocados.</p>' +
-      '<p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
-      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><p class="onl-t">Grátis, sem Ouro. Máximo: 1 campeonato e 1 taça ao mesmo tempo.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + ': sorteio, jogos, ' + (c[4] === 'camp' ? 'classificação' : 'quadro') + ' e marcadores' + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem +
-      '<div class="panel"><h3>Como funciona</h3><ul class="onl-ul"><li>🎲 <b>Sorteio</b>: quando o torneio arranca, o servidor sorteia as equipas e os jogos. Vês tudo no cartão do torneio, em «🎲 Sorteio». Quando há novidades (sorteio, jogo novo, resultado), aparece um número vermelho no ícone dos Torneios online.</li><li>📸 <b>Ao inscreveres-te escolhes a convocatória</b> (18 a 24 jogadores do teu plantel) e essa equipa fica fixa no torneio. Podes continuar a jogar a solo à vontade: isso não muda a equipa do torneio.</li><li>🔁 Até às <b>20:30</b> de cada dia de jogo podes ajustar a <b>Tática</b> (formação, onze e suplentes), só com os <b>jogadores convocados</b>. Depois fecha até ao jogo.</li><li>🎚️ O <b>escalão</b> vem da força do teu onze, não da divisão do clube. Vagas em falta: equipas de IA do mesmo escalão.</li><li>🕘 O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.</li><li>🏅 Os troféus ficam aqui e na <a data-act="tab" data-t="trophies">Sala de troféus</a>.</li><li>🔐 Precisas da conta Google (ou email), só na inscrição.</li></ul></div>' +
-      '<div class="panel"><h3>Prémios e justiça</h3><ul class="onl-ul"><li>🏆 Prémios: troféus e selos. <b>Sem Ouro, sem dinheiro de jogo, sem taxa.</b></li><li>⭐ O nível só dá acesso, não dá força.</li><li>⚖️ O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.</li></ul></div>' +
-      '<div class="panel"><h3>Mais competições com o nível</h3>' + ONL_LADDER.map(function (r) { var ok = lv >= r[0]; return '<div class="ln"><span>' + (ok ? r[1] : '🔒') + '</span><span class="grow"><b>' + r[2] + '</b><br><small class="dim">' + r[3] + '</small></span><span class="chip">Nível ' + r[0] + '</span></div>'; }).join('') + '<p class="onl-t">Só abrem quando o primeiro pacote estiver a funcionar bem.</p></div>';
+      '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
+      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + ': sorteio, jogos, ' + (c[4] === 'camp' ? 'classificação' : 'quadro') + ' e marcadores' + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem;
   }
   function tabTrophies(m) {
     var h = H(), c = myClub(), tr = (h.trophies || []).slice().reverse(), onl = tr.filter(isTM).map(function (t) { return { t: t.t, c: t.club, s: t.s }; }).concat((h.otr || []).slice().reverse());
@@ -13878,7 +13953,7 @@ if (typeof module !== 'undefined') module.exports = G;
     m.innerHTML = '<div class="trs"><div class="panel"><h3>🌐 Torneios online</h3>' + (onl.length ? onl.map(row).join('') : '<p class="onl-t">Ainda sem troféus online. ' + (G.featOpen(h, 'online') ? 'Inscreve-te na aba <a data-act="tab" data-t="online">Torneios online</a>.' : 'Abrem no nível ' + ONL_LV + '.') + '</p>') + '</div>' +
       '<div class="panel"><h3>🏟️ Época individual</h3>' + (solo.length ? solo.map(row).join('') : '<p class="onl-t">Ainda sem troféus. Ganha uma liga ou uma taça.</p>') + '</div>' +
       '<div class="panel"><h3>🏛️ Palmarés do clube</h3>' + (club.length ? club.map(function (x) { return row({ t: x.t, c: c.name, s: x.s }); }).join('') : '<p class="onl-t">O clube ainda não tem títulos.</p>') + '</div>' +
-      '<div class="panel"><h3>💎 Raros</h3><p class="onl-t">Só se ganham em torneios online. Não se compram.</p>' + ONL_RARE.map(function (r) { return '<div class="ln trs-lk"><span>🔒</span><span class="grow"><b>' + r[0] + '</b><br><small class="dim">' + r[1] + '</small></span></div>'; }).join('') + '</div></div>';
+      '<div class="panel"><h3>💎 Raros</h3>' + ONL_RARE.map(function (r) { return '<div class="ln trs-lk"><span>🔒</span><span class="grow"><b>' + r[0] + '</b><br><small class="dim">' + r[1] + '</small></span></div>'; }).join('') + '</div></div>';
   }
 
   // ---------- treinadores (família) ----------
@@ -13902,7 +13977,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }
 
   // ---------- menu ----------
-  function somPanel() { var on = window.MisterSom && MisterSom.on(), v = window.MisterSom ? MisterSom.vol() : 80; return '<div class="panel"><h3>Sons</h3><p class="dim">Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.</p><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div><div class="row"><label for="somvol">Volume: <b id="somvolv">' + v + '%</b></label> <input id="somvol" type="range" min="0" max="100" step="5" value="' + v + '"' + (on ? '' : ' disabled') + ' aria-label="Volume dos sons"></div></div>'; }
+  function somPanel() { var on = window.MisterSom && MisterSom.on(), v = window.MisterSom ? MisterSom.vol() : 80; return '<div class="panel"><h3>Sons</h3><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div><div class="row"><label for="somvol">Volume: <b id="somvolv">' + v + '%</b></label> <input id="somvol" type="range" min="0" max="100" step="5" value="' + v + '"' + (on ? '' : ' disabled') + ' aria-label="Volume dos sons"></div></div>'; }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) { MisterSom.setVol(+t.value); var l = document.getElementById('somvolv'); if (l) l.textContent = t.value + '%'; } });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) MisterSom.play('ok'); });
   // v239: nas Opções ficam só o som, apagar a equipa (começar de novo) e apagar a conta
@@ -16855,7 +16930,72 @@ if (typeof module !== 'undefined') module.exports = G;
     'Ainda não terminou nenhum torneio.|No tournament has finished yet.|Aún no ha terminado ningún torneo.|Aucun tournoi n\'est encore terminé.|Noch kein Turnier beendet.',
     'Ainda não há dados. Joga algumas jornadas.|No data yet. Play a few matchdays.|Aún no hay datos. Juega algunas jornadas.|Pas encore de données. Joue quelques journées.|Noch keine Daten. Spiele ein paar Spieltage.',
     'Esta semana não tens jogo, por isso não há metas.|You have no match this week, so there are no goals.|Esta semana no tienes partido, así que no hay metas.|Tu n\'as pas de match cette semaine, donc pas d\'objectifs.|Diese Woche hast du kein Spiel, also gibt es keine Ziele.',
-    'Nenhum pedido pendente. Quem for ignorado fica descontente e a moral desce.|No pending requests. Anyone ignored becomes unhappy and morale drops.|Ninguna petición pendiente. Quien sea ignorado se queda descontento y la moral baja.|Aucune demande en attente. Ceux qui sont ignorés deviennent mécontents et le moral baisse.|Keine offenen Wünsche. Wer ignoriert wird, ist unzufrieden und die Moral sinkt.'
+    'Nenhum pedido pendente. Quem for ignorado fica descontente e a moral desce.|No pending requests. Anyone ignored becomes unhappy and morale drops.|Ninguna petición pendiente. Quien sea ignorado se queda descontento y la moral baja.|Aucune demande en attente. Ceux qui sont ignorés deviennent mécontents et le moral baisse.|Keine offenen Wünsche. Wer ignoriert wird, ist unzufrieden und die Moral sinkt.',
+    'Como funciona|How it works|Cómo funciona|Comment ça marche|So funktioniert es',
+    'Regras e valores|Rules and values|Reglas y valores|Règles et valeurs|Regeln und Werte',
+    'Sem pedidos pendentes.|No pending requests.|Sin peticiones pendientes.|Aucune demande en attente.|Keine offenen Anfragen.',
+    'Sem emprestados.|Nobody on loan.|Sin cedidos.|Aucun prêté.|Niemand verliehen.',
+    'Nada em curso.|Nothing in progress.|Nada en curso.|Rien en cours.|Nichts im Gange.',
+    'Observa jogadores na ficha deles.|Watch players from their profile.|Observa jugadores desde su ficha.|Observe des joueurs depuis leur fiche.|Beobachte Spieler über ihr Profil.',
+    'Os novos entram no fim da época.|New ones arrive at the end of the season.|Los nuevos llegan al final de la temporada.|Les nouveaux arrivent en fin de saison.|Neue kommen am Saisonende.',
+    'Nenhum jogador teu no top 10.|None of your players in the top 10.|Ninguno de tus jugadores en el top 10.|Aucun de tes joueurs dans le top 10.|Keiner deiner Spieler in den Top 10.',
+    'Escolhe o destino. Fica até ao fim da época.|Choose the destination. He stays until the end of the season.|Elige el destino. Se queda hasta el final de la temporada.|Choisis la destination. Il reste jusqu\'à la fin de la saison.|Wähle das Ziel. Er bleibt bis zum Saisonende.',
+    'Entra com a tua conta Google para ganhar Ouro.|Sign in with your Google account to earn Gold.|Entra con tu cuenta de Google para ganar Oro.|Connecte-toi avec ton compte Google pour gagner de l\'Or.|Melde dich mit deinem Google-Konto an, um Gold zu verdienen.',
+    '1.º vídeo do dia: +# Ouro Mister.|1st video of the day: +# Mister Gold.|1.er vídeo del día: +# Oro Mister.|1re vidéo du jour : +# Or Mister.|1. Video des Tages: +# Mister-Gold.',
+    '# equipas|# teams|# equipos|# équipes|# Teams',
+    '# dias|# days|# días|# jours|# Tage',
+    '# jogos|# games|# partidos|# matchs|# Spiele',
+    'Grátis|Free|Gratis|Gratuit|Kostenlos',
+    'Jogo a solo|Solo game|Juego en solitario|Jeu en solo|Solospiel',
+    'Convocatória|Squad call-up|Convocatoria|Convocation|Kaderaufgebot',
+    'Taça diária|Daily cup|Copa diaria|Coupe quotidienne|Tagespokal',
+    'Campeonato paralelo|Parallel league|Liga paralela|Championnat parallèle|Parallelliga',
+    'Custo e limites|Cost and limits|Coste y límites|Coût et limites|Kosten und Grenzen',
+    'Depois de te inscreveres|After you sign up|Después de inscribirte|Après ton inscription|Nach der Anmeldung',
+    'Sorteio|Draw|Sorteo|Tirage|Auslosung',
+    'Escalão|Tier|Escalón|Palier|Stufe',
+    'Os jogos|The matches|Los partidos|Les matchs|Die Spiele',
+    'Justiça|Fairness|Justicia|Équité|Fairness',
+    'Caixas de prémios|Prize boxes|Cajas de premios|Boîtes de récompenses|Preiskisten',
+    'Metas de carreira|Career goals|Metas de carrera|Objectifs de carrière|Karriereziele',
+    'Dias seguidos a jogar|Days played in a row|Días seguidos jugando|Jours joués d\'affilée|Tage in Folge gespielt',
+    'Relógio da Construção|Construction Clock|Reloj de construcción|Horloge de construction|Bauuhr',
+    'Que jogos contam|Which matches count|Qué partidos cuentan|Quels matchs comptent|Welche Spiele zählen',
+    'Legenda|Key|Leyenda|Légende|Legende',
+    'Prémios do top 10|Top 10 prizes|Premios del top 10|Prix du top 10|Top-10-Preise',
+    'O teu clube nos rankings|Your club in the rankings|Tu club en los rankings|Ton club dans les classements|Dein Verein in den Ranglisten',
+    'Gala|Gala|Gala|Gala|Gala',
+    'Meses|Months|Meses|Mois|Monate',
+    'Cores|Colours|Colores|Couleurs|Farben',
+    'Raridades|Rarities|Rarezas|Raretés|Seltenheiten',
+    'Qual. e estrelas|Qual. and stars|Cal. y estrellas|Qual. et étoiles|Qual. und Sterne',
+    'Subir à equipa principal|Moving up to the first team|Subir al primer equipo|Monter en équipe première|Aufstieg in die erste Mannschaft',
+    'Novos jovens|New youngsters|Nuevos jóvenes|Nouveaux jeunes|Neue Jugendliche',
+    'Como evoluir um jovem|How to develop a youngster|Cómo desarrollar a un joven|Comment faire progresser un jeune|So entwickelst du einen Jugendlichen',
+    'Manutenção|Upkeep|Mantenimiento|Entretien|Instandhaltung',
+    'Pedidos|Requests|Peticiones|Demandes|Anfragen',
+    'Negociações|Negotiations|Negociaciones|Négociations|Verhandlungen',
+    'Como negociar|How to negotiate|Cómo negociar|Comment négocier|So verhandelst du',
+    'Observar|Watch|Observar|Observer|Beobachten',
+    'Relatórios dos olheiros|Scout reports|Informes de ojeadores|Rapports des recruteurs|Scoutberichte',
+    'Anúncios|Ads|Anuncios|Publicités|Werbung',
+    'Limites|Limits|Límites|Limites|Grenzen',
+    'Modo Online|Online Mode|Modo Online|Mode en ligne|Online-Modus',
+    'Raros|Rares|Raros|Rares|Seltene',
+    'Sons|Sounds|Sonidos|Sons|Töne',
+    'Itens|Items|Objetos|Objets|Gegenstände',
+    'Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.|Stadium sounds: crowd, whistle, goals, saves, cards, substitutions and signings. No music. Saved on this device.|Sonidos de estadio: público, silbato, gol, paradas, tarjetas, cambios y fichajes. Sin música. Se guarda en este dispositivo.|Sons de stade : public, sifflet, but, arrêts, cartons, remplacements et recrutements. Sans musique. Enregistré sur cet appareil.|Stadiongeräusche: Publikum, Pfiff, Tor, Paraden, Karten, Wechsel und Verpflichtungen. Keine Musik. Wird auf diesem Gerät gespeichert.',
+    'Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.|They cost Mister Gold and apply to the club you are coaching.|Cuestan Oro Mister y se aplican al club que entrenas.|Ils coûtent de l\'Or Mister et s\'appliquent au club que tu entraînes.|Sie kosten Mister-Gold und gelten für den Verein, den du trainierst.',
+    'Toca num mês para o abrir.|Tap a month to open it.|Toca un mes para abrirlo.|Touche un mois pour l\'ouvrir.|Tippe auf einen Monat, um ihn zu öffnen.',
+    'mercado aberto, seleções, torneios de juniores.|transfer window open, national teams, youth tournaments.|mercado abierto, selecciones, torneos juveniles.|marché ouvert, sélections, tournois de jeunes.|Transferfenster offen, Nationalteams, Jugendturniere.',
+    'Cada caixa mostra # cartas viradas e abres só #.|Each box shows # face-down cards and you open only #.|Cada caja muestra # cartas boca abajo y abres solo #.|Chaque boîte montre # cartes face cachée et tu n\'en ouvres qu\'#.|Jede Kiste zeigt # verdeckte Karten und du öffnest nur #.',
+    'Cumpre as # metas para ganhar # caixa (há um limite de caixas por época).|Complete the # goals to earn # box (there is a limit of boxes per season).|Cumple las # metas para ganar # caja (hay un límite de cajas por temporada).|Remplis les # objectifs pour gagner # boîte (il y a une limite de boîtes par saison).|Erfülle die # Ziele, um # Kiste zu bekommen (pro Saison gibt es ein Limit).',
+    '# dias seguidos a jogar = # caixa.|# days in a row = # box.|# días seguidos jugando = # caja.|# jours d\'affilée = # boîte.|# Tage in Folge = # Kiste.',
+    '# caixa cada, uma só vez.|# box each, once only.|# caja cada una, una sola vez.|# boîte chacune, une seule fois.|# Kiste je Ziel, nur einmal.',
+    'Objetivo da direção cumprido = # caixa, campeão = +#.|Board objective met = # box, champion = +#.|Objetivo de la directiva cumplido = # caja, campeón = +#.|Objectif de la direction atteint = # boîte, champion = +#.|Vorstandsziel erreicht = # Kiste, Meister = +#.',
+    'Cada subida de nível dá cartas: escolhes # itens. Os bilhetes ficam guardados até os usares.|Each level-up gives cards: you pick # items. Tickets are kept until you use them.|Cada subida de nivel da cartas: eliges # objetos. Los billetes se guardan hasta que los uses.|Chaque niveau donne des cartes : tu choisis # objets. Les billets sont conservés jusqu\'à ce que tu les utilises.|Jeder Levelaufstieg gibt Karten: Du wählst # Gegenstände. Die Tickets bleiben gespeichert, bis du sie benutzt.',
+    'Entra com a tua conta Google (Opções) para ganhar também # Ouro Mister por dia.|Sign in with your Google account (Options) to also earn # Mister Gold per day.|Entra con tu cuenta de Google (Opciones) para ganar también # Oro Mister al día.|Connecte-toi avec ton compte Google (Options) pour gagner aussi # Or Mister par jour.|Melde dich mit deinem Google-Konto an (Optionen), um auch # Mister-Gold pro Tag zu verdienen.',
+    'Há um limite de Ouro grátis por conta.|There is a limit of free Gold per account.|Hay un límite de Oro gratis por cuenta.|Il y a une limite d\'Or gratuit par compte.|Pro Konto gibt es ein Limit für kostenloses Gold.',
   ];
   var TPL_SRC = [
     'Bem-vindo ao {a}!|Welcome to {a}!|¡Bienvenido al {a}!|Bienvenue à {a} !|Willkommen bei {a}!',
@@ -17892,6 +18032,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 277, n: [['❓', 'Menus mais limpos', 'As explicações saíram dos menus e estão todas no botão «?». Os Torneios online também ficaram mais simples.']] },
   { v: 276, n: [['🎲', 'Sorteio e aviso nos Torneios online', 'Vê o sorteio da taça e do campeonato e recebe um número vermelho no ícone dos Torneios online quando há novidades.']] },
   { v: 275, n: [['🌐', 'Torneios online por dentro', 'Vê os resultados de todos os jogos, o quadro ou a classificação, os marcadores e o relato do teu jogo (golos e cartões).']] },
   { v: 274, n: [['💎', 'Metas de qualidade certas', 'As metas «Ter um jogador com qualidade» passam a usar a qualidade que vês (0-100): 60 e 75. Quem já tinha cumprido não perde nada.']] },

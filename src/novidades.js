@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 277, n: [['❓', 'Menus mais limpos', 'As explicações saíram dos menus e estão todas no botão «?». Os Torneios online também ficaram mais simples.']] },
   { v: 276, n: [['🎲', 'Sorteio e aviso nos Torneios online', 'Vê o sorteio da taça e do campeonato e recebe um número vermelho no ícone dos Torneios online quando há novidades.']] },
   { v: 275, n: [['🌐', 'Torneios online por dentro', 'Vê os resultados de todos os jogos, o quadro ou a classificação, os marcadores e o relato do teu jogo (golos e cartões).']] },
   { v: 274, n: [['💎', 'Metas de qualidade certas', 'As metas «Ter um jogador com qualidade» passam a usar a qualidade que vês (0-100): 60 e 75. Quem já tinha cumprido não perde nada.']] },
