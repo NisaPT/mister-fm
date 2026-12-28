@@ -2941,7 +2941,7 @@ var APP_V='v277'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         ['🎁', 'Anúncios', 'Os anúncios são opcionais: só vês um se quiseres a recompensa.'],
         ['📅', 'Limites', 'Os limites contam por dia (hora de Lisboa) e são verificados no servidor.'],
         ['🌐', 'Modo Online', 'No Modo Online o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa. Nas salas online também não há bónus.'],
-        ['🪙', 'Ouro Mister', 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia.']
+        ['🪙', 'Ouro Mister', 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia. Há um limite de Ouro grátis por conta.']
       ],
       trophies: [['💎', 'Raros', 'Só se ganham em torneios online. Não se compram.']],
       menu: [['🔊', 'Sons', 'Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.']],

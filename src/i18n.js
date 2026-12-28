@@ -1222,6 +1222,7 @@
     'Objetivo da direção cumprido = # caixa, campeão = +#.|Board objective met = # box, champion = +#.|Objetivo de la directiva cumplido = # caja, campeón = +#.|Objectif de la direction atteint = # boîte, champion = +#.|Vorstandsziel erreicht = # Kiste, Meister = +#.',
     'Cada subida de nível dá cartas: escolhes # itens. Os bilhetes ficam guardados até os usares.|Each level-up gives cards: you pick # items. Tickets are kept until you use them.|Cada subida de nivel da cartas: eliges # objetos. Los billetes se guardan hasta que los uses.|Chaque niveau donne des cartes : tu choisis # objets. Les billets sont conservés jusqu\'à ce que tu les utilises.|Jeder Levelaufstieg gibt Karten: Du wählst # Gegenstände. Die Tickets bleiben gespeichert, bis du sie benutzt.',
     'Entra com a tua conta Google (Opções) para ganhar também # Ouro Mister por dia.|Sign in with your Google account (Options) to also earn # Mister Gold per day.|Entra con tu cuenta de Google (Opciones) para ganar también # Oro Mister al día.|Connecte-toi avec ton compte Google (Options) pour gagner aussi # Or Mister par jour.|Melde dich mit deinem Google-Konto an (Optionen), um auch # Mister-Gold pro Tag zu verdienen.',
+    'Há um limite de Ouro grátis por conta.|There is a limit of free Gold per account.|Hay un límite de Oro gratis por cuenta.|Il y a une limite d\'Or gratuit par compte.|Pro Konto gibt es ein Limit für kostenloses Gold.',
   ];
   var TPL_SRC = [
     'Bem-vindo ao {a}!|Welcome to {a}!|¡Bienvenido al {a}!|Bienvenue à {a} !|Willkommen bei {a}!',
