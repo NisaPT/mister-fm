@@ -1,5 +1,5 @@
-// v268: conta foras de jogo visíveis no jogo em direto (jogador à frente do penúltimo adversário e da bola, sem ser quem tem a bola).
-// Um «caso» = mesmo jogador fora de jogo sem parar durante >= 0,5 s. Uso: node tools/v268-foras-de-jogo.js [1280x720] [velocidade ms] [segundos] [jogos]
+// v269: conta foras de jogo visíveis no jogo em direto (jogador à frente do penúltimo adversário e da bola, sem ser quem tem a bola).
+// Um «caso» = mesmo jogador fora de jogo sem parar durante >= 0,5 s. Uso: node tools/v269-foras-de-jogo.js [1280x720] [velocidade ms] [segundos] [jogos]
 const {chromium}=require('playwright'); const path=require('path'); const lib=require('./v131-lib.js'); const sleep=lib.sleep; const file='file://'+path.resolve(process.env.MISTER_HTML||'index.html'); const vp=process.argv[2]||'844x390', spd=+(process.argv[3]||400), secs=+(process.argv[4]||150), games=+(process.argv[5]||1);
 async function abrir(vp){ const [W,H]=vp.split('x').map(Number), mob=W<900||H<500; const b=await chromium.launch(); const ctx=await b.newContext({locale:'pt-PT',viewport:{width:W,height:H},hasTouch:mob,isMobile:mob}); const pg=await ctx.newPage(), errs=[];
  await pg.route(/gstatic|googleapis/,r=>r.abort()); pg.on('pageerror',e=>errs.push(String(e)));

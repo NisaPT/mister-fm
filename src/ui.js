@@ -1,4 +1,4 @@
-var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v269'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2590,7 +2590,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function projCard(h, c, d) {
     var rows = [], pj = (c.proj || []);
     pj.forEach(function (p) { var X = G.projInfo(c, p), k = Math.max(1, Math.ceil((p.wl || 1) - 1e-6)); rows.push(nxLi('🏗️', '<b>' + esc(X.n) + '</b><small>Acaba ' + projTickTxt(k) + ' (' + k + (k === 1 ? ' jornada' : ' jornadas') + ')</small>', { act: ' data-act="tab" data-t="club"', r: Math.round(X.pct * 100) + '%' })); });
-    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, per = S().ritmo2 ? 8 : 4, rest = per - (S().week % per || per) || per;
+    var sl = G.scoutSlots(c), sc = (h.scouts || []).slice(0, sl).filter(Boolean).length, rest = G.scoutRest();
     if (G.featOpen(h, 'youth')) rows.push(nxLi('🔭', '<b>Olheiros: ' + sc + ' de ' + sl + ' ocupados</b><small>' + (sc ? 'Lista nova ' + projTickTxt(rest) : 'Envia um olheiro para ter uma lista nova a cada ciclo.') + '</small>', { act: ' data-act="tab" data-t="youth"' }));
     if (S().ritmo2) { var bk = h.bk || 0; rows.push(nxLi('⏩', '<b>Dias bancados: ' + bk + ' de ' + G.BANCO.max + '</b><small>' + (pj.length ? (bk ? 'Gasta 1 para adiantar uma obra.' : 'Ganhas 1 a cada jornada.') : 'Ganhas 1 a cada jornada; servem para adiantar obras.') + '</small>', { act: ' data-act="bkopen"', r: bk ? 'Usar' : null })); } // v230
     if (S().ritmo2) { var fx = h.fx || []; fx.forEach(function (x, i) { var F = G.FX[x.k]; if (F) rows.push(nxLi(F.ic, '<b>' + esc(F.n) + '</b><small>Acaba ' + projTickTxt(Math.max(1, Math.ceil(x.wl - 1e-6))) + '</small>', { act: ' data-act="fxopen"', r: 'Faixa' })); }); if (fx.length < G.FX_SLOTS) rows.push(nxLi('➕', '<b>Faixa livre (' + fx.length + ' de ' + G.FX_SLOTS + ')</b><small>Põe uma tarefa curta a correr: treino, balneário ou olheiros.</small>', { act: ' data-act="fxopen"' })); } // v231
@@ -2606,7 +2606,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (exp.length) L.push({ k: 'exp', tab: 'squad', t: exp.length + (exp.length === 1 ? ' contrato acaba' : ' contratos acabam') + ' em Junho' });
     var um = vm(h).filter(function (x) { return !x.read; });
     if (um.some(function (x) { return /Obras conclu/i.test(x.t || ''); })) L.push({ k: 'obra', tab: 'club', t: 'Obra concluída: começa outra' });
-    if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
+    if (um.some(function (x) { return /Lista (mensal|trimestral) dos olheiros/i.test(x.t || ''); })) L.push({ k: 'olh', tab: 'youth', t: 'Lista nova dos olheiros' });
     if (um.length) L.push({ k: 'msg', tab: 'news', t: um.length + (um.length === 1 ? ' mensagem por ler' : ' mensagens por ler') });
     var hurt = sq.filter(function (p) { return p.inj > 0; }).length, sus = sq.filter(function (p) { return p.sus > 0; }).length;
     if (hurt || sus) L.push({ k: 'inj', tab: 'tactics', t: 'Rever o onze (' + hurt + ' lesionado' + (hurt === 1 ? '' : 's') + ', ' + sus + ' castigado' + (sus === 1 ? '' : 's') + ')' });
@@ -2921,7 +2921,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) { // v162: tarefas concretas: obra concluída e lista nova dos olheiros (mensagens por ler)
       var um = vm(h).filter(function (x) { return !x.read; });
       um.filter(function (x) { return /Obras conclu/i.test(x.t || ''); }).slice(0, 1).forEach(function (x) { add('🏗️', '<b>Obra concluída</b>: ' + esc((x.t || '').replace(/^Obras conclu[ií]das:\s*/i, '')) + '<small>Já podes começar outra.</small>', 'club'); });
-      if (um.some(function (x) { return /Lista mensal dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista mensal nova<small>Vê os jovens que encontraram.</small>', 'youth');
+      if (um.some(function (x) { return /Lista (mensal|trimestral) dos olheiros/i.test(x.t || ''); })) add('🔭', '<b>Olheiros</b>: lista nova de três em três meses<small>Vê os jovens que encontraram.</small>', 'youth');
     }
     if (unread) add('✉️', '<b>' + unread + '</b> mensage' + (unread === 1 ? 'm' : 'ns') + ' por ler', 'news');
     if (hurt.length || sus.length) add('🩹', '<b>' + hurt.length + '</b> lesionado' + (hurt.length === 1 ? '' : 's') + ', <b>' + sus.length + '</b> castigado' + (sus.length === 1 ? '' : 's') + ': rever onze' + (sus.length ? '<small>' + sus.map(function (p) { return '🟥 ' + esc(G.pname(p)) + ' (' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + ')'; }).join(' · ') + '</small>' : ''), 'tactics');
@@ -2998,7 +2998,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (R(/Observado/i)) return ['transfers', 'watch'];
     if (x.offer || R(/Proposta|Contraproposta|Negócio|Transferência|Venda|Compra agendada|Sem resposta|Cláusula/i)) return ['transfers', 'deals'];
     if (R(/Mercado:|Rumor/i)) return ['transfers', 'search'];
-    if (R(/Lista mensal dos olheiros/i)) return ['youth', 'sct'];
+    if (R(/Lista (mensal|trimestral) dos olheiros/i)) return ['youth', 'sct'];
     if (R(/Torneio de espera|Taça do Bairro|Torneio Sub/i)) return ['youth', 'tor'];
     if (R(/Torneio de espera|Juvenis|Juniores|Iniciados|Infantis|escalão|Escalões|Jovem em destaque|Pronto para a equipa|fornada|Camadas jovens/i)) return ['youth'];
     if (R(/Contas do jogo|Obras concluídas/i)) return ['club'];
@@ -3168,9 +3168,9 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var list = rep ? (items.length ? '<div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Cidade</th><th>Vem de</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Luvas</th><th></th></tr>' + items.map(function (x) {
       var p = S().players[x.pid];
       return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(x.city) + '</td><td class="dim">' + esc(x.src) + '</td><td class="n">' + p.ca + '</td><td>' + starStr(G.stars(p.pros.est)) + '</td><td class="n">' + money(G.prospectFee(p)) + '</td><td class="nw"><button class="pri sm" data-act="prosign" data-p="' + p.id + '">Contratar</button> <button class="sm" data-act="prodis" data-p="' + p.id + '">Dispensar</button></td></tr>';
-    }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista mensal (a cada 4 semanas).</p>';
-    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 2 jovens por mês, de um escalão aberto ao acaso. Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
-      '<div class="panel"><div class="row"><h2 class="grow">Lista mensal' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
+    }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista de três em três meses (a cada 12 semanas).</p>';
+    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 6 jovens de três em três meses, de um escalão aberto ao acaso. Próximos jogadores em ' + G.scoutRest() + ' semana(s). Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
+      '<div class="panel"><div class="row"><h2 class="grow">Lista trimestral' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
   }
   // ---------- direção e equipa técnica ----------
   function boardView(c, B) { // v103: o que a direção acha que tem de melhorar (mesmos dados que a confiança usa)
@@ -5196,7 +5196,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- ecrã do jogo ao vivo ----------
   var KIND = { g: ['⚽', 'GOLO!'], ch: ['🔥', 'Oportunidade'], sv: ['🧤', 'Defesa'], ms: ['💨', 'Falhou'], y: ['🟨', 'Cartão amarelo'], r: ['🟥', 'Cartão vermelho'], i: ['🩹', 'Lesão'], sb: ['🔁', 'Substituição'], fl: ['•', ''], x: ['📣', ''] };
   function kitOf(c) { var k = clubColors(c); return k; }
-  // v268: duas equipas com a mesma cor (ou muito parecida) não jogam com o mesmo equipamento: a visitante passa para o 2.º equipamento
+  // v269: duas equipas com a mesma cor (ou muito parecida) não jogam com o mesmo equipamento: a visitante passa para o 2.º equipamento
   // (a sua cor secundária) ou, se esta também chocar, para branco/escuro/amarelo, o que ficar mais longe da cor da casa. Distância «redmean» (0 a 765).
   var KIT_CLASH = 140;
   function colRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return [128, 128, 128]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
@@ -5422,7 +5422,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function decide(e) {
     var L = U.live, M = L.m, s = e.s, pg = progOf(s, e.x), sh = s === 0 ? M.share : 1 - M.share, r = Math.random(), pl = clampN(0.09 + (0.5 - sh) * 0.22 + (pg > 0.72 ? 0.1 : 0), 0.04, 0.28) * (pg < 0.5 ? 0.45 : pg < 0.7 ? 0.7 : 1); // v134: menos perdas de bola atrás, a bola chega mais vezes ao ataque
-    // v268: não passa a quem está em fora de jogo (à frente do penúltimo adversário e da bola), salvo nas poucas corridas marcadas com off
+    // v269: não passa a quem está em fora de jogo (à frente do penúltimo adversário e da bola), salvo nas poucas corridas marcadas com off
     var ol = Math.max(offLine(s, L.tsNow), pg) + 0.01, mates = teamEnts(s).filter(function (x) { return x !== e && (x.gk || progOf(s, x.x) <= ol || (x.run && x.run.off)); }), direct = insOf(s, 'pass');
     if (e.gk) return passTo(e, wpickE(mates.filter(function (x) { return !x.gk; }), function (x) { var w = direct === 2 ? [0, 0.6, 1, 1.5, 2][x.ln] : direct === 0 ? [0, 2.2, 1.2, 0.4, 0.2][x.ln] : [0, 2, 1.2, 0.6, 0.4][x.ln]; return w / (0.3 + Math.abs(eDist(e, x) - (direct === 2 ? 0.5 : 0.3))); }));
     if (pg > 0.7 && Math.abs(e.y - GY) > 0.22 && r < (pg > 0.84 ? 0.75 : 0.35)) return crossBall(e); // v79: na linha cruza quase sempre
@@ -5455,9 +5455,9 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // linhas de cada equipa: [recuada, subida] do ponto de vista da equipa, com e sem bola
   // v131: linhas mais espalhadas (antes, com a bola atrás, a equipa toda ficava na metade da bola e o resto do campo vazio)
   var LN_ATT = [null, [0.18, 0.56], [0.36, 0.76], [0.5, 0.88], [0.6, 0.94]], LN_DEF = [null, [0.08, 0.38], [0.2, 0.54], [0.34, 0.64], [0.46, 0.72]]; // v132b: médios e defesas também sobem (antes só os avançados passavam de 0,6)
-  // v268: linha de fora de jogo do ponto de vista da equipa s: progresso do penúltimo adversário (o GR conta), calculado uma vez por imagem
+  // v269: linha de fora de jogo do ponto de vista da equipa s: progresso do penúltimo adversário (o GR conta), calculado uma vez por imagem
   function offLine(s, ts) { var L = U.live, c = L.offC || (L.offC = [{}, {}]); if (c[s].t === ts) return c[s].v; var v = teamEnts(1 - s).map(function (o) { return progOf(s, o.x); }).sort(function (a, b) { return b - a; }); c[s].t = ts; c[s].v = v.length > 1 ? v[1] : 1; return c[s].v; }
-  // v268: regra do fora de jogo para quem tem um destino forçado (lances, passes, corridas): não passa do penúltimo adversário nem da bola
+  // v269: regra do fora de jogo para quem tem um destino forçado (lances, passes, corridas): não passa do penúltimo adversário nem da bola
   // enquanto outro tem a bola. Livres: o portador, quem recebe um passe a caminho, o marcador com a bola no ar, canto, penálti, recomeços e as corridas marcadas (6%).
   function offBound(e, tg, ts) {
     var L = U.live, b = L.ball, s = e.s, sc = L.script;
@@ -5492,7 +5492,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // v135: corrida sem bola (o jogador sobe/abre num canal e volta) e marcação dos defesas (ficam do lado da baliza do avançado mais perto)
     var rn = e.run;
     if (rn) { var u = (ts - rn.t0) / rn.dur; if (u >= 1) e.run = null; else { var env = Math.sin(Math.PI * u); pg = Math.min(0.95, pg + rn.dp * env); y += rn.dy * env; } }
-    // v268: fora de jogo — quem ataca fica ao nível do penúltimo adversário ou atrás dele (ou da bola); só nalgumas corridas (6%) se passa da linha
+    // v269: fora de jogo — quem ataca fica ao nível do penúltimo adversário ou atrás dele (ou da bola); só nalgumas corridas (6%) se passa da linha
     if (inP && e !== b.own && !(rn && rn.off) && !(L.noOff && performance.now() < L.noOff)) { var ol = Math.max(offLine(s, ts), bp) - 0.015; if (pg > ol) pg = ol; }
     if (!inP && e.ln === 1 && !L.pen) {
       if (!e.mkT || ts - e.mkT > 0.9) { e.mkT = ts; var bm = null, bd = 9; fieldEnts(1 - s).forEach(function (o) { if (o.ln < 3) return; var dd = Math.abs(o.y - e.by) + Math.abs(progOf(1 - s, o.x) - (1 - pg)) * 0.5; if (dd < bd) { bd = dd; bm = o; } }); e.mk = bm; }
@@ -5607,7 +5607,7 @@ var APP_V='v268'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var L = U.live, b = L.ball; if (!L.ents || !b || L.script) return;
     if (b.own) b.own.ovr = null; L.kickUntil = 0;
     launchPt({ x: clampN(pt.x, 0.01, 0.99), y: clampN(pt.y, 0.02, 0.98) }, 0.3 + eDist(b, pt) * 0.7, 0.15);
-    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1; L.noOff = performance.now() + ((hold || 1.1) + 1.5) * 1000; // v268: lançamento lateral, pontapé de baliza e recomeços: sem fora de jogo
+    b.team = s; b.fetch = who || null; L.nextDur = hold || 1.1; L.noOff = performance.now() + ((hold || 1.1) + 1.5) * 1000; // v269: lançamento lateral, pontapé de baliza e recomeços: sem fora de jogo
     if (who) who.ovr = { x: pt.x, y: pt.y, sp: 0.24 };
   }
   function giveTo(s, list, pt) { var L = U.live, b = L.ball, t = nearestTo(list.length ? list : fieldEnts(s), pt || b); if (!t || L.script) return; if (b.own === t) return; launch(t, 0.35 + eDist(b, t) * 1.2, 0.15); b.team = s; }
