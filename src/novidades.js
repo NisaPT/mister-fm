@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 268, n: [['👕', 'Equipamentos diferentes', 'Se duas equipas têm a mesma cor, a visitante joga com o segundo equipamento.'], ['🚩', 'Menos foras de jogo', 'Os avançados respeitam a linha do penúltimo defesa e só de vez em quando passam dela.']] },
   { v: 267, n: [['🎉', 'Mais festa no golo', 'O golo tem agora gritos, cânticos, palmas e fogo de artifício. Sem golo, os adeptos já não fazem «óóó».']] },
   { v: 264, n: [['⚽', 'Jogo em direto em ecrã completo', 'O campo ocupa o ecrã todo, com o placar e os botões por cima. As bolinhas mostram o número da camisola.'], ['🟨', 'Marcadores e cartões', 'Nova aba «Marcadores» com golos, assistências e cartões de cada equipa. A aba das substituições ficou só com notas e trocas.'], ['🏆', 'Competição sempre visível', 'Vês em baixo, no canto, se o jogo é de campeonato, taça ou outra competição.']] },
   { v: 262, n: [['🔊', 'Sons de estádio', 'Público a vibrar durante o jogo, apito do árbitro, chutos, defesas, golos e cartões. Nas Opções podes ligar, desligar e ajustar o volume.']] },
