@@ -157,3 +157,11 @@ test('v275: o jogo guarda os golos (quem, minuto) e batem com o resultado', () =
   }
   assert.ok(vistos > 0);
 });
+
+test('retratoIA nunca devolve undefined (o Firestore recusa) e o jogo aceita jogadores sem talento', () => {
+  const J = require('../../functions/torneio-online-jogo'), G = require('../../functions/motor/engine.js');
+  const semUndef = (o, p) => { if (o === undefined) throw new Error('undefined em ' + p); if (o && typeof o === 'object') Object.keys(o).forEach((k) => semUndef(o[k], p + '.' + k)); };
+  const pool = J.poolIA(G); let semTal = 0;
+  pool.forEach((c) => { const r = J.retratoIA(G, c.id); semUndef(r, 'retrato'); r.jogadores.forEach((j) => { if (!j.tal) semTal++; }); });
+  assert.ok(semTal > 0, 'a bancada tem jogadores sem talento');
+});

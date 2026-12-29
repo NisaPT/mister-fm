@@ -21,7 +21,8 @@ function retratoIA(G, id) {
   const ids = {}; jog.forEach((j) => { ids[j.id] = 1; });
   const xi = c.tac.xi.filter((x) => ids[x]);
   if (xi.length !== c.tac.xi.length) return null;
-  return { clube: c.name, form: c.tac.form, ment: c.tac.ment || 'bal', ins: c.tac.ins || {}, xi, subs: (c.tac.subs || []).filter((x) => ids[x]), jogadores: jog };
+  // v279b: o Firestore recusa `undefined` (ex.: jogador sem talento); a ida e volta por JSON tira todos os campos indefinidos
+  return JSON.parse(JSON.stringify({ clube: c.name, form: c.tac.form, ment: c.tac.ment || 'bal', ins: c.tac.ins || {}, xi, subs: (c.tac.subs || []).filter((x) => ids[x]), jogadores: jog }));
 }
 // todas as equipas de IA com força suficiente: [{ id, esc, media }]
 function poolIA(G) {
