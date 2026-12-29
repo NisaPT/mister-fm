@@ -99,7 +99,7 @@
     deleteAccount: function (rooms) {
       var u = auth.currentUser; if (!u) return Promise.reject(new Error('Sem sessão.'));
       // v153: primeiro tenta o apagamento completo no servidor (inclui o Mundo Livre); se não estiver disponível, faz o apagamento antigo no aparelho
-      var viaServer = fnCall('apagarConta', { rooms: rooms || [] }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} return auth.signOut().catch(function () {}); }, function (e) { if (e && e.code === 'functions/failed-precondition') throw e; return null; });
+      var viaServer = fnCall('apagarConta', { rooms: rooms || [] }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} return auth.signOut().catch(function () {}); }, function (e) { if (e && e.code === 'functions/not-found') return null; throw e; });
       return viaServer.then(function (done) { if (done !== null) return; return deleteLocalWay(rooms); });
     }
   };
@@ -118,7 +118,7 @@
           }).catch(function () {});
         });
       });
-      chain = chain.then(function () { return fnCall('apagarCarteira').catch(function () {}); });
+      // v280: a carteira já não se apaga por uma função solta (apagarCarteira repunha saldo e limites sem apagar a conta); só o apagarConta/apagarTudo a apaga
       return chain.then(function () { return u.delete(); }).then(function () { try { localStorage.removeItem('mfm_login'); } catch (e) {} });
   }
   // v146: carteira do Ouro Mister. Só se lê aqui; quem escreve é o servidor (functions/loja.js, regras: wallets/{uid} só leitura).
