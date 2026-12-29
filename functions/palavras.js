@@ -11,7 +11,7 @@ const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't',
 const HOMOG = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ѕ': 's', 'ј': 'j', 'к': 'k', 'м': 'm', 'н': 'h', 'т': 't', 'в': 'b', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ρ': 'p', 'τ': 't', 'υ': 'y', 'χ': 'x' };
 const colapsa = (x) => x.replace(/([a-z])\1+/g, '$1'); // «puuuta» = «puta»
 function limpo(t) {
-  return String(t || '').toLowerCase().replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => HOMOG[c] || c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, (c) => LEET[c] || c);
+  return String(t || '').toLowerCase().normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => HOMOG[c] || c).normalize('NFD').replace(/\p{M}/gu, '').replace(/[0134 57$@!]/g, (c) => LEET[c] || c);
 }
 const FODE_NOME = /(^|[^\p{L}])fodé(?![\p{L}])/giu; // v280: sem acento continua proibido
 function badName(t) {
