@@ -36,7 +36,15 @@ function retratoDe(req) {
   const G = motor(), v = C.validar(req.data && req.data.retrato, { formacoes: G.FORMATIONS, talentos: G.TAL });
   if (!v.ok) throw new HttpsError('invalid-argument', v.erro);
   if (badName(v.retrato.clube)) throw new HttpsError('invalid-argument', 'O nome do clube não é permitido nos torneios online. Muda-o no jogo e tenta outra vez.');
+  if (nomeMau(v.retrato)) throw new HttpsError('invalid-argument', 'O nome de um jogador não é permitido nos torneios online. Muda-o no jogo e tenta outra vez.'); // v280 (M7): os adversários veem estes nomes nos marcadores
   return v;
+}
+// v280 (M7): nome ou apelido de jogador com palavras proibidas (o jogador pode ter sido renomeado no telemóvel)
+const nomeMau = (retrato) => (retrato.jogadores || []).some((j) => badName(j.fn) || badName(j.ln));
+// v280 (M2): equipa de média alta fica numa fila para revisão humana (mundo/w1/tjorevisao/{uid}) e deixa um erro no registo (TJO_REVISAO) para alertas.
+async function marcarRevisao(uid, v, motivo) {
+  console.error('TJO_REVISAO', motivo, uid, v.media, v.escalao);
+  await col('tjorevisao').doc(uid).set({ uid, motivo, media: v.media, escalao: v.escalao, clube: v.retrato.clube, estado: 'pendente', em: Date.now() }, { merge: true });
 }
 // contas banidas no Modo Online (treinadores/{uid}.banido) também não jogam torneios
 async function naoBanido(uid) {
@@ -61,7 +69,7 @@ exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (r
     tx.set(col('tjoequipa').doc(uid), { retrato: v.retrato, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
     tx.set(iRef, { [tipo]: { lobby: lRef.id, desde: agora } }, { merge: true });
   });
-  if (v.revisao) console.warn('TJO_REVISAO inscrição com média alta', uid, v.media);
+  if (v.revisao) await marcarRevisao(uid, v, 'inscricao').catch((e) => console.error('TJO_REVISAO falhou a gravar', e && e.message));
   return Object.assign({ ok: true }, resumoRetrato(v));
 });
 
@@ -94,6 +102,7 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
       if (!t.ok) throw new HttpsError('failed-precondition', t.erro);
       tx.set(eqRef, { retrato: v.retrato, base, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
     });
+    if (v.revisao) await marcarRevisao(uid, v, 'troca').catch((e) => console.error('TJO_REVISAO falhou a gravar', e && e.message));
     return Object.assign({ ok: true }, resumoRetrato(v));
   }
   const eRef = col('tjo').doc(ja.ed), eS = await eRef.get(); if (!eS.exists) throw new HttpsError('not-found', 'Edição não encontrada.');
@@ -108,7 +117,7 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
     if (!t.ok) throw new HttpsError('failed-precondition', t.erro);
     tx.update(qRef, { retrato: v.retrato, media: v.media, em: agora });
   });
-  if (v.revisao) console.warn('TJO_REVISAO troca com média alta', uid, v.media);
+  if (v.revisao) await marcarRevisao(uid, v, 'troca').catch((e) => console.error('TJO_REVISAO falhou a gravar', e && e.message));
   return Object.assign({ ok: true }, resumoRetrato(v));
 });
 
@@ -222,4 +231,4 @@ async function jogarEdicao(G, jogo, id, agora) {
     console.log('TJO jogou', id, 'ronda', r + 1, fim ? 'FIM' : '');
   }
 }
-exports._jogarEdicao = jogarEdicao;
+exports._jogarEdicao = jogarEdicao; exports._nomeMau = nomeMau; exports._marcarRevisao = marcarRevisao;

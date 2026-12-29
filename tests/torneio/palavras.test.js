@@ -1,0 +1,8 @@
+// Filtro de nomes: falsos positivos conhecidos e igualdade entre functions/palavras.js e o motor (src/engine.js). Correr: node --test tests/torneio/palavras.test.js
+const test = require('node:test'), assert = require('node:assert');
+const P = require('../../functions/palavras.js');
+const G = require('../../functions/motor/engine.js');
+const bons = ['Monique', 'Dominique', 'Véronique', 'Fodé', 'Fodé Sylla', 'Computador', 'João Silva'];
+const maus = ['puta', 'Fode', 'FODE', 'nique', 'Nique ta mère', 'caralho', 'Hitler', 'p u t a', 'fodas', 'f0da', '<b>x</b>'];
+test('nomes legítimos não são apanhados (servidor e motor)', () => bons.forEach((n) => { assert.equal(P.badName(n), false, n); assert.equal(G.badName(n), false, 'motor: ' + n); }));
+test('palavras proibidas continuam apanhadas (servidor e motor)', () => maus.forEach((n) => { assert.equal(P.badName(n), true, n); assert.equal(G.badName(n), true, 'motor: ' + n); }));

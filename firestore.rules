@@ -45,6 +45,7 @@ service cloud.firestore {
     match /mundo/{w}/tjo/{id} { allow read, write: if false; }
     match /mundo/{w}/tjoinsc/{id} { allow read, write: if false; }
     match /mundo/{w}/tjoequipa/{id} { allow read, write: if false; } // v245: retrato da equipa do solo de cada conta (só o servidor)
+    match /mundo/{w}/tjorevisao/{id} { allow read, write: if false; } // v280: fila de revisão de equipas de torneio (só o servidor)
     match /mundo/{w}/tjopremios/{id} { allow read, write: if false; } // v245: troféus dos torneios online (só o servidor)
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
