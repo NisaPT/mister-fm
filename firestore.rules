@@ -12,7 +12,13 @@ service cloud.firestore {
     match /data/users/{uid}/saves { allow delete: if ownerOk(uid); }
     match /data/users/{uid}/saves/m/{id} {
       allow read, delete: if ownerOk(uid);
-      allow create, update: if ownerOk(uid) && id.size() <= 80 && request.resource.data.keys().size() <= 20 && !('d' in request.resource.data);
+      // v280 (M6): só os campos que o jogo grava (ui.js, CLD.save), com tamanhos limitados. Antes: até 20 campos de qualquer tamanho.
+      allow create, update: if ownerOk(uid) && id.size() <= 80 && request.resource.data.keys().hasOnly(['id', 'title', 'label', 'when', 'n', 'g', 'rev', 'dev'])
+        && (!('id' in request.resource.data) || (request.resource.data.id is string && request.resource.data.id.size() <= 120))
+        && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 300))
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 300))
+        && (!('dev' in request.resource.data) || (request.resource.data.dev is string && request.resource.data.dev.size() <= 120))
+        && (!('n' in request.resource.data) || (request.resource.data.n is number && request.resource.data.n <= 500));
     }
     match /data/users/{uid}/saves/c/{id} {
       allow read, delete: if ownerOk(uid);
@@ -79,7 +85,9 @@ service cloud.firestore {
     }
     // estado do torneio de juvenis de cada treinador e tokens dos avisos push: só membros
     match /rooms/{code}/w/{id} {
-      allow get, create, update, delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+      allow get, delete: if signedIn() && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
+      // v280 (M6): o id é o lugar na sala (0 a 3) e no máximo 20 campos
+      allow create, update: if signedIn() && id.matches('^[0-3]$') && request.resource.data.keys().size() <= 20 && exists(/databases/$(database)/documents/rooms/$(code)) && isMember(room(code));
       allow list: if false;
     }
     match /rooms/{code}/tok/{id} {
