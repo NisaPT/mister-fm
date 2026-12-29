@@ -143,7 +143,7 @@ function taçaPares(G, dono, estat) {
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
-const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = () => (process.env.FIRESTORE_EMULATOR_HOST && process.env.MUNDO_ORC_TOTAL_MS !== undefined ? +process.env.MUNDO_ORC_TOTAL_MS : 400000); // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
+const ORC_CONTA_MS = () => (process.env.FIRESTORE_EMULATOR_HOST && process.env.MUNDO_ORC_CONTA_MS !== undefined ? +process.env.MUNDO_ORC_CONTA_MS : 2000), ORC_TOTAL_MS = () => (process.env.FIRESTORE_EMULATOR_HOST && process.env.MUNDO_ORC_TOTAL_MS !== undefined ? +process.env.MUNDO_ORC_TOTAL_MS : 400000); // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
 async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
   const prazo = Date.now() + ORC_TOTAL_MS(); let adiadas = 0; const adiadasUids = new Set();
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G), livres = {};
@@ -162,12 +162,12 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     let feitas = 0; const E = estat[uid] = estat[uid] || { tot: 0, rej: 0, hum: 0, par: {} }; // v161: contadores do anti-farm do bónus (functions/bonus.js)
     // v201: o dia das missões é sempre o do servidor: abre-se aqui antes de repetir as ações (os marcos «missão + dia» ficam em h.dm e no registo do treinador)
     try { S.turn = hIdx; G.dmDia(hIdx, hojeLisboa()); } catch (e) {}
-    let idx = -1; const ini = Date.now();
+    let idx = -1, resto = null; const ini = Date.now();
     for (const cmd of (x.lote || []).slice(0, 1000)) {
       idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
       // v195: orçamento de tempo por conta e global, para uma conta com muitas ações caras nunca derrubar a jornada de todos
       // v280: o prazo total só se verifica entre contas (uma conta nunca fica a meio)
-      if (Date.now() - ini > ORC_CONTA_MS) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; }
+      if (Date.now() - ini > ORC_CONTA_MS()) { falhas.push('Tempo esgotado: as ações que faltam ficam para a próxima jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); resto = x.lote.slice(idx); break; } // v281: as que faltam não se perdem
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
@@ -199,7 +199,9 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     if (x.tac) aplicarTacCompleta(G, c, x.tac);
     (resultados[uid] = resultados[uid] || []).push('Ações do dia: ' + feitas + ' feita(s)' + (falhas.length ? ', ' + falhas.length + ' recusada(s).' : '.'));
     falhas.length = Math.min(falhas.length, 20); falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
-    apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
+    // v281: conta cortada a meio: depois de o mundo ser gravado o doc fica só com as ações que faltam (as feitas não se repetem)
+    if (resto && resto.length) apagar.push({ path: d.ref.path, delete: () => d.ref.update({ lote: resto, tac: FieldValue.delete() }) });
+    else apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
   }
   reservasRef.forEach((r) => { if (!adiadasUids.has(r.uid)) apagar.push(r.ref); }); // as reservas das contas adiadas mantêm-se até as suas ações se aplicarem
   if (adiadas) console.error('MUNDO_ALERTA ' + adiadas + ' conta(s) com ações adiadas para a jornada seguinte (tempo esgotado)');
