@@ -40,7 +40,7 @@ function retratoDe(req) {
   return v;
 }
 // v280 (M7): nome ou apelido de jogador com palavras proibidas (o jogador pode ter sido renomeado no telemóvel)
-const nomeMau = (retrato) => (retrato.jogadores || []).some((j) => badName(j.fn) || badName(j.ln) || badName(j.fn + ' ' + j.ln));
+const nomeMau = (retrato) => (retrato.jogadores || []).some((j) => badName(j.fn) || badName(j.ln));
 // v280 (M2): equipa de média alta fica numa fila para revisão humana (mundo/w1/tjorevisao/{uid}) e deixa um erro no registo (TJO_REVISAO) para alertas.
 async function marcarRevisao(uid, v, motivo) {
   console.error('TJO_REVISAO', motivo, uid, v.media, v.escalao);

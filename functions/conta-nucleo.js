@@ -52,6 +52,9 @@ async function apagarTudo(db, uid, salasConhecidas) {
       }));
     }
     await Promise.all([m.collection('treinadores').doc(uid).delete(), m.collection('acoes').doc(uid).delete(), m.collection('tok').doc(uid).delete(), m.collection('videos').doc(uid).delete()]);
+    // v280: Torneios online: inscrição, equipa guardada, fila de revisão e troféus da conta; sai também dos lobbies ainda abertos (as edições em curso ficam: o clube aparece só como nome de equipa)
+    await Promise.all(['tjoequipa', 'tjoinsc', 'tjorevisao', 'tjopremios'].map((c) => m.collection(c).doc(uid).delete().catch(() => {})));
+    try { const lobs = await m.collection('tjolobby').get(); await Promise.all(lobs.docs.filter((d) => d.data().membros && d.data().membros[uid]).map((d) => d.ref.update({ ['membros.' + uid]: FieldValue.delete() }))); } catch (e) { console.error('TJO_ALERTA apagar lobby de ' + uid, e && e.message); }
     const nn = await m.collection('nomes').where('uid', '==', uid).get(); await Promise.all(nn.docs.map((d) => d.ref.delete())); // índice de nomes de clube comprados
     for (const [col, campo] of [['pedidos', 'uid'], ['denuncias', 'de']]) {
       const q = await m.collection(col).where(campo, '==', uid).get();
