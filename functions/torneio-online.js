@@ -199,19 +199,26 @@ async function jogarEdicao(G, jogo, id, agora) {
     const E = eS.data(); if (E.fim || agora < C.rondaEm(E.primeiraEm, E.ronda)) return;
     const qs = await eRef.collection('equipas').get(), eq = {}; qs.forEach((d) => { eq[d.id] = d.data(); });
     const { up, fim, campeao, lugar, elim } = jogo.resolverRonda(G, id, E, eq);
-    const batch = getFirestore().batch();
-    batch.update(eRef, up); const r = E.ronda, ko = E.tipo === 'taca';
+    const r = E.ronda, ko = E.tipo === 'taca', emRonda = C.rondaEm(E.primeiraEm, r); // v280 (M3): hora da ronda, igual em qualquer execução (o arrayUnion deduplica o troféu)
+    const escritas = [];
+    escritas.push((tx) => tx.update(eRef, up));
     // a «base» das trocas passa a ser o retrato com que se jogou
-    Object.keys(eq).forEach((k) => { if (k.startsWith('u:')) batch.update(eRef.collection('equipas').doc(k), { base: eq[k].retrato }); });
+    Object.keys(eq).forEach((k) => { if (k.startsWith('u:')) escritas.push((tx) => tx.update(eRef.collection('equipas').doc(k), { base: eq[k].retrato })); });
     if (fim) {
       for (const m of E.reais) {
         const k = chaveU(m.uid), titulo = campeao === k;
-        const item = { ed: id, tipo: E.tipo, esc: E.esc, titulo, em: agora, lugar: ko ? null : (lugar[k] || null), eliminadoNa: ko && !titulo && elim[k] != null ? elim[k] + 1 : null, clube: m.clube };
-        batch.set(col('tjopremios').doc(m.uid), { lista: FieldValue.arrayUnion(item) }, { merge: true });
-        batch.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true });
+        const item = { ed: id, tipo: E.tipo, esc: E.esc, titulo, em: emRonda, lugar: ko ? null : (lugar[k] || null), eliminadoNa: ko && !titulo && elim[k] != null ? elim[k] + 1 : null, clube: m.clube };
+        escritas.push((tx) => tx.set(col('tjopremios').doc(m.uid), { lista: FieldValue.arrayUnion(item) }, { merge: true }));
+        escritas.push((tx) => tx.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true }));
       }
     }
-    await batch.commit();
+    // v280 (M3): só grava se a edição continua na mesma ronda (duas execuções sobrepostas já não jogam nem gravam a mesma ronda duas vezes)
+    const gravou = await getFirestore().runTransaction(async (tx) => {
+      const atual = await tx.get(eRef);
+      if (!atual.exists || atual.data().fim || atual.data().ronda !== r) return false;
+      escritas.forEach((w) => w(tx)); return true;
+    });
+    if (!gravou) { console.log('TJO ronda já jogada por outra execução', id, r + 1); continue; }
     console.log('TJO jogou', id, 'ronda', r + 1, fim ? 'FIM' : '');
   }
 }
