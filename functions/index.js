@@ -33,6 +33,7 @@ Object.assign(exports, require('./loja'));
 // v149: Mundo Livre (ver mundo.js)
 Object.assign(exports, require('./mundo'));
 Object.assign(exports, require('./moderacao'));
+Object.assign(exports, require('./moderacao-admin')); // v280 (M9): painel de moderação (só admin)
 
 // v150: simulação diária do Mundo Livre (ver mundo-sim.js)
 Object.assign(exports, require('./mundo-sim'));

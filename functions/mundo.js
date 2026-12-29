@@ -100,7 +100,7 @@ exports.mundoDenunciar = onCall({ region: REGION, enforceAppCheck: require('./ap
   await dbm().collection('denuncias').add({ de: uid, club, motivo, em: FieldValue.serverTimestamp(), estado: 'nova' });
   const cRef = dbm().collection('clubes').doc(String(club)), n = await dbm().collection('denuncias').where('club', '==', club).where('estado', '==', 'nova').get();
   const contas = new Set(n.docs.map((d) => d.data().de));
-  if (contas.size >= 3) await cRef.set({ oculto: true }, { merge: true });
+  if (contas.size >= 3) { await cRef.set({ oculto: true }, { merge: true }); console.error('MOD_ALERTA clube ' + club + ' escondido por ' + contas.size + ' denúncias (rever com modLista/modRever)'); }
   return { ok: true };
 });
 
