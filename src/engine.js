@@ -906,7 +906,7 @@ var G = (function () {
   function badName(t) {
     if (/[<>]/.test(String(t == null ? '' : t))) return true; // v167: nada de HTML nos nomes
     var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
-    var s = String(t || '').replace(/(^|[^\p{L}])fodé(?![\p{L}])/giu, '$1 ').toLowerCase().replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[\u0370-\u03ff\u0400-\u04ff]/g, function (c) { return HOMOG[c] || c; }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
+    var s = String(t || '').replace(/(^|[^\p{L}])fodé(?![\p{L}])/giu, '$1 ').toLowerCase().normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/[\u0370-\u03ff\u0400-\u04ff]/g, function (c) { return HOMOG[c] || c; }).normalize('NFD').replace(/\p{M}/gu, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
     var tk = s.split(/[^a-z]+/).filter(Boolean);
     if (tk.some(function (w) { return BAD_SET[w]; })) return true;
     var run = '', j = [];
