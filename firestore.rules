@@ -37,7 +37,15 @@ service cloud.firestore {
     match /mundo/{w}/jogos/{id} { allow get: if signedIn() && resource.data.uid == request.auth.uid; allow list, write: if false; }
     match /mundo/{w}/classificacao/{id} { allow read: if signedIn(); allow write: if false; }
     match /mundo/{w}/historico/{id} { allow read: if signedIn(); allow write: if false; }
+    match /mundo/{w}/acoes/{uid} { allow read: if ownerOk(uid); allow write: if false; } // v210: o dono lê as suas ações e tática pendentes para as repor ao abrir; escrever é só do servidor (mundoAcoes)
     match /mundo/{w}/denuncias/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjvivo/{id} { allow read, write: if false; } // v207: sessão do Torneio Jovem ao vivo (sementes secretas e fotografia do plantel): nem o dono lê
+    match /mundo/{w}/tjresultados/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjolobby/{id} { allow read, write: if false; } // v242: edições dos Torneios online abertas à inscrição (só o servidor)
+    match /mundo/{w}/tjo/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjoinsc/{id} { allow read, write: if false; }
+    match /mundo/{w}/tjoequipa/{id} { allow read, write: if false; } // v245: retrato da equipa do solo de cada conta (só o servidor)
+    match /mundo/{w}/tjopremios/{id} { allow read, write: if false; } // v245: troféus dos torneios online (só o servidor)
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
     // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (6 letras nas salas novas; 5 nas antigas); listar é proibido.

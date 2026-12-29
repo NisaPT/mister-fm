@@ -170,12 +170,19 @@
     },
     privado: function () { var u = auth.currentUser; if (!u) return Promise.resolve(null); return db.doc('mundo/w1/privado/' + u.uid).get().then(function (d) { if (!d.exists) return null; var x = d.data(), b = x.d; return { g: x.g, club: x.club, d: b.toUint8Array ? b.toUint8Array() : b }; }); },
     jogo: function (id) { return db.doc('mundo/w1/jogos/' + id).get().then(function (d) { return d.exists ? d.data() : null; }); },
-    acoes: function (lote, tac) { return fnCall('mundoAcoes', { lote: lote, tac: tac }); },
+    acoesLer: function () { var u = auth.currentUser; if (!u) return Promise.resolve(null); return db.doc('mundo/w1/acoes/' + u.uid).get().then(function (d) { return d.exists ? d.data() : null; }); }, // v210
+    acoes: function (lote, tac, ui) { return fnCall('mundoAcoes', { lote: lote, tac: tac, ui: ui }); },
     classificacao: function (key) { return db.doc('mundo/w1/classificacao/' + key).get().then(function (d) { return d.exists ? d.data() : null; }); },
     historico: function () { return db.collection('mundo/w1/historico').get().then(function (q) { var o = []; q.forEach(function (d) { o.push(d.data()); }); return o.sort(function (x, y) { return y.epoca - x.epoca; }); }); },
     tatica: function (t) { return fnCall('mundoTatica', t); },
     reservar: function (pid) { return fnCall('mundoReservar', { pid: pid }); }, // v191: reserva de um livre antes de o contratar (primeiro a pedir ganha)
     proposta: function (pid, fee) { return fnCall('mundoProposta', { pid: pid, fee: fee }); },
+    tjvIniciar: function (o) { return fnCall('tjvIniciar', o || {}); }, // v207: Torneio Jovem ao vivo (o servidor joga; o telemóvel só decide)
+    tjvJogar: function (o) { return fnCall('tjvJogar', o || {}); },
+    tojEstado: function (esc) { return fnCall('tojEstado', { esc: esc }); }, // v242/v245: Torneios online (inscrição, espera, arranque e jogos no servidor)
+    tojInscrever: function (tipo, retrato) { return fnCall('tojInscrever', { tipo: tipo, retrato: retrato }); }, // v245: retrato da equipa do solo (só leitura)
+    tojEquipa: function (tipo, retrato) { return fnCall('tojEquipa', { tipo: tipo, retrato: retrato }); },
+    tojSair: function (tipo) { return fnCall('tojSair', { tipo: tipo }); },
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };

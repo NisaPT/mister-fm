@@ -15,11 +15,15 @@ const MAX_LIVRES = 3; // v191: livres contratados (signFree de adultos) por trei
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
-// Regra: funções do motor cujo 1.º parâmetro é o índice do treinador (hIdx) e que não sejam jogos nem da Loja; mais algumas que levam um id e são verificadas à mão.
+// v280: LISTA BRANCA escrita à mão (antes era calculada sozinha e deixava passar tjAplicarVivo, que é só do servidor).
+// Uma função nova do motor NÃO fica aceite até alguém a acrescentar aqui; tests/torneio/mundo-acoes.test.js falha se aparecer uma função com hIdx que não esteja nesta lista nem em RECUSADAS.
+const ACOES_OK = ['ageOutNext', 'upgrade', 'loanOut', 'loanRespond', 'loanIn', 'facUpgrade', 'stadExpand', 'buyLic', 'setTix', 'dealPropose', 'contractPreview', 'contractNegotiate', 'signPricing', 'scoutNow', 'makeOffer', 'signFree', 'youthSend', 'youthSendCheck', 'sgTake', 'trialDemand', 'setCaptain', 'renamePlayer', 'changePos', 'wageCut', 'nameCool', 'clubRename', 'reqRespond', 'oppReport', 'setSP', 'setPI', 'loanRecall', 'loansOut', 'stfHire', 'stfFire', 'boardAsk', 'youthTrain', 'ytLineup', 'loanOpts', 'prospectDismiss', 'trialSign', 'scoutSend', 'scoutRecall', 'prospectSign', 'trialKeep', 'trialInfo', 'rarReveal', 'rvNext', 'rvLater', 'ctAct', 'pzOpen', 'pzDone', 'pzOuroTroca', 'pzStreak', 'rwPick', 'rwFlip', 'rwDone', 'ycPick', 'ycDone', 'invPts', 'invLvl', 'invLvlStad', 'invClk', 'faixaIniciar', 'faixaCancelar', 'dilemaResp', 'feriasLigar', 'feriasParar', 'bancoDia', 'invDbl', 'tmInfo', 'torneioJovem', 'dmDia', 'treinoAmigavel', 'msTac'];
+// funções com hIdx que o servidor NUNCA aceita do cliente (tjAplicarVivo dá pontos de evolução: só torneio-vivo.js a chama)
+const RECUSADAS = ['tjAplicarVivo'];
 const NEGADAS = /^(ad[A-Z]|pzOuro$|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
 function permitidas(G) {
   const o = {};
-  Object.keys(G).forEach((n) => { if (typeof G[n] === 'function' && !NEGADAS.test(n) && /^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G[n]))) o[n] = 'h'; });
+  ACOES_OK.forEach((n) => { if (typeof G[n] === 'function') o[n] = 'h'; });
   return o;
 }
 // ids que o treinador mexe sem hIdx: o servidor confirma que são do clube dele
@@ -127,6 +131,15 @@ async function aplicarNomes(G, resultados, pos) {
     pos.push(async () => { if (!r.ok) await require('./loja').devolverNomeClube(x.uid, x.nomeRef); await d.ref.update(Object.assign({ nomePedido: FieldValue.delete(), nomeRef: FieldValue.delete() }, r.ok ? { nome2: x.nomePedido } : {})); });
   }
 }
+// v203: jogos da Taça do Mundo entre contas contam como «negócio entre treinadores reais» (E.hum e E.par, os mesmos contadores do anti-farm do bónus): duas contas do mesmo dono
+// a combinarem um onze fraco ficam com muitos jogos contra o mesmo parceiro e vão para revisão humana (sem banimento automático).
+function taçaPares(G, dono, estat) {
+  const T = G.S.tm; if (!T || !T.lr || T.lr.j !== T.j) return;
+  T.lr.m.forEach(([a, b]) => {
+    const A = dono[a], B = dono[b]; if (!A || !B || A.uid === B.uid) return;
+    [[A.uid, B.uid], [B.uid, A.uid]].forEach(([u, v]) => { const E = estat[u] = estat[u] || { tot: 0, rej: 0, hum: 0, par: {} }; E.hum++; E.par[v] = (E.par[v] || 0) + 1; });
+  });
+}
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
@@ -164,7 +177,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
           if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
         }
         if (Object.prototype.hasOwnProperty.call(perm, f) && perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
-        else if (EXTRA[f] && typeof G[f] === 'function') {
+        else if (Object.prototype.hasOwnProperty.call(EXTRA, f) && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
           const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
           S.turn = hIdx; r = G[f].apply(G, a);
@@ -302,8 +315,9 @@ async function publicar(G, antes, dono, resultados, tick, estat, vmap) {
     const ultimo = { tick, hora, semana: semanaJogada, epoca: antes.season, jogo: r.jogo, jogos: r.jogos, pos: r.pos, de: r.de, pts: r.pts, propostas: resultados[o.uid] || [], em: Date.now() };
     const recentes = [ultimo].concat(antigos[o.uid] || []).filter((x, i, a) => a.findIndex((y) => y.tick === x.tick) === i).slice(0, 8);
     vistos[o.uid] = { c, r, h, hora };
+    if (h.fer) b.set(dbm().collection('clubes').doc(String(c.id)), { visto: FieldValue.serverTimestamp(), avisado: false }, { merge: true }); // v234: Modo Férias: o clube não fica livre por inatividade enquanto durar (máx. 14 dias, 1 vez por 30; engine feriasLigar)
     const E = estat[o.uid] || {};
-    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
+    b.set(dbm().collection('treinadores').doc(o.uid), { titulos: (h.trophies || []).length, nivel: G.coachLv(h), lg: c.lg, tier: (S.leagues[c.lg] || {}).tier || 0, ultimo, recentes, jogoEm: FieldValue.serverTimestamp(),
       // v201: registo «missão + dia» (só o servidor escreve): missões feitas e moedas pagas por dia
       ...(h.dm && h.dm.d ? { missoes: { [h.dm.d]: { feitas: Object.keys(h.dm.ok || {}), moedas: h.dm.c || 0 } } } : {}),
       // v201: registo do Torneio Jovem (pontos de evolução pagos por dia; os tetos por jogador estão no motor)
@@ -350,8 +364,8 @@ async function passo(opc) {
     const dono = await sincronizar(G, avisos), t1 = Date.now();
     let relatos = null; const antes = { week: G.S.week, season: G.S.season }, videosApagar = [], acoesApagar = [], posGravar = [];
     if (jogar) {
-      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
-      if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); } // se o mundo ainda não existia, só se cria
+      await aplicarTaticas(G, dono); await aplicarPropostas(G, dono, resultados); await aplicarVideos(G, dono, resultados, videosApagar); try { await require('./torneio-vivo')._aplicarVivos(G, dono, resultados, videosApagar); } catch (e) { console.error('MUNDO_ALERTA torneio vivo', e && e.message); } await aplicarNomes(G, resultados, posGravar); await aplicarAcoes(G, dono, resultados, estat, acoesApagar, ((meta && meta.tick) || 0) + 1); garantirOnzes(G);
+      if (existia) { const tk = ((meta && meta.tick) || 0) + 1; try { relatos = jogarComRelato(G, dono, tk); } catch (e) { console.error('MUNDO_ALERTA relatos', e && e.message); } finally { G.seedRnd(null); } G.endWeek(); taçaPares(G, dono, estat); } // se o mundo ainda não existia, só se cria
     }
     const t2 = Date.now();
     if (jogar) { const tkp = ((meta && meta.tick) || 0) + (existia ? 1 : 0); await publicar(G, antes, dono, resultados, tkp, estat, relatos && relatos.vmap); if (relatos && relatos.docs.length) { try { await gravarRelatos(relatos.docs, tkp); } catch (e) { console.error('MUNDO_ALERTA gravar relatos', e && e.message); } } }
@@ -364,7 +378,7 @@ async function passo(opc) {
     await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
-exports._passo = passo;
+exports._permitidas = permitidas; exports._ACOES_OK = ACOES_OK; exports._RECUSADAS = RECUSADAS; exports._NEGADAS = NEGADAS; exports._carregar = carregar; exports._motor = motor; exports._passo = passo; exports._tacaPares = taçaPares;
 
 // A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).

@@ -106,6 +106,7 @@ async function noMundoLivre(uid) {
 
 // Gastar Ouro num item do catálogo (o custo vem do servidor, nunca do cliente).
 exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
   if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis.');

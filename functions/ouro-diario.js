@@ -44,6 +44,7 @@ function elegivel(bd, la) { return !!(la && la.exists && bd.hash && !bd.retido &
 
 // Login diário. data.estado = true só consulta (não credita).
 exports.ouroLogin = onCall(enf(), async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidDe(req), soEstado = !!(req.data && req.data.estado), db = getFirestore();
   const bRef = db.doc('bonus/' + uid), wRef = db.doc('wallets/' + uid), lA = wRef.collection('ledger').doc('tutorial_a_' + uid);
   return db.runTransaction(async (tx) => {
@@ -71,6 +72,7 @@ exports.ouroLogin = onCall(enf(), async (req) => {
 
 // Conquista (Ouro único por conta). Repetir o pedido nunca paga duas vezes; se o teto semanal só deixar pagar parte, o resto fica em dívida.
 exports.ouroConquista = onCall(enf(), async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidDe(req), id = String((req.data && req.data.id) || '');
   if (!Object.prototype.hasOwnProperty.call(CONQ, id)) throw new HttpsError('invalid-argument', 'Conquista inválida.');
   const valor = CONQ[id], db = getFirestore(), bRef = db.doc('bonus/' + uid), wRef = db.doc('wallets/' + uid), lA = wRef.collection('ledger').doc('tutorial_a_' + uid);

@@ -3,11 +3,14 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), www = path.join(__dirname, '..', 'www'), nm = path.join(__dirname, '..', 'node_modules');
 fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive: true });
-['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'privacidade.html', 'termos.html', 'apagar-conta.html']
+['firebase-config.js', 'firebase-adapter.js', 'manifest.webmanifest', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'logo.png', 'intro.mp4', 'privacidade.html', 'termos.html', 'apagar-conta.html']
   .forEach((f) => { if (fs.existsSync(path.join(root, f))) fs.copyFileSync(path.join(root, f), path.join(www, f)); });
+// v265: sons gravados (CC0) em sons/*.mp3
+fs.mkdirSync(path.join(www, 'sons'), { recursive: true });
+fs.readdirSync(path.join(root, 'sons')).filter((f) => /\.mp3$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'sons', f), path.join(www, 'sons', f)));
 // v182: variante «v1 sem loja nem anúncios» (app/variante.json). O firebase-config.js do pacote recebe loja:false; o do site fica como está.
 const vr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'variante.json'), 'utf8'));
-if (vr.loja === false) { fs.appendFileSync(path.join(www, 'firebase-config.js'), '\nwindow.MISTER_FIREBASE.loja = false; // app/variante.json: v1 sem loja de Ouro nem anúncios\n'); console.log('variante: SEM loja nem anúncios'); }
+fs.appendFileSync(path.join(www, 'firebase-config.js'), '\nwindow.MISTER_FIREBASE.loja = ' + (vr.loja === true) + '; // app/variante.json (v203: omitido ou false = sem loja nem anúncios)\n'); console.log('variante: ' + (vr.loja === true ? 'COM loja' : 'SEM loja nem anúncios'));
 const h0 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const fb = [...new Set([...h0.matchAll(/firebasejs\/[\d.]+\/firebase-([a-z-]+)-compat\.js/g)].map((m) => m[1]))].filter((k) => k !== 'messaging');
 fb.forEach((k) => fs.copyFileSync(path.join(nm, 'firebase', 'firebase-' + k + '-compat.js'), path.join(www, 'firebase-' + k + '-compat.js')));

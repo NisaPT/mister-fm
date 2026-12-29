@@ -60,6 +60,7 @@ function creditar(tx, db, uid, w, id, delta, motivo, extra) {
 
 // parte 'a' (acabou o tutorial), 'b' (tenta receber a segunda parte) ou 'estado' (só consulta)
 exports.bonusTutorial = onCall(enf(), async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidDe(req), parte = String((req.data && req.data.parte) || 'estado'), fid = String((req.data && req.data.fid) || '');
   if (['a', 'b', 'estado'].indexOf(parte) < 0) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   const db = getFirestore(), R = refs(db, uid), idA = 'tutorial_a_' + uid, idB = 'tutorial_b_' + uid;
@@ -110,6 +111,7 @@ exports.bonusTutorial = onCall(enf(), async (req) => {
 
 // Carta de Ouro das caixas: sorteio e crédito no servidor, uma só vez por caixa. Repetir o pedido devolve o mesmo valor (serve para recuperar de falhas de rede).
 exports.sortearOuroCaixa = onCall(enf(), async (req) => {
+  require('./loja-flag').exigirLoja(); // v205: sem loja o servidor recusa
   const uid = uidDe(req), id = String((req.data && req.data.id) || '');
   if (!/^[a-z0-9]{8,24}$/.test(id)) throw new HttpsError('invalid-argument', 'Caixa inválida.');
   const db = getFirestore(), R = refs(db, uid), lRef = R.w.collection('ledger').doc('caixa_' + uid + '_' + id), lA = R.w.collection('ledger').doc('tutorial_a_' + uid), hoje = dia(), agora = Date.now();
