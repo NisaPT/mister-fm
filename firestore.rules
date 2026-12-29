@@ -16,7 +16,7 @@ service cloud.firestore {
       allow create, update: if ownerOk(uid) && id.size() <= 80 && request.resource.data.keys().hasOnly(['id', 'title', 'label', 'when', 'n', 'g', 'rev', 'dev'])
         && (!('id' in request.resource.data) || (request.resource.data.id is string && request.resource.data.id.size() <= 120))
         && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 300))
-        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 300))
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 400))
         && (!('dev' in request.resource.data) || (request.resource.data.dev is string && request.resource.data.dev.size() <= 120))
         && (!('n' in request.resource.data) || (request.resource.data.n is number && request.resource.data.n <= 500));
     }
