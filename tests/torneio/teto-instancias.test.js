@@ -9,5 +9,6 @@ test('todas as funções têm maxInstances (global 10; tjv* e admobSSV mantêm o
   assert.deepEqual(sem, []);
   assert.equal(e.tjvIniciar.__endpoint.maxInstances, 3);
   assert.equal(e.admobSSV.__endpoint.maxInstances, 5);
-  nomes.forEach((k) => assert.ok(e[k].__endpoint.maxInstances <= 10, k));
+  assert.equal(e.tjvJogar.__endpoint.maxInstances, 20);
+  nomes.filter((k) => !/^tjv|admobSSV/.test(k)).forEach((k) => assert.equal(e[k].__endpoint.maxInstances, 10, k));
 });
