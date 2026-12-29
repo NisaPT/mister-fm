@@ -900,10 +900,13 @@ var G = (function () {
   // ---------- filtro de nomes (igual a functions/palavras.js) ----------
   var BAD_SHORT = ['puta', 'puto', 'merda', 'foda', 'fodas', 'fode', 'cona', 'cu', 'piroca', 'porra', 'nazi', 'fuck', 'shit', 'cunt', 'slut', 'whore', 'bitch', 'puta', 'mierda', 'joder', 'coño', 'cono', 'polla', 'putain', 'pute', 'merde', 'encule', 'salope', 'scheisse', 'scheiss', 'fotze', 'hure', 'wichser', 'nutte', 'arsch', 'kanake', 'nique'], BAD_LONG = ['caralho', 'paneleiro', 'cabrao', 'filhodaputa', 'filhadaputa', 'vaitefoder', 'hitler', 'nigger', 'nigga', 'faggot', 'motherfucker', 'bastard', 'retard', 'pendejo', 'cabron', 'maricon', 'hijodeputa', 'gilipollas', 'connard', 'enculer', 'bordel', 'arschloch', 'hurensohn', 'schwuchtel', 'heilhitler', 'holocaust', 'terrorist', 'pedofilo', 'pedophile', 'violador', 'estuprador'];
   var BAD_SET = {}; BAD_SHORT.forEach(function (w) { BAD_SET[w] = 1; });
+  var BAD_SETC = {}; BAD_SHORT.forEach(function (w) { BAD_SETC[w.replace(/([a-z])\1+/g, '$1')] = 1; });
+  var BAD_LONGC = BAD_LONG.map(function (w) { return w.replace(/([a-z])\1+/g, '$1'); }).filter(function (w) { return w.length >= 6; });
+  var HOMOG = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ѕ': 's', 'ј': 'j', 'к': 'k', 'м': 'm', 'н': 'h', 'т': 't', 'в': 'b', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ρ': 'p', 'τ': 't', 'υ': 'y', 'χ': 'x' };
   function badName(t) {
     if (/[<>]/.test(String(t == null ? '' : t))) return true; // v167: nada de HTML nos nomes
     var LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't', '!': 'i' };
-    var s = String(t || '').replace(/(^|[^\p{L}])fodé(?![\p{L}])/giu, '$1 ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
+    var s = String(t || '').replace(/(^|[^\p{L}])fodé(?![\p{L}])/giu, '$1 ').toLowerCase().replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[\u0370-\u03ff\u0400-\u04ff]/g, function (c) { return HOMOG[c] || c; }).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0134 57$@!]/g, function (c) { return LEET[c] || c; });
     var tk = s.split(/[^a-z]+/).filter(Boolean);
     if (tk.some(function (w) { return BAD_SET[w]; })) return true;
     var run = '', j = [];
@@ -911,7 +914,11 @@ var G = (function () {
     if (run) j.push(run);
     if (j.some(function (w) { return BAD_SET[w]; })) return true;
     var c = s.replace(/[^a-z]/g, '');
-    return BAD_LONG.some(function (p) { return c.indexOf(p) >= 0; });
+    if (BAD_LONG.some(function (p) { return c.indexOf(p) >= 0; })) return true;
+    var cs = s.replace(/([a-z])\1+/g, '$1'); // letras repetidas
+    if (cs.split(/[^a-z]+/).filter(Boolean).some(function (w) { return BAD_SETC[w]; })) return true;
+    var cc = cs.replace(/[^a-z]/g, '');
+    return BAD_LONGC.some(function (p) { return cc.indexOf(p) >= 0; });
   }
 
   function objective(c) {
