@@ -2796,3 +2796,4 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 #dots .dt[data-f="1"]::after { border-color: #ffb02e; } #dots .dt[data-f="2"]::after { border-color: #ff4d3d; }
 #dots .dt.hasb::after { border-color: #fff; box-shadow: 0 0 10px #fff8; } #dots .dt.sel::after { border-color: #e8705a; border-width: 3px; box-shadow: 0 0 12px #e8705a; }
 #dots .dt.sel .dr, #dots .dt.hasb .dr { box-shadow: none; }
+.onl-card{display:flex;flex-direction:column}.onl-card .onl-t{display:block}.onl-card>.row{margin-top:auto;padding-top:8px}.onl-eq{font-weight:700;display:flex;gap:8px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:2px;margin-bottom:2px}.onl-ev:not(.onl-eq).f{text-align:right}
