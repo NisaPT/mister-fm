@@ -189,12 +189,7 @@ exports.devolverContratacao = onCall({ region: REGION, enforceAppCheck: require(
   });
 });
 
-// Apagar conta: apaga também a carteira (pedido da Play Store).
-exports.apagarCarteira = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
-  const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError('unauthenticated', 'Sem sessão.');
-  await getFirestore().recursiveDelete(getFirestore().doc('wallets/' + uid));
-  return { ok: true };
-});
+// v280: apagarCarteira retirada. Apagava o saldo e os limites (fichas, épicos, pedidos) sem apagar a conta e sem pedir login recente; a carteira só se apaga em apagarTudo (conta-nucleo.js).
 
 // Reembolsos (Google Play RTDN, tópico Pub/Sub 'play-rtdn'): quando a Google anula uma compra, retira o mesmo Ouro, uma só vez (ledger 'estorno_<hash>').
 // O saldo pode ficar negativo: enquanto for < 0 o Ouro não gasta (mexer recusa) e a conta não contrata nem compra itens.
