@@ -1,4 +1,6 @@
 name: Testar torneios e lista branca do Mundo (sem emulador)
+permissions:
+  contents: read
 on:
   pull_request:
   push:
@@ -11,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Dependências das funções
-        run: cd functions && npm install --no-audit --no-fund
+        run: cd functions && npm ci --no-audit --no-fund
       - run: node --test tests/torneio/*.test.js
