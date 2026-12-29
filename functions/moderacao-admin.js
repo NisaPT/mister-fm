@@ -4,7 +4,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 if (!getApps().length) initializeApp();
-const REGION = 'europe-west1', MUNDO = 'w1';
+const REGION = 'europe-west1', MUNDO = 'w1', N_CLUBES = 730; // tem de bater com mundo.js
 const dbm = () => getFirestore().doc('mundo/' + MUNDO);
 function admin(req) {
   const a = req.auth;
@@ -36,16 +36,19 @@ exports.modLista = onCall({ region: REGION, enforceAppCheck: require('./appcheck
 exports.modRever = onCall({ region: REGION, enforceAppCheck: require('./appcheck').ENF }, async (req) => {
   const quem = admin(req), d = req.data || {}, m = dbm();
   if (d.tipo === 'clube') {
-    const club = Number(d.club); if (!Number.isInteger(club) || club < 0) throw new HttpsError('invalid-argument', 'Clube inválido.');
+    const club = d.club; if (typeof club !== 'number' || !Number.isInteger(club) || club < 0 || club >= N_CLUBES) throw new HttpsError('invalid-argument', 'Clube inválido.');
     const cRef = m.collection('clubes').doc(String(club)), c = await cRef.get();
     const dens = await m.collection('denuncias').where('club', '==', club).where('estado', '==', 'nova').get();
     if (d.acao === 'libertar') {
       if (c.exists) await cRef.set({ oculto: false }, { merge: true });
     } else if (d.acao === 'banir') {
-      const uid = c.exists ? c.data().uid : null; if (!uid) throw new HttpsError('failed-precondition', 'Este clube não tem treinador.');
-      // banir também liberta o clube (sem isto o treinador banido continuava a jogar e a segurar o clube)
-      await m.collection('treinadores').doc(uid).set({ banido: true, banidoEm: FieldValue.serverTimestamp(), club: -1 }, { merge: true });
-      await cRef.delete();
+      // banir também liberta o clube (sem isto o treinador banido continuava a jogar e a segurar o clube); numa transação, para o clube e o treinador não ficarem a meio
+      await getFirestore().runTransaction(async (tx) => {
+        const cs = await tx.get(cRef), uid = cs.exists ? cs.data().uid : null;
+        if (!uid) throw new HttpsError('failed-precondition', 'Este clube não tem treinador.');
+        tx.set(m.collection('treinadores').doc(uid), { banido: true, banidoEm: FieldValue.serverTimestamp(), club: -1 }, { merge: true });
+        tx.delete(cRef);
+      });
     } else throw new HttpsError('invalid-argument', 'Ação inválida.');
     await Promise.all(dens.docs.map((x) => x.ref.update({ estado: 'revista', decisao: d.acao, por: quem })));
     console.log('MOD clube', club, d.acao, 'por', quem);
