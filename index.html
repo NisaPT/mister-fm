@@ -2803,6 +2803,7 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 #dots .dt[data-f="1"]::after { border-color: #ffb02e; } #dots .dt[data-f="2"]::after { border-color: #ff4d3d; }
 #dots .dt.hasb::after { border-color: #fff; box-shadow: 0 0 10px #fff8; } #dots .dt.sel::after { border-color: #e8705a; border-width: 3px; box-shadow: 0 0 12px #e8705a; }
 #dots .dt.sel .dr, #dots .dt.hasb .dr { box-shadow: none; }
+.onl-card{display:flex;flex-direction:column}.onl-card .onl-t{display:block}.onl-card>.row{margin-top:auto;padding-top:8px}.onl-eq{font-weight:700;display:flex;gap:8px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:2px;margin-bottom:2px}.onl-ev:not(.onl-eq).f{text-align:right}
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -11599,6 +11600,7 @@ if (typeof module !== 'undefined') module.exports = G;
     var m = $('#main');
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
+    try { var ron = document.querySelector('.rail2 .rb.on'), rl = ron && ron.parentNode.parentNode; if (rl && rl.scrollHeight > rl.clientHeight) { var rr = ron.getBoundingClientRect(), lr = rl.getBoundingClientRect(); if (rr.bottom > lr.bottom) rl.scrollTop += rr.bottom - lr.bottom + 6; else if (rr.top < lr.top) rl.scrollTop -= lr.top - rr.top + 6; } } catch (e) { } // v280: o separador ativo fica sempre à vista no menu lateral
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave(); mmFx(h);
     if (U.keepScroll != null) { $('#page').scrollTop = U.keepScroll; U.keepScroll = null; }
@@ -13855,7 +13857,8 @@ if (typeof module !== 'undefined') module.exports = G;
   function onlLoad(force) {
     var api = onlApi(); if (!api || !api.tojEstado || ONL.busy) return;
     if (!force && ONL.st && Date.now() - ONL.t < 20000) return;
-    ONL.t = Date.now(); api.tojEstado(onlRetrato().esc[0]).then(function (r) { ONL.st = r; ONL.err = ''; if (U.tab === 'online') render(); else onlBg(); }, function (e) { ONL.err = (e && e.message) || 'Não deu para ligar ao servidor.'; if (U.tab === 'online') render(); });
+    if (!force && ONL.errT && Date.now() - ONL.errT < 20000) return; // v280: depois de uma falha espera 20 s (antes cada falha desenhava o ecrã e pedia de novo, em ciclo)
+    ONL.t = Date.now(); api.tojEstado(onlRetrato().esc[0]).then(function (r) { ONL.st = r; ONL.err = ''; ONL.errT = 0; if (U.tab === 'online') render(); else onlBg(); }, function (e) { ONL.err = (e && e.message) || 'Não deu para ligar ao servidor.'; ONL.errT = Date.now(); if (U.tab === 'online') render(); });
   }
   // v276: aviso nos Torneios online. Guarda-se (neste aparelho) o que já foste ver de cada torneio; se o servidor tiver mais (sorteio feito, jogo novo, eliminado,
   // fim), o ícone ganha um número vermelho e, uma vez, aparece um aviso. O número desaparece ao abrires o separador. O servidor é só lido (tojEstado), de 5 em 5 minutos.
@@ -13943,16 +13946,17 @@ if (typeof module !== 'undefined') module.exports = G;
     if (!r.tabela) return '';
     return '<div class="tbl-wrap"><table><tr><th>#</th><th>Equipa</th><th class="n">J</th><th class="n">V</th><th class="n">E</th><th class="n">D</th><th class="n">GM-GS</th><th class="n">Pts</th></tr>' + r.tabela.map(function (x, i) { return '<tr class="' + (x.eu ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.nome) + '</td><td class="n">' + x.j + '</td><td class="n">' + x.v + '</td><td class="n">' + x.em + '</td><td class="n">' + x.d + '</td><td class="n">' + x.gm + '-' + x.gs + '</td><td class="n"><b>' + x.pts + '</b></td></tr>'; }).join('') + '</table></div>';
   }
-  // v275: ver o torneio por dentro: resultados de todos os jogos (com «Ver jogo»), classificação ou quadro, e marcadores
+  // v275: ver o torneio por dentro: resultados de todos os jogos (com «Lances»), classificação ou quadro, e marcadores
   var ONL_RD = { taca: ['16 avos de final', 'Oitavos de final', 'Quartos de final', 'Meias-finais', 'Final'] };
   function onlRdNome(tipo, i, r) { return tipo === 'taca' ? (ONL_RD.taca[i] || 'Ronda ' + (i + 1)) : 'Jornada ' + (i + 1) + ' de ' + (r.rondas || 14); }
   function onlVer(tipo) { return (ONL.ver = ONL.ver || {})[tipo] || (ONL.ver[tipo] = { sec: 'res', rd: -1, jg: -1 }); }
   function onlRelato(j) {
     var h = '<div class="onl-relato"><div class="onl-rh"><b>' + esc(j.c) + ' ' + j.g[0] + '–' + j.g[1] + ' ' + esc(j.f) + '</b>' + (j.pen ? ' <small class="dim">(' + esc(j.pen === 'c' ? j.c : j.f) + ' ganha nos penáltis)</small>' : '') + '</div>';
-    if (!j.ev || !j.ev.length) return h + '<p class="onl-t">' + (j.g[0] + j.g[1] ? 'Este jogo foi jogado antes de os golos ficarem guardados, por isso só há o resultado.' : 'Jogo sem golos.') + '</p></div>';
+    if (!j.ev || !j.ev.length) return h + '<p class="onl-t">' + (j.g[0] + j.g[1] ? 'Sem resumo deste jogo.' : 'Jogo sem golos.') + '</p></div>';
+    h += '<div class="onl-ev onl-eq"><span class="grow">' + esc(j.c) + '</span><span class="grow" style="text-align:right">' + esc(j.f) + '</span></div>'; // v280: cabeçalho com a equipa de cada lado
     return h + j.ev.map(function (e) {
       var ic = e.t === 'g' ? '⚽' : e.t === 'y' ? '🟨' : '🟥', tx = esc(e.n || '?') + (e.a ? ' <small class="dim">(ass. ' + esc(e.a) + ')</small>' : '');
-      return '<div class="onl-ev ' + (e.s ? 'f' : 'c') + '"><span class="dim">' + e.m + '\'</span> ' + ic + ' ' + tx + '</div>';
+      return '<div class="onl-ev ' + (e.s ? 'f' : 'c') + '"><span class="dim">' + e.m + '\'</span> ' + ic + ' ' + (e.t === 'g' ? '<b>' + tx + '</b>' : tx) + '</div>';
     }).join('') + '</div>';
   }
   // v276: sorteio. Taça: os jogos da 1.ª ronda. Campeonato: as equipas e o calendário dos teus 14 jogos. Vem do servidor (r.sorteio); se o servidor ainda não o
@@ -13982,8 +13986,9 @@ if (typeof module !== 'undefined') module.exports = G;
     var secs = [['sor', '🎲 Sorteio'], ['res', '📅 Resultados'], [tipo === 'camp' ? 'cls' : 'qua', tipo === 'camp' ? '📊 Classificação' : '🗂️ Quadro'], ['mar', '⚽ Marcadores']];
     h += '<div class="onl-sec">' + secs.map(function (x) { return '<button class="sm' + (V.sec === x[0] ? ' pri' : '') + '" data-act="onlsec" data-k="' + k + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     function jogo(j, ri, ji, click) {
+      if (click && !(j.ev && j.ev.length)) click = false; // v280: sem lances guardados não há botão
       var on = V.sec === 'res' && V.rd === ri && V.jg === ji;
-      return '<div class="ln onl-j' + (j.meu ? ' me' : '') + '"' + (click ? ' data-act="onljogo" data-k="' + k + '" data-r="' + ri + '" data-j="' + ji + '" style="cursor:pointer"' : '') + '><span class="grow">' + esc(j.c) + '</span><b>' + j.g[0] + '–' + j.g[1] + '</b><span class="grow" style="text-align:right">' + esc(j.f) + (j.pen ? ' <small class="dim">(pen.)</small>' : '') + '</span>' + (click ? '<span class="chip">' + (on ? 'Fechar' : '▶ Ver jogo') + '</span>' : '') + '</div>' + (on ? onlRelato(j) : '');
+      return '<div class="ln onl-j' + (j.meu ? ' me' : '') + '"' + (click ? ' data-act="onljogo" data-k="' + k + '" data-r="' + ri + '" data-j="' + ji + '" style="cursor:pointer"' : '') + '><span class="grow">' + esc(j.c) + '</span><b>' + j.g[0] + '–' + j.g[1] + '</b><span class="grow" style="text-align:right">' + esc(j.f) + (j.pen ? ' <small class="dim">(pen.)</small>' : '') + '</span>' + (click ? '<span class="chip">' + (on ? 'Fechar' : '▶ Lances') + '</span>' : '') + '</div>' + (on ? onlRelato(j) : '');
     }
     if (V.sec === 'sor') {
       h += onlSorteio(tipo, r) + (J.length ? '' : '<p class="onl-t">Ainda não houve jogos. Os resultados de todos os jogos aparecem aqui depois das 21:00.</p>');
@@ -14007,28 +14012,36 @@ if (typeof module !== 'undefined') module.exports = G;
     if (open && ONL.st) { var nv0 = onlSync(true); ONL.fresh = ONL.fresh || {}; Object.keys(nv0).forEach(function (k) { ONL.fresh[k] = nv0[k]; }); ONL.nv = {}; setTimeout(onlBadgeDom, 0); } // v276: abrir o separador conta como ver; fica a marca 🆕 nos cartões
     if (open && api) { onlLoad(); if (!ONL.tm) ONL.tm = setInterval(function () { if (U.tab === 'online') onlLoad(true); else { clearInterval(ONL.tm); ONL.tm = null; } }, 30000); }
     var eq = onlRetrato();
-    function btn(lbl, tipo) {
-      if (!open) return '<button disabled>Nível ' + ONL_LV + '</button>';
+    function btn(lbl, tipo) { // v280: devolve [informação, botões]; os botões ficam sempre no fundo do cartão
+      if (!open) return ['', '<button disabled>Nível ' + ONL_LV + '</button>'];
       var r = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
-      if (ONL.busy === tipo) return '<button disabled>A enviar…</button>';
-      if (!r) return '<button disabled>' + (ONL.err ? 'Sem ligação' : 'A carregar…') + '</button>';
-      if (r.estado === 'espera') return '<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' reais · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ')</span> <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>';
+      if (ONL.busy === tipo) return ['', '<button disabled>A enviar…</button>'];
+      if (!r) return ONL.err ? ['<span class="onl-t">📡 Sem ligação ao servidor. Volto a tentar daqui a pouco.</span>', '<button class="pri" data-act="onlretry">🔄 Tentar de novo</button>'] : ['', '<button disabled>A carregar…</button>'];
+      if (r.estado === 'espera') return ['<span class="onl-t">✅ Inscrito · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' de ' + r.n + ' reais<br>Arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ')</span>', '<button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> <button data-act="onlleave" data-k="' + tipo + '">Sair</button>'];
       if (r.estado === 'a-decorrer') {
-        var px = r.proxima, t = '<span class="onl-t">▶️ A decorrer · escalão <b>' + esc(r.esc) + '</b> · ' + r.reais + ' reais e ' + r.ia + ' de IA · ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas + '.</span>';
-        if (r.fim) t += '<span class="onl-t">🏁 Terminou. Os resultados ficam abaixo até te inscreveres de novo.</span>';
-        else if (r.eliminado) t += '<span class="onl-t">❌ Foste eliminado. Vê o resto da taça abaixo.</span>';
-        else if (px) t += '<span class="onl-t">⚽ Próximo jogo: <b>' + onlDia(px.em) + '</b> (daqui a ' + onlRest(px.em) + ')' + (px.adversario ? ' contra <b>' + esc(px.adversario) + '</b>' : ' · descansas esta ronda') + '.<br>' + (Date.now() < px.fechaEm ? 'Podes ajustar a tática até às <b>' + onlHora(px.fechaEm) + '</b> (só com os convocados).' : '🔒 Equipa fechada até ao jogo.') + ' Se não abrires a app, joga com a equipa atual.</span>' + (Date.now() < px.fechaEm ? ' <button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button>' : '');
-        var mj = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j, ji) { if (j.meu) mj = { r: i, j: ji }; }); });
-        if (mj) t += '<div class="row" style="margin:6px 0"><button class="pri sm" data-act="onljogo" data-k="' + tipo + '" data-r="' + mj.r + '" data-j="' + mj.j + '" data-open="1">▶ Ver o meu último jogo</button></div>';
-        return t;
+        var px = r.proxima, t = '', bt = '';
+        if (r.fim) t = '<span class="onl-t">🏁 <b>Terminou.</b> Os resultados ficam abaixo até te inscreveres de novo.</span>';
+        else if (r.eliminado) t = '<span class="onl-t">❌ <b>Foste eliminado.</b> Vê o resto da taça abaixo.</span>';
+        else {
+          t = '<span class="onl-t">▶️ A decorrer · ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas + ' · escalão <b>' + esc(r.esc) + '</b></span>';
+          if (px) {
+            var ab = Date.now() < px.fechaEm;
+            t += '<span class="onl-t">⚽ Próximo jogo: <b>' + onlDia(px.em) + '</b>' + (px.adversario ? ' contra <b>' + esc(px.adversario) + '</b>' : ' · descansas esta ronda') + '</span>' +
+              '<span class="onl-t" title="Se não abrires a app, joga com a equipa atual.">' + (ab ? '🎯 Tática até <b>' + onlHora(px.fechaEm) + '</b>' : '🔒 Equipa fechada até ao jogo') + '</span>';
+            if (ab) bt += '<button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> ';
+          }
+        }
+        var mj = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j, ji) { if (j.meu) mj = { r: i, j: ji, ev: j.ev && j.ev.length }; }); });
+        if (mj && mj.ev) bt += '<button class="sm" data-act="onljogo" data-k="' + tipo + '" data-r="' + mj.r + '" data-j="' + mj.j + '" data-open="1">▶ Lances do meu último jogo</button>';
+        return [t, bt];
       }
-      return (r.reais ? '<span class="onl-t">' + r.reais + ' já inscritos no escalão ' + eq.esc[0] + ' · arranca às ' + onlHora(r.arrancaEm) + '</span> ' : '') + '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>';
+      return [(r.reais ? '<span class="onl-t">' + r.reais + ' já inscritos no escalão ' + eq.esc[0] + ' · arranca às ' + onlHora(r.arrancaEm) + '</span>' : '<span class="onl-t">Um jogo por dia às 21:00. Quem ganha passa à ronda seguinte.</span>'), '<button class="pri" data-act="onlenter" data-k="' + tipo + '">' + lbl + '</button>'];
     }
     var cards = [['🏆', 'Taça diária', '<span class="chip">32 equipas</span> <span class="chip">5 dias</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '<span class="chip">8 equipas</span> <span class="chip">14 jogos</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever no campeonato', 'camp']];
-    var prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>🏅 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
+    var bb, prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>🏅 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
       '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
-      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + btn(c[3], c[4]) + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + ': sorteio, jogos, ' + (c[4] === 'camp' ? 'classificação' : 'quadro') + ' e marcadores' + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem;
+      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p>' + (bb = btn(c[3], c[4]))[0] + '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + bb[1] + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem;
   }
   function tabTrophies(m) {
     var h = H(), c = myClub(), tr = (h.trophies || []).slice().reverse(), onl = tr.filter(isTM).map(function (t) { return { t: t.t, c: t.club, s: t.s }; }).concat((h.otr || []).slice().reverse());
@@ -15560,6 +15573,7 @@ if (typeof module !== 'undefined') module.exports = G;
       case 'onlsec': onlVer(d.k).sec = d.v; render(); break;
       case 'onlrd': var V1 = onlVer(d.k); V1.sec = 'res'; V1.rd = +d.v; V1.jg = -1; render(); break;
       case 'onljogo': var V2 = onlVer(d.k), r2 = +d.r, j2 = +d.j; if (d.open) { V2.sec = 'res'; V2.rd = r2; V2.jg = j2; } else { V2.jg = V2.rd === r2 && V2.jg === j2 ? -1 : j2; V2.rd = r2; } render(); if (d.open) setTimeout(function () { var el = document.getElementById('onl-det-' + d.k); if (el) el.scrollIntoView({ block: 'start' }); }, 50); break;
+      case 'onlretry': ONL.err = ''; ONL.errT = 0; onlLoad(true); render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
       case 'trplay': trPlay(d.o); break;
