@@ -66,6 +66,7 @@ test('salas: avisos (tok) e torneio (w) só de membros, e tok só com o próprio
   await assertFails(setDoc(doc(ctx('intruso'), 'rooms/ABCDE/tok/2'), { t: 'x', uid: 'intruso', upd: 1 }));
   await assertSucceeds(setDoc(doc(ctx('host'), 'rooms/ABCDE/w/0'), { pts: {} }));
   await assertFails(setDoc(doc(ctx('intruso'), 'rooms/ABCDE/w/0'), { pts: {} }));
+  await assertFails(setDoc(doc(ctx('host'), 'rooms/ABCDE/w/qualquer'), { pts: {} })); // M6: id é o lugar (0 a 3)
   await assertFails(setDoc(doc(ctx('host'), 'rooms/NAOEXI/w/0'), { pts: {} }));
 });
 
@@ -75,6 +76,9 @@ test('A3: gravações só em data/users/{uid}/saves/m|c/{id}', async () => {
   await assertSucceeds(setDoc(doc(db, 'data/users/u1/saves/m/jogo1'), { id: 'jogo1', n: 1, g: 1 }));
   await assertSucceeds(setDoc(doc(db, 'data/users/u1/saves/c/jogo1_1700000000000_0'), parte));
   await assertSucceeds(getDoc(doc(db, 'data/users/u1/saves/m/jogo1')));
+  await assertSucceeds(setDoc(doc(db, 'data/users/u1/saves/m/jogo2'), { id: 'jogo2', title: 'Ana', label: 'Época 3', when: 1, n: 2, g: 1700000000000, rev: 4, dev: 'abc' }));
+  await assertFails(setDoc(doc(db, 'data/users/u1/saves/m/jogo3'), { id: 'jogo3', lixo: 'x'.repeat(900000) })); // M6: campo desconhecido
+  await assertFails(setDoc(doc(db, 'data/users/u1/saves/m/jogo3'), { id: 'jogo3', title: 'x'.repeat(301) }));
   await assertFails(setDoc(doc(db, 'data/users/u1/qualquer'), { a: 1 }));
   await assertFails(setDoc(doc(db, 'data/users/u1/saves/x/y'), { a: 1 }));
   await assertFails(setDoc(doc(db, 'data/users/u1/saves/c/' + 'a'.repeat(121)), parte));
