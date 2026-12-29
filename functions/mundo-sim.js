@@ -15,11 +15,15 @@ const MAX_LIVRES = 3; // v191: livres contratados (signFree de adultos) por trei
 const FORMACOES = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '4-5-1', '4-3-3 Extremos', '4-2-3-1 Extremos', '4-1-4-1', '4-4-2 Losango', '3-4-3', '5-4-1', '4-4-1-1'];
 
 // Acções que o treinador pode fazer durante o dia (o cliente regista-as; o servidor repete-as à hora do jogo).
-// Regra: funções do motor cujo 1.º parâmetro é o índice do treinador (hIdx) e que não sejam jogos nem da Loja; mais algumas que levam um id e são verificadas à mão.
+// v280: LISTA BRANCA escrita à mão (antes era calculada sozinha e deixava passar tjAplicarVivo, que é só do servidor).
+// Uma função nova do motor NÃO fica aceite até alguém a acrescentar aqui; tests/torneio/mundo-acoes.test.js falha se aparecer uma função com hIdx que não esteja nesta lista nem em RECUSADAS.
+const ACOES_OK = ['ageOutNext', 'upgrade', 'loanOut', 'loanRespond', 'loanIn', 'facUpgrade', 'stadExpand', 'buyLic', 'setTix', 'dealPropose', 'contractPreview', 'contractNegotiate', 'signPricing', 'scoutNow', 'makeOffer', 'signFree', 'youthSend', 'youthSendCheck', 'sgTake', 'trialDemand', 'setCaptain', 'renamePlayer', 'changePos', 'wageCut', 'nameCool', 'clubRename', 'reqRespond', 'oppReport', 'setSP', 'setPI', 'loanRecall', 'loansOut', 'stfHire', 'stfFire', 'boardAsk', 'youthTrain', 'ytLineup', 'loanOpts', 'prospectDismiss', 'trialSign', 'scoutSend', 'scoutRecall', 'prospectSign', 'trialKeep', 'trialInfo', 'rarReveal', 'rvNext', 'rvLater', 'ctAct', 'pzOpen', 'pzDone', 'pzOuroTroca', 'pzStreak', 'rwPick', 'rwFlip', 'rwDone', 'ycPick', 'ycDone', 'invPts', 'invLvl', 'invLvlStad', 'invClk', 'faixaIniciar', 'faixaCancelar', 'dilemaResp', 'feriasLigar', 'feriasParar', 'bancoDia', 'invDbl', 'tmInfo', 'torneioJovem', 'dmDia', 'treinoAmigavel', 'msTac'];
+// funções com hIdx que o servidor NUNCA aceita do cliente (tjAplicarVivo dá pontos de evolução: só torneio-vivo.js a chama)
+const RECUSADAS = ['tjAplicarVivo'];
 const NEGADAS = /^(ad[A-Z]|pzOuro$|shop|ytNow$|ytQuick$|ytApply$|wait|ed[A-Z]|addHuman$|changeClub$|newWorld$|endWeek$|load$|mundo)/;
 function permitidas(G) {
   const o = {};
-  Object.keys(G).forEach((n) => { if (typeof G[n] === 'function' && !NEGADAS.test(n) && /^function\s*\w*\s*\(\s*(hIdx|hi)\s*[,)]/.test(Function.prototype.toString.call(G[n]))) o[n] = 'h'; });
+  ACOES_OK.forEach((n) => { if (typeof G[n] === 'function') o[n] = 'h'; });
   return o;
 }
 // ids que o treinador mexe sem hIdx: o servidor confirma que são do clube dele
@@ -173,7 +177,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
           if ((livres[uid] || 0) >= MAX_LIVRES) { falhas.push('Só podes contratar ' + MAX_LIVRES + ' livres por jornada.'); E.rej++; continue; }
         }
         if (Object.prototype.hasOwnProperty.call(perm, f) && perm[f]) r = await comCobranca(G, f, hIdx, a, uid, 'contr_' + uid.slice(0, 12) + '_' + tick + '_' + idx);
-        else if (EXTRA[f] && typeof G[f] === 'function') {
+        else if (Object.prototype.hasOwnProperty.call(EXTRA, f) && typeof G[f] === 'function') {
           if (!EXTRA[f](G, c, a)) { falhas.push('Ação recusada (' + f + ').'); E.rej++; continue; }
           const o = (f === 'dealRespond' || f === 'respondOffer') ? S.offers.filter((x) => x.id === a[0])[0] : null, outro = o ? S.clubs[o.to === c.id ? o.from : o.to] : null;
           S.turn = hIdx; r = G[f].apply(G, a);
@@ -374,7 +378,7 @@ async function passo(opc) {
     await mref.set({ ocupado: null, erro: String(e && e.message || e).slice(0, 300), erroEm: Timestamp.now() }, { merge: true }); throw e;
   }
 }
-exports._carregar = carregar; exports._motor = motor; exports._passo = passo; exports._tacaPares = taçaPares;
+exports._permitidas = permitidas; exports._ACOES_OK = ACOES_OK; exports._RECUSADAS = RECUSADAS; exports._NEGADAS = NEGADAS; exports._carregar = carregar; exports._motor = motor; exports._passo = passo; exports._tacaPares = taçaPares;
 
 // A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).
