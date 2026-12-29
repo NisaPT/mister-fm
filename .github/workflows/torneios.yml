@@ -1,0 +1,15 @@
+name: Testar torneios e lista branca do Mundo (sem emulador)
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  torneios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Dependências das funções
+        run: cd functions && npm install --no-audit --no-fund
+      - run: node --test tests/torneio/*.test.js
