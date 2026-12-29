@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "denuncias_salas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "de", "order": "ASCENDING" },
+        { "fieldPath": "emMs", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
