@@ -10540,7 +10540,7 @@ if (typeof module !== 'undefined') module.exports = G;
     if (/operation-not-allowed/.test(c)) return 'Este método de entrada não está ativo.';
     if (/unauthorized-domain/.test(c)) return 'Este endereço não está autorizado no Firebase.';
     if (/requires-recent-login/.test(c)) return 'Por segurança, entra outra vez e repete.';
-    if (/functions\/(unavailable|internal|deadline-exceeded|resource-exhausted)|app-check|appcheck/.test(c)) return 'O servidor não respondeu e a conta pode não ter ficado apagada. Confirma a ligação e repete «Apagar conta».'; // seguimento M1
+    if (/functions\/(unavailable|internal|deadline-exceeded|resource-exhausted)|app-check|appcheck/.test(c)) return 'O servidor não respondeu. Confirma a ligação e tenta de novo.';
     return 'Não consegui: ' + ((e && e.message) || e);
   }
   function acctPanel() {
@@ -10577,7 +10577,7 @@ if (typeof module !== 'undefined') module.exports = G;
     }).then(wipeLocal).then(function () {
       closeOv(); U.screen = 'title';
       $('#app').innerHTML = '<div class="handover"><div><div class="big">Conta apagada</div><p>A tua conta e os teus dados do Mister foram apagados.</p><button class="pri" data-act="reload">Voltar ao início</button></div></div>';
-    }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e), true); });
+    }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Apagar conta para sempre'; } toast(authErr(e) + (/functions\/(unavailable|internal|deadline-exceeded|resource-exhausted)|app-check|appcheck/.test((e && e.code) || '') ? ' A conta pode não ter ficado apagada: repete «Apagar conta».' : ''), true); });
   }
   // ---------- Modo Online (v149, fase 1: escolha de clube, um por conta; a simulação no servidor é a fase 2) ----------
   // ---------- v213: aviso 10 minutos antes da jornada do Mundo Livre (09:00 e 20:00, hora de Lisboa) — só na app Android ----------
