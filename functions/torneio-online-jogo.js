@@ -31,6 +31,7 @@ function poolIA(G) {
     if (c.isB) return;
     const sq = (G.S._sq[c.id] || []).slice().sort((a, b) => b.ca - a.ca);
     if (sq.length < 16) return;
+    if (!retratoIA(G, c.id)) return; // v279: clubes cujo retrato de IA seria inválido ficam fora (antes um só destes fazia falhar o arranque da edição inteira)
     const media = sq.slice(0, 11).reduce((s, p) => s + p.ca, 0) / 11;
     out.push({ id: c.id, esc: C.escalaoDe(media), media });
   });
