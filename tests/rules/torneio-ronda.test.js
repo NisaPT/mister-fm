@@ -45,8 +45,10 @@ test('M4: passado o tempo total, as ações das contas que faltam não são apag
   const M = require('../../functions/mundo-sim.js');
   await col('acoes').doc('uA').set({ lote: [{ f: 'upgrade', a: [] }] });
   await col('acoes').doc('uB').set({ lote: [{ f: 'upgrade', a: [] }] });
-  process.env.MUNDO_ORC_TOTAL_MS = '-1'; // prazo já esgotado
+  process.env.MUNDO_ORC_TOTAL_MS = '-1'; // prazo já esgotado (só vale com o emulador ligado)
+  await db.doc('mundo/w1/reservas/123').set({ uid: 'uA' });
   const apagar = []; const Gf = { S: { clubs: [], players: [] }, seedRnd() {}, dmDia() {} };
   try { await M._aplicarAcoes(Gf, {}, {}, {}, apagar, 1); } finally { delete process.env.MUNDO_ORC_TOTAL_MS; }
   assert.equal(apagar.filter((r) => r.path.includes('/acoes/')).length, 0, 'nenhum doc de ações marcado para apagar');
+  assert.equal(apagar.filter((r) => r.path.includes('/reservas/')).length, 0, 'a reserva da conta adiada mantém-se');
 });

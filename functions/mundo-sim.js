@@ -143,15 +143,18 @@ function taçaPares(G, dono, estat) {
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
-const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = () => (process.env.MUNDO_ORC_TOTAL_MS !== undefined ? +process.env.MUNDO_ORC_TOTAL_MS : 400000); // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
+const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = () => (process.env.FIRESTORE_EMULATOR_HOST && process.env.MUNDO_ORC_TOTAL_MS !== undefined ? +process.env.MUNDO_ORC_TOTAL_MS : 400000); // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
 async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
-  const prazo = Date.now() + ORC_TOTAL_MS(); let adiadas = 0;
+  const prazo = Date.now() + ORC_TOTAL_MS(); let adiadas = 0; const adiadasUids = new Set();
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G), livres = {};
   // v191: reservas de livres (functions/mundo.js mundoReservar): ficam até ao fim do passo e libertam-se depois de o mundo ser gravado (aplicadas ou falhadas)
-  const reservas = {}; (await dbm().collection('reservas').get()).forEach((d) => { reservas[d.id] = d.data().uid; apagar.push(d.ref); });
-  for (const d of snap.docs) {
+  const reservas = {}, reservasRef = []; (await dbm().collection('reservas').get()).forEach((d) => { reservas[d.id] = d.data().uid; reservasRef.push({ ref: d.ref, uid: d.data().uid }); });
+  // v280 (M4): da conta com a gravação mais antiga para a mais recente; as adiadas ficam à frente na jornada seguinte (a gravação não muda até lá)
+  const emMs = (d) => { const e = d.data().em; return e && e.toMillis ? e.toMillis() : 0; };
+  const docs = snap.docs.slice().sort((a, b) => emMs(a) - emMs(b));
+  for (const d of docs) {
     // v280 (M4): passado o tempo total, as contas que faltam NÃO perdem as ações: ficam por apagar e aplicam-se na jornada seguinte (antes eram apagadas sem serem aplicadas)
-    if (Date.now() > prazo) { adiadas++; continue; }
+    if (Date.now() > prazo) { adiadas++; adiadasUids.add(d.id); continue; }
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
     if (clube == null) { apagar.push(d.ref); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
@@ -163,7 +166,8 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     for (const cmd of (x.lote || []).slice(0, 1000)) {
       idx++; G.seedRnd(uid + '|' + tick + '|' + idx); // v180: mesma semente que o cliente usa (src/ui.js MD.seed)
       // v195: orçamento de tempo por conta e global, para uma conta com muitas ações caras nunca derrubar a jornada de todos
-      if (Date.now() - ini > ORC_CONTA_MS || Date.now() > prazo) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; }
+      // v280: o prazo total só se verifica entre contas (uma conta nunca fica a meio)
+      if (Date.now() - ini > ORC_CONTA_MS) { falhas.push('Tempo esgotado: ações a mais de uma vez para esta jornada.'); E.rej += (x.lote.length - idx > 0 ? 1 : 0); break; }
       const f = cmd && cmd.f, a = Array.isArray(cmd && cmd.a) ? cmd.a : [];
       try {
         E.tot++;
@@ -197,6 +201,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     falhas.length = Math.min(falhas.length, 20); falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
     apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
   }
+  reservasRef.forEach((r) => { if (!adiadasUids.has(r.uid)) apagar.push(r.ref); }); // as reservas das contas adiadas mantêm-se até as suas ações se aplicarem
   if (adiadas) console.error('MUNDO_ALERTA ' + adiadas + ' conta(s) com ações adiadas para a jornada seguinte (tempo esgotado)');
 }
 // v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
@@ -408,7 +413,7 @@ exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes',
 exports.mundoPasso = onSchedule({ region: REGION, schedule: '0 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const slot = hojeLisboa() + 'T' + horaJornada().slice(0, 2); // ex. 2026-12-20T09: cada horário joga no máximo uma vez
   let r = await passo({ slot });
-  for (let i = 0; i < 12 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // v280: espera até 6 min (antes 3); depois o mundoRecuperar volta a tentar // o "juntar" pode estar a correr: tenta outra vez
+  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // v280: 6 tentativas (3 min), para sobrar tempo à função; depois o mundoRecuperar volta a tentar // o "juntar" pode estar a correr: tenta outra vez
   if (!r || r.ok === false) console.error('MUNDO_ALERTA jornada ' + slot + ' não foi jogada: ' + JSON.stringify(r));
   console.log('Mundo Livre passo:', JSON.stringify(r));
 });
