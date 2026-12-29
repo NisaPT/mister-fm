@@ -67,7 +67,7 @@ exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (r
     L.membros[uid] = { nome: v.retrato.clube };
     tx.set(lRef, L);
     tx.set(col('tjoequipa').doc(uid), { retrato: v.retrato, media: v.media, escalao: v.escalao, revisao: v.revisao, em: agora });
-    tx.set(iRef, { [tipo]: { lobby: lRef.id, desde: agora } }, { merge: true });
+    tx.set(iRef, { [tipo]: { lobby: lRef.id, desde: agora } }, { mergeFields: [tipo] }); // mergeFields: troca o campo todo (um merge simples mantinha o «ed» antigo)
   });
   if (v.revisao) await marcarRevisao(uid, v, 'inscricao').catch((e) => console.error('TJO_REVISAO falhou a gravar', e && e.message));
   return Object.assign({ ok: true }, resumoRetrato(v));
@@ -79,7 +79,8 @@ exports.tojSair = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
     const iRef = col('tjoinsc').doc(uid), iS = await tx.get(iRef), ja = iS.exists ? iS.data()[tipo] : null;
     if (!ja || !ja.lobby) throw new HttpsError('failed-precondition', 'Só podes sair antes de o torneio arrancar.');
     const lRef = col('tjolobby').doc(ja.lobby), lS = await tx.get(lRef);
-    if (lS.exists) { const L = lS.data(); delete L.membros[uid]; if (Object.keys(L.membros).length) tx.set(lRef, L); else tx.delete(lRef); }
+    if (!lS.exists) throw new HttpsError('failed-precondition', 'Só podes sair antes de o torneio arrancar.'); // lobby já não existe: o torneio arrancou (não apagar a ligação à edição)
+    { const L = lS.data(); delete L.membros[uid]; if (Object.keys(L.membros).length) tx.set(lRef, L); else tx.delete(lRef); }
     tx.update(iRef, { [tipo]: FieldValue.delete() });
   });
   return { ok: true };
@@ -91,7 +92,8 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   await naoBanido(uid);
   const iS = await col('tjoinsc').doc(uid).get(), ja = iS.exists ? iS.data()[tipo] : null;
   if (!ja) throw new HttpsError('failed-precondition', 'Não estás inscrito neste torneio.');
-  if (ja.lobby) {
+  const lobbyVivo = ja.lobby ? (await col('tjolobby').doc(ja.lobby).get()).exists : false; // contas antigas podem ter «lobby» e «ed»: só conta como espera se o lobby ainda existe
+  if (lobbyVivo) {
     const esc = ja.lobby.split('_')[1];
     if (v.escalao !== esc) throw new HttpsError('failed-precondition', 'A equipa mudou de escalão (' + v.escalao + '). Sai do torneio e volta a inscrever-te.');
     // v257: a convocatória feita na inscrição é fixa também antes de arrancar: só muda onze, suplentes e tática (sem jogadores novos)
@@ -105,6 +107,7 @@ exports.tojEquipa = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
     if (v.revisao) await marcarRevisao(uid, v, 'troca').catch((e) => console.error('TJO_REVISAO falhou a gravar', e && e.message));
     return Object.assign({ ok: true }, resumoRetrato(v));
   }
+  if (!ja.ed) throw new HttpsError('failed-precondition', 'Não estás inscrito neste torneio.');
   const eRef = col('tjo').doc(ja.ed), eS = await eRef.get(); if (!eS.exists) throw new HttpsError('not-found', 'Edição não encontrada.');
   const E = eS.data();
   if (E.fim) throw new HttpsError('failed-precondition', 'Este torneio já acabou.');
@@ -130,9 +133,10 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   out.premios = ((pS.exists && pS.data().lista) || []).slice(-20).reverse();
   for (const tipo of Object.keys(C.TIPOS)) {
     const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
-    if (ja && ja.lobby) {
-      const l = await col('tjolobby').doc(ja.lobby).get();
-      if (l.exists) { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', esc: L.esc, reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); const qe = await col('tjoequipa').doc(uid).get(); r.convoc = qe.exists ? ids(qe.data().retrato) : null; }
+    const lobbyDoc = ja && ja.lobby ? await col('tjolobby').doc(ja.lobby).get() : null;
+    if (lobbyDoc && lobbyDoc.exists) { // à espera (se o lobby já não existe e há edição, é porque o torneio arrancou)
+      const l = lobbyDoc;
+      { const L = l.data(), d = C.decidir({ tipo, abreEm: L.abreEm, reais: Object.keys(L.membros).length }, agora); Object.assign(r, { estado: 'espera', esc: L.esc, reais: Object.keys(L.membros).length, arrancaEm: d.arrancaEm }); const qe = await col('tjoequipa').doc(uid).get(); r.convoc = qe.exists ? ids(qe.data().retrato) : null; }
     } else if (ja && ja.ed) {
       const eRef = col('tjo').doc(ja.ed), e = await eRef.get();
       if (e.exists) {
@@ -182,7 +186,7 @@ exports.tojArrancar = onSchedule({ region: REGION, schedule: 'every 5 minutes', 
         tx.set(eRef, Object.assign(ed, { porque: p.porque, nomes, rondas: ed.rondas.map(C.dePares), jogadas: [], fim: false, elim: {}, criada: FieldValue.serverTimestamp() }));
         membros.forEach((m) => tx.set(eRef.collection('equipas').doc(chaveU(m.uid)), { retrato: eqs[m.uid], base: eqs[m.uid] }));
         ed.ia.forEach((k) => tx.set(eRef.collection('equipas').doc(k), { retrato: iaRet[k], base: iaRet[k] }));
-        uids.forEach((u) => tx.set(col('tjoinsc').doc(u), { [p.L.tipo]: { ed: eId, desde: agora } }, { merge: true }));
+        uids.forEach((u) => tx.set(col('tjoinsc').doc(u), { [p.L.tipo]: { ed: eId, desde: agora } }, { mergeFields: [p.L.tipo] })); // troca o campo todo: sem «lobby» antigo, o ecrã vê a edição
         tx.delete(lRef);
       });
       console.log('TJO arrancou', p.id, p.porque, membros.length + ' reais');
