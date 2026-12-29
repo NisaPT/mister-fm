@@ -8,6 +8,7 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { getAuth } = require('firebase-admin/auth');
 if (!getApps().length) initializeApp();
 
 const REGION = 'europe-west1';
@@ -96,11 +97,20 @@ exports.mundoDenunciar = onCall({ region: REGION, enforceAppCheck: require('./ap
   const todas = await dbm().collection('denuncias').where('de', '==', uid).limit(200).get();
   const hoje = { docs: todas.docs.filter((d) => d.data().em && d.data().em.toMillis() > desde.getTime()) }; hoje.size = hoje.docs.length;
   if (hoje.size >= MAX_DENUNCIAS_DIA) throw new HttpsError('resource-exhausted', 'Já fizeste muitas denúncias hoje.');
-  if (hoje.docs.some((d) => d.data().club === club)) return { ok: true, repetida: true };
+  // v280 (M9): uma denúncia por conta e clube, para sempre (antes repetia-se passadas 24 h e 3 contas escondiam qualquer clube)
+  if (todas.docs.some((d) => d.data().club === club)) return { ok: true, repetida: true };
   await dbm().collection('denuncias').add({ de: uid, club, motivo, em: FieldValue.serverTimestamp(), estado: 'nova' });
   const cRef = dbm().collection('clubes').doc(String(club)), n = await dbm().collection('denuncias').where('club', '==', club).where('estado', '==', 'nova').get();
-  const contas = new Set(n.docs.map((d) => d.data().de));
-  if (contas.size >= 3) await cRef.set({ oculto: true }, { merge: true });
+  // v280 (M9): só contam contas com mais de 3 dias (contas criadas de propósito não escondem clubes)
+  const quem = Array.from(new Set(n.docs.map((d) => d.data().de))), velhas = new Set();
+  await Promise.all(quem.map(async (u) => { try { const c = Date.parse((await getAuth().getUser(u)).metadata.creationTime); if (Date.now() - c > 3 * 86400e3) velhas.add(u); } catch (e) { /* conta apagada: não conta */ } }));
+  if (velhas.size >= 3) {
+    const c = await cRef.get();
+    if (!(c.exists && c.data().oculto)) { // alerta uma só vez por clube
+      await cRef.set({ oculto: true, alertado: true }, { merge: true });
+      console.error('MOD_ALERTA clube ' + club + ' escondido por ' + velhas.size + ' denúncias (rever com modLista/modRever)');
+    }
+  }
   return { ok: true };
 });
 
