@@ -8916,7 +8916,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v280'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -13932,7 +13932,7 @@ if (typeof module !== 'undefined') module.exports = G;
   function tacClub() { return U.tor ? U.tor.c : myClub(); }
   function torEnd() { if (!U.tor) return; U.tor = null; U.tsel = null; try { delete S()._sq.tor; } catch (e) { } }
   function onlTat(tipo) {
-    var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo]; if (!st || !st.convoc) return;
+    var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo]; if (!st || !st.convoc) { toast('Não consegui abrir a tática do torneio. Toca em «Tentar de novo» ou volta daqui a pouco.', true); onlLoad(true); return; } // v281: antes não fazia nada
     var real = myClub(), ok = {}, sv = null; st.convoc.forEach(function (i) { ok[i] = 1; });
     var sq = G.squad(real.id).filter(function (p) { return ok[p.id]; }).map(function (p) { var q = Object.create(p); q.inj = 0; q.sus = 0; q.call = -1; return q; }); // no torneio não há lesões nem castigos
     S()._sq.tor = sq;
