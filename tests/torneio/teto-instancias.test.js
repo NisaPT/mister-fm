@@ -12,3 +12,10 @@ test('todas as funções têm maxInstances (global 10; tjv* e admobSSV mantêm o
   assert.equal(e.tjvJogar.__endpoint.maxInstances, 20);
   nomes.filter((k) => !/^tjv|admobSSV/.test(k)).forEach((k) => assert.equal(e[k].__endpoint.maxInstances, 10, k));
 });
+
+// M8: toda a consulta com igualdade + desigualdade/ordenação precisa de índice composto declarado (o emulador não o exige).
+test('índice composto das denúncias (de + emMs) está declarado e ligado no firebase.json', () => {
+  const fs = require('fs'), path = require('path'), raiz = path.join(__dirname, '../..');
+  const cfg = JSON.parse(fs.readFileSync(path.join(raiz, 'firebase.json'), 'utf8')), idx = JSON.parse(fs.readFileSync(path.join(raiz, cfg.firestore.indexes), 'utf8'));
+  assert.ok(idx.indexes.some((i) => i.collectionGroup === 'denuncias_salas' && i.fields.map((f) => f.fieldPath).join() === 'de,emMs'));
+});
