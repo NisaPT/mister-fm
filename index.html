@@ -10553,7 +10553,12 @@ if (typeof module !== 'undefined') module.exports = G;
   }
   function acctPanel() {
     var A = AUTH(), u = A && A.user && A.user(); if (!u || u.anon) return '';
-    return '<div class="panel"><h3>👤 Conta</h3><p class="dim" style="margin:0 0 8px">' + (u.prov === 'google' ? 'Google' : 'Email') + ': <b>' + esc(u.email || u.name || 'sem email') + '</b>. Os jogos gravados ficam nesta conta.</p>' +
+    var met = u.prov === 'google' ? 'Google' : u.prov === 'password' ? 'Email e palavra-passe' : 'Outro',
+      id = u.uid ? String(u.uid).slice(-6).toUpperCase() : '—', nm = u.name ? '<div>Nome: <b>' + esc(u.name) + '</b></div>' : '';
+    return '<div class="panel"><h3>👤 Conta</h3><div class="dim" style="margin:0 0 8px;line-height:1.5">' + nm +
+      '<div>Método de entrada: <b>' + met + '</b></div><div>Email: <b>' + esc(u.email || 'sem email') + '</b></div>' +
+      '<div>ID da conta: <b style="font-family:monospace;letter-spacing:1px">…' + esc(id) + '</b> <small>(só tu o vês)</small></div>' +
+      '<div>Os jogos gravados ficam nesta conta.</div></div>' +
       '<div class="row"><button class="bad" data-act="delacct">Apagar conta</button></div></div>';
   }
   function delAcctModal() {
