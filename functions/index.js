@@ -4,7 +4,10 @@ const { onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { setGlobalOptions } = require('firebase-functions/v2');
 initializeApp();
+// v280 (M5): teto de instâncias por função (as que já têm o seu, como tjv* e admobSSV, mantêm-no). Limita o custo se um ciclo de pedidos fugir ao controlo.
+setGlobalOptions({ maxInstances: 10 });
 
 exports.avisarVez = onDocumentUpdated({ document: 'rooms/{code}', region: 'europe-west1' }, async (ev) => {
   const a = ev.data.before.data() || {}, b = ev.data.after.data() || {};
