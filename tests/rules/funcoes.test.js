@@ -30,6 +30,7 @@ test('M5: apagarConta limpa denúncias, privado, histórico, outros caminhos e a
   await db.doc('mundo/w1/historico/1').set({ epoca: 1, treinadores: [{ club: 7, nome: 'Bruno', club_nome: 'X' }, { club: 8, nome: 'Outro', club_nome: 'Y' }] });
   for (const c of ['tjoequipa', 'tjoinsc', 'tjorevisao', 'tjopremios']) { await db.doc('mundo/w1/' + c + '/u2').set({ x: 1 }); await db.doc('mundo/w1/' + c + '/u1').set({ x: 1 }); }
   await db.doc('mundo/w1/tjolobby/taca_E1').set({ tipo: 'taca', membros: { u2: { nome: 'X' }, u1: { nome: 'Y' } } });
+  await db.doc('mundo/w1/tjolobby/camp_E1').set({ tipo: 'camp', membros: { u2: { nome: 'X' } } }); // fica sem membros: apaga-se, como o tojSair
   await db.doc('data/users/u2/saves/m/j1').set({ id: 'j1' });
   await db.doc('data/users/u2/outro').set({ a: 1 });
   await fn('conta').apagarConta.run({ auth: { uid: 'u2', token: { auth_time: agora(), ...G } }, data: { rooms: ['SALA1'] } });
@@ -45,6 +46,7 @@ test('M5: apagarConta limpa denúncias, privado, histórico, outros caminhos e a
   assert.equal((await db.doc('mundo/w1/privado/u2').get()).exists, false);
   for (const c of ['tjoequipa', 'tjoinsc', 'tjorevisao', 'tjopremios']) { assert.equal((await db.doc('mundo/w1/' + c + '/u2').get()).exists, false, c); assert.equal((await db.doc('mundo/w1/' + c + '/u1').get()).exists, true, c + ' de outra conta'); }
   assert.deepEqual(Object.keys((await db.doc('mundo/w1/tjolobby/taca_E1').get()).data().membros), ['u1']);
+  assert.equal((await db.doc('mundo/w1/tjolobby/camp_E1').get()).exists, false);
   assert.equal((await db.doc('mundo/w1/clubes/7').get()).exists, false);
   const h = (await db.doc('mundo/w1/historico/1').get()).data().treinadores;
   assert.equal(h[0].nome, 'Treinador'); assert.equal(h[1].nome, 'Outro');
