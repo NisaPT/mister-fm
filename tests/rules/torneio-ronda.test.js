@@ -31,3 +31,12 @@ test('ronda jogada por duas execuções ao mesmo tempo: uma só gravação por r
   assert.equal(pr.lista.length, 1, 'troféu não duplicado');
   assert.equal(pr.lista[0].em, C.rondaEm(ed.primeiraEm, 4), 'hora do troféu é determinista');
 });
+
+test('M2/M7: revisão de equipa fica numa fila; nomes de jogadores com palavras proibidas são apanhados', async () => {
+  const v = { media: 165.2, escalao: 'E1', retrato: { clube: 'Teste' } };
+  await T._marcarRevisao('uRev', v, 'inscricao');
+  const d = (await col('tjorevisao').doc('uRev').get()).data();
+  assert.equal(d.estado, 'pendente'); assert.equal(d.media, 165.2); assert.equal(d.motivo, 'inscricao');
+  assert.equal(T._nomeMau({ jogadores: [{ fn: 'João', ln: 'Silva' }] }), false);
+  assert.equal(T._nomeMau({ jogadores: [{ fn: 'João', ln: '<b>x</b>' }] }), true);
+});
