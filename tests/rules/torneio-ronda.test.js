@@ -40,3 +40,15 @@ test('M2/M7: revisão de equipa fica numa fila; nomes de jogadores com palavras 
   assert.equal(T._nomeMau({ jogadores: [{ fn: 'João', ln: 'Silva' }] }), false);
   assert.equal(T._nomeMau({ jogadores: [{ fn: 'João', ln: '<b>x</b>' }] }), true);
 });
+
+test('M4: passado o tempo total, as ações das contas que faltam não são apagadas (ficam para a jornada seguinte)', async () => {
+  const M = require('../../functions/mundo-sim.js');
+  await col('acoes').doc('uA').set({ lote: [{ f: 'upgrade', a: [] }] });
+  await col('acoes').doc('uB').set({ lote: [{ f: 'upgrade', a: [] }] });
+  process.env.MUNDO_ORC_TOTAL_MS = '-1'; // prazo já esgotado (só vale com o emulador ligado)
+  await db.doc('mundo/w1/reservas/123').set({ uid: 'uA' });
+  const apagar = []; const Gf = { S: { clubs: [], players: [] }, seedRnd() {}, dmDia() {} };
+  try { await M._aplicarAcoes(Gf, {}, {}, {}, apagar, 1); } finally { delete process.env.MUNDO_ORC_TOTAL_MS; }
+  assert.equal(apagar.filter((r) => r.path.includes('/acoes/')).length, 0, 'nenhum doc de ações marcado para apagar');
+  assert.equal(apagar.filter((r) => r.path.includes('/reservas/')).length, 0, 'a reserva da conta adiada mantém-se');
+});
