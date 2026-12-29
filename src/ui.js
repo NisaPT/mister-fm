@@ -1630,7 +1630,7 @@ var APP_V='v278'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (/operation-not-allowed/.test(c)) return 'Este método de entrada não está ativo.';
     if (/unauthorized-domain/.test(c)) return 'Este endereço não está autorizado no Firebase.';
     if (/requires-recent-login/.test(c)) return 'Por segurança, entra outra vez e repete.';
-    if (/functions\/(unavailable|internal|deadline-exceeded|resource-exhausted)|app-check|appcheck/.test(c)) return 'O servidor não respondeu e a conta pode não ter ficado apagada. Confirma a ligação e repete 'Apagar conta'.'; // v280
+    if (/functions\/(unavailable|internal|deadline-exceeded|resource-exhausted)|app-check|appcheck/.test(c)) return 'O servidor não respondeu e a conta pode não ter ficado apagada. Confirma a ligação e repete «Apagar conta».'; // seguimento M1
     return 'Não consegui: ' + ((e && e.message) || e);
   }
   function acctPanel() {
