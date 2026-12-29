@@ -143,13 +143,15 @@ function taçaPares(G, dono, estat) {
 async function aplicarAcoes(G, dono, resultados, estat, apagar, tick) {
   try { await aplicarAcoes1(G, dono, resultados, estat, apagar, tick); } finally { G.seedRnd(null); } // v180: a semente nunca fica ligada ao resto da simulação, mesmo com erro
 }
-const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = 400000; // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
+const ORC_CONTA_MS = 2000, ORC_TOTAL_MS = () => (process.env.MUNDO_ORC_TOTAL_MS !== undefined ? +process.env.MUNDO_ORC_TOTAL_MS : 400000); // v195: ~2 s por conta e 400 s para todas (a função tem 540 s)
 async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
-  const prazo = Date.now() + ORC_TOTAL_MS;
+  const prazo = Date.now() + ORC_TOTAL_MS(); let adiadas = 0;
   const S = G.S, snap = await dbm().collection('acoes').get(), perm = permitidas(G), livres = {};
   // v191: reservas de livres (functions/mundo.js mundoReservar): ficam até ao fim do passo e libertam-se depois de o mundo ser gravado (aplicadas ou falhadas)
   const reservas = {}; (await dbm().collection('reservas').get()).forEach((d) => { reservas[d.id] = d.data().uid; apagar.push(d.ref); });
   for (const d of snap.docs) {
+    // v280 (M4): passado o tempo total, as contas que faltam NÃO perdem as ações: ficam por apagar e aplicam-se na jornada seguinte (antes eram apagadas sem serem aplicadas)
+    if (Date.now() > prazo) { adiadas++; continue; }
     const x = d.data(), uid = d.id, clube = Object.keys(dono).filter((c) => dono[c].uid === uid)[0];
     if (clube == null) { apagar.push(d.ref); continue; }
     const c = S.clubs[+clube], hIdx = c.human, falhas = [];
@@ -195,6 +197,7 @@ async function aplicarAcoes1(G, dono, resultados, estat, apagar, tick) {
     falhas.length = Math.min(falhas.length, 20); falhas.slice(0, 5).forEach((t) => resultados[uid].push(t));
     apagar.push(d.ref); // só se apaga depois de o mundo ser gravado (se o passo falhar, as ações repetem-se e o ledger com id fixo não cobra duas vezes)
   }
+  if (adiadas) console.error('MUNDO_ALERTA ' + adiadas + ' conta(s) com ações adiadas para a jornada seguinte (tempo esgotado)');
 }
 // v162: vídeos recompensados do Mundo Livre. O servidor (functions/anuncios.js) conta e confirma cada vídeo e deixa um registo mundo/w1/videos/{uid} = { n };
 // aqui o dinheiro (15% da TV semanal, 500 a 20 000 €) é creditado ao clube do treinador com a função do motor, nunca por ação do cliente (adCash* está em NEGADAS).
@@ -382,7 +385,15 @@ exports._permitidas = permitidas; exports._ACOES_OK = ACOES_OK; exports._RECUSAD
 
 // A cada 15 minutos: quem escolheu clube entra no mundo (e quem saiu, sai) sem esperar pela jornada (09:00 ou 20:00), para poder jogar logo durante o dia.
 // Só trabalha de verdade quando há diferenças (a verificação é uma leitura barata).
+// v280 (M4): não corre na janela das jornadas (08:55-09:10 e 19:55-20:10 em Lisboa): era a mesma hora do mundoPasso e podia apanhar a trava primeiro
+const naJanelaJornada = (agora) => {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(agora || new Date()).reduce((o, x) => { o[x.type] = x.value; return o; }, {});
+  const m = (+p.hour % 24) * 60 + +p.minute;
+  return [9, 20].some((h) => m >= h * 60 - 5 && m <= h * 60 + 10);
+};
+exports._naJanelaJornada = naJanelaJornada; exports._aplicarAcoes = aplicarAcoes;
 exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+  if (naJanelaJornada()) return;
   const m = await estado().doc('meta').get(), snap = await dbm().collection('clubes').get(), want = [];
   snap.forEach((d) => { if (d.data().uid) want.push(+d.id); });
   want.sort((a, b) => a - b);
@@ -397,7 +408,16 @@ exports.mundoJuntar = onSchedule({ region: REGION, schedule: 'every 15 minutes',
 exports.mundoPasso = onSchedule({ region: REGION, schedule: '0 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
   const slot = hojeLisboa() + 'T' + horaJornada().slice(0, 2); // ex. 2026-12-20T09: cada horário joga no máximo uma vez
   let r = await passo({ slot });
-  for (let i = 0; i < 6 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // o "juntar" pode estar a correr: tenta outra vez
+  for (let i = 0; i < 12 && r && r.ok === false; i++) { await new Promise((ok) => setTimeout(ok, 30000)); r = await passo({ slot }); } // v280: espera até 6 min (antes 3); depois o mundoRecuperar volta a tentar // o "juntar" pode estar a correr: tenta outra vez
   if (!r || r.ok === false) console.error('MUNDO_ALERTA jornada ' + slot + ' não foi jogada: ' + JSON.stringify(r));
   console.log('Mundo Livre passo:', JSON.stringify(r));
+});
+
+// v280 (M4): recuperação da jornada. Se o mundoPasso falhou (trava ocupada, erro, instância perdida), volta a tentar a jornada do horário às 09:20 e às 20:20 e outra vez 20 minutos depois.
+// O `slot` garante que uma jornada já jogada nunca se joga duas vezes (passo devolve «jogado»).
+exports.mundoRecuperar = onSchedule({ region: REGION, schedule: '20,40 9,20 * * *', timeZone: 'Europe/Lisbon', memory: '2GiB', timeoutSeconds: 540, retryCount: 0 }, async () => {
+  const slot = hojeLisboa() + 'T' + horaJornada().slice(0, 2);
+  const r = await passo({ slot });
+  if (r && r.ok === true && !r.ignorado) console.error('MUNDO_ALERTA jornada ' + slot + ' recuperada pelo mundoRecuperar (o mundoPasso não a jogou)');
+  else if (!r || r.ok === false) console.error('MUNDO_ALERTA jornada ' + slot + ' continua por jogar: ' + JSON.stringify(r));
 });
