@@ -52,3 +52,22 @@ test('M4: passado o tempo total, as ações das contas que faltam não são apag
   assert.equal(apagar.filter((r) => r.path.includes('/acoes/')).length, 0, 'nenhum doc de ações marcado para apagar');
   assert.equal(apagar.filter((r) => r.path.includes('/reservas/')).length, 0, 'a reserva da conta adiada mantém-se');
 });
+
+test('M4: conta cortada a meio guarda só as ações que faltam; e a conta mais antiga vai primeiro', async () => {
+  const M = require('../../functions/mundo-sim.js');
+  const { Timestamp } = fr('firebase-admin/firestore');
+  for (const n of ['acoes', 'reservas']) for (const d of (await col(n).get()).docs) await d.ref.delete(); // limpa o que o teste anterior deixou
+  const lote = [{ f: 'upgrade', a: [] }, { f: 'upgrade', a: [] }, { f: 'upgrade', a: [] }];
+  await col('acoes').doc('uNova').set({ lote, em: Timestamp.fromMillis(2000) });
+  await col('acoes').doc('uVelha').set({ lote, em: Timestamp.fromMillis(1000) });
+  process.env.MUNDO_ORC_CONTA_MS = '-1'; process.env.MUNDO_ORC_TOTAL_MS = '1000000';
+  const ordem = []; const apagar = [], resultados = {};
+  const Gf = { S: { clubs: [{ id: 0, human: 0 }, { id: 1, human: 0 }], players: [] }, seedRnd(k) { if (k) ordem.push(k.split('|')[0]); }, dmDia() {} };
+  try { await M._aplicarAcoes(Gf, { 0: { uid: 'uNova' }, 1: { uid: 'uVelha' } }, resultados, {}, apagar, 1); } finally { delete process.env.MUNDO_ORC_CONTA_MS; delete process.env.MUNDO_ORC_TOTAL_MS; }
+  assert.equal(ordem[0], 'uVelha', 'a conta mais antiga é a primeira');
+  const a = apagar.filter((r) => r.path.includes('/acoes/'));
+  assert.equal(a.length, 2);
+  for (const r of a) await r.delete();
+  const d = (await col('acoes').doc('uVelha').get());
+  assert.ok(d.exists, 'o doc não foi apagado'); assert.equal(d.data().lote.length, 3, 'as ações que faltam mantêm-se');
+});
