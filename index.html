@@ -2244,6 +2244,8 @@ span.fg { font-family: 'TwemojiFlags', 'Apple Color Emoji', 'Segoe UI Emoji', 'N
 
 /* v145: sem animações de entrada num redesenho suave (nova mensagem) */
 body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; transition: none !important; }
+/* v284: redesenho suave (nova mensagem): as animações de entrada ficam desligadas até ao próximo redesenho normal, para o ecrã não voltar a «aparecer» */
+body.softin .nx-head, body.softin .nx-msg, body.softin .nx-in-anim, body.softin .nx-card, body.softin .nx-pc, body.softin .nx-mv, body.softin .nx-tabs button, body.softin .hm-in, body.softin .sbin { animation: none !important; }
 
 /* v146: Loja e Ouro Mister */
 .shop-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -8925,7 +8927,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v283'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v284'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9746,6 +9748,7 @@ if (typeof module !== 'undefined') module.exports = G;
   }); })();
   function render() {
     var app = $('#app');
+    if (!SOFT) document.body.classList.remove('softin');
     if (U.screen === 'deleting') return;
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
@@ -11587,8 +11590,12 @@ if (typeof module !== 'undefined') module.exports = G;
     U.dt = setTimeout(autoTick, 1100);
   }
   // v145: redesenha sem repetir as animações de entrada (antes o ecrã inteiro piscava a cada mensagem nova)
+  // v284: causa do «pisco»: ao tirar a classe noanim as animações de entrada (nxup/hmup) começavam do zero e o ecrã inteiro voltava a aparecer.
+  // Agora o redesenho suave deixa a classe softin (só anula as animações de entrada) até ao próximo redesenho normal (mudar de ecrã/menu)
+  var SOFT = false;
   function softRender() {
-    var b = document.body; b.classList.add('noanim'); render();
+    var b = document.body; b.classList.add('noanim', 'softin'); SOFT = true;
+    try { render(); } finally { SOFT = false; }
     requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.remove('noanim'); }); });
   }
   function autoStart() { if (U.dt) clearTimeout(U.dt); if (U.autoOn && S().humans.length === 1 && U.screen === 'game') U.dt = setTimeout(autoTick, 700); }
