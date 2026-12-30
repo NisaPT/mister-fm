@@ -2546,7 +2546,7 @@ var APP_V='v287'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var h = H(), c = myClub(); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Carteira</h2>' +
       '<div class="wal-g"><div><i>💰</i><span>Dinheiro do clube</span><b>' + money(c.bal) + '</b></div><div class="gold">' + GCOIN + '<span>Moedas Mister</span><b>' + G.mmOf(h) + '</b></div></div>' +
-      '<div class="wal-how"><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul></div>' +
+      '<div class="wal-how"><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul>' + (U.mundo ? '<p class="dim">No Modo Online as moedas não se gastam: mudar o nome de um jogador é grátis, o nome do clube é pedido com Ouro, e não há mudança de posição nem corte de salário.</p>' : '') + '</div>' +
       (U.mundo ? '' : '<button class="pri" data-act="clren">🔤 Mudar o nome do clube</button>') + '</div></div>');
   }
   function openClubName() {
