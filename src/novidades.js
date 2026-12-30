@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 294, n: [['🔭', 'Olheiros mais misteriosos', 'Os jovens que os olheiros trazem mostram só o potencial. A qualidade, o valor e o salário aparecem como «?» até os contratares.']] },
   { v: 293, n: [['🎖', 'Cosméticos à vista', 'Os selos e molduras que ganhas nos cofres aparecem no emblema do teu clube, e a cor do mês aparece no equipamento nos jogos.']] },
   { v: 292, n: [['🗄', 'Cofre com arte nova', 'A janela do cofre ganhou a imagem do cofre, mostra o prémio que saiu e a tua coleção de cosméticos do mês.']] },
   { v: 291, n: [['🗄', 'Cofres de evento', 'De 3 em 3 dias há um evento novo com uma missão simples. Joga, cumpre a missão e ganha cofres grátis com um prémio surpresa. Vês as hipóteses antes de abrir. Os cofres não se compram nem se trocam.']] },

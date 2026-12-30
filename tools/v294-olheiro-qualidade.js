@@ -28,6 +28,7 @@ const { chromium } = require('playwright');
     const f = await p.evaluate(() => { const m = document.querySelector('.pc3'); return m ? { ring: (m.querySelector('.ovt') || {}).textContent, txt: m.textContent } : null; });
     ok(f && f.ring === '?', n + ': ficha com ? no anel (' + (f && f.ring) + ')');
     ok(f && /só se veem depois de contratar/.test(f.txt), n + ': ficha explica que atributos ficam escondidos');
+    ok(f && !/\d[\d\s.,]*\s?(M€|mil €|€)\s*\/?\s*sem/.test(f.txt.replace(/Luvas.*/, '')) && /Valor de mercado\?/.test(f.txt) && /Pede cerca de \?\/semana/.test(f.txt), n + ': Gestão mostra ? no valor de mercado e no salário pedido');
     await p.screenshot({ path: '/tmp/v294-' + n + '-ficha.png' });
     ok(!errs.length, n + ': sem erros JS ' + errs.join('|')); await ctx.close();
   }

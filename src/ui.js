@@ -1,4 +1,4 @@
-var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v294'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3566,7 +3566,7 @@ var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + (shy ? '?' : money(p.val)) + '</b></div></div></div></header>' + tabs +
       '<div class="pbody">' +
       '<section class="s1"><h4>Perfil de jogo</h4>' + (shy ? '<p class="dim">A qualidade e os atributos só se veem depois de contratar o jovem.</p>' : radarSVG(at, labels)) +
-        '<div class="kv3"><div class="wide2 kvn"><small>Nacionalidade</small><b>' + flagH(p.nat) + ' ' + esc((G.NAT_PT && G.NAT_PT[p.nat]) || p.nat) + '</b></div>' + bdayCell(p) + '<div><small>Salário</small><b>' + money(p.wage) + '/sem</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
+        '<div class="kv3"><div class="wide2 kvn"><small>Nacionalidade</small><b>' + flagH(p.nat) + ' ' + esc((G.NAT_PT && G.NAT_PT[p.nat]) || p.nat) + '</b></div>' + bdayCell(p) + '<div><small>Salário</small><b>' + (shy ? '?' : money(p.wage) + '/sem') + '</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
         (p.club >= 0 && !mine ? '<div><small>Preço pedido</small><b>' + (club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) + '</b></div>' : '') +
         '<div><small>Pé</small><b>' + D.foot + ' · fraco ' + '★'.repeat(D.wf) + '☆'.repeat(5 - D.wf) + '</b></div>' + (D.sec.length ? '<div class="wide2"><small>Também joga</small><b>' + D.sec.map(function (x) { return G.POS_PT[x]; }).join(', ') + '</b></div>' : '') + '</div>' +
         gauge('Forma física', p.fit, p.fit >= 80 ? 'a4' : p.fit >= 60 ? 'a3' : 'a1') + gauge('Moral', p.mor, p.mor >= 75 ? 'a4' : p.mor >= 50 ? 'a3' : 'a1') + (contractRows(p) ? '<table class="crow">' + contractRows(p) + '</table>' : '') + '</section>' +
@@ -3603,7 +3603,7 @@ var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // v100: separador Gestão da ficha: nacionalidade, contrato (tempo que falta, salário, cláusulas) e valor
   function mgtSection(p, mine, lout) {
-    var NP = G.NAT_PT || {}, cl = p.club >= 0 ? club(p.club) : null, L = ctLeft(p), D = G.detail(p), ag = G.agentOf(p);
+    var shy = !!(p.pros && p.club < 0), NP = G.NAT_PT || {}, cl = p.club >= 0 ? club(p.club) : null, L = ctLeft(p), D = G.detail(p), ag = G.agentOf(p);
     var cell = function (l, v, w) { return '<div' + (w ? ' class="wide2"' : '') + '><small>' + l + '</small><b>' + v + '</b></div>'; };
     var h = '<section class="s4"><h4>Gestão</h4><div class="gst">' +
       cell('Nacionalidade', flagH(p.nat) + ' ' + esc(NP[p.nat] || p.nat), 1) +
@@ -3615,8 +3615,8 @@ var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         cell('Cláusula de rescisão', p.rc ? money(p.rc) : 'Sem') + cell('Aumento anual', p.raise ? '+' + p.raise + '%' : 'Sem') +
         cell('Promessa', p.role ? G.ROLE_PT[p.role] : 'Sem') + cell('Venda futura', p.so ? p.so.pct + '% para o ' + esc(club(p.so.c).name) : 'Sem');
       if (p.own >= 0 && p.own !== p.club) h += cell('Emprestado por', esc(club(p.own).name) + ' até ao fim da época', 1);
-    } else h += '<div class="wide2 dim">Jogador livre: sem contrato. Pede cerca de ' + money(G.wageDemand(p, myClub().id)) + '/semana.</div>';
-    h += cell('Valor de mercado', money(p.val)) + (p.club >= 0 && !mine && !lout ? cell('Preço pedido', club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) : '') +
+    } else h += '<div class="wide2 dim">Jogador livre: sem contrato. Pede cerca de ' + (shy ? '?' : money(G.wageDemand(p, myClub().id))) + '/semana.</div>';
+    h += cell('Valor de mercado', shy ? '?' : money(p.val)) + (p.club >= 0 && !mine && !lout ? cell('Preço pedido', club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) : '') +
       cell('Agente', '🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível'), 1) + '</div>' +
       (mine ? '<p class="dim">Para renovar ou pedir aumento usa os botões em baixo.</p>' : '') + '</section>';
     return h;
@@ -3655,6 +3655,7 @@ var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
         '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
     }
+    if (p.club < 0 && p.pros) return '<p class="dim">Jovem do olheiro: contrata-o ou dispensa-o em <b>Academia → Olheiros</b>. Salário e valor só se veem depois de contratar.</p>';
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
     if (p.sched) return '<div class="trialbox">📅 <b>Transferência agendada</b> para o ' + esc(club(p.sched.to).name) + ' · concretiza-se na reabertura do mercado.</div><div class="row">' + wb + '</div>';
     if (p.club >= 0 && G.onTrial(p)) return '<div class="trialbox">🧪 <b>À experiência</b> no ' + esc(club(p.trial.c).name) + ' · só pode receber propostas daqui a ' + Math.max(1, p.trial.end - G.nowT()) + ' semana' + (Math.max(1, p.trial.end - G.nowT()) === 1 ? '' : 's') + '.</div><div class="row">' + wb + '</div>';
