@@ -5,6 +5,8 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 282, n: [['📋', 'Sorteio, jogos e classificação à mão', 'Na Taça e no Campeonato online há um botão que te leva ao sorteio, aos resultados, à classificação e aos marcadores.'], ['🎯', 'Tática do torneio com a equipa completa', 'Se um convocado já saiu do teu plantel, a tática do torneio continua a funcionar com a convocatória que escolheste.']] },
+  { v: 281, n: [['🔄', 'Torneios online mais fiáveis', 'Se a ligação falhar, aparece «Tentar de novo». Vês os lances do teu último jogo e o cartão da taça ficou mais claro.']] },
   { v: 278, n: [['🏆', 'Fim de jogo com emoção', 'Ao apitar o fim vês logo VITÓRIA, EMPATE ou DERROTA, os golos, o homem do jogo e o que diz o treinador. As contas ficam no botão «Contas e evolução».'], ['👕', 'Camisolas no campo', 'Os jogadores têm a camisola do clube com o número. A ★ dourada marca o craque, o C o capitão e um anel avisa quem veio com pouca forma.'], ['📱', 'Mais espaço no telemóvel deitado', 'O cabeçalho ficou mais fino e a Tática mostra o relvado inteiro.']] },
   { v: 277, n: [['❓', 'Menus mais limpos', 'As explicações saíram dos menus e estão todas no botão «?». Os Torneios online também ficaram mais simples.']] },
   { v: 276, n: [['🎲', 'Sorteio e aviso nos Torneios online', 'Vê o sorteio da taça e do campeonato e recebe um número vermelho no ícone dos Torneios online quando há novidades.']] },

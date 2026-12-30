@@ -1,4 +1,4 @@
-var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v282'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4916,8 +4916,8 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var ONL_ESC = [['E1', 115, 'Elite'], ['E2', 90, 'Alto'], ['E3', 65, 'Médio'], ['E4', 0, 'Base']];
   function onlEscDe(media) { for (var i = 0; i < ONL_ESC.length; i++) if (media >= ONL_ESC[i][1]) return ONL_ESC[i]; return ONL_ESC[3]; }
   // retrato da equipa do solo (só leitura): onze (completado sem mexer no jogo), suplentes e plantel até 34
-  function onlRetrato(ids) { // ids (opcional): convocatória; só estes jogadores entram no retrato
-    var c = myClub(), sq = G.squad(c.id).slice(), by = {}; if (ids) { var okI = {}; ids.forEach(function (i) { okI[i] = 1; }); sq = sq.filter(function (p) { return okI[p.id]; }); } sq.forEach(function (p) { by[p.id] = p; });
+  function onlRetrato(ids, extra) { // ids (opcional): convocatória; só estes jogadores entram no retrato. extra: convocados que já não estão no plantel do solo (vêm do servidor)
+    var c = myClub(), sq = G.squad(c.id).slice(), by = {}; if (ids) { var okI = {}; ids.forEach(function (i) { okI[i] = 1; }); sq = sq.filter(function (p) { return okI[p.id]; }); if (extra) { var have = {}; sq.forEach(function (p) { have[p.id] = 1; }); extra.forEach(function (p) { if (okI[p.id] && !have[p.id]) sq.push(p); }); } } sq.forEach(function (p) { by[p.id] = p; });
     var slots = G.FORMATIONS[c.tac.form] || [], used = {}, xi = (c.tac.xi || []).slice(0, slots.length).map(function (id) { if (by[id] && !used[id]) { used[id] = 1; return id; } return -1; });
     while (xi.length < slots.length) xi.push(-1);
     xi = xi.map(function (id, i) { if (id >= 0) return id; var best = null, bv = -1; sq.forEach(function (p) { if (used[p.id]) return; var v = p.ca * G.posFit(p, slots[i]); if (v > bv) { bv = v; best = p; } }); if (best) { used[best.id] = 1; return best.id; } return -1; });
@@ -5001,11 +5001,21 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function onlDia(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + onlHora(ms); }
   function onlRest(ms) { var s = Math.max(0, Math.round((ms - Date.now()) / 60000)), d = Math.floor(s / 1440), h = Math.floor((s % 1440) / 60); return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + (s % 60) + ' min' : s + ' min'; }
   // modo: 'enter' (inscrever), 'leave' (sair antes de arrancar) ou 'team' (atualizar o retrato; depois de arrancar só até 30 min antes do jogo)
+  // v282: convocados que já não estão no plantel do solo (vendidos, reformados, jogo novo) voltam da cópia guardada no servidor, para a equipa do torneio não ficar abaixo de 18
+  function onlFaltam(st) {
+    var live = {}; G.squad(myClub().id).forEach(function (p) { live[p.id] = 1; });
+    return ((st && st.convocJog) || []).filter(function (j) { return !live[j.id]; }).map(function (j) { var q = { id: j.id, fn: j.fn, ln: j.ln, nat: j.nat, pos: j.pos, ca: j.ca, pa: j.pa || j.ca, age: j.age, fit: 100, mor: 70, inj: 0, sus: 0, call: -1 }; if (j.tal) q.tal = j.tal; return q; });
+  }
+  function onlConvAviso(st) { // devolve texto se a convocatória não dá para usar (servidor antigo ou convocados em falta sem cópia)
+    if (!st || !st.convoc) return '';
+    var n = G.squad(myClub().id).filter(function (p) { return st.convoc.indexOf(p.id) >= 0; }).length + onlFaltam(st).filter(function (p) { return st.convoc.indexOf(p.id) >= 0; }).length;
+    return n < CV_MIN ? 'A convocatória do torneio tem ' + st.convoc.length + ' jogadores, mas só ' + n + ' estão no teu plantel (saíram do clube ou o jogo foi reiniciado). Sai do torneio e inscreve-te de novo, se ainda for possível, ou fala com o apoio.' : '';
+  }
   function onlAct(tipo, modo, ids, ret) {
     var api = onlApi(); if (!api || ONL.busy) return; var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo];
     if (modo === 'team' && !ids && st && st.convoc) ids = st.convoc; // depois de arrancar a convocatória é fixa: só os convocados
     ONL.busy = tipo; ONL.err = ''; render();
-    var p = modo === 'leave' ? api.tojSair(tipo) : modo === 'team' ? api.tojEquipa(tipo, ret || onlRetrato(ids).retrato) : api.tojInscrever(tipo, onlRetrato(ids).retrato);
+    var p = modo === 'leave' ? api.tojSair(tipo) : modo === 'team' ? api.tojEquipa(tipo, ret || onlRetrato(ids, onlFaltam(st)).retrato) : api.tojInscrever(tipo, onlRetrato(ids).retrato);
     p.then(function () { ONL.busy = ''; toast(modo === 'leave' ? 'Saíste do torneio.' : modo === 'team' ? '✅ Tática do torneio guardada.' : '🏆 Inscrição feita!'); onlLoad(true); }, function (e) { ONL.busy = ''; ONL.err = (e && e.message) || 'Não deu para concluir.'; toast(ONL.err, true); render(); });
   }
   // v260: depois da inscrição a convocatória é fixa. O botão «Tática» abre o MESMO ecrã de Tática do solo (tabTactics), mas sobre uma cópia da tática
@@ -5016,9 +5026,10 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function onlTat(tipo) {
     var st = ONL.st && ONL.st.tipos && ONL.st.tipos[tipo]; if (!st || !st.convoc) { toast('Não consegui abrir a tática do torneio. Toca em «Tentar de novo» ou volta daqui a pouco.', true); onlLoad(true); return; } // v281: antes não fazia nada
     var real = myClub(), ok = {}, sv = null; st.convoc.forEach(function (i) { ok[i] = 1; });
-    var sq = G.squad(real.id).filter(function (p) { return ok[p.id]; }).map(function (p) { var q = Object.create(p); q.inj = 0; q.sus = 0; q.call = -1; return q; }); // no torneio não há lesões nem castigos
+    var falt = onlFaltam(st).filter(function (p) { return ok[p.id]; }), av = onlConvAviso(st); if (av) { toast(av, true); return; }
+    var sq = G.squad(real.id).filter(function (p) { return ok[p.id]; }).map(function (p) { var q = Object.create(p); q.inj = 0; q.sus = 0; q.call = -1; return q; }).concat(falt); // no torneio não há lesões nem castigos
     S()._sq.tor = sq;
-    var base = onlRetrato(st.convoc).retrato;
+    var base = onlRetrato(st.convoc, falt).retrato;
     try { sv = JSON.parse(localStorage.getItem(ontKey(tipo)) || 'null'); } catch (e) { sv = null; }
     var from = sv && G.FORMATIONS[sv.form] && Array.isArray(sv.xi) ? sv : base;
     var tac = { form: from.form, ment: ['def', 'bal', 'att'].indexOf(from.ment) >= 0 ? from.ment : 'bal', ins: Object.assign({}, G.INS_DEF, from.ins || base.ins || {}), xi: (from.xi || []).slice(), subs: (from.subs || []).slice(), auto: false, sp: { pen: -1, fk: -1, cor: -1 } };
@@ -5028,7 +5039,7 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function torSave() {
     var T = U.tor; if (!T) return; var c = T.c, n = G.FORMATIONS[c.tac.form].length, u = {}, full = c.tac.xi.length === n && c.tac.xi.every(function (i) { if (i < 0 || u[i]) return false; u[i] = 1; return true; });
     if (!full || T.n < n) { toast(T.n < n ? 'Faltam jogadores convocados no teu plantel para esta formação.' : 'O onze tem de ter 11 jogadores diferentes.', true); return; }
-    var st = ONL.st.tipos[T.tipo], r = onlRetrato(st.convoc).retrato; r.form = c.tac.form; r.ment = c.tac.ment; r.ins = Object.assign({}, c.tac.ins); r.xi = c.tac.xi.slice(); r.subs = c.tac.subs.filter(function (i) { return i >= 0; }).slice(0, 9);
+    var st = ONL.st.tipos[T.tipo], r = onlRetrato(st.convoc, onlFaltam(st)).retrato; r.form = c.tac.form; r.ment = c.tac.ment; r.ins = Object.assign({}, c.tac.ins); r.xi = c.tac.xi.slice(); r.subs = c.tac.subs.filter(function (i) { return i >= 0; }).slice(0, 9);
     try { localStorage.setItem(ontKey(T.tipo), JSON.stringify({ form: c.tac.form, ment: c.tac.ment, ins: c.tac.ins, xi: c.tac.xi, subs: c.tac.subs })); } catch (e) { }
     var tipo = T.tipo; torEnd(); U.tab = 'online'; onlAct(tipo, 'team', null, r);
   }
@@ -5126,6 +5137,7 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
             if (ab) bt += '<button data-act="onltat" data-k="' + tipo + '">🎯 Tática</button> ';
           }
         }
+        bt += '<button class="sm" data-act="onlver" data-k="' + tipo + '">📋 Sorteio, jogos e classificação</button> '; // v282: atalho para o painel que fica por baixo dos cartões
         var mj = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j, ji) { if (j.meu) mj = { r: i, j: ji, ev: j.ev && j.ev.length }; }); });
         if (mj && mj.ev) bt += '<button class="sm" data-act="onljogo" data-k="' + tipo + '" data-r="' + mj.r + '" data-j="' + mj.j + '" data-open="1">▶ Lances do meu último jogo</button>';
         return [t, bt];
@@ -6668,6 +6680,7 @@ var APP_V='v281'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlsec': onlVer(d.k).sec = d.v; render(); break;
       case 'onlrd': var V1 = onlVer(d.k); V1.sec = 'res'; V1.rd = +d.v; V1.jg = -1; render(); break;
       case 'onljogo': var V2 = onlVer(d.k), r2 = +d.r, j2 = +d.j; if (d.open) { V2.sec = 'res'; V2.rd = r2; V2.jg = j2; } else { V2.jg = V2.rd === r2 && V2.jg === j2 ? -1 : j2; V2.rd = r2; } render(); if (d.open) setTimeout(function () { var el = document.getElementById('onl-det-' + d.k); if (el) el.scrollIntoView({ block: 'start' }); }, 50); break;
+      case 'onlver': { var el = document.getElementById('onl-det-' + d.k); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'onlretry': ONL.err = ''; ONL.errT = 0; onlLoad(true); render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
