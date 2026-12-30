@@ -7606,6 +7606,16 @@ var G = (function () {
       }
     });
   }
+  // v293: cosméticos do mês à vista. Usa-se sempre o mais recente de cada tipo: Selo/Moldura (emblema do clube) e Cor (equipamento). Só estética, calculado do que o treinador já ganhou (h.ev.cos), sem estado novo.
+  function evVisual(h) {
+    var E = h && h.ev, o = { emb: null, kit: null }; if (!E || !E.cos) return o;
+    Object.keys(E.cos).sort().reverse().forEach(function (ym) {
+      var m = EV_MESES[+ym.slice(5) - 1]; if (!m || !E.cos[ym]) return;
+      var t = m.cos.split(' ')[0], x = { ym: ym, cor: m.c, n: m.cos, t: t };
+      if (t === 'Cor') { if (!o.kit) o.kit = x; } else if (!o.emb) o.emb = x;
+    });
+    return o;
+  }
   function evInfo(h) {
     var E = evEnsure(h), on = evOn(E), T = evTema(evNow()), F = EV_FMT[T.fmt], din = (S.clubs[h.club] || {}).tv || 0;
     return { on: on, t: T, mt: F.t, mi: on ? Math.min(E.mi, F.m) : 0, mm: F.m, md: on ? E.md : 0, g: on ? E.g : 0, gm: EV_JOGOS, n: on ? E.n : 0, max: EV_MAX, ht: on ? E.ht : 0, v: E.v.slice(), mo: E.mo, lim: EV_LIM, cos: E.cos,
@@ -9063,7 +9073,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, MM: MM, MM_USOS: MM_USOS, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
@@ -9072,7 +9082,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9156,9 +9166,11 @@ if (typeof module !== 'undefined') module.exports = G;
     if (w.length === 1) return w[0].slice(0, w[0].length > 4 ? 3 : 2).toUpperCase();
     return w.slice(0, 3).map(function (x) { return x[0]; }).join('').toUpperCase();
   }
+  function evVis(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; var v = G.evVisual(st.humans[c.human]); return v.emb; } // v293: cosmético do mês no emblema do teu clube
+  function evKit(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).kit; } // v293: cor do mês no equipamento
   function crest(c, px) {
     px = px || 22; c = mainC(c);
-    var key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px;
+    var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '');
     if (CRC[key]) return CRC[key];
     var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
@@ -9174,8 +9186,9 @@ if (typeof module !== 'undefined') module.exports = G;
     // cor do texto: contra o fundo médio (central) do escudo
     var avg = pat === 0 ? lumOf(a) : (lumOf(a) + lumOf(b)) / 2, tc = avg > 0.6 ? '#10131a' : '#ffffff', sc = tc === '#ffffff' ? '#10131a' : '#ffffff';
     var svg = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 40 46" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + sh + '"/></clipPath></defs>' +
-      '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="#d9b865" stroke-width="2"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
+      '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="' + (vz && vz.t === 'Moldura' ? vz.cor : '#d9b865') + '" stroke-width="' + (vz && vz.t === 'Moldura' ? 3.6 : 2) + '"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
       '<text x="20" y="' + (pat === 0 ? 29 : 27) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + fs + '" fill="' + tc + '" stroke="' + sc + '" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">' + esc(txt) + '</text></svg>';
+    if (vz && vz.t === 'Selo') svg = svg.replace('</svg>', '<circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></svg>');
     return (CRC[key] = svg);
   }
   // ---------- avatares (retratos semi-realistas gerados por código) ----------
@@ -14539,7 +14552,8 @@ if (typeof module !== 'undefined') module.exports = G;
   function colRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return [128, 128, 128]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
   function colDist(a, b) { var p = colRgb(a), q = colRgb(b), m = (p[0] + q[0]) / 2, dr = p[0] - q[0], dg = p[1] - q[1], db = p[2] - q[2]; return Math.sqrt((2 + m / 256) * dr * dr + 4 * dg * dg + (2 + (255 - m) / 256) * db * db); }
   function kitPair(cH, cA) {
-    var h = clubColors(cH).slice(), a = clubColors(cA).slice(), i, best, bd = -1, d, k;
+    var h = clubColors(cH).slice(), a = clubColors(cA).slice(), i, best, bd = -1, d, k, zh = evKit(mainC(cH)), za = evKit(mainC(cA));
+    if (zh) h[1] = zh.cor; if (za) a[1] = za.cor; // v293: a cor do mês muda o 2.º tom do equipamento (números e debrum)
     if (colDist(h[0], a[0]) >= KIT_CLASH) return [h, a];
     var cand = [a[1], '#ffffff', '#12161d', '#f2c300', '#e8352c', '#2f78d6'];
     for (i = 0; i < cand.length; i++) { d = Math.min(colDist(h[0], cand[i]), colDist(h[1], cand[i]) + 40); if (d >= KIT_CLASH) { bd = d; best = cand[i]; break; } if (d > bd) { bd = d; best = cand[i]; } }
@@ -18406,6 +18420,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 293, n: [['🎖', 'Cosméticos à vista', 'Os selos e molduras que ganhas nos cofres aparecem no emblema do teu clube, e a cor do mês aparece no equipamento nos jogos.']] },
   { v: 292, n: [['🗄', 'Cofre com arte nova', 'A janela do cofre ganhou a imagem do cofre, mostra o prémio que saiu e a tua coleção de cosméticos do mês.']] },
   { v: 291, n: [['🗄', 'Cofres de evento', 'De 3 em 3 dias há um evento novo com uma missão simples. Joga, cumpre a missão e ganha cofres grátis com um prémio surpresa. Vês as hipóteses antes de abrir. Os cofres não se compram nem se trocam.']] },
   { v: 290, n: [['⚽', 'Menos goleadas', 'Quando uma equipa já vai a ganhar por muito, tira o pé do acelerador, e ser muito mais forte já não dá 7-0 atrás de 7-0. Ganhar continua a ser fácil, mas os jogos ficam mais equilibrados.']] },

@@ -1,4 +1,4 @@
-var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v293'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -82,9 +82,11 @@ var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (w.length === 1) return w[0].slice(0, w[0].length > 4 ? 3 : 2).toUpperCase();
     return w.slice(0, 3).map(function (x) { return x[0]; }).join('').toUpperCase();
   }
+  function evVis(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; var v = G.evVisual(st.humans[c.human]); return v.emb; } // v293: cosmético do mês no emblema do teu clube
+  function evKit(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).kit; } // v293: cor do mês no equipamento
   function crest(c, px) {
     px = px || 22; c = mainC(c);
-    var key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px;
+    var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '');
     if (CRC[key]) return CRC[key];
     var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
@@ -100,8 +102,9 @@ var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     // cor do texto: contra o fundo médio (central) do escudo
     var avg = pat === 0 ? lumOf(a) : (lumOf(a) + lumOf(b)) / 2, tc = avg > 0.6 ? '#10131a' : '#ffffff', sc = tc === '#ffffff' ? '#10131a' : '#ffffff';
     var svg = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 40 46" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + sh + '"/></clipPath></defs>' +
-      '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="#d9b865" stroke-width="2"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
+      '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="' + (vz && vz.t === 'Moldura' ? vz.cor : '#d9b865') + '" stroke-width="' + (vz && vz.t === 'Moldura' ? 3.6 : 2) + '"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
       '<text x="20" y="' + (pat === 0 ? 29 : 27) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + fs + '" fill="' + tc + '" stroke="' + sc + '" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">' + esc(txt) + '</text></svg>';
+    if (vz && vz.t === 'Selo') svg = svg.replace('</svg>', '<circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></svg>');
     return (CRC[key] = svg);
   }
   // ---------- avatares (retratos semi-realistas gerados por código) ----------
@@ -5465,7 +5468,8 @@ var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function colRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return [128, 128, 128]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
   function colDist(a, b) { var p = colRgb(a), q = colRgb(b), m = (p[0] + q[0]) / 2, dr = p[0] - q[0], dg = p[1] - q[1], db = p[2] - q[2]; return Math.sqrt((2 + m / 256) * dr * dr + 4 * dg * dg + (2 + (255 - m) / 256) * db * db); }
   function kitPair(cH, cA) {
-    var h = clubColors(cH).slice(), a = clubColors(cA).slice(), i, best, bd = -1, d, k;
+    var h = clubColors(cH).slice(), a = clubColors(cA).slice(), i, best, bd = -1, d, k, zh = evKit(mainC(cH)), za = evKit(mainC(cA));
+    if (zh) h[1] = zh.cor; if (za) a[1] = za.cor; // v293: a cor do mês muda o 2.º tom do equipamento (números e debrum)
     if (colDist(h[0], a[0]) >= KIT_CLASH) return [h, a];
     var cand = [a[1], '#ffffff', '#12161d', '#f2c300', '#e8352c', '#2f78d6'];
     for (i = 0; i < cand.length; i++) { d = Math.min(colDist(h[0], cand[i]), colDist(h[1], cand[i]) + 40); if (d >= KIT_CLASH) { bd = d; best = cand[i]; break; } if (d > bd) { bd = d; best = cand[i]; } }
