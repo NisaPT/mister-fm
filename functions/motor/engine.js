@@ -566,7 +566,7 @@ var G = (function () {
       if (p.fit > TR.FITMIN) p.fit = Math.max(TR.FITMIN, p.fit - TR.FIT);
     });
     var xp = 0; if (coachLv(h) < TR.XPNV && t.xp + TR.XP <= TR.XPDIA) { t.xp += TR.XP; xp = TR.XP; coachXp(h, xp, 'Jogo de treino'); }
-    msMark(h, 'treino'); dmMark(h, 'tr');
+    msMark(h, 'treino'); dmMark(h, 'tr'); evTreino(h);
     return { ok: true, n: t.n, left: TR.N - t.n, xp: xp };
   }
   function treinoStr(c) { var s = squad(c.id).filter(function (p) { return !p.yth; }).map(function (p) { return p.ca; }).sort(function (a, b) { return b - a; }).slice(0, 11); return s.length ? s.reduce(function (a, b) { return a + b; }, 0) / s.length : 0; }
@@ -1551,7 +1551,7 @@ var G = (function () {
     f.hg = r.hg; f.ag = r.ag; f.done = true;
     [f.h, f.a].forEach(function (id) { var cc = S.clubs[id]; if (cc && cc.buff) delete cc.buff; }); // o bónus de anúncio vale um jogo
     if (f.ko && r.hg === r.ag) { var pw = r.pens || penalties(S.clubs[f.h], S.clubs[f.a]); f.pw = pw.w; f.pt = pw.txt; }
-    matchXp(f); pzMatch(f, r);
+    matchXp(f); pzMatch(f, r); evMatch(f, r);
     f.ev = r.ev.filter(function (e) { return e.t === 'g' || e.t === 'r'; }).map(function (e) { return [e.t, e.side, e.min, e.p]; });
     var sides = [f.h, f.a], best = null, gb = {};
     if (!r.rt) r.ev.forEach(function (x) { if (x.t === 'g') { gb[x.p] = (gb[x.p] || 0) + 0.6; if (x.as != null) gb[x.as] = (gb[x.as] || 0) + 0.3; } });
@@ -3016,6 +3016,7 @@ var G = (function () {
     { k: 'player', d: 'out', v: 3, t: 'Mudar o nome de um jogador: <b>{v}</b> de cada vez.' },
     { k: 'club', d: 'out', v: 50, t: 'Mudar o nome do clube: a 1.ª vez é grátis, depois <b>{v}</b>.' },
     { k: 'pos', d: 'out', v: 50, t: 'Mudar a posição de um jogador para uma posição vizinha: <b>{v}</b> (não no Modo Online).' },
+    { k: 'vault', d: 'in', v: 20, t: 'Cofre de evento (prémio raro, 2 %): <b>+{v}</b> de uma só vez, no máximo 20 por mês. Os cofres são grátis e não se compram.' },
     { k: 'cut', d: 'out', v: 40, t: 'Baixar 10% ao salário de um jogador: <b>{v}</b> (1 vez por contrato, no máximo 3 por época; não no Modo Online).' }
   ];
   var MM = {}; MM_USOS.forEach(function (u) { MM[u.k] = u.v; });
@@ -3445,6 +3446,114 @@ var G = (function () {
     return { ok: true, k: 'au', swap: 1, txt: 'Entraram 5.000 € no saldo do clube.' };
   }
   function pzDone(hIdx) { var h = S.humans[hIdx], B = pzCur(h); if (B && B.pi >= 0 && !B.pend) h.pz.q.shift(); return !!pzCur(h); }
+  // ---------- v291: cofres de evento (3 dias reais, um evento ativo de cada vez) ----------
+  // Regras (Nelson + Sofia + Pedro, mister/bruno/CALENDARIO-EVENTOS-ANUAL.md secções 10 a 12): o cofre é GRÁTIS, nunca se compra nem se troca (por Ouro, packs ou dinheiro) e não vale em torneios online, rankings nem Ouro.
+  // Evento = dia real UTC ÷ 3 (EV_DIAS). Formato = evento % 8 (EV_FMT). Fontes por evento: 2 jogos oficiais = 1 cofre; missão do formato = 1; hat-trick ou 3 assistências = 1 (máx. 1). Teto EV_MAX = 3 cofres por evento.
+  // O prémio é sorteado QUANDO o cofre é ganho e fica selado em h.ev.v[] (id de uso único); abrir só o entrega (evOpen) e uma segunda abertura recusa. Sem Ouro (nem servidor): tudo no save; no Mundo Livre a ação evOpen segue no lote normal.
+  // Só contam jogos oficiais já jogados (applyResult), nunca treino de equipa/juniores nem jogos simulados fora do calendário; o relógio do aparelho só diz que evento é, não dá jogos.
+  var EV_DIAS = 3, EV_MAX = 3, EV_JOGOS = 2;
+  var EV_FMT = [
+    { n: 'Golos', t: 'Marcar 4 golos', k: 'g', m: 4 }, { n: 'Muralha', t: 'Não sofrer golos num jogo', k: 'cs', m: 1 }, { n: 'Vitórias', t: 'Ganhar 2 jogos', k: 'w', m: 2 },
+    { n: 'Remontada', t: 'Pontuar depois de perder ao intervalo', k: 'rem', m: 1 }, { n: 'Treino', t: 'Fazer 3 jogos de treino', k: 'tr', m: 3 }, { n: 'Jovens', t: 'Jogar com um jovem vindo da academia', k: 'yth', m: 1 },
+    { n: 'Fora', t: 'Pontuar num jogo fora de casa', k: 'away', m: 1 }, { n: 'Festa', t: 'Jogar 1 jogo oficial', k: 'any', m: 1 }
+  ];
+  var EV_MESES = [ // capa do mês: nome, cor e cosmético (só estética)
+    { n: 'Mercado de Inverno', c: '#4aa3ff', cos: 'Selo «Inverno»' }, { n: 'Carnaval dos Golos', c: '#ff5fa2', cos: 'Moldura «Máscara»' }, { n: 'Semana da Defesa', c: '#6fcf97', cos: 'Selo «Muralha»' },
+    { n: 'Mês da Taça', c: '#f2c94c', cos: 'Moldura «Taça»' }, { n: 'Festa do Título', c: '#ffb020', cos: 'Selo «Campeão»' }, { n: 'Mini-Mundial de Verão', c: '#2dd4bf', cos: 'Selo «Verão»' },
+    { n: 'Estágio de Pré-Época', c: '#a3e635', cos: 'Moldura «Estágio»' }, { n: 'Supertaça e Regresso', c: '#f97316', cos: 'Selo «Supertaça»' }, { n: 'Jovens Talentos', c: '#38bdf8', cos: 'Moldura «Talento»' },
+    { n: 'Noite de Terror', c: '#8b5cf6', cos: 'Cor «Noite»' }, { n: 'Derbi do Mês', c: '#ef4444', cos: 'Moldura «Derbi»' }, { n: 'Natal', c: '#22c55e', cos: 'Selo «Natal»' }
+  ];
+  // prémios: ordem fixa (a carta que passa o limite sai trocada pela seguinte, sem novo sorteio); p = percentagem
+  var EV_PREM = [{ k: 'din', p: 46, n: 'Dinheiro do clube', ic: '💶' }, { k: 'pts', p: 30, n: 'Pontos de treino', ic: '💪' }, { k: 'rel', p: 15, n: 'Relógio da Construção de 1 dia', ic: '⏱️' }, { k: 'cos', p: 7, n: 'Cosmético do mês', ic: '🎖️' }, { k: 'moe', p: 2, n: 'Moedas Mister (prémio raro)', ic: '🪙' }];
+  var EV_DIN = [[5, 60], [10, 30], [20, 10]], EV_PTS = [[3, 60], [6, 30], [12, 10]], EV_DIN_PISO = 500; // dinheiro em centésimos de semana de TV
+  var EV_LIM = { dn: 100, pts: 50, moe: 20, rel: 2 }; // por mês: 1 semana de TV (100 centésimos), 50 pontos, 20 moedas, 2 Relógios
+  function evDia() { return Math.floor(Date.now() / 864e5); }
+  function evNow() { return Math.floor(evDia() / EV_DIAS); }
+  function evYm(ev) { var d = new Date(ev * EV_DIAS * 864e5); return d.getUTCFullYear() + '-' + (d.getUTCMonth() < 9 ? '0' : '') + (d.getUTCMonth() + 1); }
+  function evTema(ev) { var d = new Date(ev * EV_DIAS * 864e5), nx = new Date((ev + 1) * EV_DIAS * 864e5), cp = EV_MESES[d.getUTCMonth()], f = EV_FMT[ev % EV_FMT.length]; return { id: ev, ym: evYm(ev), mes: cp.n, cor: cp.c, cos: cp.cos, fmt: ev % EV_FMT.length, fn: f.n, mt: f.t, ult: nx.getUTCMonth() !== d.getUTCMonth(), ini: ev * EV_DIAS * 864e5, fim: (ev + 1) * EV_DIAS * 864e5 }; }
+  function evEnsure(h) {
+    var E = h.ev = h.ev || { id: -1, g: 0, n: 0, p: 0, ht: 0, mi: 0, md: 0, v: [], cos: {}, mo: { ym: '', dn: 0, pts: 0, moe: 0, rel: 0 }, nid: 0 }, now = evNow();
+    if (E.id >= 0 && now < E.id) return E; // relógio do aparelho andou para trás: não se ganha nada até voltar ao evento
+    if (E.id !== now) { E.id = now; E.g = 0; E.n = 0; E.p = 0; E.ht = 0; E.mi = 0; E.md = 0; }
+    E.v = (E.v || []).filter(function (x) { return x.ev >= now - 1; }); // um cofre expira 3 dias depois do fim do evento em que foi ganho
+    var ym = evYm(E.id); if (E.mo.ym !== ym) E.mo = { ym: ym, dn: 0, pts: 0, moe: 0, rel: 0 };
+    return E;
+  }
+  function evOn(E) { return E.id === evNow(); }
+  function evSort(E, c, force) { // sorteio selado no momento em que o cofre é ganho
+    var T = evTema(E.id), r = rnd() * 100, i = 0, acc = 0, mo = E.mo, ok, x, k, v = 0, tries;
+    for (; i < EV_PREM.length - 1; i++) { acc += EV_PREM[i].p; if (r < acc) break; }
+    if (force) i = 3;
+    var din = wpick(EV_DIN.map(function (a) { return a[0]; }), EV_DIN.map(function (a) { return a[1]; })), pts = wpick(EV_PTS.map(function (a) { return a[0]; }), EV_PTS.map(function (a) { return a[1]; }));
+    for (tries = 0; tries < EV_PREM.length; tries++, i = (i + 1) % EV_PREM.length) {
+      k = EV_PREM[i].k; ok = true; v = 0;
+      if (k === 'din') { ok = mo.dn + din <= EV_LIM.dn; v = Math.max(EV_DIN_PISO, Math.round(c.tv * din / 100 / 100) * 100); }
+      else if (k === 'pts') { ok = mo.pts + pts <= EV_LIM.pts; v = pts; }
+      else if (k === 'rel') { ok = mo.rel + 1 <= EV_LIM.rel; v = 1; }
+      else if (k === 'cos') { ok = !E.cos[T.ym]; v = 1; }
+      else { ok = mo.moe + MM.vault <= EV_LIM.moe; v = MM.vault; }
+      if (ok) break;
+    }
+    if (!ok) { k = 'din'; v = EV_DIN_PISO; din = 0; } // tudo no limite: piso de 500 €
+    if (k === 'din') mo.dn += din; else if (k === 'pts') mo.pts += pts; else if (k === 'rel') mo.rel++; else if (k === 'moe') mo.moe += MM.vault;
+    return { k: k, v: v, d: k === 'din' ? din : 0 };
+  }
+  function evGive(h, src, why) {
+    var E = evEnsure(h); if (!evOn(E) || E.n >= EV_MAX) return null;
+    var c = S.clubs[h.club], T = evTema(E.id), force = E.n === 2 && !E.cos[T.ym] || (T.ult && E.n === 0 && !E.cos[T.ym]); // 3.º cofre do evento (ou o 1.º do último evento do mês) garante o cosmético do mês
+    var pr = evSort(E, c, force), V = { id: 'ev' + E.id + '_' + (++E.nid), ev: E.id, src: src, why: why, k: pr.k, v: pr.v, d: pr.d, ym: T.ym };
+    E.n++; E.v.push(V);
+    msg(h, '🎒 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.');
+    return V;
+  }
+  function evTreino(h) { // chamado por treinoAmigavel (Modo Online): conta para o formato «Treino»
+    var E = evEnsure(h); if (!evOn(E) || EV_FMT[E.id % EV_FMT.length].k !== 'tr' || E.md) return;
+    E.mi++; if (E.mi >= EV_FMT[E.id % EV_FMT.length].m) { E.md = 1; evGive(h, 'mi', 'Missão «' + EV_FMT[E.id % EV_FMT.length].t + '» cumprida.'); }
+  }
+  function evMatch(f, r) {
+    if (!f || f.comp === 'YT' || f.comp === 'TR') return;
+    [f.h, f.a].forEach(function (cid, s) {
+      var c = S.clubs[cid]; if (!c || c.human < 0) return;
+      var h = S.humans[c.human], E = evEnsure(h); if (!evOn(E)) return;
+      var gf = s ? f.ag : f.hg, ga = s ? f.hg : f.ag, ev = r.ev || [], F = EV_FMT[E.id % EV_FMT.length];
+      E.g++; if (E.g === EV_JOGOS) evGive(h, 'jg', 'Jogaste ' + EV_JOGOS + ' jogos oficiais.');
+      if (!E.md) {
+        var hit = 0;
+        if (F.k === 'g') { E.mi += gf; hit = E.mi >= F.m; }
+        else if (F.k === 'cs') hit = ga === 0;
+        else if (F.k === 'w') { if (gf > ga || (f.ko && gf === ga && f.pw === cid)) E.mi++; hit = E.mi >= F.m; }
+        else if (F.k === 'rem') { var a = 0, b = 0; ev.forEach(function (e) { if (e.t === 'g' && e.min <= 45) { if (e.side === s) a++; else b++; } }); hit = b > a && gf >= ga; }
+        else if (F.k === 'yth') hit = (r.xi && r.xi[s] || []).concat(r.subsUsed && r.subsUsed[s] || []).some(function (id) { return S.players[id] && S.players[id].grad; });
+        else if (F.k === 'away') hit = s === 1 && !f.n && gf >= ga;
+        else if (F.k === 'any') hit = 1;
+        if (hit) { E.md = 1; evGive(h, 'mi', 'Missão «' + F.t + '» cumprida.'); }
+      }
+      if (!E.ht) {
+        var gN = {}, aN = {}, got = 0; ev.forEach(function (e) { if (e.t !== 'g' || e.side !== s) return; gN[e.p] = (gN[e.p] || 0) + 1; if (e.as != null) aN[e.as] = (aN[e.as] || 0) + 1; });
+        Object.keys(gN).forEach(function (id) { if (gN[id] >= 3) got = 1; }); Object.keys(aN).forEach(function (id) { if (aN[id] >= 3) got = 1; });
+        if (got) { E.ht = 1; evGive(h, 'ht', 'Hat-trick ou 3 assistências de um dos teus jogadores.'); }
+      }
+    });
+  }
+  function evInfo(h) {
+    var E = evEnsure(h), on = evOn(E), T = evTema(evNow()), F = EV_FMT[T.fmt], din = (S.clubs[h.club] || {}).tv || 0;
+    return { on: on, t: T, mt: F.t, mi: on ? Math.min(E.mi, F.m) : 0, mm: F.m, md: on ? E.md : 0, g: on ? E.g : 0, gm: EV_JOGOS, n: on ? E.n : 0, max: EV_MAX, ht: on ? E.ht : 0, v: E.v.slice(), mo: E.mo, lim: EV_LIM, cos: E.cos,
+      tab: EV_PREM.map(function (x) { return { k: x.k, p: x.p, n: x.n, ic: x.ic }; }), din: EV_DIN, pts: EV_PTS, piso: EV_DIN_PISO, moe: MM.vault, tv: din,
+      txt: 'Grátis. Não se compra nem se troca.' };
+  }
+  function evOpen(hIdx, id) {
+    var h = S.humans[hIdx], E = h && evEnsure(h), c = h && S.clubs[h.club]; if (!E) return { ok: false, txt: 'Sem clube.' };
+    var i = -1; E.v.forEach(function (x, j) { if (x.id === id) i = j; });
+    if (i < 0) return { ok: false, txt: 'Este cofre já foi aberto ou expirou.' };
+    var V = E.v.splice(i, 1)[0], inv = invOf(h), txt = '', T = evTema(V.ev);
+    if (V.k === 'din') { c.bal += V.v; led(c, 'prize', V.v); txt = 'Entraram ' + money(V.v) + ' no saldo do clube.'; }
+    else if (V.k === 'pts') { inv.pts += V.v; txt = V.v + ' pontos de treino no inventário.'; }
+    else if (V.k === 'rel') { inv.cd += V.v; txt = 'Tens um Relógio da Construção de 1 dia no inventário.'; }
+    else if (V.k === 'cos') { E.cos[V.ym] = 1; txt = 'Cosmético do mês: ' + EV_MESES[+V.ym.slice(5) - 1].cos + '.'; }
+    else { h.mm = mmOf(h) + MM.vault; txt = V.v + ' moedas Mister na Carteira.'; }
+    msg(h, '🔓 Cofre aberto: ' + txt, 'Do cofre do evento «' + T.mes + '» saiu: ' + txt);
+    return { ok: true, k: V.k, v: V.v, txt: txt };
+  }
   // usar itens do inventário
   function invPts(hIdx, pid, n) {
     var h = S.humans[hIdx], inv = invOf(h), p = S.players[pid]; n = Math.round(+n || 0);
@@ -4883,7 +4992,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, MM: MM, MM_USOS: MM_USOS, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
