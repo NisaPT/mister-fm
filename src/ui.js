@@ -6370,7 +6370,7 @@ var APP_V='v288'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var mid = M.side[side].id, mfin = f.fin && f.fin[mid], ep = f.ep || {}, pts = 0;
       Object.keys(ep).forEach(function (id) { var q = P[id]; if (q && (q.club === mid || q.own === mid)) pts += ep[id]; });
       if (mfin) { var tg = mfin.total + mfin.gate; gain += '<span class="rs-gn ' + (tg > 0 ? 'win' : tg < 0 ? 'loss' : '') + '" title="Dinheiro ganho no jogo"><span aria-hidden="true">💶</span><small>Dinheiro</small><b>' + sgn(tg) + '</b></span>'; }
-      gain += '<span class="rs-gn ' + (pts > 0 ? 'win' : '') + '" title="Pontos de treino ganhos no jogo"><span aria-hidden="true">📈</span><small>Treino</small><b>+' + pts.toFixed(1).replace('.', ',') + '</b></span>';
+      gain += '<span class="rs-gn ' + (pts > 0 ? 'win' : '') + '" title="Pontos de treino ganhos no jogo"><span aria-hidden="true">📈</span><small><span class="lg">Treino</span><span class="sh">Trein.</span></small><b>+' + pts.toFixed(1).replace('.', ',') + '</b></span>';
     }
     var html = '<div class="ov res-ov"><div class="modal rsm ' + cls + '" id="rsm" data-stop="1" role="alertdialog" aria-label="' + tag + '">' + (conf ? '<div class="rs-conf" aria-hidden="true">' + conf + '</div>' : '') +
       '<div class="rs-ban"><span class="rs-ic" aria-hidden="true">' + ic + '</span><b>' + tag + '</b></div>' +
