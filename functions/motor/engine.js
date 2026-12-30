@@ -215,13 +215,13 @@ var G = (function () {
   function idxAdd(p) { var I = p.yth ? S._yq : S._sq; (I[p.club] = I[p.club] || []).push(p); }
   function idxDel(p) { if (p.club < 0) return; var I = p.yth ? S._yq : S._sq, a = I && I[p.club]; if (a) { var i = a.indexOf(p); if (i >= 0) a.splice(i, 1); } }
   // ---------- raridade (pelo potencial) ----------
-  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mestre', c: '#ff3b3b' }];
+  var RAR = [{ n: 'Comum', c: '#9aa4b5' }, { n: 'Raro', c: '#4da3ff' }, { n: 'Épico', c: '#b46cff' }, { n: 'Lendário', c: '#ffb02e' }, { n: 'Mítico', c: '#ff3b3b' }];
   function rarFromPa(pa) { return pa >= 161 ? 3 : pa >= 121 ? 2 : pa >= 101 ? 1 : 0; }
   function rarOf(p) { return Math.max(p.rar || 0, rarFromPa(p.pa)); }
   var RCAP = [100, 120, 160, 180, 198];
   function rarCap(p) { return RCAP[rarOf(p)]; }
   // v295 (decisão do Nelson, parecer do Pedro): a subida normal de raridade pára no Épico e há RAR_WAIT épocas de espera entre degraus.
-  // Lendário só com a Medalha Lendária (moedas Mister, 1 por época e por clube) e Mestre só com a Promoção a Mestre (Loja, Ouro). Grandes épocas e prémios já não passam daí.
+  // Lendário só com a Medalha Lendária (moedas Mister, 1 por época e por clube) e Mítico só com a Promoção a Mítico (Loja, Ouro) ou a Medalha Mítica (moedas). Grandes épocas e prémios já não passam daí.
   var RAR_WAIT = 2, RAR_NORM_MAX = 2;
   function rarWaitOk(p) { return p.rus == null || S.season - p.rus >= RAR_WAIT; }
   function rarUp(p, why) {
@@ -3022,6 +3022,7 @@ var G = (function () {
     { k: 'pos', d: 'out', v: 50, t: 'Mudar a posição de um jogador para uma posição vizinha: <b>{v}</b> (não no Modo Online).' },
     { k: 'vault', d: 'in', v: 20, t: 'Cofre de evento (prémio raro, 2 %): <b>+{v}</b> de uma só vez, no máximo 20 por mês. Os cofres são grátis e não se compram.' },
     { k: 'medal', d: 'out', v: 150, t: 'Medalha Lendária: passa um jogador Épico a Lendário por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
+    { k: 'medalm', d: 'out', v: 500, t: 'Medalha Mítica: passa um Lendário com a qualidade máxima a Mítico por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
     { k: 'cut', d: 'out', v: 40, t: 'Baixar 10% ao salário de um jogador: <b>{v}</b> (1 vez por contrato, no máximo 3 por época; não no Modo Online).' }
   ];
   var MM = {}; MM_USOS.forEach(function (u) { MM[u.k] = u.v; });
@@ -3067,23 +3068,28 @@ var G = (function () {
   }
   // v295: Medalha Lendária (MM.medal moedas Mister): Épico -> Lendário, 1 por época e por clube (h.medL = época). Só com moedas do jogo; nunca com dinheiro real, sem venda nem troca, sem ligação a packs.
   // Não vale no Modo Online nem no Mundo Livre: lá as moedas vivem no aparelho e o servidor não as valida.
-  function medalEpoca(h) { return h.medL === S.season; }
-  function medalList(hIdx) { var h = S.humans[hIdx]; return h && !S.online && !S.mundo ? squad(h.club).filter(function (p) { return !p.yth && !p.trial && !(p.own >= 0 && p.own !== h.club) && rarOf(p) === 2; }) : []; }
-  function medalCheck(hIdx, pid) {
-    var h = S.humans[hIdx], p = S.players[pid]; if (!h || !p) return { ok: false, txt: 'Jogador inválido.' };
-    if (S.online || S.mundo) return { ok: false, txt: 'A Medalha Lendária não está disponível no Modo Online.' };
+  // v296: duas medalhas (MEDAIS): Lendária (Épico -> Lendário, MM.medal) e Mítica (Lendário -> Mítico, MM.medalm). Cada uma: 1 por época e por clube (h.medL / h.medM = época).
+  // A Mítica pede um Lendário já com a qualidade máxima (igual à Promoção a Mítico por Ouro).
+  var MEDAIS = { L: { from: 2, to: 3, v: MM.medal, st: 'medL', nome: 'Medalha Lendária' }, M: { from: 3, to: 4, v: MM.medalm, st: 'medM', nome: 'Medalha Mítica' } };
+  function medalEpoca(h, kind) { return h[MEDAIS[kind || 'L'].st] === S.season; }
+  function medalOk(h, p, kind) { var M = MEDAIS[kind]; return !!p && p.club === h.club && !p.yth && !p.trial && !(p.own >= 0 && p.own !== h.club) && rarOf(p) === M.from && (kind !== 'M' || p.ca >= RCAP[3]); }
+  function medalList(hIdx, kind) { var h = S.humans[hIdx]; kind = kind || 'L'; return h && !S.online && !S.mundo ? squad(h.club).filter(function (p) { return medalOk(h, p, kind); }) : []; }
+  function medalCheck(hIdx, pid, kind) {
+    kind = kind || 'L'; var M = MEDAIS[kind], h = S.humans[hIdx], p = S.players[pid]; if (!h || !p) return { ok: false, txt: 'Jogador inválido.' };
+    if (S.online || S.mundo) return { ok: false, txt: 'A ' + M.nome + ' não está disponível no Modo Online.' };
     if (p.club !== h.club || p.yth || p.trial || (p.own >= 0 && p.own !== h.club)) return { ok: false, txt: 'Escolhe um jogador do teu plantel principal (não emprestado nem à experiência).' };
-    if (rarOf(p) >= 3) return { ok: false, txt: pname(p) + ' já é ' + RAR[rarOf(p)].n + '.' };
-    if (rarOf(p) !== 2) return { ok: false, txt: pname(p) + ' tem de ser Épico (é ' + RAR[rarOf(p)].n + ').' };
-    if (medalEpoca(h)) return { ok: false, txt: 'Já usaste a Medalha Lendária nesta época. Só podes usar 1 por época. Volta na próxima.' };
-    if (mmOf(h) < MM.medal) return { ok: false, txt: 'Precisas de ' + MM.medal + ' moedas Mister (tens ' + mmOf(h) + ').' };
+    if (rarOf(p) > M.from) return { ok: false, txt: pname(p) + ' já é ' + RAR[rarOf(p)].n + '.' };
+    if (rarOf(p) !== M.from) return { ok: false, txt: pname(p) + ' tem de ser ' + RAR[M.from].n + ' (é ' + RAR[rarOf(p)].n + ').' };
+    if (kind === 'M' && p.ca < RCAP[3]) return { ok: false, txt: pname(p) + ' ainda não tem a qualidade máxima de Lendário (' + Math.round(p.ca / 2) + ' de ' + Math.round(RCAP[3] / 2) + ').' };
+    if (medalEpoca(h, kind)) return { ok: false, txt: 'Já usaste a ' + M.nome + ' nesta época. Só podes usar 1 por época. Volta na próxima.' };
+    if (mmOf(h) < M.v) return { ok: false, txt: 'Precisas de ' + M.v + ' moedas Mister (tens ' + mmOf(h) + ').' };
     return { ok: true };
   }
-  function medalUse(hIdx, pid) {
-    var c = medalCheck(hIdx, pid); if (!c.ok) return c; var h = S.humans[hIdx], p = S.players[pid];
-    p.rar = 3; p.rus = S.season; p.pa = Math.min(RCAP[3], Math.max(p.pa, 161) + ri(2, 8)); p.val = valueOf(p); h.mm = mmOf(h) - MM.medal; h.medL = S.season;
-    msg(h, '🔶 ' + pname(p) + ' é agora Lendário', fullName(p) + ' passou de <b>Épico</b> a <b>Lendário</b> com a Medalha Lendária. O teto de qualidade dele sobe para <b>' + Math.round(RCAP[3] / 2) + '</b>.');
-    return { ok: true, cost: MM.medal, pid: p.id, txt: pname(p) + ' é agora Lendário! O teto de qualidade subiu para ' + Math.round(RCAP[3] / 2) + '.' };
+  function medalUse(hIdx, pid, kind) {
+    kind = kind || 'L'; var c = medalCheck(hIdx, pid, kind); if (!c.ok) return c; var M = MEDAIS[kind], h = S.humans[hIdx], p = S.players[pid], cost = M.v;
+    p.rar = M.to; p.rus = S.season; p.pa = Math.min(RCAP[M.to], Math.max(p.pa, [0, 0, 0, 161, 181][M.to]) + ri(2, 8)); p.val = valueOf(p); h.mm = mmOf(h) - cost; h[M.st] = S.season;
+    msg(h, (kind === 'M' ? '🔴 ' : '🔶 ') + pname(p) + ' é agora ' + RAR[M.to].n, fullName(p) + ' passou de <b>' + RAR[M.from].n + '</b> a <b>' + RAR[M.to].n + '</b> com a ' + M.nome + '. O teto de qualidade dele sobe para <b>' + Math.round(RCAP[M.to] / 2) + '</b>.');
+    return { ok: true, cost: cost, pid: p.id, txt: pname(p) + ' é agora ' + RAR[M.to].n + '! O teto de qualidade subiu para ' + Math.round(RCAP[M.to] / 2) + '.' };
   }
   function wageCutUsed(p) { return !!(p.wcut && p.wcut[0] === p.cy && p.wcut[1] === p.wage); }
   function wageCutNew(p) { return Math.max(WAGE_MIN, Math.round(p.wage * (1 - WAGE_CUT) / 10) * 10); }
@@ -3636,13 +3642,13 @@ var G = (function () {
   }
   // ---------- v148: itens da Loja (Ouro Mister) ----------
   // O pagamento (Ouro) é tratado na interface/servidor; aqui só se valida e se aplica o efeito no jogo.
-  // Mestre = a classe acima de Lendário (rar 4, antes chamada Mítico).
+  // Mítico = a classe acima de Lendário (rar 4; v296: voltou a chamar-se Mítico, antes Mestre). Os ids internos (mestre, shopMestre) ficam.
   function mestreOk(h, p) { return !!p && p.club === h.club && !p.yth && rarOf(p) === 3 && p.ca >= RCAP[3]; }
   function shopMestreList(hIdx) { var h = S.humans[hIdx]; return squad(h.club).filter(function (p) { return mestreOk(h, p); }); }
   function shopMestreCheck(hIdx, pid) {
     var h = S.humans[hIdx], p = S.players[pid];
     if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador do teu plantel.' };
-    if (rarOf(p) === 4) return { ok: false, txt: pname(p) + ' já é Mestre.' };
+    if (rarOf(p) === 4) return { ok: false, txt: pname(p) + ' já é Mítico.' };
     if (rarOf(p) !== 3) return { ok: false, txt: pname(p) + ' tem de ser Lendário.' };
     if (!mestreOk(h, p)) return { ok: false, txt: pname(p) + ' ainda não tem a qualidade máxima de Lendário (' + Math.round(p.ca / 2) + ' de ' + Math.round(RCAP[3] / 2) + ').' };
     return { ok: true };
@@ -3650,8 +3656,8 @@ var G = (function () {
   function shopMestre(hIdx, pid) {
     var h = S.humans[hIdx], p = S.players[pid], c = shopMestreCheck(hIdx, pid); if (!c.ok) return c;
     p.rar = 4; p.rus = S.season; p.pa = Math.min(RCAP[4], Math.max(p.pa, 181) + ri(2, 8)); p.val = valueOf(p);
-    msg(h, '👑 ' + pname(p) + ' é agora Mestre', fullName(p) + ' passou de <b>Lendário</b> a <b>Mestre</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
-    return { ok: true, txt: pname(p) + ' é agora Mestre! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
+    msg(h, '👑 ' + pname(p) + ' é agora Mítico', fullName(p) + ' passou de <b>Lendário</b> a <b>Mítico</b> (Loja). O teto de qualidade dele sobe para <b>' + Math.round(RCAP[4] / 2) + '</b>.');
+    return { ok: true, txt: pname(p) + ' é agora Mítico! O teto de qualidade subiu para ' + Math.round(RCAP[4] / 2) + '.', pid: p.id };
   }
   // v159: «Mudar nome do clube» (Loja, 500 Ouro Mister). O emblema e as cores continuam os do nome de origem (c.on), o estádio mantém o nome.
   function clubNameClean(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
