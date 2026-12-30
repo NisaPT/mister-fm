@@ -661,7 +661,7 @@ var G = (function () {
       }
     } finally { RS = rs0; }
     res.w = res.j.filter(function (x) { return x.gf > x.ga; }).length; h.tj = res;
-    msg(h, '🌱 Torneio Jovem', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
+    msg(h, '🎓 Torneio Jovem', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
     return { ok: true, tot: res.tot, res: res };
   }
   // v207: Torneio Jovem AO VIVO. Os 4 jogos são jogados no servidor (functions/torneio-vivo.js: semente secreta, só decisões do treinador) e chegam aqui só como
@@ -687,7 +687,7 @@ var G = (function () {
       res.j.push({ o: String(jg.o || 'Equipa jovem').slice(0, 40), gf: Math.max(0, Math.min(30, jg.gf | 0)), ga: Math.max(0, Math.min(30, jg.ga | 0)), sc: [] });
     });
     res.w = res.j.filter(function (x) { return x.gf > x.ga; }).length; h.tj = res;
-    msg(h, '🌱 Torneio Jovem ao vivo', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
+    msg(h, '🎓 Torneio Jovem ao vivo', res.j.map(function (x) { return x.gf + '-' + x.ga + ' vs ' + x.o; }).join(' · ') + '. Os jovens ganharam <b>' + res.tot + ' pontos de evolução</b> (usa-os em Academia → Treinos).');
     return { ok: true, tot: res.tot, res: res };
   }
   // v201 (onda 1 das atividades diárias): missões do dia de «fazer» (no lugar das de «ver»), no Modo Online. Fora do relógio: não mexem em S.week.
@@ -721,7 +721,7 @@ var G = (function () {
   var MT_XP = 6;
   function mtN(c) { var n = (S.leagues[c.lg].groups[c.grp || 0] || []).length; return Math.max(1, Math.min(8, Math.floor(n / 2))); }
   var MT = [
-    { k: 'top', ic: '🎯', t: function (c) { return 'Acabar a liga no top ' + mtN(c); }, f: function (c, r, pos) { return pos <= mtN(c); } },
+    { k: 'top', ic: '🧭', t: function (c) { return 'Acabar a liga no top ' + mtN(c); }, f: function (c, r, pos) { return pos <= mtN(c); } },
     { k: 'win', ic: '💪', t: function () { return 'Ganhar mais de metade dos jogos da liga'; }, f: function (c, r) { return r && r.j > 0 && r.v * 2 > r.j; } },
     { k: 'def', ic: '🧱', t: function () { return 'Sofrer menos de 1 golo por jogo na liga'; }, f: function (c, r) { return r && r.j > 0 && r.gs < r.j; } }
   ];
@@ -732,7 +732,7 @@ var G = (function () {
   function mtSeasonEnd(h, c, t, pos) {
     var r = t[pos - 1], Z = h.mt = { s: S.season, ok: {} }; h.sel = h.sel || [];
     MT.forEach(function (m) { if (!m.f(c, r, pos)) return; Z.ok[m.k] = 1; h.sel.push({ s: S.season, k: m.k }); if (h.sel.length > 60) h.sel.shift(); coachXp(h, MT_XP, 'Meta de época'); });
-    var n = Object.keys(Z.ok).length; if (n) msg(h, '🎯 Metas da época', 'Cumpriste ' + n + ' de ' + MT.length + ' metas da época (+' + n * MT_XP + ' XP e selo' + (n === 1 ? '' : 's') + ').');
+    var n = Object.keys(Z.ok).length; if (n) msg(h, '🧭 Metas da época', 'Cumpriste ' + n + ' de ' + MT.length + ' metas da época (+' + n * MT_XP + ' XP e selo' + (n === 1 ? '' : 's') + ').');
   }
   // v203 (onda 2, peça 1): Taça do Mundo, eliminatórias entre os treinadores reais do Mundo Livre (só com S.ritmo2). Corre dentro de endWeek0, nas mesmas jornadas das 09:00/20:00
   // (sem passo extra de servidor): sorteio, 1.ª ronda 2 jornadas depois (1 dia de aviso) e uma ronda de 2 em 2 dias; entre edições 4 dias. Resultado só do jogo (xgPair + prolongamento + penaltis),
@@ -1260,7 +1260,7 @@ var G = (function () {
     var f = this.f, bm = null;
     [0, 1].forEach(function (s) { this.played[s] && Object.keys(this.played[s]).forEach(function (id) { var v = (this.rt[id] == null ? 6 : this.rt[id]) + (this.score[s] > this.score[1 - s] ? 0.15 : 0); if (!bm || v > bm.v) bm = { id: +id, v: v, s: s }; }, this); }, this);
     this.say(this.min, 'Fim do jogo! ' + this.side[0].name + ' ' + this.score[0] + '-' + this.score[1] + ' ' + this.side[1].name, 'k');
-    if (bm && S.players[bm.id]) this.say(this.min, '🏅 Homem do jogo: ' + pname(S.players[bm.id]) + ' (' + this.side[bm.s].name + '), nota ' + (this.rt[bm.id] || 6).toFixed(1) + '.', 'k', bm.s, 'x');
+    if (bm && S.players[bm.id]) this.say(this.min, '👑 Homem do jogo: ' + pname(S.players[bm.id]) + ' (' + this.side[bm.s].name + '), nota ' + (this.rt[bm.id] || 6).toFixed(1) + '.', 'k', bm.s, 'x');
     if (f.ko && this.score[0] === this.score[1]) {
       var pw = penalties(this.side[0], this.side[1]);
       this.pens = pw;
@@ -1527,7 +1527,7 @@ var G = (function () {
     if (side === 0 && gate) { lines.push({ k: 'gate', inc: 1, txt: 'Bilheteira: ' + gate.att.toLocaleString('pt-PT') + ' adeptos × ' + String(Math.round(gate.price * 100) / 100).replace('.', ',') + '\u00a0€' + (gate.dm < 0.97 ? ' (estádio a ' + Math.round(gate.att / gate.cap * 100) + '%)' : gate.dm > 1.03 ? ' (lotação esgotada)' : ''), amt: gate.rev }); lines.push({ k: 'hosp', inc: 1, txt: 'Hospitalidade e camarotes', amt: gate.hosp }); lines.push({ k: 'merch', inc: 1, txt: 'Merchandising', amt: gate.merch }); }
     if (goals) lines.push({ k: 'goal', txt: 'Prémio de golos (' + goals + ' × ' + moneyX(R.goal) + ')', amt: goals * R.goal });
     if (assists) lines.push({ k: 'assist', txt: 'Prémio de assistências (' + assists + ' × ' + moneyX(R.assist) + ')', amt: assists * R.assist });
-    if (r.mvp && r.mvp.s === side && S.players[r.mvp.id]) lines.push({ k: 'mvp', txt: '🏅 Homem do jogo: ' + pname(S.players[r.mvp.id]) + ' (nota ' + r.mvp.rt.toFixed(1) + ')', amt: mvpPrize(cid) });
+    if (r.mvp && r.mvp.s === side && S.players[r.mvp.id]) lines.push({ k: 'mvp', txt: '👑 Homem do jogo: ' + pname(S.players[r.mvp.id]) + ' (nota ' + r.mvp.rt.toFixed(1) + ')', amt: mvpPrize(cid) });
     if (ga === 0) lines.push({ k: 'clean', txt: 'Baliza inviolada', amt: R.clean });
     var spb = 1 + 3 * skOfClub(c, 'com', 'L') / 100;
     if (gf > ga) lines.push({ k: 'win', txt: 'Bónus de vitória (patrocinadores)', amt: Math.round(R.win * spb / 50) * 50 }); else if (gf === ga) lines.push({ k: 'draw', txt: 'Bónus de empate', amt: Math.round(R.draw * spb / 50) * 50 });
@@ -2666,7 +2666,7 @@ var G = (function () {
     gk: { n: 'Treinador de Guarda-Redes', ic: '🧤', d: 'Faz evoluir os guarda-redes mais depressa.' },
     fit: { n: 'Preparador Físico', ic: '🏃', d: 'A condição física recupera mais depressa entre jogos.' },
     phy: { n: 'Fisioterapeuta', ic: '🩺', d: 'Reduz o tempo de paragem por lesão.' },
-    yth: { n: 'Treinador da Formação', ic: '🌱', d: 'Acelera o crescimento dos jovens da academia.' },
+    yth: { n: 'Treinador da Formação', ic: '🎓', d: 'Acelera o crescimento dos jovens da academia.' },
     scu: { n: 'Chefe de Olheiros', ic: '🔭', d: 'Mais olheiros disponíveis e relatórios de jovens melhores.' },
     dof: { n: 'Diretor Desportivo', ic: '📈', d: 'Estimativas de potencial mais fiáveis e melhores negócios.' }
   };
@@ -3110,8 +3110,8 @@ var G = (function () {
   // funções do jogo desbloqueadas por nível (as do nível 1 estão sempre abertas)
   var FEAT = [
     { k: 'base', lv: 1, ic: '🏠', n: 'O essencial', tabs: ['home', 'news', 'squad', 'tactics', 'fixtures', 'tables', 'cups', 'trophies', 'menu', 'help', 'coach'] },
-    { k: 'transfers', lv: 2, ic: '🔁', n: 'Mercado', tabs: ['transfers'] },
-    { k: 'youth', lv: 3, ic: '🌱', n: 'Academia', tabs: ['youth'] },
+    { k: 'transfers', lv: 2, ic: '🔀', n: 'Mercado', tabs: ['transfers'] },
+    { k: 'youth', lv: 3, ic: '🎓', n: 'Academia', tabs: ['youth'] },
     { k: 'dress', lv: 4, ic: '🧑‍🤝‍🧑', n: 'Balneário', tabs: ['dress'] },
     { k: 'prep', lv: 5, ic: '🎯', n: 'Preparação do jogo', tabs: ['prep'] },
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
@@ -3172,7 +3172,7 @@ var G = (function () {
     pts: { n: '50 pontos de evolução', ic: '💪', d: 'Dá-os a qualquer jogador do plantel ou da academia (entram nos pontos de evolução, para treinos).' },
     cash: { n: 'Dinheiro', ic: '💶', d: 'Entra logo no saldo do clube: 1,5 semanas de TV (mínimo 50.000 €).' },
     lvl: { n: 'Bilhete de nível', ic: '🏗️', d: 'Sobe 1 nível num edifício à escolha ou amplia o estádio em 10%, na hora e sem custos.' },
-    gold: { n: 'Contrato Gold', ic: '🏅', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
+    gold: { n: 'Contrato Gold', ic: '💎', d: 'Numa contratação, o jogador aceita de certeza e por metade do salário. Só até 20% acima da qualidade média da equipa.' },
     dbl: { n: 'Bilhete Duplo', ic: '🎟️', d: 'No jogo seguinte, os prémios do jogo (golos, vitória, baliza inviolada…) valem a dobrar.' },
     cd: { n: 'Relógio da Construção · 1 dia', ic: '⏱️', d: 'Tira 1 dia a uma obra em curso num edifício.' },
     c5: { n: 'Relógio da Construção · 5 dias', ic: '⏳', d: 'Tira 5 dias a uma obra em curso num edifício.' },
@@ -3558,7 +3558,7 @@ var G = (function () {
     { k: 'man', n: 'Gestão', ic: '🧠', lv: 1, d: 'Como lidas com o plantel no dia a dia.',
       L: { n: 'Condição física', ic: '🏃', max: 5, f: function (v) { return '+' + f1(v) + ' de condição recuperada por semana'; } },
       R: { n: 'Moral', ic: '😊', max: 6, f: function (v) { return 'moral dos jogadores tende a ser +' + f1(v) + ' mais alta'; } } },
-    { k: 'dev', n: 'Formação', ic: '🌱', lv: 3, d: 'Em quem apostas para crescer.',
+    { k: 'dev', n: 'Formação', ic: '🎓', lv: 3, d: 'Em quem apostas para crescer.',
       L: { n: 'Jovens', ic: '🧒', max: 20, f: function (v) { return 'jovens da academia crescem +' + Math.round(v) + '% e ganham +' + Math.round(v) + '% de pontos'; } },
       R: { n: 'Veteranos', ic: '🧓', max: 35, f: function (v) { return 'jogadores com 29+ anos perdem −' + Math.round(v) + '% de qualidade com a idade'; } } },
     { k: 'tac', n: 'Tática', ic: '📋', lv: 5, d: 'A tua marca dentro do campo.',
@@ -4624,7 +4624,7 @@ var G = (function () {
     ['boot', '👟', 'Bota de Ouro', 'Melhor Marcador'],
     ['ast', '🎯', 'Melhor Assistente', 'Melhor Assistente'],
     ['gk', '🧤', 'Luva de Ouro', 'Guarda-Redes do Ano'],
-    ['mvp', '🏅', 'MVP (Homem do Jogo)', 'MVP (Homem do Jogo)']
+    ['mvp', '👑', 'MVP (Homem do Jogo)', 'MVP (Homem do Jogo)']
   ];
   function tierF(c) { return [1, 0.8, 0.65, 0.5][c.tier - 1] || 0.4; }
   function awScore(p) {
