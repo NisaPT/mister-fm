@@ -1,4 +1,4 @@
-var APP_V='v287'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v288'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6364,6 +6364,14 @@ var APP_V='v287'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var mv = f.mvp && P[f.mvp.id], cls = o === 'W' ? 'win' : o === 'L' ? 'loss' : o === 'D' ? 'draw' : 'neu';
     var conf = ''; if (o === 'W') { for (var i = 0; i < 24; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--dx:' + ((Math.random() * 2 - 1) * 60).toFixed(0) + 'px;--d:' + (Math.random() * 0.9).toFixed(2) + 's;--h:' + (Math.random() * 360 | 0) + '"></i>'; }
     var phrase = side < 0 ? '' : resPhrase(o, gf - ga, (g0 * 7 + g1 * 3 + M.min + (f.w || 0)) | 0);
+    // v288: dinheiro ganho no jogo (os mesmos valores do resumo financeiro) e pontos de treino (evolução) ganhos pelo teu clube
+    var gain = '';
+    if (side >= 0) {
+      var mid = M.side[side].id, mfin = f.fin && f.fin[mid], ep = f.ep || {}, pts = 0;
+      Object.keys(ep).forEach(function (id) { var q = P[id]; if (q && (q.club === mid || q.own === mid)) pts += ep[id]; });
+      if (mfin) { var tg = mfin.total + mfin.gate; gain += '<span class="rs-gn ' + (tg > 0 ? 'win' : tg < 0 ? 'loss' : '') + '" title="Dinheiro ganho no jogo"><span aria-hidden="true">💶</span><small>Dinheiro</small><b>' + sgn(tg) + '</b></span>'; }
+      gain += '<span class="rs-gn ' + (pts > 0 ? 'win' : '') + '" title="Pontos de treino ganhos no jogo"><span aria-hidden="true">📈</span><small>Treino</small><b>+' + pts.toFixed(1).replace('.', ',') + '</b></span>';
+    }
     var html = '<div class="ov res-ov"><div class="modal rsm ' + cls + '" id="rsm" data-stop="1" role="alertdialog" aria-label="' + tag + '">' + (conf ? '<div class="rs-conf" aria-hidden="true">' + conf + '</div>' : '') +
       '<div class="rs-ban"><span class="rs-ic" aria-hidden="true">' + ic + '</span><b>' + tag + '</b></div>' +
       '<div class="rs-score"><span class="rs-t">' + crest(M.side[0], 30) + '<span>' + esc(M.side[0].name) + '</span></span><b class="rs-n">' + g0 + ' – ' + g1 + '</b><span class="rs-t a"><span>' + esc(M.side[1].name) + '</span>' + crest(M.side[1], 30) + '</span></div>' +
@@ -6371,7 +6379,7 @@ var APP_V='v287'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="rs-goals"><div class="rs-c">' + sc(0) + '</div><div class="rs-c a">' + sc(1) + '</div></div>' +
       '<div class="rs-ft">' + (mv ? '<div class="rs-mvp"><span aria-hidden="true">👑</span><div><small>Homem do jogo</small><b>' + esc(G.fullName(mv)) + '</b><em>nota ' + f.mvp.rt.toFixed(1) + '</em></div></div>' : '') +
       (phrase ? '<div class="rs-say"><span aria-hidden="true">🧑‍💼</span><q>' + phrase + '</q></div>' : '') + '</div>' +
-      '<div class="row rs-bt"><button data-act="resfin">💰 Contas e evolução</button><span class="grow"></span><button class="pri" data-act="resok">Continuar</button></div></div></div>';
+      '<div class="row rs-bt"><button data-act="resfin">💰 Contas e evolução</button><span class="grow">' + gain + '</span><button class="pri" data-act="resok">Continuar</button></div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html); U.resNext = next;
   }
   function endMatch() {

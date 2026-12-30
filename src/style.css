@@ -2775,6 +2775,8 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 .rs-mvp > span, .rs-say > span { font-size: 22px; } .rs-mvp small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; } .rs-mvp b { display: block; font-size: 14px; } .rs-mvp em { font-style: normal; font-size: 12px; opacity: .8; }
 .rs-say q { font-size: 13.5px; font-style: italic; quotes: "«" "»"; line-height: 1.3; }
 .rs-bt { margin-top: 4px; } .rs-bt .pri { min-width: 130px; }
+.rs-bt .grow { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.rs-gn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid #ffffff1a; white-space: nowrap; } .rs-gn small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; } .rs-gn b { font-size: 14px; } .rs-gn.win b { color: #6fe39a; } .rs-gn.loss b { color: #ff7a6e; }
 .rs-conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .rs-conf i { position: absolute; top: -10px; width: 7px; height: 11px; background: hsl(var(--h), 85%, 60%); opacity: 0; animation: rsfall 2.4s var(--d) ease-in forwards; }
 @keyframes rsin { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
@@ -2789,6 +2791,7 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
   .rs-ban { gap: 8px; } .rs-ban .rs-ic { font-size: 30px; } .rs-ban b { font-size: 28px; }
   .rs-score { margin: 4px 0 2px; } .rs-n { font-size: 28px; } .rs-t { font-size: 12.5px; }
   .rs-goals { margin: 4px 0; padding: 4px 8px; max-height: 80px; } .rs-g { font-size: 12px; }
+  .rs-gn { padding: 2px 7px; gap: 4px; } .rs-gn b { font-size: 12.5px; } .rs-gn small { display: none; }
   .rs-ft { margin: 4px 0 6px; gap: 8px; } .rs-mvp, .rs-say { padding: 4px 8px; } .rs-mvp > span, .rs-say > span { font-size: 18px; } .rs-mvp b { font-size: 12.5px; } .rs-say q { font-size: 12px; }
 }
 

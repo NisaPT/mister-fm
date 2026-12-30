@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 288, n: [['💶', 'Dinheiro e treino no fim do jogo', 'No ecrã do fim do jogo vês logo o dinheiro que o clube ganhou e os pontos de treino que a equipa somou.']] },
   { v: 287, n: [['🧾', 'Ícones únicos em cada sítio', 'Cada função tem agora o seu ícone: o Balneário já não tem três figuras e Online, Clubes, Prémios, Preparação e Calendário deixaram de repetir desenhos.']] },
   { v: 286, n: [['💎', 'Mais ícones novos', 'Dinheiro, prémios, calendário, mensagens, cadeados, direção, academia e muitos outros ganharam desenhos novos.']] },
   { v: 285, n: [['🏆', 'Ícones novos', 'Troféus, bola, medalhas, camisolas e muito mais ganharam desenhos novos, feitos à medida do Mister.']] },
