@@ -3503,7 +3503,7 @@ var G = (function () {
     var c = S.clubs[h.club], T = evTema(E.id), force = E.n === 2 && !E.cos[T.ym] || (T.ult && E.n === 0 && !E.cos[T.ym]); // 3.º cofre do evento (ou o 1.º do último evento do mês) garante o cosmético do mês
     var pr = evSort(E, c, force), V = { id: 'ev' + E.id + '_' + (++E.nid), ev: E.id, src: src, why: why, k: pr.k, v: pr.v, d: pr.d, ym: T.ym };
     E.n++; E.v.push(V);
-    msg(h, '🎒 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.');
+    msg(h, '🗄 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.');
     return V;
   }
   function evTreino(h) { // chamado por treinoAmigavel (Modo Online): conta para o formato «Treino»

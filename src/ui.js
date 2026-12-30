@@ -1497,7 +1497,7 @@ var APP_V='v291'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var vs = Z.v.map(function (v) { return '<button class="btn pri" data-act="evopen" data-id="' + esc(v.id) + '">🔓 Abrir cofre</button>'; }).join(' ');
     var lim = Z.lim, mo = Z.mo;
     closeOv();
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><h3>🎒 Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><h3>🗄 Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
       '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Hat-trick ou 3 assistências: ' + (Z.ht ? '✅' : 'por fazer') + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -1505,7 +1505,7 @@ var APP_V='v291'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row">' + (vs || '<span class="dim">Sem cofres por abrir.</span>') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div>');
   }
   function evPrizeTxt(k, Z) {
-    if (k === 'din') return Z.din.map(function (a) { return a[0] / 100; }).join(' / ').replace(/\./g, ',') + ' semanas de TV (60/30/10 %), mínimo ' + Z.piso + ' €';
+    if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV (60/30/10 % de hipótese), mínimo ' + Z.piso + ' €';
     if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
     if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética';
     return Z.moe + ' moedas';
@@ -3064,7 +3064,7 @@ var APP_V='v291'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔀', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🧭', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
-    (function () { var Z = G.evInfo(h); if (Z.v.length) todo.push(nxLi('🎒', '<b>' + Z.v.length + '</b> cofre' + (Z.v.length === 1 ? '' : 's') + ' do evento por abrir<small>Grátis. Não se compra nem se troca.</small>', { act: ' data-act="evshow"' })); else if (Z.on) todo.push(nxLi('🎒', 'Evento «' + esc(Z.t.mes) + '»: <b>' + esc(Z.t.fn) + '</b><small>' + esc(Z.mt) + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · ' + Z.g + '/' + Z.gm + ' jogos · cofres ' + Z.n + '/' + Z.max + '</small>', { act: ' data-act="evshow"' })); })();
+    (function () { var Z = G.evInfo(h); if (Z.v.length) todo.push(nxLi('🗄', '<b>' + Z.v.length + '</b> cofre' + (Z.v.length === 1 ? '' : 's') + ' do evento por abrir<small>Grátis. Não se compra nem se troca.</small>', { act: ' data-act="evshow"' })); else if (Z.on) todo.push(nxLi('🗄', 'Evento «' + esc(Z.t.mes) + '»: <b>' + esc(Z.t.fn) + '</b><small>' + esc(Z.mt) + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · ' + Z.g + '/' + Z.gm + ' jogos · cofres ' + Z.n + '/' + Z.max + '</small>', { act: ' data-act="evshow"' })); })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));

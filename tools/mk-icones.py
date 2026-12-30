@@ -66,3 +66,5 @@ js += r'''  var RE = new RegExp('(' + Object.keys(MAP).sort(function (a, b) { re
 })();
 '''
 open('src/icones.js', 'w', encoding='utf8').write(js); print(len(js))
+
+# v291: o ícone «cofre» (🗄) vem de mister/bruno/cofre/design-cofre-evento.jpg (recorte central 64x64, mesmos cantos); foi acrescentado à mão a src/icones.js. Ao regenerar, volta a juntar IMG['cofre'] e MAP['🗄'].
