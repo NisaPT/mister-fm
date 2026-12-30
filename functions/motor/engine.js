@@ -4132,7 +4132,14 @@ var G = (function () {
     return p;
   }
   function contractOK(p, wage, toClub) { return wage >= wageDemand(p, toClub) * 0.95; }
+  // v298: com 1 treinador, as mensagens do fim da semana chegam espalhadas pelos dias (m.k/m.d), mas a proposta já está nos Negócios desde o dia 0.
+  // Se a respondeste antes de a mensagem «chegar», ela deixa de existir (antes aparecia depois, a dizer que já estava recusada).
+  function dropUnseenOfferMsgs(oid) {
+    if (S.humans.length !== 1) return; var h = S.humans[0], k = S.season * 100 + S.week, d = dayNow();
+    if (h.msgs) h.msgs = h.msgs.filter(function (m) { return !(m.offer === oid && m.k === k && m.d > d); });
+  }
   function respondOffer(oid, accept) {
+    dropUnseenOfferMsgs(oid);
     var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o || o.st !== 'pend') return 'Esta proposta já não está ativa.';
     var p = S.players[o.pid], buyer = S.clubs[o.from];
     if (!p || p.club !== o.to) { o.st = 'void'; return 'O jogador já não está no clube.'; }
@@ -4415,7 +4422,7 @@ var G = (function () {
     var buyer = S.clubs[o.from], p = S.players[o.pid], T = offerT(o), why = dealCheck(p, buyer, T, true); if (why) return { ok: false, txt: why };
     o.st = 'agreed'; o.t = nowT(); return { ok: true, oid: o.id, txt: 'Acordo fechado com o ' + S.clubs[o.to].name + '! Falta o contrato do jogador.' };
   }
-  function dealWithdraw(oid) { var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (o && (o.st === 'pend' || o.st === 'agreed')) o.st = 'void'; return 'Negociação terminada.'; }
+  function dealWithdraw(oid) { dropUnseenOfferMsgs(oid); var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (o && (o.st === 'pend' || o.st === 'agreed')) o.st = 'void'; return 'Negociação terminada.'; }
   function autoWage(p, club) { return Math.max(wageDemand(p, club.id), Math.round(p.wage * 1.1 / 50) * 50); }
   function nextOpen() { return S.week < WIN_W[0] ? { t: S.season * 60 + WIN_W[0], txt: 'semana ' + WIN_W[0] + ' (reabertura do mercado)' } : { t: (S.season + 1) * 60 + 1, txt: 'início da próxima época (reabertura do mercado)' }; }
   function scheduleDeal(o, C, simple) {
@@ -4476,6 +4483,7 @@ var G = (function () {
   }
   // clube -> humano (resposta do vendedor humano)
   function dealRespond(oid, action, T2) {
+    dropUnseenOfferMsgs(oid);
     var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o || o.st !== 'pend') return { ok: false, txt: 'Esta proposta já não está ativa.' };
     var p = S.players[o.pid], buyer = S.clubs[o.from], seller = S.clubs[o.to], key = null;
     if (!p || p.club !== seller.id) { o.st = 'void'; return { ok: false, txt: 'O jogador já não está no clube.' }; }

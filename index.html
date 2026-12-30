@@ -8223,7 +8223,14 @@ var G = (function () {
     return p;
   }
   function contractOK(p, wage, toClub) { return wage >= wageDemand(p, toClub) * 0.95; }
+  // v298: com 1 treinador, as mensagens do fim da semana chegam espalhadas pelos dias (m.k/m.d), mas a proposta já está nos Negócios desde o dia 0.
+  // Se a respondeste antes de a mensagem «chegar», ela deixa de existir (antes aparecia depois, a dizer que já estava recusada).
+  function dropUnseenOfferMsgs(oid) {
+    if (S.humans.length !== 1) return; var h = S.humans[0], k = S.season * 100 + S.week, d = dayNow();
+    if (h.msgs) h.msgs = h.msgs.filter(function (m) { return !(m.offer === oid && m.k === k && m.d > d); });
+  }
   function respondOffer(oid, accept) {
+    dropUnseenOfferMsgs(oid);
     var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o || o.st !== 'pend') return 'Esta proposta já não está ativa.';
     var p = S.players[o.pid], buyer = S.clubs[o.from];
     if (!p || p.club !== o.to) { o.st = 'void'; return 'O jogador já não está no clube.'; }
@@ -8506,7 +8513,7 @@ var G = (function () {
     var buyer = S.clubs[o.from], p = S.players[o.pid], T = offerT(o), why = dealCheck(p, buyer, T, true); if (why) return { ok: false, txt: why };
     o.st = 'agreed'; o.t = nowT(); return { ok: true, oid: o.id, txt: 'Acordo fechado com o ' + S.clubs[o.to].name + '! Falta o contrato do jogador.' };
   }
-  function dealWithdraw(oid) { var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (o && (o.st === 'pend' || o.st === 'agreed')) o.st = 'void'; return 'Negociação terminada.'; }
+  function dealWithdraw(oid) { dropUnseenOfferMsgs(oid); var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (o && (o.st === 'pend' || o.st === 'agreed')) o.st = 'void'; return 'Negociação terminada.'; }
   function autoWage(p, club) { return Math.max(wageDemand(p, club.id), Math.round(p.wage * 1.1 / 50) * 50); }
   function nextOpen() { return S.week < WIN_W[0] ? { t: S.season * 60 + WIN_W[0], txt: 'semana ' + WIN_W[0] + ' (reabertura do mercado)' } : { t: (S.season + 1) * 60 + 1, txt: 'início da próxima época (reabertura do mercado)' }; }
   function scheduleDeal(o, C, simple) {
@@ -8567,6 +8574,7 @@ var G = (function () {
   }
   // clube -> humano (resposta do vendedor humano)
   function dealRespond(oid, action, T2) {
+    dropUnseenOfferMsgs(oid);
     var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o || o.st !== 'pend') return { ok: false, txt: 'Esta proposta já não está ativa.' };
     var p = S.players[o.pid], buyer = S.clubs[o.from], seller = S.clubs[o.to], key = null;
     if (!p || p.club !== seller.id) { o.st = 'void'; return { ok: false, txt: 'O jogador já não está no clube.' }; }
@@ -9133,7 +9141,7 @@ var G = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = G;
 </script>
-<script>var APP_V='v297'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -18516,6 +18524,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 298, n: [['✉️', 'Propostas recusadas', 'Se recusares uma proposta nos Negócios, a mensagem dela já não aparece mais tarde na caixa de Mensagens.']] },
   { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 500 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
   { v: 296, n: [['🪙', 'Loja de moedas renovada', 'A Medalha Lendária tem agora um cartão próprio na Carteira: vês o que faz (Épico → Lendário), o preço bem à vista e se já a usaste nesta época ou quantas moedas te faltam.']] },
   { v: 295, n: [['🏅', 'Medalha Lendária', 'Os jogadores já só sobem até Épico por mérito, com 2 épocas entre cada subida. Para passar a Lendário usa a nova Medalha Lendária, na Carteira: custa 150 moedas Mister e só podes usar 1 por época. Só a solo e com amigos.']] },
