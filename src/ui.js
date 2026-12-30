@@ -2588,7 +2588,7 @@ var APP_V='v297'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   };
   function medalImg(kind) { return kind === 'M' ? MEDAL_IMG_M : MEDAL_IMG; }
   function medalBlock(h) {
-    if (U.mundo || S().online) return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b></div><p class="dim">As medalhas só estão disponíveis a solo e com amigos. No Modo Online não se usam.</p></div>';
+    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b></div><p class="dim">As medalhas só estão disponíveis a solo e com amigos. No Modo Online não se usam.</p></div>';
     return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b><span class="dim">Só com moedas ganhas a jogar</span></div>' +
       '<div class="ws-cat"><span class="ws-tag">🏅 Medalhas · evolução de jogador</span></div><div class="medcs">' +
       medalCard(h, 'L', Object.assign({ img: MEDAL_IMG }, MEDAL_O.L)) + medalCard(h, 'M', Object.assign({ img: MEDAL_IMG_M }, MEDAL_O.M)) + '</div></div>';
