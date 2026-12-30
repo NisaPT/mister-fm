@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 286, n: [['💎', 'Mais ícones novos', 'Dinheiro, prémios, calendário, mensagens, cadeados, direção, academia e muitos outros ganharam desenhos novos.']] },
   { v: 285, n: [['🏆', 'Ícones novos', 'Troféus, bola, medalhas, camisolas e muito mais ganharam desenhos novos, feitos à medida do Mister.']] },
   { v: 283, n: [['📋', 'Sorteio, jogos e classificação à mão', 'Na Taça e no Campeonato online há um botão que te leva ao sorteio, aos resultados, à classificação e aos marcadores.'], ['🎯', 'Tática do torneio com a equipa completa', 'Se um convocado já saiu do teu plantel, a tática do torneio continua a funcionar com a convocatória que escolheste.']] },
   { v: 282, n: [['🌐', 'Torneios online sem ecrã vazio', 'Depois de te inscreveres vês logo o teu torneio, com o botão «Tática». Se der erro, há «Tentar de novo» e os Lances do teu jogo estão à mão.'], ['⚽', 'Jogo em direto mais claro', 'O comentário do jogo fica numa faixa própria e já não tapa os jogadores.'], ['👤', 'Conta mais clara', 'Em Opções > Conta vês como entraste, o teu email e o teu ID curto.']] },
