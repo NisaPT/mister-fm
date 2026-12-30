@@ -2822,3 +2822,12 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .evov .evres { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #1d3b2a; border: 1px solid #3ddc84; animation: evpop .5s ease-out; } @keyframes evpop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .evov .evres { animation: none; } }
 .evov .evcol { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .evov .evcol span { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid #ffffff33; opacity: .5; } .evov .evcol span.on { opacity: 1; border-color: currentColor; }
 @media (max-height: 520px) { .evov .evb img.evart { width: 30%; } }
+
+/* v295: Loja de moedas na Carteira (Medalha Lendária) */
+.wal-shop{margin:10px 0 6px}.wal-shop>b{display:block;margin-bottom:6px}
+.medal-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px}
+.medal-it:disabled{opacity:.55}
+.medal-img{width:44px;height:44px;flex:none;border-radius:50%;vertical-align:middle}
+.modal h2 .medal-img{width:30px;height:30px;margin-right:6px}
+.medal-it .mi-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.medal-it .mi-t small{opacity:.8;white-space:normal}
+.medal-it .mi-p{display:flex;align-items:center;gap:4px;font-weight:700}.medal-it .mi-p.poor{opacity:.6}

@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 295, n: [['🏅', 'Medalha Lendária', 'Os jogadores já só sobem até Épico por mérito, com 2 épocas entre cada subida. Para passar a Lendário usa a nova Medalha Lendária, na Carteira: custa 150 moedas Mister e só podes usar 1 por época. Só a solo e com amigos.']] },
   { v: 294, n: [['🔭', 'Olheiros mais misteriosos', 'Os jovens que os olheiros trazem mostram só o potencial. A qualidade, o valor e o salário aparecem como «?» até os contratares.']] },
   { v: 293, n: [['🎖', 'Cosméticos à vista', 'Os selos e molduras que ganhas nos cofres aparecem no emblema do teu clube, e a cor do mês aparece no equipamento nos jogos.']] },
   { v: 292, n: [['🗄', 'Cofre com arte nova', 'A janela do cofre ganhou a imagem do cofre, mostra o prémio que saiu e a tua coleção de cosméticos do mês.']] },
