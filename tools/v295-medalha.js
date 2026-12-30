@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
     // UI: Carteira
     await p.evaluate(() => { G.S.humans[0].medL = null; G.S.humans[0].mm = 300; });
     await p.click('[data-act=wallet]').catch(() => {}); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => !!document.querySelector('.medal-it')), n + ': Carteira mostra a Medalha');
+    ok(await p.evaluate(() => !!document.querySelector('.mcard')), n + ': Carteira mostra a Medalha');
     await p.screenshot({ path: '/tmp/v295-' + n + '-carteira.png' });
     await p.click('[data-act=medalbuy]'); await p.waitForTimeout(400);
     await p.screenshot({ path: '/tmp/v295-' + n + '-escolher.png' });
