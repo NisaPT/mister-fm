@@ -2659,10 +2659,10 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 @media (orientation: landscape) and (max-height: 520px) { .mcp { padding: 1px 8px; font-size: 11px; } }
 
 /* v264: jogo em direto em ecrã completo. O relvado ocupa tudo; o placar, a competição, o relato e os botões ficam por cima; o painel (jogo, substituições, marcadores, tática) abre por cima do relvado. */
-.mx2 { --hud-t: 58px; --hud-b: 50px; position: relative; display: block; height: 100vh; height: 100dvh; overflow: hidden; background: radial-gradient(ellipse at center, #1f6a3c, #0f3a24); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 7%, transparent 7% 14%), radial-gradient(ellipse at center, #1f6a3c, #0f3a24); }
+.mx2 { --hud-t: 58px; --hud-b: 50px; --ban-h: 36px; position: relative; display: block; height: 100vh; height: 100dvh; overflow: hidden; background: radial-gradient(ellipse at center, #1f6a3c, #0f3a24); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 7%, transparent 7% 14%), radial-gradient(ellipse at center, #1f6a3c, #0f3a24); }
 .mx2 .mxb { position: absolute; inset: 0; display: block; }
 .mx2 .mxl { position: absolute; inset: 0; display: block; padding: 0; }
-.mx2 .pitchw { position: absolute; inset: var(--hud-t) 10px var(--hud-b); width: auto; height: auto; max-width: none; margin: 0; aspect-ratio: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: transparent; box-shadow: none; }
+.mx2 .pitchw { position: absolute; inset: calc(var(--hud-t) + var(--ban-h)) 10px var(--hud-b); width: auto; height: auto; max-width: none; margin: 0; aspect-ratio: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: transparent; box-shadow: none; }
 .mx2 .mxt { position: absolute; top: 0; left: 0; right: 0; z-index: 30; border-bottom: 0; background: linear-gradient(180deg, rgba(7, 11, 17, .92), rgba(7, 11, 17, .62) 70%, rgba(7, 11, 17, 0)); backdrop-filter: blur(3px); padding-bottom: 12px; }
 .mx2 .mxt::after { display: none; }
 .mx2 .mxt .prog { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 2; }
@@ -2687,6 +2687,15 @@ button[data-act=ysend]{min-height:40px;padding-top:8px;padding-bottom:8px}
 #dots .dt .dr { width: 22px; height: 22px; font-size: 10px; font-weight: 800; letter-spacing: 0; border-width: 2px; }
 @media (min-width: 1200px) and (min-height: 600px) { #dots .dt .dr { width: 29px; height: 29px; font-size: 13px; } .mx2 { --hud-t: 66px; --hud-b: 56px; } }
 @media (orientation: landscape) and (max-height: 520px) { .mx2 { --hud-t: 54px; --hud-b: 42px; } #dots .dt .dr { width: 19px; height: 19px; font-size: 9px; border-width: 1.5px; } .mx2 .mdock .mtabs .tb { min-height: 28px; padding: 2px 8px; font-size: 11px; } .mx2 .mcp { bottom: 8px; } .mx2 .mxl .ban { width: min(56vw, 520px); } }
+/* comentário numa faixa própria entre o placar e o relvado: não tapa jogadores nem a linha lateral de cima */
+.mx2 .mxl .ban { top: calc(var(--hud-t) + 3px); width: min(calc(100vw - 20px), 760px); height: calc(var(--ban-h) - 6px); min-height: 0; padding: 0 10px; grid-template-columns: 26px minmax(0, 1fr); box-sizing: border-box; background: rgba(8, 12, 18, .86); box-shadow: none; }
+.mx2 .mxl .ban .bi { font-size: 18px; width: 26px; }
+.mx2 .mxl .ban .bt { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.mx2 .mxl .ban .bk { flex: none; white-space: nowrap; font-size: 11px; }
+.mx2 .mxl .ban .bx, .mx2 .mxl .ban.b-g .bx { flex: 1; min-width: 0; margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mx2 .mxl .ban .cm { display: none; }
+@media (min-width: 1200px) and (min-height: 600px) { .mx2 { --ban-h: 44px; } .mx2 .mxl .ban .bx, .mx2 .mxl .ban.b-g .bx { font-size: 15px; } .mx2 .mxl .ban .bk { font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 520px) { .mx2 { --ban-h: 28px; } .mx2 .mxl .ban { top: calc(var(--hud-t) + 2px); height: calc(var(--ban-h) - 4px); grid-template-columns: 22px minmax(0, 1fr); } .mx2 .mxl .ban .bi { font-size: 15px; width: 22px; } .mx2 .mxl .ban .bx, .mx2 .mxl .ban.b-g .bx { font-size: 12px; } .mx2 .mxl .ban .bk { font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .mx2 .mxs { transition: none; } }
 
 /* v259: popup Novidades */
