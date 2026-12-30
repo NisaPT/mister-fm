@@ -15,7 +15,7 @@ const { badName } = require('./palavras');
 // preços provisórios (€) só informativos; o servidor só usa o ouro de cada pacote
 const PACOTES = { ouro_100: 100, ouro_550: 550, ouro_1200: 1200, ouro_2600: 2600 };
 // itens à venda (id → custo em ouro), preços provisórios
-// v148: ids e custos (Ouro) têm de bater com SHOP_ITEMS em src/ui.js. O efeito no jogo (jogador Mestre, pontos, packs) é aplicado no cliente,
+// v148: ids e custos (Ouro) têm de bater com SHOP_ITEMS em src/ui.js. O efeito no jogo (jogador Mítico, pontos, packs) é aplicado no cliente,
 // porque o jogo vive no save do utilizador; aqui só se cobra de forma atómica.
 const ITENS = { mestre: 3000, nome_clube: 150, evo_100: 60, evo_300: 150, evo_1000: 450, pk_0: 40, pk_1: 150, pk_2: 500, pk_3: 1800 };
 
@@ -110,7 +110,7 @@ exports.gastarOuro = onCall({ region: REGION, enforceAppCheck: require('./appche
   const uid = uidDe(req), id = req.data && req.data.item;
   if (!Object.prototype.hasOwnProperty.call(ITENS, id)) throw new HttpsError('not-found', 'Esse item não existe.');
   if (/^pk_/.test(id) && !(await packsPermitidos(uid))) throw new HttpsError('failed-precondition', 'Os packs aleatórios não estão disponíveis.');
-  if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Modo Online o Ouro só compra contratações e o nome do clube.'); // sem packs, Mestre nem evolução em jogo partilhado
+  if (await noMundoLivre(uid)) throw new HttpsError('failed-precondition', 'No Modo Online o Ouro só compra contratações e o nome do clube.'); // sem packs, Mítico nem evolução em jogo partilhado
   // registo pendente/entregue: o Ouro sai e a linha fica 'pendente' até a app confirmar a entrega (confirmarEntrega); pendentes antigos são os casos para o apoio resolver
   const ref = crypto.randomBytes(10).toString('hex');
   return { gold: await mexer(uid, -ITENS[id], 'compra-item', { item: id, entrega: 'pendente' }, ref), ref };

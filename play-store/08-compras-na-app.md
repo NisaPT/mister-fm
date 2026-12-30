@@ -30,7 +30,7 @@
 ## Itens da Loja (preços em Ouro Mister)
 | Item | Ouro |
 |---|---|
-| Promoção a Mestre (Lendário com qualidade máxima → Mestre) | 3000 |
+| Promoção a Mítico (Lendário com qualidade máxima → Mítico) | 3000 |
 | Pack de evolução S / M / L (100 / 300 / 1000 pontos) | 60 / 150 / 450 |
 | Pack Comum / Raro / Épico / Lendário (3 jogadores) | 40 / 150 / 500 / 1800 |
 
