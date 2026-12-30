@@ -1,4 +1,4 @@
-var APP_V='v290'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v291'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1490,6 +1490,26 @@ var APP_V='v290'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov rwov pzov"><div class="modal rwm pzm" data-stop="1">' + hd + '<p class="rwtip">' + pzTip(B, pl) + '</p>' + grid + '<div class="row rwft"><span class="grow"></span>' + foot + '</div></div></div>');
   }
+  // ---------- v291: cofres de evento (grátis; tabela de probabilidades sempre visível antes de abrir) ----------
+  function evTimeLeft(ms) { var m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60); return d ? d + ' d ' + hh + ' h' : hh + ' h ' + (m % 60) + ' min'; }
+  function showEv() {
+    var h = H(), Z = G.evInfo(h), T = Z.t, rows = Z.tab.map(function (x) { return '<tr><td>' + x.ic + ' ' + esc(x.n) + '</td><td><b>' + x.p + ' %</b></td><td>' + esc(evPrizeTxt(x.k, Z)) + '</td></tr>'; }).join('');
+    var vs = Z.v.map(function (v) { return '<button class="btn pri" data-act="evopen" data-id="' + esc(v.id) + '">🔓 Abrir cofre</button>'; }).join(' ');
+    var lim = Z.lim, mo = Z.mo;
+    closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><h3>🗄 Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
+      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Hat-trick ou 3 assistências: ' + (Z.ht ? '✅' : 'por fazer') + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '.</p>' +
+      '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p>' +
+      '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="dim">Limites deste mês: dinheiro ' + Math.min(mo.dn, lim.dn) / 100 + '/' + lim.dn / 100 + ' semana de TV, pontos ' + mo.pts + '/' + lim.pts + ', Relógios ' + mo.rel + '/' + lim.rel + ', moedas ' + mo.moe + '/' + lim.moe + '. O prémio já está sorteado quando ganhas o cofre; passado um limite, sai o prémio seguinte da lista.</p>' +
+      '<div class="row">' + (vs || '<span class="dim">Sem cofres por abrir.</span>') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div>');
+  }
+  function evPrizeTxt(k, Z) {
+    if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV · mín. ' + Z.piso + ' €';
+    if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
+    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética';
+    return Z.moe + ' moedas';
+  }
   function pzPickUI(i) {
     var h = H(), B = G.pzCur(h); if (!B || B.pi >= 0 || U.rwBusy) return;
     var r = G.pzOpen(S().turn, i); if (!r.ok) return toast(r.txt, true); rwSave();
@@ -1774,7 +1794,7 @@ var APP_V='v290'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, evOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -3044,6 +3064,7 @@ var APP_V='v290'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔀', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🧭', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
+    (function () { var Z = G.evInfo(h); if (Z.v.length) todo.push(nxLi('🗄', '<b>' + Z.v.length + '</b> cofre' + (Z.v.length === 1 ? '' : 's') + ' do evento por abrir<small>Grátis. Não se compra nem se troca.</small>', { act: ' data-act="evshow"' })); else if (Z.on) todo.push(nxLi('🗄', 'Evento «' + esc(Z.t.mes) + '»: <b>' + esc(Z.t.fn) + '</b><small>' + esc(Z.mt) + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · ' + Z.g + '/' + Z.gm + ' jogos · cofres ' + Z.n + '/' + Z.max + '</small>', { act: ' data-act="evshow"' })); })();
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
@@ -6729,6 +6750,9 @@ var APP_V='v290'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'yccont': if (!U.rwBusy && G.ycDone(S().turn)) { rwSave(); closeOv(); render(); } break;
       case 'pzpick': pzPickUI(+d.i); break;
       case 'pzopen': showPz(); break;
+      case 'evshow': showEv(); break;
+      case 'evclose': closeOv(); break;
+      case 'evopen': { var er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); } else { rwSave(); toast('🔓 ' + er.txt); } showEv(); render(); break; }
       case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
