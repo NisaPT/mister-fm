@@ -5,7 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 350 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
+  { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 500 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
   { v: 296, n: [['🪙', 'Loja de moedas renovada', 'A Medalha Lendária tem agora um cartão próprio na Carteira: vês o que faz (Épico → Lendário), o preço bem à vista e se já a usaste nesta época ou quantas moedas te faltam.']] },
   { v: 295, n: [['🏅', 'Medalha Lendária', 'Os jogadores já só sobem até Épico por mérito, com 2 épocas entre cada subida. Para passar a Lendário usa a nova Medalha Lendária, na Carteira: custa 150 moedas Mister e só podes usar 1 por época. Só a solo e com amigos.']] },
   { v: 294, n: [['🔭', 'Olheiros mais misteriosos', 'Os jovens que os olheiros trazem mostram só o potencial. A qualidade, o valor e o salário aparecem como «?» até os contratares.']] },

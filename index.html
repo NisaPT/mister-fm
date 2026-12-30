@@ -7113,7 +7113,7 @@ var G = (function () {
     { k: 'pos', d: 'out', v: 50, t: 'Mudar a posição de um jogador para uma posição vizinha: <b>{v}</b> (não no Modo Online).' },
     { k: 'vault', d: 'in', v: 20, t: 'Cofre de evento (prémio raro, 2 %): <b>+{v}</b> de uma só vez, no máximo 20 por mês. Os cofres são grátis e não se compram.' },
     { k: 'medal', d: 'out', v: 150, t: 'Medalha Lendária: passa um jogador Épico a Lendário por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
-    { k: 'medalm', d: 'out', v: 350, t: 'Medalha Mítica: passa um Lendário com a qualidade máxima a Mítico por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
+    { k: 'medalm', d: 'out', v: 500, t: 'Medalha Mítica: passa um Lendário com a qualidade máxima a Mítico por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
     { k: 'cut', d: 'out', v: 40, t: 'Baixar 10% ao salário de um jogador: <b>{v}</b> (1 vez por contrato, no máximo 3 por época; não no Modo Online).' }
   ];
   var MM = {}; MM_USOS.forEach(function (u) { MM[u.k] = u.v; });
@@ -18516,7 +18516,7 @@ if (typeof module !== 'undefined') module.exports = G;
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 350 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
+  { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 500 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
   { v: 296, n: [['🪙', 'Loja de moedas renovada', 'A Medalha Lendária tem agora um cartão próprio na Carteira: vês o que faz (Épico → Lendário), o preço bem à vista e se já a usaste nesta época ou quantas moedas te faltam.']] },
   { v: 295, n: [['🏅', 'Medalha Lendária', 'Os jogadores já só sobem até Épico por mérito, com 2 épocas entre cada subida. Para passar a Lendário usa a nova Medalha Lendária, na Carteira: custa 150 moedas Mister e só podes usar 1 por época. Só a solo e com amigos.']] },
   { v: 294, n: [['🔭', 'Olheiros mais misteriosos', 'Os jovens que os olheiros trazem mostram só o potencial. A qualidade, o valor e o salário aparecem como «?» até os contratares.']] },

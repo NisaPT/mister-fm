@@ -60,8 +60,8 @@ const { chromium } = require('playwright');
       r.low = G.medalCheck(0, b.id, 'M').ok; r.epic = G.medalCheck(0, c.id, 'M').ok; S.online = 1; r.online = G.medalCheck(0, a.id, 'M').ok; S.online = 0;
       const u = G.medalUse(0, a.id, 'M'); r.use = u.ok; r.rar = G.rarOf(a); r.mm = G.mmOf(h); r.again = G.medalCheck(0, a.id, 'M').ok; h.medM = null; h.medL = null; r.lOk = G.medalCheck(0, c.id).ok;
       r.listM = G.medalList(0, 'M').length; return r; });
-    ok(M.cost === 350 && M.rarName === 'Mítico', n + ': Mítica custa 350 e o degrau chama-se Mítico'); ok(!M.low && !M.epic && !M.online, n + ': Mítica recusa Lendário sem qualidade máxima, Épico e Online');
-    ok(M.use && M.rar === 4 && M.mm === 650, n + ': Mítica leva Lendário a Mítico (-350) ' + JSON.stringify(M)); ok(!M.again && M.lOk, n + ': 1 por época por medalha, a Lendária é independente');
+    ok(M.cost === 500 && M.rarName === 'Mítico', n + ': Mítica custa 500 e o degrau chama-se Mítico'); ok(!M.low && !M.epic && !M.online, n + ': Mítica recusa Lendário sem qualidade máxima, Épico e Online');
+    ok(M.use && M.rar === 4 && M.mm === 500, n + ': Mítica leva Lendário a Mítico (-500) ' + JSON.stringify(M)); ok(!M.again && M.lOk, n + ': 1 por época por medalha, a Lendária é independente');
     ok(!errs.length, n + ': sem erros JS ' + errs.join('|')); await ctx.close();
   }
   await b.close(); process.exit(bad ? 1 : 0);
