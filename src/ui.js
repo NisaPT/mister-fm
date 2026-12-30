@@ -1505,7 +1505,7 @@ var APP_V='v291'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row">' + (vs || '<span class="dim">Sem cofres por abrir.</span>') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div>');
   }
   function evPrizeTxt(k, Z) {
-    if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV (60/30/10 % de hipótese), mínimo ' + Z.piso + ' €';
+    if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV · mín. ' + Z.piso + ' €';
     if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
     if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética';
     return Z.moe + ' moedas';

@@ -2816,4 +2816,5 @@ body:has(.ov) .mx2 .mdock, body:has(.ov) .mx2 .mxt { z-index: 10; }
 img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin:0 .06em;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
 
 /* v291: cofres de evento */
-.evov table.evt { width: 100%; border-collapse: collapse; margin: 6px 0; } .evov .evt th, .evov .evt td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #ffffff1a; font-size: 13px; } .evov .modal { max-height: 94vh; overflow: auto; }
+.evov table.evt { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0; } .evov .evt th, .evov .evt td { white-space: normal; overflow-wrap: anywhere; text-align: left; padding: 3px 6px; border-bottom: 1px solid #ffffff1a; font-size: 13px; } .evov .modal { max-height: 94vh; overflow: auto; }
+.evov .evt th:nth-child(1) { width: 38%; } .evov .evt th:nth-child(2) { width: 14%; }
