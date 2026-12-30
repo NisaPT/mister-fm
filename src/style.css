@@ -2818,7 +2818,7 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 /* v291: cofres de evento */
 .evov table.evt { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0; } .evov .evt th, .evov .evt td { white-space: normal; overflow-wrap: anywhere; text-align: left; padding: 3px 6px; border-bottom: 1px solid #ffffff1a; font-size: 13px; } .evov .modal { max-height: 94vh; overflow: auto; }
 .evov .evt th:nth-child(1) { width: 38%; } .evov .evt th:nth-child(2) { width: 14%; }
-.evov .evban { height: 0; padding-bottom: 0; } .evov .evb { display: flex; gap: 12px; align-items: stretch; } .evov .evb img.evart { width: 38%; max-width: 230px; border-radius: 12px; object-fit: cover; align-self: flex-start; } .evov .evb > div { flex: 1; min-width: 0; }
+.evov .evb { display: flex; gap: 12px; align-items: stretch; } .evov .evb img.evart { width: 38%; max-width: 230px; border-radius: 12px; object-fit: cover; align-self: flex-start; } .evov .evb > div { flex: 1; min-width: 0; }
 .evov .evres { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #1d3b2a; border: 1px solid #3ddc84; animation: evpop .5s ease-out; } @keyframes evpop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .evov .evres { animation: none; } }
 .evov .evcol { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .evov .evcol span { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid #ffffff33; opacity: .5; } .evov .evcol span.on { opacity: 1; border-color: currentColor; }
 @media (max-height: 520px) { .evov .evb img.evart { width: 30%; } }

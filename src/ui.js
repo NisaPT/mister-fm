@@ -1505,7 +1505,7 @@ var APP_V='v292'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Hat-trick ou 3 assistências: ' + (Z.ht ? '✅' : 'por fazer') + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p></div></div>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<p class="dim" style="margin:4px 0 0">Cosméticos do mês (só estética):</p><div class="evcol">' + col + '</div>' +
+      '<p class="dim" style="margin:4px 0 0">Cosméticos do mês (só estética; «×2» = tens o do mesmo mês de dois anos diferentes):</p><div class="evcol">' + col + '</div>' +
       '<p class="dim">Limites deste mês: dinheiro ' + Math.min(mo.dn, lim.dn) / 100 + '/' + lim.dn / 100 + ' semana de TV, pontos ' + mo.pts + '/' + lim.pts + ', Relógios ' + mo.rel + '/' + lim.rel + ', moedas ' + mo.moe + '/' + lim.moe + '. O prémio já está sorteado quando ganhas o cofre; passado um limite, sai o prémio seguinte da lista.</p>' +
       '<div class="row">' + (vs || '<span class="dim">Sem cofres por abrir.</span>') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div>');
   }
