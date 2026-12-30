@@ -1012,8 +1012,13 @@ var G = (function () {
     var share = sh.m / (sh.m + sa.m);
     var xh = 1.32 * Math.pow(sh.a / sa.d, 1.9) * Math.pow(2 * share, 0.9) * ha;
     var xa = 1.32 * Math.pow(sa.a / sh.d, 1.9) * Math.pow(2 * (1 - share), 0.9) / ha;
-    return [clamp(xh, 0.15, 5.5), clamp(xa, 0.15, 5.5)];
+    return [xgSoft(xh), xgSoft(xa)];
   }
+  // v290: rendimentos decrescentes. Antes, quem era muito mais forte chegava a 5,5 golos esperados (goleadas de 7-0 seguidas depois de subir de divisão). Agora, acima de ~1,8 golos esperados o ganho abranda e o teto é cerca de 3,6; o mais fraco nunca fica abaixo de 0,25.
+  function xgSoft(x) { return x <= XG_KNEE ? Math.max(0.25, x) : XG_KNEE + (XG_MAX - XG_KNEE) * (1 - Math.exp(-(x - XG_KNEE) / (XG_MAX - XG_KNEE))); }
+  var XG_KNEE = 1.8, XG_MAX = 3.6;
+  // v290: com a vantagem grande a equipa que ganha tira o pé: fator sobre os golos esperados de quem já vai à frente (liga a quickSim e ao jogo ao vivo).
+  function leadDamp(lead) { return lead < 3 ? 1 : lead === 3 ? 0.7 : lead === 4 ? 0.45 : 0.25; }
 
   // ---------- jogo rápido ----------
   function pickScorer(lineup, exclude) {
@@ -1033,6 +1038,11 @@ var G = (function () {
     var xg = xgPair(teamStrength(lh, H.tac.form, H.tac.ment, H.tac.ins), teamStrength(la, A.tac.form, A.tac.ment, A.tac.ins), f.n);
     var hasH = lh.some(function (x) { return x.p; }), hasA = la.some(function (x) { return x.p; }); // v125: sem jogadores disponíveis o clube não marca (antes dava erro)
     var gh = hasH ? poisson(xg[0]) : 0, ga = hasA ? poisson(xg[1]) : 0;
+    if (Math.abs(gh - ga) >= 3) { // v290: mesma regra do jogo ao vivo, aplicada aos golos por ordem de minuto
+      var gl = []; for (var q = 0; q < gh; q++) gl.push([ri(1, 90), 0]); for (q = 0; q < ga; q++) gl.push([ri(1, 90), 1]);
+      gl.sort(function (a, b) { return a[0] - b[0]; }); gh = ga = 0;
+      gl.forEach(function (g) { var sc = g[1] ? [ga, gh] : [gh, ga]; if (rnd() < leadDamp(sc[0] - sc[1])) { if (g[1]) ga++; else gh++; } });
+    }
     var ev = [];
     for (var i = 0; i < gh; i++) { var s = pickScorer(lh); ev.push({ t: 'g', side: 0, min: ri(1, 90), p: s.id, as: (pickAssist(lh, s) || {}).id }); }
     for (i = 0; i < ga; i++) { s = pickScorer(la); ev.push({ t: 'g', side: 1, min: ri(1, 90), p: s.id, as: (pickAssist(la, s) || {}).id }); }
@@ -1109,7 +1119,7 @@ var G = (function () {
     var ps = this.share; this.stats.pos[0] += ps; this.stats.pos[1] += 1 - ps;
     // tempo final: equipa a perder arrisca
     for (var s = 0; s < 2; s++) {
-      var x = this.xg[s] * (1 + (m > 70 && this.score[s] < this.score[1 - s] ? 0.25 : 0));
+      var x = this.xg[s] * (1 + (m > 70 && this.score[s] < this.score[1 - s] ? 0.25 : 0)) * leadDamp(this.score[s] - this.score[1 - s]);
       var pChance = x / 90 * 3.1;
       if (rnd() < pChance) this.chance(s, dm);
     }
