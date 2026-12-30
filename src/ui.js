@@ -1,4 +1,4 @@
-var APP_V='v283'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v284'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -819,6 +819,7 @@ var APP_V='v283'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }); })();
   function render() {
     var app = $('#app');
+    if (!SOFT) document.body.classList.remove('softin');
     if (U.screen === 'deleting') return;
     if (U.tz && U.screen !== 'game' && U.screen !== 'match') tzClose();
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
@@ -2660,8 +2661,12 @@ var APP_V='v283'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.dt = setTimeout(autoTick, 1100);
   }
   // v145: redesenha sem repetir as animações de entrada (antes o ecrã inteiro piscava a cada mensagem nova)
+  // v284: causa do «pisco»: ao tirar a classe noanim as animações de entrada (nxup/hmup) começavam do zero e o ecrã inteiro voltava a aparecer.
+  // Agora o redesenho suave deixa a classe softin (só anula as animações de entrada) até ao próximo redesenho normal (mudar de ecrã/menu)
+  var SOFT = false;
   function softRender() {
-    var b = document.body; b.classList.add('noanim'); render();
+    var b = document.body; b.classList.add('noanim', 'softin'); SOFT = true;
+    try { render(); } finally { SOFT = false; }
     requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.remove('noanim'); }); });
   }
   function autoStart() { if (U.dt) clearTimeout(U.dt); if (U.autoOn && S().humans.length === 1 && U.screen === 'game') U.dt = setTimeout(autoTick, 700); }
