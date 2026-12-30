@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 292, n: [['🗄', 'Cofre com arte nova', 'A janela do cofre ganhou a imagem do cofre, mostra o prémio que saiu e a tua coleção de cosméticos do mês.']] },
   { v: 291, n: [['🗄', 'Cofres de evento', 'De 3 em 3 dias há um evento novo com uma missão simples. Joga, cumpre a missão e ganha cofres grátis com um prémio surpresa. Vês as hipóteses antes de abrir. Os cofres não se compram nem se trocam.']] },
   { v: 290, n: [['⚽', 'Menos goleadas', 'Quando uma equipa já vai a ganhar por muito, tira o pé do acelerador, e ser muito mais forte já não dá 7-0 atrás de 7-0. Ganhar continua a ser fácil, mas os jogos ficam mais equilibrados.']] },
   { v: 288, n: [['💶', 'Dinheiro e treino no fim do jogo', 'No ecrã do fim do jogo vês logo o dinheiro que o clube ganhou e os pontos de treino que a equipa somou.']] },

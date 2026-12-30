@@ -21,6 +21,7 @@ const { chromium } = require('playwright');
     await p.screenshot({ path: '/tmp/v291-' + n + '-antes.png' });
     await p.click('[data-act=evopen]'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => G.evInfo(G.S.humans[0]).v.length === 0), n + ': cofre aberto e gasto');
+    ok(await p.evaluate(() => !!document.querySelector('.evov .evres')), n + ': prémio mostrado depois de abrir');
     await p.screenshot({ path: '/tmp/v291-' + n + '-depois.png' });
     ok(!errs.length, n + ': sem erros JS ' + errs.join('|')); await ctx.close();
   }
