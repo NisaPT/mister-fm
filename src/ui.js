@@ -1,4 +1,4 @@
-var APP_V='v299'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v300'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2646,14 +2646,20 @@ var APP_V='v299'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var e = U.emd, o = '', i; for (i = 0; i < EMB.N; i++) o += '<button type="button" class="emb-i' + (i === e.s ? ' on' : '') + '" data-act="embpick" data-i="' + i + '" aria-label="Símbolo ' + (i + 1) + '">' + embMarkup({ s: i, l: e.l, g: e.g, f: e.f }, 40) + '</button>';
     return o;
   }
-  function embRefresh() { var e = U.emd, pv = document.getElementById('empv'), g = document.getElementById('emg'); if (!pv) return; pv.innerHTML = embMarkup(e, 84); if (U.emT) clearTimeout(U.emT); U.emT = setTimeout(function () { if (g) { var st = g.scrollTop; g.innerHTML = embGrid(); g.scrollTop = st; } }, 90); ['l', 'g', 'f'].forEach(function (k) { var i = document.getElementById('emc_' + k); if (i && i.value !== e[k]) i.value = e[k]; }); }
+  function embState() { // v299: aviso se as 3 cores são iguais e botão desligado sem moedas
+    var e = U.emd, h = H(), err = document.getElementById('emerr'), b = document.getElementById('emsave'); if (!b) return;
+    var same = G.embSame(e), poor = G.mmOf(h) < G.MM.emb;
+    b.disabled = same || poor; if (err) err.textContent = same ? 'Linhas, logo e fundo têm a mesma cor: o símbolo ficava invisível.' : poor ? 'Faltam ' + (G.MM.emb - G.mmOf(h)) + ' moedas Mister.' : '';
+  }
+  function embRefresh() { var e = U.emd, pv = document.getElementById('empv'), g = document.getElementById('emg'); if (!pv) return; pv.innerHTML = embMarkup(e, 84); embState(); if (U.emT) clearTimeout(U.emT); U.emT = setTimeout(function () { if (g) { var st = g.scrollTop; g.innerHTML = embGrid(); g.scrollTop = st; } }, 90); ['l', 'g', 'f'].forEach(function (k) { var i = document.getElementById('emc_' + k); if (i && i.value !== e[k]) i.value = e[k]; }); }
   function openEmblem() {
-    if (U.mundo) return toast('No Modo Online o símbolo do clube não se muda.', true);
+    if (U.mundo || G.embBlocked()) return toast(G.embBlocked() || 'No Modo Online o símbolo do clube não se muda.', true);
     U.emd = embDefault(); closeOv();
     var rows = [['l', 'Linhas'], ['g', 'Logo'], ['f', 'Fundo']].map(function (r) { return '<div class="emed-row"><span>' + r[1] + '</span><input type="color" class="emc" id="emc_' + r[0] + '" data-k="' + r[0] + '" value="' + U.emd[r[0]] + '" aria-label="Cor de ' + r[1].toLowerCase() + '"><span class="emed-sw">' + embSwatches(r[0]) + '</span></div>'; }).join('');
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal emed" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Símbolo do clube</h2>' +
-      '<div class="emed-l"><div class="emed-pv" id="empv">' + embMarkup(U.emd, 84) + '</div>' + rows + '<p class="dim emed-p">Custa ' + embPrice() + ', só com moedas do jogo. Não se vende nem se troca.</p><p class="pnerr" id="emerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" data-act="embsave">Aplicar (' + G.MM.emb + ')</button></div></div>' +
+      '<div class="emed-l"><div class="emed-pv" id="empv">' + embMarkup(U.emd, 84) + '</div>' + rows + '<p class="dim emed-p">Custa ' + embPrice() + ', só com moedas do jogo. Não se vende nem se troca.</p><p class="pnerr" id="emerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" id="emsave" data-act="embsave">Aplicar (' + G.MM.emb + ')</button></div></div>' +
       '<div class="emed-g" id="emg">' + embGrid() + '</div></div></div>');
+    embState();
     var on = document.querySelector('#emg .emb-i.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('emc') && U.emd) { U.emd[t.dataset.k] = t.value; embRefresh(); } });

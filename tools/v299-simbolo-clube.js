@@ -13,4 +13,7 @@ G.S.mundo = false; { const s = JSON.parse(G.serialize()); const cc = s.clubs[s.h
   const maus = [{ s: 5, l: '#000" onload="x', g: '#000000', f: '#ffffff' }, { s: 999, l: '#000000', g: '#000000', f: '#ffffff' }, { s: 2, l: '#000000', g: 'red', f: '#ffffff' }, 'texto'];
   for (const m of maus) { cc.emb = m; G.load(JSON.stringify(s)); ok(!G.S.clubs[G.S.humans[0].club].emb, 'save editado com símbolo inválido é limpo ao carregar: ' + JSON.stringify(m)); }
   cc.emb = { s: 7, l: '#112233', g: '#445566', f: '#778899' }; G.load(JSON.stringify(s)); ok(G.S.clubs[G.S.humans[0].club].emb.s === 7, 'símbolo válido mantém-se ao carregar'); }
+G.S.mundo = false; G.S.humans[0].mm = 500; r = G.clubEmblem(0, { s: 4, l: '#123456', g: '#123456', f: '#123456' }); ok(!r.ok && G.S.humans[0].mm === 500, 'as 3 cores iguais não se aceitam');
+r = G.clubEmblem(0, { s: 4, l: '#123456', g: '#123456', f: '#ffffff' }); ok(r.ok, 'duas cores iguais ainda servem');
+G.S.online = 'ABCD'; G.S.humans[0].mm = 500; r = G.clubEmblem(0, { s: 6, l: '#000000', g: '#ffffff', f: '#ff0000' }); ok(!r.ok && G.embBlocked() && G.S.humans[0].mm === 500, 'nas salas online também não se compra');
 process.exit(bad ? 1 : 0);
