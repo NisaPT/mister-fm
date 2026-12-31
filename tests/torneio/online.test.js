@@ -123,7 +123,7 @@ test('taça completa: 5 rondas, 1 campeão, a seguinte só tem vencedores', () =
 test('campeonato completo: 14 rondas e tabela com 8 equipas', () => {
   const p = pool.filter((x) => x.esc === 'E3'), reais = [0, 1].map((i) => ({ uid: 'r' + i, v: C.validar(retrato(p[i].id), OPC) }));
   let { E, eq } = edicao('camp', 'E3', reais), fim = false, n = 0;
-  while (!fim) { const r = J.resolverRonda(G, 'ed', E, eq); n++; E = Object.assign({}, E, r.up); fim = r.fim; if (fim) assert.equal(r.lugar[r.campeao], 1); }
+  while (!fim) { const r = J.resolverRonda(G, 'ed', E, eq); n++; assert.ok(Array.isArray(r.cofres) && r.cofres.every((x) => x.uid && x.id && x.why), 'v321: cofres da ronda'); E = Object.assign({}, E, r.up); fim = r.fim; if (fim) assert.equal(r.lugar[r.campeao], 1); }
   assert.equal(n, 14);
   const t = C.tabela(E.equipas, E.jogadas.map(C.aJogada)); assert.equal(t.length, 8); t.forEach((x) => assert.equal(x.j, 14));
 });
