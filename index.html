@@ -6862,6 +6862,7 @@ var G = (function () {
   function regionById(id) { return scoutRegions().filter(function (r) { return r.id === id; })[0]; }
   function scoutLvl(c) { return (c.sc || 5) + (c.staff && c.staff.scu ? (c.staff.scu.ab - 8) * 0.4 : 0); }
   // v268: os olheiros entregam jovens de 3 em 3 meses (12 semanas; 24 meias-semanas no Modo Online de 2 jornadas por dia)
+  var SCOUT_N = 2, SCOUT_LEG = 0.01; // v317: 2 jovens por olheiro e por trimestre; cada jovem tem 1% de ser Lendário (antes 0,2% + 0,02% por nível do olheiro)
   function scoutPer() { return S.ritmo2 ? 24 : 12; }
   function scoutRest() { var per = scoutPer(), r = (per - S.week % per) % per; return r || 1; }
   function scoutSlots(c) { return clamp(1 + Math.floor(scoutLvl(c) / 5), 1, 5); }
@@ -6883,7 +6884,7 @@ var G = (function () {
   }
   function genProspect(hIdx, c, reg, focus) {
     var op = [0, 1, 2, JUN].filter(function (e) { return escOpen(c, e); }), E = ESC[pick(op)];
-    var sk = scoutLvl(c), wonder = rnd() < 0.002 + sk * 0.0002, age = ri(E.a0, E.a1);
+    var sk = scoutLvl(c), wonder = rnd() < SCOUT_LEG, age = ri(E.a0, E.a1);
     var pa = wonder ? ri(161, 185) : clamp(Math.round(52 + rnd() * 66 + (sk - 5) * 0.8 + gauss() * 8), 48, 158);
     var ca = clamp(pa * (0.33 + rnd() * 0.17) + (age - 15) * 3, 18, Math.min(100, E.cap, Math.max(18, E.f * pa - 3))), pos = focus && FOCUS_POS[focus] ? pick(FOCUS_POS[focus]) : pick(POS);
     var p = newPlayer({ pos: pos, ca: ca, age: age, pa: pa, origin: reg.o, club: -1 });
@@ -6900,7 +6901,7 @@ var G = (function () {
       var items = [], cost = 0;
       act.forEach(function (a) {
         var reg = regionById(a.s.r); if (!reg) return; cost += scoutCost(c, reg) * 3; // v268: 3 meses de despesas, a mesma por mês que antes
-        var n = 6; // v268: cada olheiro traz 6 jovens por entrega (eram 2 por mês, 6 em 12 semanas), de um escalão desbloqueado ao acaso
+        var n = SCOUT_N; // v317: cada olheiro traz 2 jovens por entrega trimestral (v268 eram 6), de um escalão desbloqueado ao acaso
         for (var k = 0; k < n; k++) { var p = genProspect(hi, c, reg, a.s.f); items.push({ pid: p.id, slot: a.i, city: reg.n, src: p.pros.src }); }
       });
       c.bal -= cost;
@@ -13244,7 +13245,7 @@ var EMB = (function () {
       var p = S().players[x.pid];
       return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span><b>' + esc(G.fullName(p)) + '</b></td><td class="n">' + p.age + '</td><td>' + esc(x.city) + '</td><td class="dim">' + esc(x.src) + '</td><td class="n dim" title="A qualidade só se vê depois de contratar">?</td><td>' + starStr(G.stars(p.pros.est)) + '</td><td class="n">' + money(G.prospectFee(p)) + '</td><td class="nw"><button class="pri sm" data-act="prosign" data-p="' + p.id + '">Contratar</button> <button class="sm" data-act="prodis" data-p="' + p.id + '">Dispensar</button></td></tr>';
     }).join('') + '</table></div><p class="dim">Disponíveis até ' + Math.max(0, items.reduce(function (m, x) { return Math.max(m, S().players[x.pid].pros.until); }, 0) - G.nowT()) + ' semana(s). Quem não contratares é apanhado por outros clubes.</p>' : '<p class="dim">Todos os jovens da última lista já foram decididos ou expiraram.</p>') : '<p class="dim">Ainda não chegou nenhuma lista. Envia um olheiro a uma cidade: ele visita clubes e escolas e entrega uma lista de três em três meses (a cada 12 semanas).</p>';
-    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 6 jovens de três em três meses, de um escalão aberto ao acaso. Próximos jogadores em ' + G.scoutRest() + ' semana(s). Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
+    return '<div class="panel"><div class="row"><h2 class="grow">🔭 Olheiros das camadas jovens · ' + n + ' disponível(eis)</h2><span class="dim">Cada olheiro traz 2 jovens de três em três meses, de um escalão aberto ao acaso. Próximos jogadores em ' + G.scoutRest() + ' semana(s). Melhora a rede de olheiros (Mercado → Olheiros) para teres mais olheiros e jovens melhores</span></div>' + rows + '</div>' +
       '<div class="panel"><div class="row"><h2 class="grow">Lista trimestral' + (rep ? ' · ' + rep.s + ' s.' + rep.w : '') + '</h2></div>' + list + '</div>';
   }
   // ---------- direção e equipa técnica ----------
@@ -19371,6 +19372,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 318, n: [['🔭', 'Menos jovens dos olheiros', 'Cada olheiro passa a trazer 2 jovens de três em três meses (antes 6), e a hipótese de aparecer um Lendário é de 1% por jovem. Escolhe com cuidado quem contratas.']] },
   { v: 317, n: [['🛡️', 'Contornos e molduras', 'Os cofres do evento podem dar 50 contornos para o símbolo do clube e 50 molduras para a foto dos jogadores. Vê-os no Inventário: carrega para aplicar (nas molduras escolhes o jogador) ou para retirar.']] },
   { v: 314, n: [['🔄', 'Propostas de empréstimo', 'A mensagem de uma proposta de empréstimo já não aparece depois de a responderes, e diz quando a proposta expirou ou foi cancelada.']] },
   { v: 313, n: [['🗂', 'Mais menus em abas', 'Direção, Plantel, Taças e Painel têm agora abas, e na procura do Mercado vês 20 jogadores e carregas em «Ver mais» para o resto.']] },
