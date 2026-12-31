@@ -4421,7 +4421,7 @@ var G = (function () {
   function rarReveal(hIdx, pid) {
     var h = S.humans[hIdx], p = S.players[pid];
     if (!h || !p || !p.rq || p.club !== h.club) return { ok: false, txt: 'Esta raridade já foi descoberta.' };
-    delete p.rq; p.rvd = 1; if (h.rvq) h.rvq = h.rvq.filter(function (x) { return x !== pid; });
+    delete p.rq; p.rvd = 1; if (h.rvq) h.rvq = h.rvq.filter(function (x) { return x !== pid; }); msgPurge(false);
     return { ok: true, r: rarOf(p) };
   }
   function rvNext(hIdx) { var h = S.humans[hIdx]; if (!h || !h.rvq) return null; h.rvq = h.rvq.filter(function (id) { var p = S.players[id]; return p && p.rq && p.club === h.club; }); return h.rvq.length ? S.players[h.rvq[0]] : null; }
@@ -5056,6 +5056,32 @@ var G = (function () {
   function msgKey(m) { var x = msgWhen(m); return (x.s * 100 + x.w) * 10 + x.d; }
   function msgDate(m) { var x = msgWhen(m); return dayDateY(x.s, x.w, x.d); }
   function msgSort(list) { return list.slice().sort(function (a, b) { return msgKey(b) - msgKey(a) || b.id - a.id; }); }
+  // v316: mensagens que mandam fazer uma coisa (descobrir raridade, responder a um pedido, abrir uma caixa…) mas que chegam espalhadas pelos dias
+  // (m.k/m.d) e só aparecem depois de a coisa já estar feita. msgStale diz se a ação a que a mensagem aponta já está resolvida; msgPurge tira
+  // as que ainda não chegaram (sempre) e, ao carregar um save, também as já chegadas mas por ler. Cada mensagem acionável leva a sua marca: rv, req, dil, pz, evv, ao, ctr, yl, obs, offer.
+  function msgStale(h, m) {
+    var p, o, i;
+    if (m.rv != null) { p = S.players[m.rv]; return !p || !p.rq || p.club !== h.club; }
+    if (m.req != null) return !(h.reqs || []).some(function (r) { return r.id === m.req && r.st === 'open'; });
+    if (m.dil != null) return !h.dil || h.dil.id !== m.dil;
+    if (m.pz != null) return !((h.pz && h.pz.q) || []).some(function (b) { return b.id === m.pz; });
+    if (m.evv != null) return !((h.ev && h.ev.v) || []).some(function (v) { return v.id === m.evv; });
+    if (m.ao) return !ageOuts(h.club).length;
+    if (m.ctr) return !m.ctr.some(function (id) { var q = S.players[id]; return q && q.club === h.club && q.cy <= S.season; });
+    if (m.yl) return !h.ylg || !Object.keys(h.ylg).length;
+    if (m.obs) { p = S.players[m.obs[0]]; if (!p || p.club === h.club) return true; return m.obs[1] === 'F' ? p.club >= 0 : m.obs[1] === 'L' ? !p.listed : false; }
+    if (m.offer != null) { for (i = 0; i < (S.offers || []).length; i++) if (S.offers[i].id === m.offer) { o = S.offers[i]; break; } return !!o && (o.st === 'void' || o.st === 'exp' || o.st === 'rej'); }
+    return false;
+  }
+  function msgPurge(all, from) { // from = último dia já visto (por defeito o de hoje): o que tem m.d acima disso ainda não chegou
+    var one = S.humans.length === 1, k = S.season * 100 + S.week, d = from != null ? from : dayNow(), n = 0;
+    S.humans.forEach(function (h) {
+      if (!h.msgs) return; var len = h.msgs.length;
+      h.msgs = h.msgs.filter(function (m) { var unseen = one && m.k === k && m.d > d; if (!unseen && !(all && !m.read)) return true; return !msgStale(h, m); });
+      n += len - h.msgs.length;
+    });
+    return n;
+  }
   function msgClub(cid, title, body, extra) { var c = S.clubs[cid]; if (c && c.human >= 0) return msg(S.humans[c.human], title, body, extra); }
   function newsAll(title, body) { S.humans.forEach(function (h) { msg(h, title, body); }); }
 
@@ -5563,7 +5589,8 @@ var G = (function () {
   }
   function projOf(c, k) { ensureFac(c); return c.proj.filter(function (p) { return p.k === k; })[0] || null; }
   function setDay(d) {
-    S.dayNow = d || 0; if (S.humans.length !== 1) return;
+    var prevD = S.dayNow || 0; S.dayNow = d || 0; if (S.humans.length !== 1) return;
+    msgPurge(false, prevD); // v316: as mensagens que chegam hoje (ou nos dias saltados) só chegam se a coisa ainda estiver por fazer
     ageSweep(); // v81: aniversários no dia certo
     var h = S.humans[0], c = S.clubs[h.club]; if (!c || !c.proj) return;
     c.proj = c.proj.filter(function (p) { if (p.wl * WEEK_DAYS - S.dayNow > 1e-6) return true; projDone(h, c, p); return false; });
@@ -5652,7 +5679,7 @@ var G = (function () {
       if (!h.dil && rnd() < DIL_P) {
         var sq = squad(c.id); if (!sq.length) return; var p = pick(sq), k = pick(Object.keys(DIL)), nm = pname(p);
         h.dil = { id: S.week * 100 + ri(0, 99), k: k, p: p.id, n: nm, wl: DIL_WK };
-        msg(h, DIL[k].ic + ' Dilema: ' + DIL[k].t(nm), DIL[k].x(nm) + ' Responde no Painel (cartão «Dilema»).');
+        msg(h, DIL[k].ic + ' Dilema: ' + DIL[k].t(nm), DIL[k].x(nm) + ' Responde no Painel (cartão «Dilema»).', { dil: h.dil.id });
       }
     });
   }
@@ -6230,6 +6257,7 @@ var G = (function () {
   }
   function simFixture(f) { applyResult(f, quickSim(f)); }
   function endWeek() {
+    msgPurge(false); // v316: o que ainda não chegou desta semana e já está resolvido não chega
     var first = S.nextOid; endWeek0();
     if (S.humans.length === 1) { var h = S.humans[0], k = S.season * 100 + S.week, n = 0; (h.msgs || []).slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (m) { if (m.id >= first && m.k == null) { m.k = k; m.d = Math.min(5, Math.floor(n * 0.9 + rnd() * 1.6)); n++; } }); }
     // v65: tudo o que nasce no fim da semana fica com a data da semana nova (antes ficava com a da semana que acabou)
@@ -6261,7 +6289,7 @@ var G = (function () {
     if (S.week === 25) develop(0.5);
     if (S.week === 40) S.humans.forEach(function (h) {
       var exp = squad(h.club).filter(function (p) { return p.cy <= S.season; });
-      if (exp.length) msg(h, 'Contratos a terminar!', 'Estes jogadores saem a custo zero no fim da época se não renovares: <b>' + exp.map(pname).join(', ') + '</b>. Abre a ficha de cada um e carrega em "Renovar".');
+      if (exp.length) msg(h, 'Contratos a terminar!', 'Estes jogadores saem a custo zero no fim da época se não renovares: <b>' + exp.map(pname).join(', ') + '</b>. Abre a ficha de cada um e carrega em "Renovar".', { ctr: exp.map(function (p) { return p.id; }) });
     });
     if (WINDOW(S.week)) { processSched(); aiTransfers(); aiBids(); rumours(); if (S.week === WIN_S[1] || S.week === WIN_W[1]) { for (var dd = 0; dd < 3; dd++) { aiTransfers(); aiBids(); } deadlineNews(); } }
     dressWeek(); unrestWeek(); checkPromises(); ledMonth(); loanReport(); ensureKeepers(); if (!WINDOW(S.week) && S.week % 2 === 0) aiBids(true);
@@ -6496,7 +6524,7 @@ var G = (function () {
       if (c.human >= 0) {
         var h = S.humans[c.human];
         if (ups.length) msg(h, 'Subidas de escalão na academia', [2, 1, 0].map(function (e) { var L = ups.filter(function (p) { return p.esc === e + 1; }); return L.length ? '<b>' + ESC[e].n + ' → ' + ESC[e + 1].n + ':</b> ' + L.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + pname(p) + '</a> (' + p.age + ')'; }).join(', ') : ''; }).filter(Boolean).join('<br>') + '<br><span class="dim">Cada jovem sobe um escalão de cada vez, quando tem idade para isso.</span>');
-        if (late.length) { rarCheck(); msg(h, '🎓 Juniores que fizeram 19 anos: decide', 'Chegaram à idade máxima dos Juniores: ' + late.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a>'; }).join(', ') + '. Cada um tem de <b>subir à equipa principal</b> ou ser <b>dispensado</b>. Não dá para avançar os dias sem decidir.'); }
+        if (late.length) { rarCheck(); msg(h, '🎓 Juniores que fizeram 19 anos: decide', 'Chegaram à idade máxima dos Juniores: ' + late.map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a>'; }).join(', ') + '. Cada um tem de <b>subir à equipa principal</b> ou ser <b>dispensado</b>. Não dá para avançar os dias sem decidir.', { ao: 1 }); }
         if (prom.length || rel.length) msg(h, 'Juniores que fizeram 19 anos', (prom.length ? 'Subiram à equipa principal: ' + prom.map(function (p) { return pname(p) + ' (' + POS_PT[p.pos] + ', qual. ' + Math.round(p.ca / 2) + ')'; }).join(', ') + '. ' : '') + (rel.length ? 'Libertados por não terem nível: ' + rel.map(pname).join(', ') + '. Ficam disponíveis no mercado de jovens.' : ''));
         kids.sort(function (a, b) { return b.pa - a.pa; });
         if (kids.length) msg(h, 'Nova fornada na academia', 'Chegaram ' + kids.length + ' jovens aos ' + ESC[e0].n + ' (academia nível ' + c.ac + '). Os mais promissores: ' + kids.slice(0, 3).map(function (p) { return '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ', potencial ' + '★'.repeat(Math.floor(starsPA(p, c.id))) + ')'; }).join(', ') + '.');
@@ -6804,7 +6832,7 @@ var G = (function () {
         ylgMsg(h, c, JUN, oc, R.gf, R.ga, yRows(R), R.sc, R.ys);
       }
     }
-    if (lvd.length) msg(h, 'Jogos dos escalões prontos para ver ao vivo', 'Tens ' + lvd.length + (lvd.length === 1 ? ' jogo' : ' jogos') + ' à espera: ' + lvd.map(function (x) { return ESC[x].n; }).join(', ') + '. Abre o Painel e toca em <b>Ver ao vivo</b>. Se avançares sem ver, o jogo não se joga e não há pontos.');
+    if (lvd.length) msg(h, 'Jogos dos escalões prontos para ver ao vivo', 'Tens ' + lvd.length + (lvd.length === 1 ? ' jogo' : ' jogos') + ' à espera: ' + lvd.map(function (x) { return ESC[x].n; }).join(', ') + '. Abre o Painel e toca em <b>Ver ao vivo</b>. Se avançares sem ver, o jogo não se joga e não há pontos.', { yl: 1 });
   }
 
   // ---------- rede de olheiros por cidade (camadas jovens) ----------
@@ -7354,8 +7382,8 @@ var G = (function () {
       sorted.forEach(function (p, i) {
         if (made || p.yth || p.trial || (p.reqCool || 0) > nowT() || h.reqs.some(function (r) { return r.pid === p.id; }) || h.reqs.length >= 2 || !featOpen(h, 'dress') || rnd() > 0.05 * (1 - 0.45 * lvF(h))) return;
         var want = Math.round(wageDemand(p, c.id) * (1 - 0.07 * lvF(h)) / 50) * 50; want = Math.min(want, Math.round(p.wage * 1.3 / 50) * 50);
-        if (i < 12 && p.wage < want * 0.88 && p.wage < wageDemand(p, c.id) * 0.75 && p.age < 33) { made = 1; p.reqCool = nowT() + 40; h.reqs.push({ id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, t: 'raise', want: want, due: nowT() + 10, st: 'open' }); msg(h, 'Pedido de aumento: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> ganha ' + money(p.wage) + '/sem. e quer ' + money(want) + '. Responde no separador <b>Balneário</b>.'); }
-        else if (i >= 14 && S.week >= 14 && p.ap < Math.max(1, (S.week - 8) * 0.08) && p.ca >= teamLevel(c.rep) - 8 && p.age < 30) { made = 1; p.reqCool = nowT() + 40; h.reqs.push({ id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, t: 'mins', due: nowT() + 10, st: 'open' }); msg(h, 'Quer jogar: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> está descontente com os poucos minutos. Responde no separador <b>Balneário</b>.'); }
+        if (i < 12 && p.wage < want * 0.88 && p.wage < wageDemand(p, c.id) * 0.75 && p.age < 33) { made = 1; p.reqCool = nowT() + 40; h.reqs.push({ id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, t: 'raise', want: want, due: nowT() + 10, st: 'open' }); msg(h, 'Pedido de aumento: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> ganha ' + money(p.wage) + '/sem. e quer ' + money(want) + '. Responde no separador <b>Balneário</b>.', { req: h.reqs[h.reqs.length - 1].id }); }
+        else if (i >= 14 && S.week >= 14 && p.ap < Math.max(1, (S.week - 8) * 0.08) && p.ca >= teamLevel(c.rep) - 8 && p.age < 30) { made = 1; p.reqCool = nowT() + 40; h.reqs.push({ id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, t: 'mins', due: nowT() + 10, st: 'open' }); msg(h, 'Quer jogar: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> está descontente com os poucos minutos. Responde no separador <b>Balneário</b>.', { req: h.reqs[h.reqs.length - 1].id }); }
       });
       // conflito de balneário
       if (rnd() < 0.025 && sq.length > 12) {
@@ -7572,7 +7600,7 @@ var G = (function () {
   function pzGive(h, src, t, d) {
     var Z = pzEnsure(h), keys = PZ_KEYS.map(function (k) { return k === 'm5' && S.online && !S.mundo && LOJA_ON ? 'au' : k; }), B = { src: src, t: t, d: d || '', cd: shuffle(keys), pi: -1, pid: null, k: null, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 12) };
     Z.q.push(B);
-    msg(h, '🎁 Caixa de prémios: ' + t, (d ? d + ' ' : '') + 'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.');
+    msg(h, '🎁 Caixa de prémios: ' + t, (d ? d + ' ' : '') + 'Vê as 7 cartas viradas e abre <b>uma</b>. Se saíres do jogo, ela fica à tua espera em <b>Treinador → Inventário</b>.', { pz: B.id });
     return B;
   }
   function pzMilestone(h, key, t, d) {
@@ -7760,7 +7788,7 @@ var G = (function () {
     var c = S.clubs[h.club], T = evTema(E.id), force = E.n === 2 && !E.cos[T.ym] || (T.ult && E.n === 0 && !E.cos[T.ym]); // 3.º cofre do evento (ou o 1.º do último evento do mês) garante o cosmético do mês
     var pr = evSort(E, c, force), V = { id: 'ev' + E.id + '_' + (++E.nid), ev: E.id, src: src, why: why, k: pr.k, v: pr.v, d: pr.d, ym: T.ym };
     E.n++; E.v.push(V);
-    msg(h, '🗄 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.');
+    msg(h, '🗄 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.', { evv: V.id });
     return V;
   }
   function evTreino(h) { // chamado por treinoAmigavel (Modo Online): conta para o formato «Treino»
@@ -8296,9 +8324,9 @@ var G = (function () {
         if (h.ws[pid] === key) return;
         h.ws[pid] = key;
         var lnk = '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a>';
-        if (key.indexOf('F') >= 0) msg(h, 'Observado: ' + pname(p) + ' está livre!', lnk + ' ficou sem clube. Podes contratá-lo sem pagar transferência.');
-        else if (key.indexOf('L') >= 0) msg(h, 'Observado: ' + pname(p) + ' à venda', lnk + ' foi colocado na lista de transferências do ' + S.clubs[p.club].name + '. O preço desceu.');
-        else if (key.indexOf('E') >= 0) msg(h, 'Observado: contrato a terminar', lnk + ' está no último ano de contrato. Pode sair mais barato.');
+        if (key.indexOf('F') >= 0) msg(h, 'Observado: ' + pname(p) + ' está livre!', lnk + ' ficou sem clube. Podes contratá-lo sem pagar transferência.', { obs: [p.id, 'F'] });
+        else if (key.indexOf('L') >= 0) msg(h, 'Observado: ' + pname(p) + ' à venda', lnk + ' foi colocado na lista de transferências do ' + S.clubs[p.club].name + '. O preço desceu.', { obs: [p.id, 'L'] });
+        else if (key.indexOf('E') >= 0) msg(h, 'Observado: contrato a terminar', lnk + ' está no último ano de contrato. Pode sair mais barato.', { obs: [p.id, 'E'] });
       });
     });
   }
@@ -9210,7 +9238,7 @@ var G = (function () {
     S.humans.forEach(function (h) { walk(h.msgs, 0); walk(h.trophies, 0); });
   }
   function load(str) {
-    S = JSON.parse(str); try { loanMsgRepair(); } catch (e) { } if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S = JSON.parse(str); try { loanMsgRepair(); } catch (e) { } try { msgPurge(true); } catch (e) { } if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.emb && !embCheck(c.emb)) c.emb = null; }); // v299: um save editado não pode meter símbolo/cores inválidos (vão para o SVG)
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
@@ -9303,7 +9331,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, ageOuts: ageOuts, releaseComp: releaseComp, ageOutNext: ageOutNext, ageOutInfo: ageOutInfo, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanMsgRepair: loanMsgRepair, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, ageOuts: ageOuts, releaseComp: releaseComp, ageOutNext: ageOutNext, ageOutInfo: ageOutInfo, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanMsgRepair: loanMsgRepair, msgPurge: msgPurge, msgStale: msgStale, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, mundoMigrar: mundoMigrar, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
@@ -9603,7 +9631,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v315'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
