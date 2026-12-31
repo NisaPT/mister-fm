@@ -6838,7 +6838,7 @@ var G = (function () {
       if (!op.sim) continue;
       if (op.live) { h.ylg[e] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(e); continue; }
       PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
-      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
+      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + ' ' + ESC[e].n + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
     }
     if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
     if (juniors(c.id).length >= 5) {
