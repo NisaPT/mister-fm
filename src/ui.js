@@ -94,6 +94,7 @@ var APP_V='v299'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     px = px || 22; c = mainC(c);
     var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
+    if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
     if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
     var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];

@@ -4953,6 +4953,7 @@ var G = (function () {
   function load(str) {
     S = JSON.parse(str); if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
+    S.clubs.forEach(function (c) { if (c.emb && !embCheck(c.emb)) c.emb = null; }); // v299: um save editado não pode meter símbolo/cores inválidos (vão para o SVG)
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
     for (var pk in S.players) { var pp = S.players[pk]; if (pp && (pp.rar == null || !S.rv)) pp.rar = rarFromPa(pp.pa); } S.rv = 2;
     if (!S.tv) { for (var tk in S.players) { var tp = S.players[tk]; if (tp && tp.tal === undefined) genTal(tp, tp.yth && tp.club >= 0); } S.tv = 1; }

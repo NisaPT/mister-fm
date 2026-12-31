@@ -9,4 +9,8 @@ for (const bd of [{ s: 80 }, { s: -1 }, { s: 1.5 }, { s: 3, l: 'red', g: '#00000
 r = G.clubEmblem(0, { s: 79, l: '#ffffff', g: '#000000', f: '#ff0000' }); ok(r.ok && h.mm === 50, 'o símbolo 80 (índice 79) também serve');
 const str = G.serialize(); G.load(str); ok(G.S.clubs[G.S.humans[0].club].emb.s === 79, 'o símbolo sobrevive ao guardar e carregar');
 G.S.mundo = true; G.S.humans[0].mm = 500; r = G.clubEmblem(0, e); ok(!r.ok && G.S.humans[0].mm === 500, 'no Modo Online não se compra');
+G.S.mundo = false; { const s = JSON.parse(G.serialize()); const cc = s.clubs[s.humans[0].club];
+  const maus = [{ s: 5, l: '#000" onload="x', g: '#000000', f: '#ffffff' }, { s: 999, l: '#000000', g: '#000000', f: '#ffffff' }, { s: 2, l: '#000000', g: 'red', f: '#ffffff' }, 'texto'];
+  for (const m of maus) { cc.emb = m; G.load(JSON.stringify(s)); ok(!G.S.clubs[G.S.humans[0].club].emb, 'save editado com símbolo inválido é limpo ao carregar: ' + JSON.stringify(m)); }
+  cc.emb = { s: 7, l: '#112233', g: '#445566', f: '#778899' }; G.load(JSON.stringify(s)); ok(G.S.clubs[G.S.humans[0].club].emb.s === 7, 'símbolo válido mantém-se ao carregar'); }
 process.exit(bad ? 1 : 0);
