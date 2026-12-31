@@ -4856,7 +4856,7 @@ var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v73: Mercado também em tabela (U.trView), como o Plantel e a Academia; o.line vai para a coluna Clube e o.act para a última
   function trViewSeg() { return nxSeg('trview', U.trView || 'cards', [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como'); }
   // salário que o jogador realmente pede na negociação (mesma conta do construtor de contratos)
-  function askWage(p) { var hc = H().club; if (p.club === hc || p.own >= 0) return p.wage; // meu, ou emprestado (paga-se o salário atual) try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
+  function askWage(p) { var hc = H().club; if (p.club === hc || p.own >= 0) return p.wage; /* meu, ou emprestado: paga-se o salário atual */ try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
   function nxTable(L, o) {
     var hc = H().club;
     return '<div class="tbl-wrap"><table class="nx-ptbl"><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Clube</th><th class="n">Valor</th><th class="n" title="Salário que pede na negociação">Salário pedido</th><th class="n">Contrato</th><th></th></tr>' + L.map(function (p) {
