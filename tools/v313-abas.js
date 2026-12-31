@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
     await click('sqsub', 'all'); ok((await p.$$eval('.nx-grid > *', l => l.length)) === nAll, 'Todos volta ao total'); await noOver('plantel');
     // Taças
     await go('cups'); const t2 = await tabs(); ok(t2.join('|') === 'Jogos|Quadro|Marcadores', `${w}: Taças ${t2.join(',')}`); await shot('tacas1');
-    await click('cupsub', 'qd'); await shot('tacas2'); await click('cupsub', 'mc'); ok(await p.$('#cupsel') != null, 'seletor da competição continua no topo'); await shot('tacas3'); await noOver('tacas');
+    await click('cupsub', 'qd'); await shot('tacas2'); await click('cupsub', 'mc'); await p.waitForTimeout(1200); ok(/Ainda sem golos|Melhores marcadores/.test(await p.textContent('#app')), 'Marcadores tem texto'); ok(await p.$('#cupsel') != null, 'seletor da competição continua no topo'); await shot('tacas3'); await noOver('tacas');
     // Painel
     await go('home'); const t3 = await tabs(); ok(t3.join('|').replace(/\d+/g, '').startsWith('Hoje|Clube|Liga'), `${w}: Painel ${t3.join(',')}`);
     ok(await p.$('.h-next') != null && await p.$('.h-sq') == null, 'Hoje: próximo jogo, sem plantel'); await shot('painel1');
@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
     // Mercado
     await go('transfers'); await p.waitForTimeout(300);
     const n1 = await p.$$eval('.nx-grid > *', l => l.length); ok(n1 === 20, `${w}: procura mostra 20 (${n1})`); ok(await p.$('[data-act=trmore]') != null, 'botão Ver mais');
-    await p.click('[data-act=trmore]'); await p.waitForTimeout(300); ok((await p.$$eval('.nx-grid > *', l => l.length)) === 40, 'Ver mais dá +20'); await shot('mercado');
+    await p.waitForTimeout(1200); await shot('mercado0'); await p.click('[data-act=trmore]'); await p.waitForTimeout(1200); ok((await p.$$eval('.nx-grid > *', l => l.length)) === 40, 'Ver mais dá +20'); await shot('mercado');
     ok(errs.length === 0, 'sem erros de JS ' + errs.join(' / '));
     await ctx.close();
   }
