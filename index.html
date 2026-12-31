@@ -10985,7 +10985,7 @@ var EMB = (function () {
     V.an = 1; var T = G.evTema(V.ev); closeOv();
     var sp = ''; for (var i = 0; i < 10; i++) sp += '<i style="--a:' + (i * 36) + 'deg;--d:' + (i % 3) * .12 + 's"></i>';
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov evwin"><div class="modal" data-stop="1"><div class="evwc"><div class="evwglow"></div><img class="evwart" alt="" src="' + EV_ART + '"><div class="evwsp">' + sp + '</div></div>' +
-      '<h3 style="color:' + T.cor + ';text-align:center;margin:6px 0 2px">🗄 Ganhaste um cofre do evento «' + esc(T.mes) + '»!</h3>' +
+      '<h3 style="color:' + T.cor + ';text-align:center;margin:6px 0 0"><span>🗄</span> <span>Ganhaste um cofre do evento</span></h3><p style="text-align:center;margin:0 0 2px;color:' + T.cor + '"><b>«' + esc(T.mes) + '»</b></p>' +
       '<p class="dim" style="text-align:center;margin:0 0 8px">O prémio já está dentro. Queres abrir agora?</p>' +
       '<div class="row evwb"><button class="btn pri" data-act="evwopen" data-id="' + esc(V.id) + '">🔓 Abrir</button><button class="btn" data-act="evwinv">🎒 Enviar para o Inventário</button></div></div></div>');
   }
