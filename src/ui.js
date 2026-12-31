@@ -1,4 +1,4 @@
-var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v319'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2572,7 +2572,7 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return '<div class="wtp' + (on ? ' on' : bn ? ' bn' : '') + '" data-act="wtst" data-p="' + p.id + '" role="button" tabindex="0">' + posTag(p.pos) + '<span class="grow"><a class="wtn" data-act="wtpl" data-p="' + p.id + '" title="Ver ficha">' + esc(G.pname(p)) + '</a><small class="wti">' + p.age + ' anos · ' + esc(G.ESC[G.escOf(p)].n) + '</small></span><span class="wtq"><small>Qualidade</small><b>' + q(p) + '</b></span><span class="wtk">' + (on ? 'Titular' : bn ? 'Suplente' : 'Fora') + '</span></div>';
     }).join('');
     var html = '<div class="ov" data-act="closeov"><div class="modal wide wtm" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
-      '<h3>🏆 ' + rd + ' · juniores, ' + Fm.t + '</h3><div class="row" style="align-items:center;gap:8px;margin:4px 0 8px">' + crest(my, 26) + '<b>' + esc(my.name) + '</b><span class="dim">vs</span>' + crest(oc, 26) + '<b>' + esc(oc.name) + '</b></div>' +
+      '<h3>🏆 ' + rd + ' · juniores, ' + Fm.t + '</h3><div class="row" style="align-items:center;gap:8px;margin:4px 0 8px">' + crest(my, 26) + '<b>' + esc(my.name) + '</b><span class="dim">vs</span>' + crest(oc, 26) + '<b>' + esc(oc.name) + ' ' + esc(G.ESC[G.JUN].n) + '</b></div>' +
       '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label>Sistema <select id="wtform">' + G.fmtForms().map(function (k) { return '<option value="' + k + '"' + (k === P.form ? ' selected' : '') + '>' + k.replace(Fm.pre + ' ', 'GR + ') + '</option>'; }).join('') + '</select></label>' +
       '<span class="' + (P.st.length === N ? 'win' : 'dim') + '">Titulares: <b>' + P.st.length + '/' + N + '</b>' + (P.st.length < N ? ' · escolhe mais ' + (N - P.st.length) : '') + ' · banco: ' + bench.length + '</span><button class="sm" data-act="wtauto">🔄 Melhor equipa</button></div>' +
       (yt ? '<p class="dim" style="margin:6px 0">' + (ln ? '👥 Esta é a <b>equipa do torneio</b>: joga todos os jogos, ao vivo ou simulados.' + (ln.st.some(function (id) { return ids.indexOf(id) < 0; }) ? ' <span class="loss">Um titular está lesionado e foi substituído.</span>' : '') : '👥 Os ' + N + ' que escolheres ficam como <b>equipa do torneio</b> e jogam todos os jogos, ao vivo ou simulados.') + ' Podes mudá-la aqui antes de cada jogo.</p>' : '') +
@@ -3225,12 +3225,16 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabBrowse(m) {
     var lg = U.brLg || myClub().lg, L = S().leagues[lg];
     var cl = S().clubs.filter(function (c) { return c.lg === lg; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    var cid = U.brClub != null && club(U.brClub) && club(U.brClub).lg === lg ? U.brClub : cl[0].id, c = club(cid), sq = G.squad(cid).slice().sort(function (a, b) { return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca; });
+    var cid = U.brClub != null && club(U.brClub) && club(U.brClub).lg === lg ? U.brClub : cl[0].id, c = club(cid), yE = U.brEsc != null ? U.brEsc : null, sq = (yE != null ? G.escOpp(cid, yE) : G.squad(cid)).slice().sort(function (a, b) { return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca; });
+    // v318: nos torneios jovens o adversário é a equipa do escalão (só jogadores da idade certa), não a equipa principal
+    var yTog = '<span class="grow"></span><button class="sm' + (yE == null ? ' pri' : '') + '" data-act="bresc" data-e="">Plantel principal</button><button class="sm' + (yE === G.JUN ? ' pri' : '') + '" data-act="bresc" data-e="' + G.JUN + '">Juniores</button>';
     m.innerHTML = '<div class="panel"><div class="row">' + crest(c, 30) + '<select id="brlg">' + leagueOpts(lg) + '</select><select id="brcl">' + cl.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
-      '<span class="dim">' + esc(L.name) + ' · ' + posIn(cid) + 'º · estádio ' + c.cap.toLocaleString('pt-PT') + ' · saldo ' + money(c.bal) + (c.human >= 0 ? ' · treinador: ' + esc(S().humans[c.human].name) : '') + '</span></div></div>' +
+      '<span class="dim">' + esc(L.name) + ' · ' + posIn(cid) + 'º · estádio ' + c.cap.toLocaleString('pt-PT') + ' · saldo ' + money(c.bal) + (c.human >= 0 ? ' · treinador: ' + esc(S().humans[c.human].name) : '') + '</span>' + yTog + '</div></div>' +
+      (yE != null ? '<div class="panel"><p class="mut">Equipa de <b>' + esc(G.ESC[yE].n) + '</b> do ' + esc(c.name) + ' (' + G.ESC[yE].a0 + '-' + G.ESC[yE].a1 + ' anos): é esta que joga contra ti nos torneios e jogos jovens.' + (sq.length ? '' : ' Este clube ainda não tem jogadores neste escalão; a equipa é criada para cada jogo, com jogadores da idade certa.') + '</p></div>' : '') +
       '<div class="panel"><div class="tbl-wrap"><table><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th class="n">Valor</th></tr>' +
       sq.map(function (p) { return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td><span class="avr">' + avFor(p, 26) + '</span>' + esc(G.fullName(p)) + '</td><td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td>' + starStr(G.starsPA(p, H().club)) + '</td><td class="n">' + money(p.val) + '</td></tr>'; }).join('') + '</table></div></div>';
     $('#brlg').onchange = function () { U.brLg = this.value; U.brClub = null; render(); };
+    Array.prototype.forEach.call(m.querySelectorAll('[data-act=bresc]'), function (b) { b.onclick = function () { U.brEsc = b.dataset.e === '' ? null : +b.dataset.e; render(); }; });
     $('#brcl').onchange = function () { U.brClub = +this.value; render(); };
   }
 
@@ -3599,7 +3603,7 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var won = function (r) { return r.cid === me || (r.co || []).indexOf(me) >= 0; }, mine = (S().ythist || []).filter(won).length;
     return '<p class="dim">Troféus de juniores do clube: <b class="acc">' + mine + '</b></p><div class="tbl-wrap"><table class="nosort"><tr><th>Época</th><th>Torneio</th><th>Campeão</th><th>Melhor Jovem</th><th>Nós</th></tr>' + L.map(function (r) {
       var my = r.r ? r.r[me] : (r.me === me ? r.res : null);
-      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + '</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + (r.mvp.a ? r.mvp.a + ' anos · ' : '') + esc(r.mvp.cn) + '</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
+      return '<tr' + (won(r) ? ' class="me"' : '') + '><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td><td>' + (r.k === 'bai' ? '🏘️ ' : '') + esc(r.n) + '</td><td>' + (won(r) ? '🏆 ' : '') + esc(r.cn) + ' Juniores</td><td>' + (r.mvp ? '<a data-act="player" data-p="' + r.mvp.pid + '">' + esc(r.mvp.n) + '</a> <span class="dim">' + (r.mvp.a ? r.mvp.a + ' anos · ' : '') + esc(r.mvp.cn) + ' Juniores</span>' : '—') + '</td><td class="dim">' + (my ? esc(my) : 'Não jogou') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function loanPick(pid) {
@@ -3624,13 +3628,13 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.wmode) return '';
     if (!G.featOpen(H(), 'youth')) return '';
     var R = G.ytNow(S().turn, true); if (!R) return '';
-    return '<div class="ytban"><div class="grow"><b>🏆 ' + esc(R.T.n) + ' · ' + R.rd + '</b> esta semana contra o <b>' + esc(club(R.oc).name) + '</b><br><span class="dim">Futebol de 7 só com juniores. Escolhe os 7 titulares e vê ao vivo, ou simula. A equipa que escolheres joga todo o torneio; se avançares sem jogar, o jogo é simulado com ela.</span></div><button class="pri" data-act="ytplay">▶ Escolher e jogar</button></div>';
+    return '<div class="ytban"><div class="grow"><b>🏆 ' + esc(R.T.n) + ' · ' + R.rd + '</b> esta semana contra o <b>' + yOpp(club(R.oc), G.JUN) + '</b><br><span class="dim">Futebol de 7 só com juniores. Escolhe os 7 titulares e vê ao vivo, ou simula. A equipa que escolheres joga todo o torneio; se avançares sem jogar, o jogo é simulado com ela.</span></div><button class="pri" data-act="ytplay">▶ Escolher e jogar</button></div>';
   }
   function youthTourPanel() {
     var h = H(), t = h.ytour, s = S().season, w = S().week;
     var next = G.YT.filter(function (T) { return T.w > w; })[0];
     var nxt = next ? next.n + ' · semana ' + next.w : G.YT[0].n + ' · semana ' + G.YT[0].w + ' (próxima época)';
-    var cur = t && t.s === s ? '<div class="yt"><b>' + esc(t.n) + '</b>' + (t.champ ? ' <span class="chip win">🏆 Campeões</span>' : t.alive ? ' <span class="chip">em jogo</span>' : ' <span class="chip">eliminados</span>') + '<table>' + t.log.map(function (r) { return '<tr><td class="dim">' + r.rd + '</td><td>' + esc(r.opp) + '</td><td class="n"><b class="' + (r.win ? 'win' : 'loss') + '">' + r.gf + '–' + r.ga + (r.pen != null ? (r.pen ? ' (g.p.)' : ' (perd. g.p.)') : '') + '</b></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem torneio em curso.</p>';
+    var cur = t && t.s === s ? '<div class="yt"><b>' + esc(t.n) + '</b>' + (t.champ ? ' <span class="chip win">🏆 Campeões</span>' : t.alive ? ' <span class="chip">em jogo</span>' : ' <span class="chip">eliminados</span>') + '<table>' + t.log.map(function (r) { return '<tr><td class="dim">' + r.rd + '</td><td>' + yOpp(r.opp, G.JUN) + '</td><td class="n"><b class="' + (r.win ? 'win' : 'loss') + '">' + r.gf + '–' + r.ga + (r.pen != null ? (r.pen ? ' (g.p.)' : ' (perd. g.p.)') : '') + '</b></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem torneio em curso.</p>';
     return ytBanner() + '<div class="grid2"><div class="panel"><div class="row"><h3 class="grow">🏆 Torneios de juniores</h3></div><p class="dim">Cada jogo e torneio dá pontos de evolução <b>a cada jogador</b>, conforme as exibições dele (golos, assistências, nota). Gasta-os na ficha do próprio jovem para subir a qualidade ou o potencial. Próximo: ' + esc(nxt) + '.</p>' + cur + '</div>' +
       '<div class="panel"><h3>📜 Histórico dos torneios</h3>' + ytHist() + '</div>' +
       '</div>';
@@ -3757,7 +3761,7 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
           '<div class="nx-lis">' + ladder + '</div>' + projBar(c, 'ac', 'Obras na academia: nível ' + lv + ' → ' + (lv + 1)) +
           '<div class="nx-acts" style="margin-top:10px">' + (lv >= G.AC_MAX ? '<span class="nx-sub">Academia no nível máximo.</span>' : G.projOf(c, 'ac') ? '' : '<button class="pri" data-act="fup" data-k="ac"' + (c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar academia · ' + money(cost) + ' · ' + G.facWeeks(c, 'ac') + ' sem.</button>') + '</div>' +
           '', { t: 'Academia', ic: '🏫', d: 1 }) +
-        nxCard(h.yres.length ? '<div class="nx-lis">' + h.yres.slice(0, 7).map(function (r) { return '<div class="nx-li nx-res"><i aria-hidden="true" class="' + (r.gf > r.ga ? 'w' : r.gf < r.ga ? 'l' : 'd') + '">' + (r.gf > r.ga ? 'V' : r.gf < r.ga ? 'D' : 'E') + '</i><span class="grow"><b>' + esc(r.opp) + '</b><small>' + r.s + ' · semana ' + r.w + (r.sc.length ? ' · ⚽ ' + esc(r.sc.join(', ')) : '') + '</small></span><b>' + r.gf + '-' + r.ga + '</b></div>'; }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem jogos', 'Os juniores jogam todas as semanas de campeonato. Os resultados aparecem aqui.'), { t: 'Últimos jogos dos juniores', ic: '⚽', d: 2 }) + '</div>';
+        nxCard(h.yres.length ? '<div class="nx-lis">' + h.yres.slice(0, 7).map(function (r) { return '<div class="nx-li nx-res"><i aria-hidden="true" class="' + (r.gf > r.ga ? 'w' : r.gf < r.ga ? 'l' : 'd') + '">' + (r.gf > r.ga ? 'V' : r.gf < r.ga ? 'D' : 'E') + '</i><span class="grow"><b>' + esc(r.opp) + ' Juniores</b><small>' + r.s + ' · semana ' + r.w + (r.sc.length ? ' · ⚽ ' + esc(r.sc.join(', ')) : '') + '</small></span><b>' + r.gf + '-' + r.ga + '</b></div>'; }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem jogos', 'Os juniores jogam todas as semanas de campeonato. Os resultados aparecem aqui.'), { t: 'Últimos jogos dos juniores', ic: '⚽', d: 2 }) + '</div>';
     }
     m.innerHTML = html + '</div></div>';
   }
@@ -6797,9 +6801,11 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     hits.forEach(function (h) {
       if (h.i < pos) return;
       if (h.i > pos) frag.appendChild(document.createTextNode(text.slice(pos, h.i)));
-      var a = document.createElement('span'); a.className = 'lk lk-' + h.k; a.textContent = text.substr(h.i, h.len);
+      var a = document.createElement('span'); a.className = 'lk lk-' + h.k;
+      var ysuf = h.k === 'c' ? /^ (Juniores|Juvenis|Iniciados|Infantis)(?![\p{L}])/u.exec(text.slice(h.i + h.len)) : null; // v318: «Clube Juniores» liga ao plantel jovem
+      if (ysuf) { var ye = ['Infantis', 'Iniciados', 'Juvenis', 'Juniores'].indexOf(ysuf[1]); a.dataset.act = 'goyclub'; a.dataset.c = h.id; a.dataset.e = ye; h.len += ysuf[0].length; } else
       if (h.k === 'p') { a.dataset.act = 'player'; a.dataset.p = h.id; } else if (h.k === 'c') { a.dataset.act = 'goclub'; a.dataset.c = h.id; } else { a.dataset.act = 'gocomp'; a.dataset.k = h.k + ':' + h.id; }
-      a.setAttribute('role', 'link'); a.tabIndex = 0; frag.appendChild(a); pos = h.i + h.len;
+      a.textContent = text.substr(h.i, h.len); a.setAttribute('role', 'link'); a.tabIndex = 0; frag.appendChild(a); pos = h.i + h.len;
     });
     if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
     node.parentNode.replaceChild(frag, node);
@@ -6818,8 +6824,14 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function goClub(id) {
     var c = club(id); if (!c) return; closeOv(); U.screen = 'game';
     if (c.id === myClub().id) return gotoTab('club');
-    U.brLg = c.lg; U.brClub = c.id; gotoTab('browse');
+    U.brEsc = null; U.brLg = c.lg; U.brClub = c.id; gotoTab('browse');
   }
+  function goYClub(id, e) {
+    var c = club(id); if (!c) return; closeOv(); U.screen = 'game';
+    U.brEsc = e == null || isNaN(e) ? G.JUN : e; U.brLg = c.lg; U.brClub = c.id; gotoTab('browse');
+  }
+  // v318: nome do adversário nos torneios jovens: a equipa do escalão (liga ao plantel jovem, não ao principal)
+  function yOpp(c, e) { var n = typeof c === 'object' ? c.name : String(c), id = typeof c === 'object' ? c.id : null; return (id != null ? '<a data-act="goyclub" data-c="' + id + '" data-e="' + (e == null ? G.JUN : e) + '">' : '') + esc(n) + ' ' + esc(G.ESC[e == null ? G.JUN : e].n) + (id != null ? '</a>' : ''); }
   function goComp(k) {
     var a = k.split(':'), kind = a[0], id = a.slice(1).join(':'); closeOv(); U.screen = 'game';
     if (kind === 'L') { U.lgSel = id; U.grpSel = null; U.resWeek = null; gotoTab('tables'); }
@@ -7027,7 +7039,7 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'calgo': U.calV = 'm'; U.calSel = +d.i; U.calM = calMonthOf(calMonths(G.SEASON_WEEKS * 6), +d.i); rerender(); calFocus(true); break;
       case 'calmo': U.calV = 'm'; U.calM = +d.k; rerender(); break;
       case 'calf': U.calF = U.calF || {}; U.calF[d.k] = U.calF[d.k] === 0 ? 1 : 0; rerender(); break;
-      case 'calopp': U.brClub = +d.c; U.brLg = club(+d.c).lg; gotoTab('browse'); break;
+      case 'calopp': U.brEsc = null; U.brClub = +d.c; U.brLg = club(+d.c).lg; gotoTab('browse'); break;
       case 'calyt': U.ySub = 'tor'; gotoTab('youth'); break;
       case 'lvinfo': closeOv(); U.more = false; U.tab = 'coach'; render(); break;
       case 'sksave': (function () { var r = G.skSet(H(), U.skd || {}); U.skd = null; toast(r.ch.length ? 'Guardado: ' + r.ch.join(', ') + '. Próxima mudança destas barras daqui a ' + G.SK_GAP + ' semanas.' : 'Nada para guardar.', !r.ch.length); autosaveSoon(); rerender(); })(); break;
@@ -7219,6 +7231,7 @@ var APP_V='v318'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'dealaccc': (function () { var r = G.dealAcceptCounter(+d.o); if (!r.ok) return toast(r.txt, true); toast(r.txt); closeOv(); openContract(S().offers.filter(function (x) { return x.id === +d.o; })[0].pid, 'transfer', +d.o); })(); break;
       case 'dealresp': (function () { if (d.a === 'withdraw') { toast(G.dealWithdraw(+d.o)); closeOv(); return render(); } var r = G.dealRespond(+d.o, d.a); toast(r.txt, !r.ok); closeOv(); render(); })(); break;
       case 'goclub': goClub(+d.c); break;
+      case 'goyclub': goYClub(+d.c, d.e === '' || d.e == null ? null : +d.e); break;
       case 'gocomp': goComp(d.k); break;
       case 'stkey': U.stKey = d.k; render(); break;
       case 'finskip': finSkip(); break;
