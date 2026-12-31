@@ -2896,6 +2896,13 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @media (max-height: 520px) { .evwin .modal { height: auto; } }
 
 .evmini .evv-cn { display: none; }
+/* v309: Opções > Escalões de formação */
+.escrow { padding: 6px 0 8px; border-bottom: 1px solid #ffffff0d; } .escrow:last-child { border-bottom: 0; } .escn { font-size: 13px; margin-bottom: 2px; }
+.nx-sw input:disabled + .nx-tg { opacity: .4; } .nx-sw:has(input:disabled) { opacity: .6; cursor: default; }
+#escpanel .nx-tg { background: #ffffff40; box-shadow: inset 0 0 0 1px #ffffff55; } #escpanel .nx-sw input:checked + .nx-tg { box-shadow: none; }
+#escpanel .nx-sw { padding: 6px 2px; } .ytban:has([data-act=lglive]) { padding: 6px 14px; margin-bottom: 6px; }
+#escpanel .nx-sw input:checked + .nx-tg { background: var(--neo2); }
+.ytban:has([data-act=lglive]) > .grow { flex: 1 1 100%; } .ytban:has([data-act=lglive]) { gap: 6px 8px; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -6700,24 +6707,80 @@ var G = (function () {
   }
   // linhas da tabela de pontos: titulares e suplentes de um ySim
   function yRows(R) { return R.ys.map(function (p) { return [p, p.ylast || 0]; }).concat((R.bs || []).map(function (p) { return [p, p.ylast || 0, 1]; })); }
-  function youthMatch(h) {
-    var c = S.clubs[h.club];
-    var opps = S.leagues[c.lg].groups[c.grp].filter(function (x) { return x !== c.id; }); if (!opps.length) return;
-    // escalões mais novos: jogos com menos pontos (um só resumo por semana)
-    var low = [];
-    for (var e = JUN - 1; e >= 0; e--) {
-      if (!escOpen(c, e) || escList(c.id, e).length < 5) continue;
-      PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
-      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
+  // v309: opções por escalão (Opções): sim = o escalão joga (e ganha pontos); live = o jogo fica à espera para ver ao vivo
+  function escOpt(h, e) { var o = h && h.eo && h.eo[e]; return { sim: !o || o.sim !== false, live: !!(o && o.live) }; }
+  function setEscOpt(h, e, k, v) { h.eo = h.eo || {}; var o = h.eo[e] = h.eo[e] || {}; o[k] = !!v; if ((k === 'sim' || k === 'live') && !v && h.ylg) { ylgClean(h, e); delete h.ylg[e]; } }
+  // jogos à espera de serem vistos ao vivo
+  function ylgPending(h) {
+    var out = []; if (!h || !h.ylg) return out; var c = S.clubs[h.club];
+    for (var e = JUN; e >= 0; e--) { var p = h.ylg[e]; if (p && escOpt(h, e).sim && escOpt(h, e).live && S.clubs[p.oc] && escOpen(c, e)) out.push({ e: e, n: ESC[e].n, oc: p.oc, on: S.clubs[p.oc].name, t: escFmt(e).t }); }
+    return out;
+  }
+  function ylgLive(slot, e) {
+    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null;
+    var c = S.clubs[h.club], o = S.clubs[p.oc]; if (!c || !o || escList(c.id, e).filter(function (x) { return !(x.inj > 0); }).length < escFmt(e).n) return null;
+    ylgClean(h, e); var opp = escList(o.id, e).filter(function (x) { return !(x.inj > 0); }); if (opp.length < escFmt(e).n) opp = ylgFake(h, c, o, e);
+    var f = { h: c.id, a: o.id, comp: 'YT', lgm: 1, w: S.week, ko: false, n: true, yt: true };
+    var M = new LiveMatch(f, [ySide(c, slot, null, null, e), ySide(o, -1, null, null, e, opp)]), nb = escFmt(e).nb; M.subsLeft = [nb, nb]; return M;
+  }
+  // os clubes do computador não têm jogadores nos escalões mais novos: cria-se uma equipa temporária, com força perto da nossa e ajustada pela reputação, que se apaga no fim
+  function ylgFake(h, c, o, e) {
+    var mine = escList(c.id, e), avg = mine.reduce(function (t, p) { return t + p.ca; }, 0) / Math.max(1, mine.length) || 40, k = clamp(1 + (o.rep - c.rep) / 120, 0.82, 1.22), Fm = escFmt(e), F = FORMATIONS[Fm.def], extra = ['DC', 'MC', 'ST', 'DL', 'DR', 'ML'], out = [], ids = [];
+    for (var i = 0; i < Fm.n + Fm.nb; i++) {
+      var pos = i < F.length ? F[i] : extra[(i - F.length) % extra.length], ca = avg * k * (0.92 + rnd() * 0.16);
+      var p = newPlayer({ pos: pos, ca: ca, age: ESC[e].a0 + ri(0, 1), pa: Math.round(ca + 10), origin: 'POR', club: -1, yth: 1, keepPos: true }); p.tmpy = 1; p.esc = e; S.players[p.id] = p; out.push(p); ids.push(p.id);
     }
-    if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
-    if (juniors(c.id).length < 5) return;
-    PSRC = 'Liga de juniores'; var oc = S.clubs[pick(opps)], R = ySim(c, oc, false, 0.6), ys = R.ys, gf = R.gf, ga = R.ga, sc = R.sc; PSRC = 'Jogo dos juniores';
-    msg(h, 'Juniores ' + gf + '-' + ga + ' ' + oc.name + ': pontos de evolução', ptsTable(yRows(R)) + '<br><span class="dim">Futebol de 7: ' + ys.length + ' titulares e ' + R.bs.length + ' suplentes (os suplentes ganham metade dos pontos). Gasta os pontos na ficha de cada jovem (treino intensivo ou de potencial).</span>');
+    h.ylg[e].tmp = ids; return out;
+  }
+  function ylgClean(h, e) { var p = h.ylg && h.ylg[e]; if (p && p.tmp) { p.tmp.forEach(function (id) { delete S.players[id]; }); delete p.tmp; } }
+  function ylgMsg(h, c, e, oc, gf, ga, rows, sc, ys) {
+    var tb = ptsTable(rows);
+    if (e !== JUN) { msg(h, 'Escalões de formação: pontos de evolução', '<b>' + ESC[e].n + ' ' + gf + '-' + ga + ' ' + oc.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + tb); return; }
+    msg(h, 'Juniores ' + gf + '-' + ga + ' ' + oc.name + ': pontos de evolução', tb + '<br><span class="dim">Futebol de 7. Gasta os pontos na ficha de cada jovem (treino intensivo ou de potencial).</span>');
     var cnt = {}; sc.forEach(function (p) { cnt[p.id] = (cnt[p.id] || 0) + 1; });
     Object.keys(cnt).forEach(function (id) { if (cnt[id] >= 2) { var p = S.players[id]; p.ca = Math.min(p.pa, Math.round((p.ca + 0.6) * 100) / 100); msg(h, 'Jovem em destaque: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> marcou ' + cnt[id] + ' golos nos juniores (' + c.name + ' ' + gf + '-' + ga + ' ' + oc.name + '). Está a crescer a olhos vistos!'); } });
     h.yres.unshift({ s: S.season, w: S.week, opp: oc.name, gf: gf, ga: ga, sc: sc.map(pname) }); if (h.yres.length > 14) h.yres.pop();
     ys.forEach(function (p) { if (!p.rdy && p.age <= 18 && p.ca >= teamLevel(c.rep) - 14) { p.rdy = 1; msg(h, 'Pronto para a equipa principal: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ' anos) já tem nível para treinar com os mais velhos. Vê o separador Academia.'); } });
+  }
+  // resultado de um jogo de escalão visto ao vivo: res = {gf, ga, det: {id: {g, a, rt}}}
+  function ylgApply(slot, e, res) {
+    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null; var c = S.clubs[h.club], oc = S.clubs[p.oc]; ylgClean(h, e); delete h.ylg[e];
+    var win = res.gf > res.ga, draw = res.gf === res.ga, mult = 0.6 * ESC[e].pm, rows = [], sc = [], ys = [];
+    PSRC = e === JUN ? 'Liga de juniores' : 'Liga de ' + ESC[e].n.toLowerCase();
+    Object.keys(res.det).forEach(function (id) {
+      var q = S.players[id]; if (!q || !q.yth) return; var d = res.det[id], rt = d.rt || 6; ys.push(q);
+      q.ya = (q.ya || 0) + 1; q.yrt = (q.yrt || 0) + rt; q.yg = (q.yg || 0) + d.g; q.yas = (q.yas || 0) + d.a; if (q.tal) talMatch(q, { g: d.g, a: d.a, cs: res.ga === 0, ko: false });
+      for (var i = 0; i < d.g; i++) sc.push(q);
+      var v = addPts(q, (1 + (win ? 1 : draw ? 0.5 : 0) + d.g * 2 + d.a + (rt >= 7.5 ? 2 : rt >= 6.8 ? 1 : 0) + (q.pos === 'GK' && res.ga === 0 ? 1.5 : 0)) * mult, PSRC);
+      rows.push([q, v]);
+    });
+    PSRC = 'Jogo dos juniores'; ylgMsg(h, c, e, oc, res.gf, res.ga, rows, sc, ys);
+    return { n: ESC[e].n, opp: oc.name, gf: res.gf, ga: res.ga };
+  }
+  function youthMatch(h) {
+    var c = S.clubs[h.club];
+    var opps = S.leagues[c.lg].groups[c.grp].filter(function (x) { return x !== c.id; }); if (!opps.length) return;
+    h.ylg = h.ylg || {};
+    // escalões mais novos: jogos com menos pontos (um só resumo por semana)
+    var low = [], lvd = [];
+    for (var e = JUN - 1; e >= 0; e--) {
+      if (!escOpen(c, e) || escList(c.id, e).length < 5) continue;
+      var op = escOpt(h, e); ylgClean(h, e); delete h.ylg[e]; // um jogo que ficou por ver passa a ser simulado já na semana seguinte? Não: apaga-se e joga-se o novo
+      if (!op.sim) continue;
+      if (op.live) { h.ylg[e] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(e); continue; }
+      PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
+      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
+    }
+    if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
+    if (juniors(c.id).length >= 5) {
+      var oj = escOpt(h, JUN); ylgClean(h, JUN); delete h.ylg[JUN];
+      if (oj.sim && oj.live) { h.ylg[JUN] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(JUN); }
+      else if (oj.sim) {
+        PSRC = 'Liga de juniores'; var oc = S.clubs[pick(opps)], R = ySim(c, oc, false, 0.6); PSRC = 'Jogo dos juniores';
+        ylgMsg(h, c, JUN, oc, R.gf, R.ga, yRows(R), R.sc, R.ys);
+      }
+    }
+    if (lvd.length) msg(h, 'Jogos dos escalões prontos para ver ao vivo', 'Tens ' + lvd.length + (lvd.length === 1 ? ' jogo' : ' jogos') + ' à espera: ' + lvd.map(function (x) { return ESC[x].n; }).join(', ') + '. Abre o Painel e toca em <b>Ver ao vivo</b>. Se avançares sem ver, o jogo não se joga e não há pontos.');
   }
 
   // ---------- rede de olheiros por cidade (camadas jovens) ----------
@@ -7076,8 +7139,8 @@ var G = (function () {
     return { det: det, opp: oc.name, oid: oc.id, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname), bn: g.bs.map(function (p) { return p.id; }) };
   }
   // equipa jovem como "clube" para um jogo ao vivo do torneio de espera
-  function ySide(c, human, form, starters, e) {
-    if (e == null) e = JUN; var Fm = escFmt(e), ys = escList(c.id, e).filter(function (p) { return !(p.inj > 0); });
+  function ySide(c, human, form, starters, e, own) {
+    if (e == null) e = JUN; var Fm = escFmt(e), ys = (own || escList(c.id, e)).filter(function (p) { return !(p.inj > 0); });
     form = fmtOk(form, e) ? form : Fm.def;
     var F = FORMATIONS[form], chosen = !!(starters && starters.length), pool = chosen ? ys.filter(function (p) { return starters.indexOf(p.id) >= 0; }) : ys, used = {};
     var order = F.map(function (sl, i) { return i; }).sort(function (a, b) { return (F[a] === 'GK' ? 0 : 1) - (F[b] === 'GK' ? 0 : 1); });
@@ -9147,6 +9210,7 @@ var G = (function () {
     return f;
   }
   function compName(f) {
+    if (f.comp === 'YT' && f.lgm) return f.rn || 'Liga de jovens';
     if (f.comp === 'YT') return 'Torneio de espera · juniores' + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'TR') return 'Jogo de treino · não conta para a tabela';
     if (f.comp === 'CL') return 'Grande Taça Europeia' + (f.rn ? ' – ' + f.rn : '');
@@ -9211,7 +9275,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
@@ -9499,7 +9563,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10074,7 +10138,7 @@ var EMB = (function () {
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'lglive rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -12066,8 +12130,22 @@ var EMB = (function () {
     U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: yt ? 'yt' : 'wait' };
     U.screen = 'match'; render();
   }
+  function lgGo(e) {
+    var M = G.ylgLive(S().turn, e); if (!M) { toast('Este jogo já não está disponível.', true); render(); return; }
+    M.f.rn = G.ESC[e].n + ' · Liga';
+    U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: 'lg', e: e };
+    U.screen = 'match'; render();
+  }
   function wtEnd() {
     if (U.live && U.live.ytm === 'tr') return trEnd();
+    if (U.live && U.live.ytm === 'lg') {
+      var L0 = U.live, M0 = L0.m, a0 = M0.score[0], b0 = M0.score[1], det0 = {};
+      Object.keys(M0.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det0[id] = { g: M0.ev.filter(function (x) { return x.t === 'g' && x.side === 0 && x.p === n; }).length, a: M0.ev.filter(function (x) { return x.t === 'g' && x.side === 0 && x.as === n; }).length, rt: M0.rt[id] || 6 }; });
+      var r0 = G.ylgApply(S().turn, L0.e, { gf: a0, ga: b0, det: det0 });
+      stopLoop(L0); U.live = null; U.screen = 'game'; autosaveSoon(); render();
+      if (r0) toast(r0.n + ' ' + r0.gf + '-' + r0.ga + ' ' + r0.opp + ': pontos de evolução na caixa de Mensagens.');
+      return;
+    }
     var L = U.live, M = L.m, a = M.score[0], b = M.score[1], win = a > b || (a === b && !!M.pens && M.pens.w === M.side[0].id), perf = {}, det = {};
     if (L.ytm === 'yt') {
       Object.keys(M.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det[id] = { g: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.p === n; }).length, a: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.as === n; }).length, rt: M.rt[id] || 6 }; });
@@ -13056,7 +13134,17 @@ var EMB = (function () {
       '<div class="lnl">' + o.map(function (x) { return '<div class="lno"><div class="grow"><b>' + esc(x.n) + '</b><br><span class="dim">' + esc(x.lg) + ' · nível ' + x.lvl + '</span></div><span class="chip r' + x.role + '">' + x.rn + '</span><button class="pri sm" data-act="yloango" data-p="' + pid + '" data-c="' + x.cid + '">Emprestar</button></div>'; }).join('') + '</div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
-  function ytBanner() {
+  // v309: jogos dos escalões à espera de serem vistos ao vivo (Opções > Escalões de formação)
+  function lgBanner() {
+    if (U.wmode || U.mundo) return '';
+    var h = H(); if (!h || !G.featOpen(h, 'youth')) return '';
+    var pd = G.ylgPending(h); if (!pd.length) return '';
+    return '<div class="ytban"><div class="grow"><b>⚽ Jogos à espera</b> <span class="dim">· se avançares sem os ver, não se jogam</span></div>' + pd.map(function (x) {
+      return '<button class="pri sm" data-act="lglive" data-e="' + x.e + '" title="' + esc(x.n + ' contra o ' + x.on + ' · ' + x.t) + '">▶ ' + esc(x.n) + ' vs ' + esc(x.on) + '</button>';
+    }).join('') + '</div>';
+  }
+  function ytBanner() { return lgBanner() + ytBanner0(); }
+  function ytBanner0() {
     if (U.wmode) return '';
     if (!G.featOpen(H(), 'youth')) return '';
     var R = G.ytNow(S().turn, true); if (!R) return '';
@@ -14888,11 +14976,28 @@ var EMB = (function () {
   function somPanel() { var on = window.MisterSom && MisterSom.on(), v = window.MisterSom ? MisterSom.vol() : 80; return '<div class="panel"><h3>Sons</h3><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div><div class="row"><label for="somvol">Volume: <b id="somvolv">' + v + '%</b></label> <input id="somvol" type="range" min="0" max="100" step="5" value="' + v + '"' + (on ? '' : ' disabled') + ' aria-label="Volume dos sons"></div></div>'; }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) { MisterSom.setVol(+t.value); var l = document.getElementById('somvolv'); if (l) l.textContent = t.value + '%'; } });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) MisterSom.play('ok'); });
+  // v309: por escalão: jogar (simular) os jogos e/ou ver ao vivo
+  function escPanel() {
+    var h = H(), c = club(h.club); if (!h || U.mundo || !G.featOpen(h, 'youth')) return '';
+    var rows = [3, 2, 1, 0].filter(function (e) { return e === G.JUN || (c.ac || 1) >= G.ESC[e].ac; }).map(function (e) {
+      var o = G.escOpt(h, e), F = G.escFmt(e);
+      return '<div class="escrow"><div class="escn"><b>' + G.ESC[e].n + '</b> <span class="dim">· ' + F.t + '</span></div>' +
+        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="sim"' + (o.sim ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Jogar os jogos (dá pontos de evolução)</span></label>' +
+        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="live"' + (o.live ? ' checked' : '') + (o.sim ? '' : ' disabled') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver ao vivo (avisa no Painel)</span></label></div>';
+    }).join('');
+    return '<div class="panel" id="escpanel"><h3>Escalões de formação</h3><p class="dim">Para cada escalão: se joga ou não, e se queres ver os jogos ao vivo. Desligado, o escalão não joga e não recebes mensagens nem pontos dele. Com «Ver ao vivo», se avançares sem ver o jogo, ele não se joga.</p>' + rows + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.dataset || t.dataset.esc == null || !S()) return;
+    var h = H(), en = +t.dataset.esc, k = t.dataset.k; G.setEscOpt(h, en, k, t.checked);
+    if (k === 'sim' && !t.checked) { var l = document.querySelector('#escpanel input[data-esc="' + en + '"][data-k="live"]'); if (l) l.disabled = true; } else if (k === 'sim') { var l2 = document.querySelector('#escpanel input[data-esc="' + en + '"][data-k="live"]'); if (l2) l2.disabled = false; }
+    autosaveSoon();
+  });
   // v239: nas Opções ficam só o som, apagar a equipa (começar de novo) e apagar a conta
   function tabMenu(m) {
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + del + acctPanel() + '</div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + '</div>';
   }
   function deleteTeam() {
     var id = S() && S().saveId;
@@ -16356,6 +16461,7 @@ var EMB = (function () {
       case 'nttest': NT.testing = true; NT.show('Teste do Mister', 'Se estás a ver isto, os avisos funcionam neste aparelho.'); setTimeout(function () { NT.testing = false; }, 3000); break;
       case 'wtplay': U.ytm = null; wtPick(true); break;
       case 'ytplay': U.ytm = 'yt'; U.wtP = null; wtPick(true); break;
+      case 'lglive': lgGo(+d.e); break;
       case 'wtquick': wtPlay(); break;
       case 'wtgo': wtGo(); break;
       case 'wtst': wtToggle(+d.p); break;
@@ -17051,6 +17157,14 @@ var EMB = (function () {
     'Aparece mais vezes para finalizar.|Shows up more often to finish.|Aparece más veces para finalizar.|Apparaît plus souvent pour conclure.|Taucht häufiger zum Abschluss auf.',
     'jogadores de #|players of #|jugadores de #|joueurs de #|Spieler von #',
     'Pressão alta ganha a bola mais cedo mas deixa espaço atrás; linha subida ajuda o ataque e expõe os centrais.|High pressing wins the ball earlier but leaves space behind; a high line helps the attack and exposes the centre backs.|La presión alta recupera el balón antes pero deja espacio atrás; la línea adelantada ayuda al ataque y expone a los centrales.|Un pressing haut récupère le ballon plus tôt mais laisse de l\'espace derrière ; une ligne haute aide l\'attaque et expose les centraux.|Hohes Pressing gewinnt den Ball früher, lässt aber Raum dahinter; eine hohe Abwehrlinie hilft dem Angriff und setzt die Innenverteidiger aus.',
+    'Escalões de formação|Youth teams|Categorías de cantera|Équipes de jeunes|Jugendteams',
+    'Para cada escalão: se joga ou não, e se queres ver os jogos ao vivo. Desligado, o escalão não joga e não recebes mensagens nem pontos dele. Com «Ver ao vivo», se avançares sem ver o jogo, ele não se joga.|For each youth team: whether it plays, and whether you want to watch its matches live. When off, the team does not play and you get no messages or points from it. With “Watch live”, if you advance without watching the match, it is not played.|Para cada categoría: si juega o no, y si quieres ver sus partidos en directo. Desactivada, no juega y no recibes mensajes ni puntos. Con «Ver en directo», si avanzas sin verlo, el partido no se juega.|Pour chaque équipe : si elle joue ou non, et si tu veux voir ses matchs en direct. Désactivée, elle ne joue pas et tu ne reçois ni messages ni points. Avec « Voir en direct », si tu avances sans le voir, le match n’est pas joué.|Für jedes Team: ob es spielt und ob du die Spiele live sehen willst. Ausgeschaltet spielt es nicht und du bekommst keine Nachrichten oder Punkte. Mit „Live ansehen“ wird das Spiel nicht gespielt, wenn du ohne Ansehen weiterschaltest.',
+    'Jogar os jogos (dá pontos de evolução)|Play the matches (gives progress points)|Jugar los partidos (da puntos de evolución)|Jouer les matchs (donne des points de progression)|Spiele austragen (gibt Entwicklungspunkte)',
+    'Ver ao vivo (avisa no Painel)|Watch live (alerts on the Dashboard)|Ver en directo (avisa en el Panel)|Voir en direct (alerte sur le Tableau de bord)|Live ansehen (Hinweis im Dashboard)',
+    'Jogo à espera. Se avançares sem o ver, não se joga.|Match waiting. If you advance without watching it, it is not played.|Partido en espera. Si avanzas sin verlo, no se juega.|Match en attente. Si tu avances sans le voir, il n’est pas joué.|Spiel wartet. Wenn du ohne Ansehen weiterschaltest, wird es nicht gespielt.',
+    '▶ Ver ao vivo|▶ Watch live|▶ Ver en directo|▶ Voir en direct|▶ Live ansehen',
+    'Jogos à espera|Matches waiting|Partidos en espera|Matchs en attente|Wartende Spiele',
+    '· se avançares sem os ver, não se jogam|· if you advance without watching, they are not played|· si avanzas sin verlos, no se juegan|· si tu avances sans les voir, ils ne sont pas joués|· wenn du ohne Ansehen weiterschaltest, werden sie nicht gespielt',
     'Ver os meus jogos ao vivo (com relato)|Watch my matches live (with commentary)|Ver mis partidos en directo (con narración)|Regarder mes matchs en direct (avec commentaire)|Meine Spiele live ansehen (mit Kommentar)',
     'Forma física #%|Fitness #%|Condición física #%|Condition physique #%|Fitness #%',
     'A raridade de um jovem fica escondida até ele mostrar o que vale:|A youngster\'s rarity stays hidden until he shows what he is worth:|La rareza de un joven queda oculta hasta que demuestra lo que vale:|La rareté d\'un jeune reste cachée jusqu\'à ce qu\'il montre sa valeur :|Die Seltenheit eines Talents bleibt verborgen, bis es zeigt, was es kann:',

@@ -1,4 +1,4 @@
-var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -573,7 +573,7 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v58: no modo espera pode fazer-se tudo menos contratar. As ações do motor (vender, renovar, academia, clube,
   // equipa técnica, direção, inventário…) ficam num diário (WJ) que se repete por ordem no jogo atualizado.
   var WBLOCK = {}; 'offer contract sign dealaccc dealgold ctgold loanin trialsign trialkeep prosign scoutnow rwpick rwflip rwnext rwopen rwdone rwficha ycpick yccont pzpick pzopen pzouro pzdone pzficha shopitem shopmestre shopnome'.split(' ').forEach(function (k) { WBLOCK[k] = 'hire'; });
-  'rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
+  'lglive rvopen rvgo rvlater endturn autoday onskip delteam ytplay wtplay wtquick wtgo beginturn aftres finok finskip resok resfin newgame onnew start storynext storyskip totitle load delsave import openeditor edstart edback edbal eddelp edheal ednewp edrichall edsquad'.split(' ').forEach(function (k) { WBLOCK[k] = 'turn'; });
   function wBlocked(a, d) {
     if (WBLOCK[a]) return WBLOCK[a];
     if (a === 'dealopen') { var o = d.o ? S().offers.filter(function (x) { return x.id === +d.o; })[0] : null; if (!o || o.to !== myClub().id) return 'hire'; }
@@ -2565,8 +2565,22 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: yt ? 'yt' : 'wait' };
     U.screen = 'match'; render();
   }
+  function lgGo(e) {
+    var M = G.ylgLive(S().turn, e); if (!M) { toast('Este jogo já não está disponível.', true); render(); return; }
+    M.f.rn = G.ESC[e].n + ' · Liga';
+    U.live = { m: M, speed: (U.speed >= 400 ? U.speed : 1000), paused: true, started: false, yt: true, ytm: 'lg', e: e };
+    U.screen = 'match'; render();
+  }
   function wtEnd() {
     if (U.live && U.live.ytm === 'tr') return trEnd();
+    if (U.live && U.live.ytm === 'lg') {
+      var L0 = U.live, M0 = L0.m, a0 = M0.score[0], b0 = M0.score[1], det0 = {};
+      Object.keys(M0.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det0[id] = { g: M0.ev.filter(function (x) { return x.t === 'g' && x.side === 0 && x.p === n; }).length, a: M0.ev.filter(function (x) { return x.t === 'g' && x.side === 0 && x.as === n; }).length, rt: M0.rt[id] || 6 }; });
+      var r0 = G.ylgApply(S().turn, L0.e, { gf: a0, ga: b0, det: det0 });
+      stopLoop(L0); U.live = null; U.screen = 'game'; autosaveSoon(); render();
+      if (r0) toast(r0.n + ' ' + r0.gf + '-' + r0.ga + ' ' + r0.opp + ': pontos de evolução na caixa de Mensagens.');
+      return;
+    }
     var L = U.live, M = L.m, a = M.score[0], b = M.score[1], win = a > b || (a === b && !!M.pens && M.pens.w === M.side[0].id), perf = {}, det = {};
     if (L.ytm === 'yt') {
       Object.keys(M.played[0]).forEach(function (id) { var p = S().players[id]; if (!p || !p.yth) return; var n = +id; det[id] = { g: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.p === n; }).length, a: M.ev.filter(function (e) { return e.t === 'g' && e.side === 0 && e.as === n; }).length, rt: M.rt[id] || 6 }; });
@@ -3555,7 +3569,17 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="lnl">' + o.map(function (x) { return '<div class="lno"><div class="grow"><b>' + esc(x.n) + '</b><br><span class="dim">' + esc(x.lg) + ' · nível ' + x.lvl + '</span></div><span class="chip r' + x.role + '">' + x.rn + '</span><button class="pri sm" data-act="yloango" data-p="' + pid + '" data-c="' + x.cid + '">Emprestar</button></div>'; }).join('') + '</div></div></div>';
     closeOv(); document.body.insertAdjacentHTML('beforeend', html);
   }
-  function ytBanner() {
+  // v309: jogos dos escalões à espera de serem vistos ao vivo (Opções > Escalões de formação)
+  function lgBanner() {
+    if (U.wmode || U.mundo) return '';
+    var h = H(); if (!h || !G.featOpen(h, 'youth')) return '';
+    var pd = G.ylgPending(h); if (!pd.length) return '';
+    return '<div class="ytban"><div class="grow"><b>⚽ Jogos à espera</b> <span class="dim">· se avançares sem os ver, não se jogam</span></div>' + pd.map(function (x) {
+      return '<button class="pri sm" data-act="lglive" data-e="' + x.e + '" title="' + esc(x.n + ' contra o ' + x.on + ' · ' + x.t) + '">▶ ' + esc(x.n) + ' vs ' + esc(x.on) + '</button>';
+    }).join('') + '</div>';
+  }
+  function ytBanner() { return lgBanner() + ytBanner0(); }
+  function ytBanner0() {
     if (U.wmode) return '';
     if (!G.featOpen(H(), 'youth')) return '';
     var R = G.ytNow(S().turn, true); if (!R) return '';
@@ -5387,11 +5411,28 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function somPanel() { var on = window.MisterSom && MisterSom.on(), v = window.MisterSom ? MisterSom.vol() : 80; return '<div class="panel"><h3>Sons</h3><div class="row"><button data-act="som" aria-pressed="' + !!on + '">' + (on ? '🔊 Sons ligados (desligar)' : '🔇 Sons desligados (ligar)') + '</button></div><div class="row"><label for="somvol">Volume: <b id="somvolv">' + v + '%</b></label> <input id="somvol" type="range" min="0" max="100" step="5" value="' + v + '"' + (on ? '' : ' disabled') + ' aria-label="Volume dos sons"></div></div>'; }
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) { MisterSom.setVol(+t.value); var l = document.getElementById('somvolv'); if (l) l.textContent = t.value + '%'; } });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.id === 'somvol' && window.MisterSom) MisterSom.play('ok'); });
+  // v309: por escalão: jogar (simular) os jogos e/ou ver ao vivo
+  function escPanel() {
+    var h = H(), c = club(h.club); if (!h || U.mundo || !G.featOpen(h, 'youth')) return '';
+    var rows = [3, 2, 1, 0].filter(function (e) { return e === G.JUN || (c.ac || 1) >= G.ESC[e].ac; }).map(function (e) {
+      var o = G.escOpt(h, e), F = G.escFmt(e);
+      return '<div class="escrow"><div class="escn"><b>' + G.ESC[e].n + '</b> <span class="dim">· ' + F.t + '</span></div>' +
+        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="sim"' + (o.sim ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Jogar os jogos (dá pontos de evolução)</span></label>' +
+        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="live"' + (o.live ? ' checked' : '') + (o.sim ? '' : ' disabled') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver ao vivo (avisa no Painel)</span></label></div>';
+    }).join('');
+    return '<div class="panel" id="escpanel"><h3>Escalões de formação</h3><p class="dim">Para cada escalão: se joga ou não, e se queres ver os jogos ao vivo. Desligado, o escalão não joga e não recebes mensagens nem pontos dele. Com «Ver ao vivo», se avançares sem ver o jogo, ele não se joga.</p>' + rows + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.dataset || t.dataset.esc == null || !S()) return;
+    var h = H(), en = +t.dataset.esc, k = t.dataset.k; G.setEscOpt(h, en, k, t.checked);
+    if (k === 'sim' && !t.checked) { var l = document.querySelector('#escpanel input[data-esc="' + en + '"][data-k="live"]'); if (l) l.disabled = true; } else if (k === 'sim') { var l2 = document.querySelector('#escpanel input[data-esc="' + en + '"][data-k="live"]'); if (l2) l2.disabled = false; }
+    autosaveSoon();
+  });
   // v239: nas Opções ficam só o som, apagar a equipa (começar de novo) e apagar a conta
   function tabMenu(m) {
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + del + acctPanel() + '</div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + '</div>';
   }
   function deleteTeam() {
     var id = S() && S().saveId;
@@ -6855,6 +6896,7 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'nttest': NT.testing = true; NT.show('Teste do Mister', 'Se estás a ver isto, os avisos funcionam neste aparelho.'); setTimeout(function () { NT.testing = false; }, 3000); break;
       case 'wtplay': U.ytm = null; wtPick(true); break;
       case 'ytplay': U.ytm = 'yt'; U.wtP = null; wtPick(true); break;
+      case 'lglive': lgGo(+d.e); break;
       case 'wtquick': wtPlay(); break;
       case 'wtgo': wtGo(); break;
       case 'wtst': wtToggle(+d.p); break;
