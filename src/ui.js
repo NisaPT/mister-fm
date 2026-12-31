@@ -1,4 +1,4 @@
-var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -92,13 +92,13 @@ var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function evSy(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).sy; }
   function frOf(p) { var c = p && p.club >= 0 ? S().clubs[p.club] : null, st = S(); if (!c || c.human == null || c.human < 0 || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).fr[p.id] || null; }
   function embMarkup(e, px, vz, sy) {
-    var s = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 100 115" aria-hidden="true"' + (sy ? ' style="overflow:visible"' : '') + '>' + (sy ? cosImg(sy, 50, 57.5, 100, 1.7) : '') + EMB.svg(e.s, { l: e.l, g: e.g, f: e.f }, vz);
+    var s = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 100 115" aria-hidden="true"' + (sy ? ' style="overflow:visible"' : '') + '>' + (sy ? cosImg(sy, 50, 57.5, 100, px < 28 ? 1.3 : 1.7) : '') + EMB.svg(e.s, { l: e.l, g: e.g, f: e.f }, vz);
     if (vz && vz.t === 'Selo') s += '<g transform="scale(2.5)"><circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></g>';
     return s + '</svg>';
   }
   function crest(c, px, syOv) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), sy = syOv || (px >= 30 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
+    var vz = evVis(c), sy = syOv || (px >= 24 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
     if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
     if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz, sy)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
@@ -119,7 +119,7 @@ var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="' + (vz && vz.t === 'Moldura' ? vz.cor : '#d9b865') + '" stroke-width="' + (vz && vz.t === 'Moldura' ? 3.6 : 2) + '"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
       '<text x="20" y="' + (pat === 0 ? 29 : 27) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + fs + '" fill="' + tc + '" stroke="' + sc + '" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">' + esc(txt) + '</text></svg>';
     if (vz && vz.t === 'Selo') svg = svg.replace('</svg>', '<circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></svg>');
-    if (sy) svg = svg.replace('<svg class="crest"', '<svg style="overflow:visible" class="crest"').replace(/(<svg[^>]*>)/, '$1' + cosImg(sy, 20, 23, 40, 1.7));
+    if (sy) svg = svg.replace('<svg class="crest"', '<svg style="overflow:visible" class="crest"').replace(/(<svg[^>]*>)/, '$1' + cosImg(sy, 20, 23, 40, px < 28 ? 1.3 : 1.7));
     return (CRC[key] = svg);
   }
   // ---------- avatares (retratos semi-realistas gerados por código) ----------
