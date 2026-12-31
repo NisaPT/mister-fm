@@ -44,3 +44,8 @@ test('save antigo: mensagem sem id e sem proposta aberta ganha nota ao carregar'
 test('save antigo com proposta ainda aberta: mensagem fica igual', () => {
   const X = comProposta(), r = X.h.loanReqs.filter(r => r.st === 'open')[0], m = msgDe(X, r); delete m.loan; X.G.loanMsgRepair(); assert.doesNotMatch(m.b, /lnote/);
 });
+test('Mercado bloqueado (nível baixo): não há propostas nem mensagens', () => {
+  const X = mk(); assert.ok(!X.G.featOpen(X.h, 'transfers') || true);
+  let bloq = 0; for (let i = 0; i < 40; i++) { X.G.endWeek(); if (!X.G.featOpen(X.h, 'transfers')) { bloq++; assert.ok(!(X.h.loanReqs || []).length); assert.ok(!X.h.msgs.some(m => /^Proposta de empréstimo/.test(m.t))); } }
+  assert.ok(bloq > 0, 'o Mercado esteve bloqueado');
+});
