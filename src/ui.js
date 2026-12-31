@@ -1,4 +1,4 @@
-var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v299'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -84,10 +84,17 @@ var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function evVis(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; var v = G.evVisual(st.humans[c.human]); return v.emb; } // v293: cosmético do mês no emblema do teu clube
   function evKit(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).kit; } // v293: cor do mês no equipamento
+  // v299: desenha o símbolo do clube e[s,l,g,f] (src/emblemas.js); o cosmético do mês (Moldura/Selo) continua por cima
+  function embMarkup(e, px, vz) {
+    var s = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 100 115" aria-hidden="true">' + EMB.svg(e.s, { l: e.l, g: e.g, f: e.f }, vz);
+    if (vz && vz.t === 'Selo') s += '<g transform="scale(2.5)"><circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></g>';
+    return s + '</svg>';
+  }
   function crest(c, px) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '');
+    var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
+    if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
     var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
     var sh = shapes[h % 3], pat = (h >> 3) % 6, a = k[0], b = k[1], body = '';
@@ -2587,11 +2594,19 @@ var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     M: { n: 'Medalha Mítica', cls: 'mM', mm: 'medalm', from: 3, to: 4, none: 'Sem Lendários com qualidade máxima' }
   };
   function medalImg(kind) { return kind === 'M' ? MEDAL_IMG_M : MEDAL_IMG; }
+  // v299: cartão do símbolo do clube na Loja de moedas (mostra o símbolo atual; abre o editor)
+  function embCard(h) {
+    var n = G.mmOf(h), price = G.MM.emb, poor = n < price, c = myClub();
+    return '<button class="medc mE' + (poor ? ' dis' : '') + '" data-act="emblem"><span class="mc-ic">' + crest(c, 46) + '</span>' +
+      '<span class="mc-b"><b class="mc-n">Símbolo do clube</b><small>80 escudos à escolha e 3 cores: linhas, logo e fundo. Só moedas do jogo.</small>' + (poor ? '<span class="mc-st warn">Faltam ' + (price - n) + ' moedas</span>' : '<span class="mc-st ok">Disponível</span>') + '</span>' +
+      '<span class="mc-p' + (poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + price + '</b><em>moedas</em></span></button>';
+  }
   function medalBlock(h) {
     if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b></div><p class="dim">As medalhas só estão disponíveis a solo e com amigos. No Modo Online não se usam.</p></div>';
     return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b><span class="dim">Só com moedas ganhas a jogar</span></div>' +
       '<div class="ws-cat"><span class="ws-tag">🏅 Medalhas · evolução de jogador</span></div><div class="medcs">' +
-      medalCard(h, 'L', Object.assign({ img: MEDAL_IMG }, MEDAL_O.L)) + medalCard(h, 'M', Object.assign({ img: MEDAL_IMG_M }, MEDAL_O.M)) + '</div></div>';
+      medalCard(h, 'L', Object.assign({ img: MEDAL_IMG }, MEDAL_O.L)) + medalCard(h, 'M', Object.assign({ img: MEDAL_IMG_M }, MEDAL_O.M)) + '</div>' +
+      '<div class="ws-cat"><span class="ws-tag">🛡️ Clube · personalização</span></div><div class="medcs">' + embCard(h) + '</div></div>';
   }
   function medalPick(kind) {
     kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm];
@@ -2619,6 +2634,28 @@ var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="wal-how"><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul>' + (U.mundo ? '<p class="dim">No Modo Online as moedas não se gastam: mudar o nome de um jogador é grátis, o nome do clube é pedido com Ouro, e não há mudança de posição nem corte de salário.</p>' : '') + '</div>' +
       (U.mundo ? '' : '<button class="pri" data-act="clren">🔤 Mudar o nome do clube</button>') + '</div></div>');
   }
+  // v299: editor do símbolo do clube (100 moedas Mister): 80 desenhos e 3 cores (linhas, logo, fundo)
+  function embDefault() { var c = myClub(), k = clubColors(c), a = k[0], b = k[1]; return c.emb ? { s: c.emb.s, l: c.emb.l, g: c.emb.g, f: c.emb.f } : { s: 0, l: lumOf(a) > .6 ? '#10131a' : '#ffffff', g: b, f: a }; }
+  function embPrice() { var h = H(); return '<b>' + G.MM.emb + ' moedas Mister</b> (tens ' + G.mmOf(h) + ')'; }
+  function embSwatches(k) {
+    var cl = clubColors(myClub()), list = [cl[0], cl[1], '#ffffff', '#111111', '#d0102a', '#1d4fa0', '#0b8a3e', '#f4c20d'], seen = {};
+    return list.filter(function (x) { x = x.toLowerCase(); if (seen[x]) return 0; seen[x] = 1; return 1; }).map(function (x) { return '<button type="button" class="emb-sw" data-act="embcol" data-k="' + k + '" data-v="' + x + '" style="background:' + x + '" aria-label="Cor ' + x + '"></button>'; }).join('');
+  }
+  function embGrid() {
+    var e = U.emd, o = '', i; for (i = 0; i < EMB.N; i++) o += '<button type="button" class="emb-i' + (i === e.s ? ' on' : '') + '" data-act="embpick" data-i="' + i + '" aria-label="Símbolo ' + (i + 1) + '">' + embMarkup({ s: i, l: e.l, g: e.g, f: e.f }, 40) + '</button>';
+    return o;
+  }
+  function embRefresh() { var e = U.emd, pv = document.getElementById('empv'), g = document.getElementById('emg'); if (!pv) return; pv.innerHTML = embMarkup(e, 84); if (U.emT) clearTimeout(U.emT); U.emT = setTimeout(function () { if (g) { var st = g.scrollTop; g.innerHTML = embGrid(); g.scrollTop = st; } }, 90); ['l', 'g', 'f'].forEach(function (k) { var i = document.getElementById('emc_' + k); if (i && i.value !== e[k]) i.value = e[k]; }); }
+  function openEmblem() {
+    if (U.mundo) return toast('No Modo Online o símbolo do clube não se muda.', true);
+    U.emd = embDefault(); closeOv();
+    var rows = [['l', 'Linhas'], ['g', 'Logo'], ['f', 'Fundo']].map(function (r) { return '<div class="emed-row"><span>' + r[1] + '</span><input type="color" class="emc" id="emc_' + r[0] + '" data-k="' + r[0] + '" value="' + U.emd[r[0]] + '" aria-label="Cor de ' + r[1].toLowerCase() + '"><span class="emed-sw">' + embSwatches(r[0]) + '</span></div>'; }).join('');
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal emed" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Símbolo do clube</h2>' +
+      '<div class="emed-l"><div class="emed-pv" id="empv">' + embMarkup(U.emd, 84) + '</div>' + rows + '<p class="dim emed-p">Custa ' + embPrice() + ', só com moedas do jogo. Não se vende nem se troca.</p><p class="pnerr" id="emerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" data-act="embsave">Aplicar (' + G.MM.emb + ')</button></div></div>' +
+      '<div class="emed-g" id="emg">' + embGrid() + '</div></div></div>');
+    var on = document.querySelector('#emg .emb-i.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+  document.addEventListener('input', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('emc') && U.emd) { U.emd[t.dataset.k] = t.value; embRefresh(); } });
   function openClubName() {
     var h = H(), cost = G.mmClubCost(h); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Nome do clube</h2><p class="dim">' + (cost ? 'Custa <b>' + cost + ' moedas Mister</b> (tens ' + G.mmOf(h) + ').' : 'Desta vez é <b>grátis</b>. Depois custa ' + G.MM.club + ' moedas Mister.') + '</p><input id="clnm" maxlength="28" autocomplete="off" value="' + esc(myClub().name) + '" style="width:100%"><p class="pnerr" id="clerr" role="alert"></p><div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" data-act="clrensave">' + (cost ? 'Mudar (' + cost + ' moedas)' : 'Mudar de graça') + '</button></div></div></div>');
@@ -4891,7 +4928,7 @@ var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var html = '<div class="nx nx-club">' + nxHead('🏟️', 'Clube', esc(c.name) + ' · ' + esc(S().leagues[c.lg].name) + (S().leagues[c.lg].groupNames ? ' · ' + S().leagues[c.lg].groupNames[c.grp] : '') + ' · ' + pos + 'º', proj.length ? nxPill('<i></i>🏗️ ' + proj.length + ' obra' + (proj.length > 1 ? 's' : '') + ' em curso', 'hot') : '',
       nxKpi('✨', 'Reputação', Math.round(c.rep) + '/100', 'gold') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '') + nxKpi('🪑', 'Lotação', Math.round(gp.att / c.cap * 100) + '%')) +
       nxTabs('clsub', sub, [['res', 'Resumo', '📋', 0], ['std', 'Estádio', '🏟️', 0], ['fac', 'Instalações', '🏗️', proj.filter(function (p) { return p.k !== 'cap' && p.k !== 'lic'; }).length]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') + '<div class="nx-body">';
-    if (sub === 'res' && !U.mundo) html += '<button class="clren" data-act="clren">🔤 Mudar o nome do clube</button>';
+    if (sub === 'res' && !U.mundo) html += '<button class="clren" data-act="clren">🔤 Mudar o nome do clube</button> <button class="clren" data-act="emblem">🛡️ Mudar o símbolo do clube</button>';
     if (proj.length) html += nxCard(proj.map(function (p) { return projBar(c, p.k, p.k === 'cap' ? 'Ampliação do estádio: +' + p.seats.toLocaleString('pt-PT') + ' lugares' : p.k === 'lic' ? 'Terreno e licenças' : G.FAC[p.k].n + ' → nível ' + p.to); }).join(''), { t: 'Obras em curso', ic: '🏗️', n: proj.length, cls: 'hot pjsum' });
     if (sub === 'std') {
       var smax = G.stadMax(c), lastSeen = false, capProj = busyK('cap'), lic = c.lic || 0, licProj = busyK('lic'), licC = G.licCost(c);
@@ -6901,6 +6938,10 @@ var APP_V='v298'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
       case 'clren': openClubName(); break;
+      case 'emblem': openEmblem(); break;
+      case 'embpick': U.emd.s = +d.i; document.querySelectorAll('#emg .emb-i').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === U.emd.s); }); embRefresh(); break;
+      case 'embcol': U.emd[d.k] = d.v; embRefresh(); break;
+      case 'embsave': (function () { var r = G.clubEmblem(S().turn, U.emd); if (!r.ok) { $('#emerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast(r.txt); })(); break;
       case 'clrensave': (function () { var r = G.clubRename(S().turn, $('#clnm').value); if (!r.ok) { $('#clerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast('O clube passou a chamar-se ' + myClub().name + '.'); })(); break;
       case 'agelater': U.agSkip = U.agSkip || {}; U.agSkip[+d.p] = 1; closeOv(); gotoTab('squad'); toast('Faz espaço no plantel principal (máx. 30) ou dispensa o júnior. Ao voltares à Academia, a decisão reaparece.', true); break;
       case 'agedis': (function () { var pp = S().players[+d.p]; if (!pp) return; ask('Dispensar ' + esc(G.fullName(pp)) + ' (' + pp.age + ' anos)? Indemnização de ' + money(G.releaseComp(pp)) + '. Fica livre no mercado.', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); closeOv(); render(); }); })(); break;
