@@ -2896,3 +2896,13 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 #escpanel .nx-sw { padding: 6px 2px; } .ytban:has([data-act=lglive]) { padding: 6px 14px; margin-bottom: 6px; }
 #escpanel .nx-sw input:checked + .nx-tg { background: var(--neo2); }
 .ytban:has([data-act=lglive]) > .grow { flex: 1 1 100%; } .ytban:has([data-act=lglive]) { gap: 6px 8px; }
+
+.nx-tabs.t5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 760px) { .nx-tabs.t5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* v313: Painel em abas (Hoje, Clube, Liga): sem áreas fixas, os cartões fluem pela grelha */
+.nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-areas: none !important; margin-top: 8px; }
+.nx-home .nx-dash.tb > .nx-card { grid-area: auto !important; }
+.nx-home .nx-dash.tb > .nx-wide, .nx-home .nx-dash.tb > .h-hoje, .nx-home .nx-dash.tb > .h-fsim { grid-column: 1 / -1; }
+.nx-home > .nx-tabs.t3 { margin-top: 8px; }
+/* v313: em horizontal baixo o selo de aviso das abas fica ao lado do nome, não por cima */
+@media (orientation: landscape) and (max-height: 520px) { .nx .nx-tabs button em { position: static !important; margin-left: 2px; flex: none; } }

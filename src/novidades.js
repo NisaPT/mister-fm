@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 313, n: [['🗂', 'Mais menus em abas', 'Direção, Plantel, Taças e Painel têm agora abas, e na procura do Mercado vês 20 jogadores e carregas em «Ver mais» para o resto.']] },
   { v: 304, n: [['🗄', 'Cofre novo', 'O cofre do evento tem um desenho novo e a tampa abre antes de saíres com o prémio.']] },
   { v: 303, n: [['🎨', 'Cosméticos no Inventário', 'Os cosméticos do mês que saem dos cofres vão para o Inventário (Treinador). Carrega neles para os usar no emblema ou no equipamento do teu clube.']] },
   { v: 301, n: [['👔', 'Treinador em abas', 'A página Treinador tem agora três abas: Skills, Inventário e Contrato. As explicações passaram para o ponto de interrogação (?).']] },
