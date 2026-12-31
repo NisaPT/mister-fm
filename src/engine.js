@@ -3259,8 +3259,8 @@ var G = (function () {
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
     { k: 'board', lv: 8, ic: '🏛️', n: 'Direção, equipa técnica e Torneios online', tabs: ['board', 'online'] },
-    { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats', 'awards'] },
-    { k: 'world', lv: 10, ic: '🌍', n: 'Histórico e mundo', tabs: ['history', 'browse', 'family'] }
+    { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats'] },
+    { k: 'world', lv: 10, ic: '🌍', n: 'Mundo', tabs: ['browse', 'family'] }
   ];
   function featOf(tab) { for (var i = 0; i < FEAT.length; i++) if (FEAT[i].tabs.indexOf(tab) >= 0) return FEAT[i]; return null; }
   function featOpen(h, k) { if (!h || h.lvAll) return true; var f = FEAT.filter(function (x) { return x.k === k || x.tabs.indexOf(k) >= 0; })[0]; return !f || coachLv(h) >= f.lv; }

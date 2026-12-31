@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 320, n: [['🧹', 'Menos menus', 'Os menus «Prémios» e «Histórico» acabaram. A corrida aos prémios está em Estatísticas, e as épocas passadas e as galas estão na Sala de troféus. Os prémios de cada jogador estão na ficha dele, em Carreira.']] },
   { v: 318, n: [['🔭', 'Menos jovens dos olheiros', 'Cada olheiro passa a trazer 2 jovens de três em três meses (antes 6), e a hipótese de aparecer um Lendário é de 1% por jovem. Escolhe com cuidado quem contratas.']] },
   { v: 317, n: [['🛡️', 'Contornos e molduras', 'Os cofres do evento podem dar 50 contornos para o símbolo do clube e 50 molduras para a foto dos jogadores. Vê-os no Inventário: carrega para aplicar (nas molduras escolhes o jogador) ou para retirar.']] },
   { v: 314, n: [['🔄', 'Propostas de empréstimo', 'A mensagem de uma proposta de empréstimo já não aparece depois de a responderes, e diz quando a proposta expirou ou foi cancelada.']] },

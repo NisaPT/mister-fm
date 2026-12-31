@@ -7443,8 +7443,8 @@ var G = (function () {
     { k: 'club', lv: 6, ic: '🏟️', n: 'Clube, estádio e finanças', tabs: ['club'] },
     { k: 'acc', lv: 7, ic: '📒', n: 'Contas e empréstimos', tabs: ['acc'] },
     { k: 'board', lv: 8, ic: '🏛️', n: 'Direção, equipa técnica e Torneios online', tabs: ['board', 'online'] },
-    { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats', 'awards'] },
-    { k: 'world', lv: 10, ic: '🌍', n: 'Histórico e mundo', tabs: ['history', 'browse', 'family'] }
+    { k: 'stats', lv: 9, ic: '⚽', n: 'Estatísticas e prémios', tabs: ['stats'] },
+    { k: 'world', lv: 10, ic: '🌍', n: 'Mundo', tabs: ['browse', 'family'] }
   ];
   function featOf(tab) { for (var i = 0; i < FEAT.length; i++) if (FEAT[i].tabs.indexOf(tab) >= 0) return FEAT[i]; return null; }
   function featOpen(h, k) { if (!h || h.lvAll) return true; var f = FEAT.filter(function (x) { return x.k === k || x.tabs.indexOf(k) >= 0; })[0]; return !f || coachLv(h) >= f.lv; }
@@ -9709,7 +9709,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v319'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10640,11 +10640,10 @@ var EMB = (function () {
     board: { t: 'Direção', ic: '🏛️', tabs: ['board'], s: [
       { ic: '🏛️', t: 'Direção', x: 'A confiança da direção depende dos resultados e do objetivo da época.', sel: '.nx-head' },
       { ic: '👔', t: 'Equipa técnica', x: 'Contrata adjuntos, preparadores físicos, treinadores de jovens e olheiros. Vê o salário antes de contratar.' }] },
-    stats: { t: 'Estatísticas e prémios', ic: '📈', tabs: ['stats', 'awards'], s: [
+    stats: { t: 'Estatísticas e prémios', ic: '📈', tabs: ['stats'], s: [
       { ic: '📈', t: 'Estatísticas', x: 'Golos, assistências, notas e homens do jogo de todas as competições.', sel: '.nx-head' },
-      { ic: '🏅', t: 'Prémios', x: 'No fim da época há gala com Bola Dourada, Melhor Jovem e outros. Vê a corrida durante a época.', sel: NAVSEL('awards') }] },
-    world: { t: 'Histórico e mundo', ic: '🌍', tabs: ['history', 'browse', 'family'], s: [
-      { ic: '📜', t: 'Histórico', x: 'Os campeões, as taças e os melhores marcadores de cada época.', sel: '.nx-head' },
+      { ic: '🏅', t: 'Prémios', x: 'No fim da época há gala com Bola Dourada, Melhor Jovem e outros. Vê a corrida aqui em baixo durante a época. Os prémios de cada jogador ficam na ficha dele, em Carreira.' }] },
+    world: { t: 'Mundo', ic: '🌍', tabs: ['browse', 'family'], s: [
       { ic: '🛡️', t: 'Clubes e treinadores', x: 'Espreita o plantel de qualquer clube do mundo e os troféus de cada treinador.' }] },
     live: { t: 'Jogo em direto', ic: '🎮', tabs: [], s: [
       { ic: '🎮', t: 'Jogo em direto', x: 'Vês o jogo a acontecer. Carrega em <b>Começar</b> para o pontapé de saída.', sel: '#playbtn' },
@@ -12502,7 +12501,7 @@ var EMB = (function () {
   // ---------- ecrã principal ----------
   var SECS = [
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
-    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas'], ['awards', 'Prémios'], ['history', 'Histórico']]],
+    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
     ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
@@ -12511,7 +12510,7 @@ var EMB = (function () {
   function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🛋️', 'Balneário'], ['prep', '🎯', 'Preparação']]],
-    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
+    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas']]],
     ['Mundo', [['browse', '🛡️', 'Clubes'], ['family', '🪪', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
@@ -12625,6 +12624,7 @@ var EMB = (function () {
     var btn = s.pass != null ? 'Passar a vez a ' + ((s.humans[s.pass] || {}).name || '') : last ? (hasMatch ? 'Jogar jornada' : 'Avançar semana') : 'Concluir a minha vez';
     if (!U.nav) { U.nav = []; U.ni = -1; }
     if (U.nav[U.ni] !== U.tab) { U.nav = U.nav.slice(0, U.ni + 1); U.nav.push(U.tab); if (U.nav.length > 60) U.nav.shift(); U.ni = U.nav.length - 1; }
+    if (U.tab === 'awards') U.tab = 'stats'; else if (U.tab === 'history') U.tab = 'trophies'; // v320: menus antigos
     if (lockedFeat(U.tab)) U.tab = 'home';
     if (U.mundo) { MD.visit(U.tab); if (!U.mundo.replay && MD.uiGet().tab !== U.tab) MD.uiPut(function (v) { v.tab = U.tab; }); }
     var all = []; NAV.forEach(function (g) { g[1].forEach(function (t) { all.push(t); }); });
@@ -12643,7 +12643,7 @@ var EMB = (function () {
     app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     if (U.tor && U.tab !== 'tactics') torEnd();
     var m = $('#main');
-    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, awards: tabAwards, family: tabFamily, history: tabHistory, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
+    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, family: tabFamily, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
     try { var ron = document.querySelector('.rail2 .rb.on'), rl = ron && ron.parentNode.parentNode; if (rl && rl.scrollHeight > rl.clientHeight) { var rr = ron.getBoundingClientRect(), lr = rl.getBoundingClientRect(); if (rr.bottom > lr.bottom) rl.scrollTop += rr.bottom - lr.bottom + 6; else if (rr.top < lr.top) rl.scrollTop -= lr.top - rr.top + 6; } } catch (e) { } // v280: o separador ativo fica sempre à vista no menu lateral
     fitInbox(); requestAnimationFrame(fitInbox);
@@ -12785,7 +12785,7 @@ var EMB = (function () {
     if (t === 'fixtures') return ['Época ' + s.season + '/' + String(s.season + 1).slice(2) + ' · semana ' + s.week, nxKpi('🕘', 'Semana', s.week + '/' + G.SEASON_WEEKS, 'gold') + nxKpi('🔀', 'Mercado', G.WINDOW(s.week) ? 'Aberto' : 'Fechado', G.WINDOW(s.week) ? '' : 'bad') + nxKpi('🏁', 'Posição', posIn(c.id) + 'º')];
     if (t === 'online') { var lvH = G.coachLv(h); return ['Campeonato e taça com outros treinadores · 1 jogo por dia às 21:00', nxKpi('⭐', 'O teu nível', lvH, lvH >= ONL_LV ? 'gold' : 'hot') + nxKpi('⏱️', 'Jogo', '21:00') + nxKpi('🔒', 'Plantel fecha', '20:30')]; }
     if (t === 'trophies') { var tn = trophyCount(h, c); return [esc(h.name) + ' · ' + esc(c.name), nxKpi('🏆', 'Troféus', tn.tot, 'gold') + nxKpi('📡', 'Online', tn.on) + nxKpi('🌙', 'A solo', tn.solo)]; }
-    var sub = { tables: 'Classificações e resultados das ligas', cups: 'Taças nacionais, europeias e torneios', stats: 'Os melhores em cada estatística', awards: 'Prémios da época e histórico', history: 'Campeões e registos das épocas', browse: 'Plantéis de todos os clubes', family: 'Treinadores do jogo e da carreira', menu: 'Gravar, carregar e definições', help: 'Tutoriais e explicações de cada menu' };
+    var sub = { tables: 'Classificações e resultados das ligas', cups: 'Taças nacionais, europeias e torneios', stats: 'Os melhores em cada estatística e a corrida aos prémios', browse: 'Plantéis de todos os clubes', family: 'Treinadores do jogo e da carreira', menu: 'Gravar, carregar e definições', help: 'Tutoriais e explicações de cada menu' };
     return [sub[t] || '', ''];
   }
   function nxWrap(m, t, cur) {
@@ -12818,7 +12818,6 @@ var EMB = (function () {
       acc: [['📒', 'Contas', 'receita e despesa por semana'], ['📤', 'Emprestados', 'o salário continua a ser teu']],
       board: [['🏛️', 'Confiança', 'resultados + objetivo'], ['👔', 'Contratar', 'vê o salário antes']],
       stats: [['🏅', 'Gala', 'prémios no fim da época']],
-      awards: [['🏅', 'Gala', 'prémios no fim da época']],
       trophies: [['🥇', 'Cada título', '+' + G.MM.title + ' moedas Mister']],
       online: [['🔓', 'Nível', 'abrem no nível ' + ONL_LV], ['⏰', 'Jogos', '1 por dia às 21:00 (Lisboa)'], ['🆓', 'Custo', 'grátis, sem Ouro']],
       menu: [['⚠️', 'Apagar equipa', 'não tem volta']]
@@ -12864,9 +12863,9 @@ var EMB = (function () {
         ['🌍', 'Que jogos contam', 'Inclui jogos de todas as competições da época.'],
         ['🔤', 'Legenda', '👕 jogos · ⚽ golos · 🅰 assistências · ⭐ nota média · 👑 homem do jogo · 🟨 🟥 cartões'],
         ['🏆', 'Prémios do top 10', 'Nas listas com 🏆, no fim da época o clube de cada jogador do top 10 recebe um prémio que só depende da posição: o 1.º leva o valor máximo e vai descendo até ao 10.º (um décimo), igual para todos os clubes da divisão.'],
+        ['🏅', 'Corrida aos prémios', 'No fim da página vês os candidatos de cada prémio da gala (mundo ou país). Os prémios que um jogador ganha ficam na ficha dele, em Carreira.'],
         ['💰', 'O teu clube nos rankings', 'Golos, assistências, nota média, homens do jogo e guarda-redes de baliza inviolada dão dinheiro ao clube.']
       ],
-      awards: [['🏅', 'Gala', 'Entregues na gala do fim da época. Cada vencedor dá dinheiro ao clube (mais nos prémios mundiais) e moral ao jogador.']],
       fixtures: [
         ['👆', 'Meses', 'Toca num mês para o abrir.'],
         ['🎨', 'Cores', 'mercado aberto, seleções, torneios de juniores.'],
@@ -12906,7 +12905,7 @@ var EMB = (function () {
         ['📡', 'Modo Online', 'No Modo Online o dinheiro chega ao clube no próximo dia de jogo e não há bónus de ataque ou defesa. Nas salas online também não há bónus.'],
         ['🪙', 'Ouro Mister', 'Entra com a tua conta Google (Opções) para ganhar também 1 Ouro Mister por dia. Há um limite de Ouro grátis por conta.']
       ],
-      trophies: [['💎', 'Raros', 'Só se ganham em torneios online. Não se compram.']],
+      trophies: [['📜', 'Épocas passadas', 'Campeões, taças, melhor marcador e galas de prémios, mais abaixo.'], ['💎', 'Raros', 'Só se ganham em torneios online. Não se compram.']],
       menu: [['🔊', 'Sons', 'Sons de estádio: público, apito, golo, defesas, cartões, substituições e contratações. Sem música. Fica guardado neste aparelho.']],
       shop: [['🛍️', 'Itens', 'Gastam Ouro Mister e aplicam-se ao clube que estás a treinar.']]
     };
@@ -14887,32 +14886,44 @@ var EMB = (function () {
             (prized ? '<td class="n ' + (r.prize ? 'win' : 'dim') + '">' + (r.prize ? '+' + money(r.prize) : '—') + '</td>' : '') + '</tr>'; }).join('') + '</table></div>' : '<p class="dim">Ainda não há dados. Joga algumas jornadas.</p>') + '</div>' +
       '<div class="panel"><h3>O teu clube nos rankings</h3>' + (world ? '<p class="dim">Escolhe a tua liga para ver os prémios.</p>' : pv.length ? '<p>Se a época acabasse hoje, o ' + cnC(me, 16) + ' receberia <b class="win">+' + money(tot) + '</b>:</p><table>' + pv.sort(function (a, b) { return b.amt - a.amt; }).map(function (x) { return '<tr class="click" data-act="player" data-p="' + x.p.id + '"><td>' + x.rank + 'º</td><td>' + esc(G.STATS[x.key].n) + '<br><span class="dim">' + esc(G.pname(x.p)) + '</span></td><td class="n win">+' + money(x.amt) + '</td></tr>'; }).join('') + '</table>'
         : '<p class="dim">Nenhum jogador teu no top 10.</p>') + '</div></div>';
+    m.insertAdjacentHTML('beforeend', awRaceHTML()); awBind();
     $('#stlg').onchange = function () { U.stLg = this.value; U.stGrp = null; render(); };
     var sg = $('#stgrp'); if (sg) sg.onchange = function () { U.stGrp = +this.value; U.stGrpLg = lg; render(); };
   }
 
-  // ---------- prémios por país e mundiais ----------
-  function tabAwards(m) {
-    var me = myClub(), cs = G.awCountries(), sc = U.awSc || me.c, NP = G.NAT_PT || {};
-    if (sc !== '*' && cs.indexOf(sc) < 0) sc = me.c;
-    var nm = function (c) { return c === '*' ? '🌍 Mundo' : (NP[c] || c); }, w = sc === '*';
-    var race = G.awRace(w ? null : sc), hof = (S().hof || []).slice().reverse();
+  // ---------- prémios por país e mundiais (v320: o menu «Prémios» acabou; a corrida está em Estatísticas, as galas em Sala de troféus; os prémios de cada jogador estão na ficha, em Carreira) ----------
+  function awScope() { var me = myClub(), cs = G.awCountries(), sc = U.awSc || me.c; if (sc !== '*' && cs.indexOf(sc) < 0) sc = me.c; return sc; }
+  function awSelect(id) {
+    var cs = G.awCountries(), sc = awScope(), NP = G.NAT_PT || {};
+    return '<select id="' + id + '" aria-label="Âmbito dos prémios"><option value="*"' + (sc === '*' ? ' selected' : '') + '>🌍 Mundo</option>' + cs.map(function (c) { return '<option value="' + c + '"' + (c === sc ? ' selected' : '') + '>' + esc(NP[c] || c) + '</option>'; }).join('') + '</select>';
+  }
+  function awName(c) { return c === '*' ? '🌍 Mundo' : ((G.NAT_PT || {})[c] || c); }
+  function awRaceHTML() {
+    var me = myClub(), sc = awScope(), w = sc === '*', race = G.awRace(w ? null : sc);
     var card = function (a, list, big) {
       return '<div class="awc' + (big ? ' big' : '') + '"><div class="awh">' + a[1] + ' ' + (w ? a[2] : a[3]) + '</div>' + (list && list.length ? list.map(function (e, i) {
         var p = S().players[e.pid], mine = e.cid === me.id;
         return '<div class="awr' + (mine ? ' me' : '') + '"' + (p ? ' data-act="player" data-p="' + e.pid + '"' : '') + '><span class="awn">' + (i + 1) + '</span><span class="grow"><b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + ' · ' + esc(e.v) + '</span></span></div>';
       }).join('') : '<p class="dim">Ainda sem candidatos.</p>') + '</div>';
     };
-    m.innerHTML = '<div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="awsc"><option value="*"' + (w ? ' selected' : '') + '>🌍 Mundo</option>' +
-      cs.map(function (c) { return '<option value="' + c + '"' + (c === sc ? ' selected' : '') + '>' + esc(nm(c)) + '</option>'; }).join('') + '</select>' +
-      '</div></div>' +
-      '<div class="panel"><h3>Corrida aos prémios · ' + esc(nm(sc)) + ' <span class="dim">(se a época acabasse hoje)</span></h3><div class="awg">' + G.AWK.map(function (a, i) { return card(a, race[a[0]], i === 0); }).join('') + '</div></div>' +
-      '<div class="panel"><h3>Galas anteriores · ' + esc(nm(sc)) + '</h3>' + (hof.length ? '<div class="tbl-wrap"><table><tr><th>Época</th>' + G.AWK.map(function (a) { return '<th>' + a[1] + ' ' + esc(w ? a[2] : a[3]) + '</th>'; }).join('') + '</tr>' +
-        hof.map(function (r) { var R = w ? r.w : (r.n[sc] || {}); return '<tr><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td>' + G.AWK.map(function (a) { var e = R[a[0]] && R[a[0]][0]; return '<td' + (e && e.cid === me.id ? ' class="win"' : '') + '>' + (e ? '<b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'
-        : '<p class="dim">A primeira gala é no fim desta época.</p>') + '</div>';
-    $('#awsc').onchange = function () { U.awSc = this.value; render(); };
+    return '<div class="panel" id="awrace"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h3 class="grow" style="margin:0">🏅 Corrida aos prémios · ' + esc(awName(sc)) + ' <span class="dim">(se a época acabasse hoje)</span></h3>' + awSelect('awsc') + '</div><div class="awg">' + G.AWK.map(function (a, i) { return card(a, race[a[0]], i === 0); }).join('') + '</div></div>';
   }
+  function awGalasHTML() {
+    var me = myClub(), sc = awScope(), w = sc === '*', hof = (S().hof || []).slice().reverse();
+    return '<div class="panel" id="awgala"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h3 class="grow" style="margin:0">🏅 Galas anteriores · ' + esc(awName(sc)) + '</h3>' + awSelect('awsc2') + '</div>' + (hof.length ? '<div class="tbl-wrap"><table><tr><th>Época</th>' + G.AWK.map(function (a) { return '<th>' + a[1] + ' ' + esc(w ? a[2] : a[3]) + '</th>'; }).join('') + '</tr>' +
+      hof.map(function (r) { var R = w ? r.w : (r.n[sc] || {}); return '<tr><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td>' + G.AWK.map(function (a) { var e = R[a[0]] && R[a[0]][0]; return '<td' + (e && e.cid === me.id ? ' class="win"' : '') + '>' + (e ? '<b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'
+      : '<p class="dim">A primeira gala é no fim desta época.</p>') + '<p class="dim">Cada vencedor fica com o prémio na ficha, em Carreira.</p></div>';
+  }
+  function awBind() { ['awsc', 'awsc2'].forEach(function (id) { var e = document.getElementById(id); if (e) e.onchange = function () { U.awSc = this.value; render(); }; }); }
 
+  // ---------- épocas passadas (v320: antigo menu «Histórico», agora na Sala de troféus) ----------
+  function histHTML() {
+    var hs = S().hist;
+    return '<div class="panel"><h3>📜 Épocas passadas</h3><p class="dim">Campeões, taças e melhor marcador de cada época.</p></div>' + (hs.length ? hs.slice().reverse().map(function (x) {
+      return '<div class="panel"><h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
+        '<div>Grande Taça Europeia: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
+    }).join('') : '<div class="panel"><p class="dim">O histórico aparece no fim da primeira época.</p></div>');
+  }
 
   // ---------- v231: Torneios online (ecrã; o servidor dos torneios abre depois, ver FEATURES.torneios) e Sala de troféus ----------
   var ONL_LADDER = [[10, '⚡', 'Relâmpago de fim de semana', '8 equipas, 1 noite'], [15, '🌍', 'Taça da Consolação e Taça do País', 'Só clubes do mesmo país'], [20, '🏛️', 'Liga de Escalão', '12 equipas, ida e volta, sobe e desce'], [30, '🥇', 'Supertaça', 'Só campeões de edições passadas'], [40, '📡', 'Mundial anual', 'Campeões de cada escalão, 1 vez por ano']];
@@ -15170,7 +15181,8 @@ var EMB = (function () {
     m.innerHTML = '<div class="trs"><div class="panel"><h3>📡 Torneios online</h3>' + (onl.length ? onl.map(row).join('') : '<p class="onl-t">Ainda sem troféus online. ' + (G.featOpen(h, 'online') ? 'Inscreve-te na aba <a data-act="tab" data-t="online">Torneios online</a>.' : 'Abrem no nível ' + ONL_LV + '.') + '</p>') + '</div>' +
       '<div class="panel"><h3>🏟️ Época individual</h3>' + (solo.length ? solo.map(row).join('') : '<p class="onl-t">Ainda sem troféus. Ganha uma liga ou uma taça.</p>') + '</div>' +
       '<div class="panel"><h3>🏛️ Palmarés do clube</h3>' + (club.length ? club.map(function (x) { return row({ t: x.t, c: c.name, s: x.s }); }).join('') : '<p class="onl-t">O clube ainda não tem títulos.</p>') + '</div>' +
-      '<div class="panel"><h3>💎 Raros</h3>' + ONL_RARE.map(function (r) { return '<div class="ln trs-lk"><span>🔒</span><span class="grow"><b>' + r[0] + '</b><br><small class="dim">' + r[1] + '</small></span></div>'; }).join('') + '</div></div>';
+      '<div class="panel"><h3>💎 Raros</h3>' + ONL_RARE.map(function (r) { return '<div class="ln trs-lk"><span>🔒</span><span class="grow"><b>' + r[0] + '</b><br><small class="dim">' + r[1] + '</small></span></div>'; }).join('') + '</div></div>' + awGalasHTML() + histHTML();
+    awBind();
   }
 
   // ---------- treinadores (família) ----------
@@ -15182,15 +15194,6 @@ var EMB = (function () {
         return '<div class="panel"><h3 style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</h3>' + (h.trophies.length ? h.trophies.slice().reverse().map(function (t) { return '<div>🏆 ' + esc(t.t) + ' <span class="dim">' + esc(t.club) + ', ' + t.s + '/' + String(t.s + 1).slice(2) + '</span></div>'; }).join('') : '<p class="dim">Ainda sem troféus.</p>') +
           (h.seasons.length ? '<p class="dim">' + h.seasons.map(function (x) { return x.s + ': ' + x.club + ' ' + x.pos + 'º (' + x.lg + ')'; }).join('<br>') + '</p>' : '') + '</div>';
       }).join('') + '</div>';
-  }
-
-  // ---------- histórico ----------
-  function tabHistory(m) {
-    var hs = S().hist;
-    m.innerHTML = hs.length ? hs.slice().reverse().map(function (x) {
-      return '<div class="panel"><h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
-        '<div>Grande Taça Europeia: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
-    }).join('') : '<div class="panel"><p class="dim">O histórico aparece no fim da primeira época.</p></div>';
   }
 
   // ---------- menu ----------
@@ -19374,6 +19377,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 320, n: [['🧹', 'Menos menus', 'Os menus «Prémios» e «Histórico» acabaram. A corrida aos prémios está em Estatísticas, e as épocas passadas e as galas estão na Sala de troféus. Os prémios de cada jogador estão na ficha dele, em Carreira.']] },
   { v: 318, n: [['🔭', 'Menos jovens dos olheiros', 'Cada olheiro passa a trazer 2 jovens de três em três meses (antes 6), e a hipótese de aparecer um Lendário é de 1% por jovem. Escolhe com cuidado quem contratas.']] },
   { v: 317, n: [['🛡️', 'Contornos e molduras', 'Os cofres do evento podem dar 50 contornos para o símbolo do clube e 50 molduras para a foto dos jogadores. Vê-os no Inventário: carrega para aplicar (nas molduras escolhes o jogador) ou para retirar.']] },
   { v: 314, n: [['🔄', 'Propostas de empréstimo', 'A mensagem de uma proposta de empréstimo já não aparece depois de a responderes, e diz quando a proposta expirou ou foi cancelada.']] },
