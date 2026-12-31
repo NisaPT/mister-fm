@@ -1122,7 +1122,7 @@ var G = (function () {
     this.on.forEach(function (L, s) { L.forEach(function (x) { if (x.p) this.played[s][x.p.id] = 1; }, this); }, this);
     this.stop = [ri(0, 3), ri(2, 6)]; this.rt = {};
     [0, 1].forEach(function (s) { this.on[s].concat(this.bench[s].map(function (p) { return { p: p, slot: 'B' }; })).forEach(function (x) { if (x.p) this.rt[x.p.id] = 6 + clamp((x.p.ca - 60) / 400, -0.15, 0.25) + gauss() * (21 - dv(x.p, 'con')) / 70 + (this.f.ko || this.f.comp === 'CL' ? (dv(x.p, 'big') - 10) / 60 : 0); }, this); }, this);
-    this.done = false; this.half = false; this.yel = {}; this.stats = { sh: [0, 0], on: [0, 0], pos: [0, 0] };
+    this.done = false; this.half = false; this.yel = {}; this.stats = { sh: [0, 0], on: [0, 0], pos: [0, 0], xg: [0, 0], big: [0, 0], px: {} }; // v322: xg/big/px só contam (nenhum sorteio novo): o resultado dos jogos não muda
     this.recalc();
     this.say(0, 'Apita o árbitro! Começa o ' + H.name + ' – ' + A.name + '.', 'k');
   }
@@ -1186,6 +1186,7 @@ var G = (function () {
     else if (kind === 'hd') pGoal = clamp(0.27 + (dv(att, 'hed') - (k ? dv(k, 'aer') : 10)) * 0.012, 0.08, 0.5);
     else if (kind === 'lg') pGoal = clamp(0.13 + (dv(att, 'lng') - (k ? dv(k, 'ref') : 10)) * 0.011, 0.04, 0.32);
     else pGoal = clamp(0.32 + (fin - kp) * 0.018 + (dv(att, 'cmp') - 10) * 0.004, 0.12, 0.6);
+    this.stats.xg[s] += pGoal; this.stats.px[att.id] = (this.stats.px[att.id] || 0) + pGoal; if (pGoal >= 0.3) this.stats.big[s]++; // v322: golos esperados (a probabilidade que o motor já calcula)
     var r = rnd();
     if (r < pGoal) {
       this.stats.on[s]++;

@@ -1,4 +1,4 @@
-var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5779,7 +5779,7 @@ var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var L = U.live, M = L.m, f = M.f, kk = matchKits(M), kA = kk[0], kB = kk[1];
     var sides = [0, 1].filter(function (s) { return M.side[s].human >= 0 && !(M.aiS && M.aiS[s]); });
     if (!L.tab) L.tab = 'ev';
-    var tabs = [['ev', '<i aria-hidden="true">📋</i> Jogo'], ['rt', '<i aria-hidden="true">🔁</i> Substituições'], ['gc', '<i aria-hidden="true">⚽</i> Marcadores'], ['ct', '<i aria-hidden="true">⚙️</i> Tática']];
+    var tabs = [['ev', '<i aria-hidden="true">📋</i> Jogo'], ['rt', '<i aria-hidden="true">🔁</i> Substituições'], ['gc', '<i aria-hidden="true">⚽</i> Marcadores'], ['st', '<i aria-hidden="true">📊</i> Estatísticas'], ['ct', '<i aria-hidden="true">⚙️</i> Tática']];
     var spd = L.speed, html = '<div class="mx mx2" id="mx" data-tab="' + L.tab + '" data-open="' + (L.open ? 1 : 0) + '" style="--tt:' + clampN(Math.round(spd * 0.8), 100, 1500) + 'ms;--bt:' + clampN(Math.round(spd * 0.4), 60, 800) + 'ms">' +
       '<div class="mxt" id="sb" style="--ca:' + kA[0] + ';--cb:' + kB[0] + '"><div class="mt h"><span class="nm">' + hdot(M.side[0]) + esc(M.side[0].name) + '</span>' + crest(M.side[0], 30) + '</div>' +
       '<div class="mc"><div class="sc" id="sc"></div><div class="min"><span id="mn"></span><span class="mcomp"> · ' + esc(G.compName(f)) + ' · ' + G.weekDate(S().season, f.w) + '</span></div></div>' +
@@ -5798,6 +5798,7 @@ var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="mpane" id="p-ev"><div class="feed" id="feed"></div></div>' +
       '<div class="mpane" id="p-rt"><div class="rates" id="rates"></div></div>' +
       '<div class="mpane" id="p-gc"><div class="gcw" id="gcw"></div></div>' +
+      '<div class="mpane" id="p-st"><div class="stw" id="stw"></div></div>' +
       '<div class="mpane" id="p-ct"><div id="ctls"></div></div></div></div>' + advHTML(L) + '</div>';
     app.innerHTML = html; setTimeout(tzLive, 500);
     if (!L.script) L.shown = M.log.length; L.dots = {}; L.sel = L.sel || {}; clearTimeout(L.bt);
@@ -6432,7 +6433,7 @@ var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       else if (ev.k === 'y' || ev.k === 'r' || ev.k === 'i') flagDot(ev.p, 'hl', ev.k === 'y' ? '🟨' : ev.k === 'r' ? '🟥' : '🩹', 4000);
       else if (ev.k === 'sb') flagDot(ev.p, 'hl', '🔁', 3500);
     }
-    drawRates(); drawGc();
+    drawRates(); drawGc(); drawSt();
     if (!first && window.MisterSom) { // v257: um som por lance (o mais importante primeiro); golo de/contra o clube do utilizador
       var has = function (k) { return news.filter(function (e) { return e.k === k; })[0]; }, ge = has('g');
       if (ge) MisterSom.play('goal', { against: !!(M.side[ge.s] && M.side[ge.s].human < 0 && ge.s >= 0 && M.side[1 - ge.s] && M.side[1 - ge.s].human >= 0) });
@@ -6489,6 +6490,51 @@ var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var card = '<div class="gcx ' + (e.side === 0 ? 'h' : 'a') + '">' + ic + '<div><b>' + nm(e.p) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
       return '<div class="gev ' + k + '">' + (e.side === 0 ? card : '<span></span>') + '<span class="gmn">' + e.min + '\'</span>' + (e.side === 0 ? '<span></span>' : card) + '</div>';
     }).join('') + '</div>';
+    el.innerHTML = html;
+  }
+  // v322: separador Estatísticas do jogo em direto. Tudo sai do que o motor já regista (M.stats, M.ev, M.log, M.rt, M.subsLeft); nada é gravado nem enviado ao servidor.
+  // Por jogador (remates, à baliza, golos esperados, golos, assistências, defesas, nota) conta-se a partir do relato (M.log); funciona em qualquer jogo, também se acabou de terminar.
+  function stNum(a, b, n, dec, pct, nohi) { var t = (a + b) || 1, f = function (v) { return pct ? Math.round(v / t * 100) + '%' : dec ? v.toFixed(dec) : v; }, w = nohi || a === b ? '' : a > b ? '0' : '1'; return '<div class="sx"><div class="sxh"><b' + (w === '0' ? ' class="win"' : '') + '>' + f(a) + '</b><span>' + n + '</span><b' + (w === '1' ? ' class="win"' : '') + '>' + f(b) + '</b></div><div class="sxb"><i style="width:' + (a / t * 100) + '%"></i></div></div>'; }
+  function stPlayers(M, s) {
+    var P = S().players, st = M.stats, px = st.px || {}, c = {};
+    var get = function (id) { return c[id] || (c[id] = { sh: 0, on: 0, g: 0, a: 0, sv: 0, y: 0, r: 0 }); };
+    M.log.forEach(function (l) {
+      if (l.k === 'ch' && l.p != null) get(l.p).sh++;
+      else if (l.k === 'g' && l.p != null) { get(l.p).on++; get(l.p).g++; if (l.q != null) get(l.q).a++; }
+      else if (l.k === 'sv') { if (l.p != null) get(l.p).sv++; if (l.q != null) get(l.q).on++; }
+    });
+    M.ev.forEach(function (e) { if (e.t === 'y') get(e.p).y++; else if (e.t === 'r') get(e.p).r++; });
+    var ids = Object.keys(M.played[s] || {}).map(Number), cur = {}; M.on[s].forEach(function (x) { if (x.p) cur[x.p.id] = 1; });
+    var rows = ids.map(function (id) { var p = P[id]; if (!p) return null; var o = get(id); return { p: p, o: o, xg: px[id] || 0, rt: rtOf(M, p), on: !!cur[id] }; }).filter(Boolean);
+    var pl = { GK: 0, DC: 1, DL: 1, DR: 1, HM: 2, MC: 2, ML: 2, MR: 2, AM: 3, WL: 3, WR: 3, ST: 4 };
+    rows.sort(function (a, b) { return (b.on - a.on) || ((pl[a.p.pos] != null ? pl[a.p.pos] : 2) - (pl[b.p.pos] != null ? pl[b.p.pos] : 2)) || b.rt - a.rt; });
+    return rows;
+  }
+  function stTable(M, s) {
+    var rows = stPlayers(M, s);
+    return '<section class="stt"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b></header>' +
+      '<div class="str h"><span class="n">Jogador</span><span title="Remates">Rem</span><span title="Remates à baliza">Bal</span><span title="Golos esperados">xG</span><span title="Golos">G</span><span title="Assistências">A</span><span title="Defesas">Def</span><span title="Nota">Nota</span></div>' +
+      rows.map(function (r) {
+        var o = r.o, z = function (v, d) { return v ? (d ? v.toFixed(d) : v) : '<i>·</i>'; };
+        return '<div class="str' + (r.on ? '' : ' off') + '"><span class="n">' + posTag(r.p.pos) + '<em>' + esc(G.pname(r.p)) + '</em>' + (o.y && !o.r ? '<i class="gcd y"></i>' : '') + (o.r ? '<i class="gcd r"></i>' : '') + (r.on ? '' : '<i class="stx" title="Fora do campo">↩</i>') + '</span><span>' + z(o.sh) + '</span><span>' + z(o.on) + '</span><span>' + z(r.xg, 2) + '</span><span class="' + (o.g ? 'hi' : '') + '">' + z(o.g) + '</span><span>' + z(o.a) + '</span><span>' + (r.p.pos === 'GK' ? z(o.sv) : '<i>·</i>') + '</span><span class="rv ' + rtCls(r.rt) + '">' + r.rt.toFixed(1) + '</span></div>';
+      }).join('') + '</section>';
+  }
+  function drawSt(force) {
+    var L = U.live, M = L.m, el = $('#stw'); if (!el) return; if (!force && L.tab !== 'st') return;
+    var st = M.stats, xg = st.xg || [0, 0], big = st.big || [0, 0], cnt = function (t, s) { return M.ev.filter(function (e) { return e.t === t && e.side === s; }).length; };
+    var sv = [0, 0]; M.log.forEach(function (l) { if (l.k === 'sv' && l.s >= 0) sv[l.s]++; });
+    var avg = [0, 1].map(function (s) { var on = M.on[s].filter(function (x) { return x.p; }); return on.length ? on.reduce(function (a, x) { return a + rtOf(M, x.p); }, 0) / on.length : 0; });
+    var kk = matchKits(M), mine = [0, 1].filter(function (s) { return ctl(M, s); }), vs = mine.length === 1;
+    if (L.stSel == null) L.stSel = mine.length ? mine[0] : 0;
+    var sel = L.stSel, btn = function (s) { return '<button class="' + (sel === s ? 'on' : '') + '" data-act="stside" data-s="' + s + '">' + crest(M.side[s], 16) + '<span>' + (vs ? (s === mine[0] ? 'Minha equipa' : 'Adversário') : esc(M.side[s].name)) + '</span></button>'; };
+    el.style.setProperty('--ca', kk[0][0]); el.style.setProperty('--cb', kk[1][0]);
+    // pares na mesma linha: xG/posse, remates/à baliza, ao lado/defesas, ocasiões/nota, amarelos/vermelhos
+    var html = '<div class="stsum">' + stNum(xg[0], xg[1], 'Golos esperados', 2) + stNum(st.pos[0], st.pos[1], 'Posse', 0, true) + stNum(st.sh[0], st.sh[1], 'Remates') + stNum(st.on[0], st.on[1], 'À baliza') + stNum(st.sh[0] - st.on[0], st.sh[1] - st.on[1], 'Ao lado', 0, false, true) + stNum(sv[0], sv[1], 'Defesas') + stNum(big[0], big[1], 'Grandes ocasiões') + stNum(avg[0], avg[1], 'Nota média', 1) +
+      stNum(cnt('y', 0), cnt('y', 1), 'Amarelos', 0, false, true) + stNum(cnt('r', 0), cnt('r', 1), 'Vermelhos', 0, false, true) + stNum(M.subsUsed[0].length, M.subsUsed[1].length, 'Substituições', 0, false, true) + '</div>' +
+      '<p class="stnote"><b>xG</b> = golos esperados: a probabilidade de golo de cada remate, somada.</p>' +
+      '';
+    var order = vs ? [mine[0], 1 - mine[0]] : [0, 1];
+    html += '<div class="stsw" role="group" aria-label="Equipa">' + btn(order[0]) + btn(order[1]) + '</div>' + stTable(M, sel) + '<p class="stnote">Bal = remates à baliza; Def = defesas do guarda-redes. O 2.º amarelo conta só como vermelho.</p>';
     el.innerHTML = html;
   }
   function drawRates(force) {
@@ -7313,7 +7359,8 @@ var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'lins': U.live.m.setIns(+d.s, d.k, +d.v); render(); break;
       case 'lment': U.live.m.setMent(+d.s, d.m); render(); break;
       case 'mclose': closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); break;
-      case 'mtab': (function () { var L = U.live; if (L.open && L.tab === d.t) { closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); return; } setTab(d.t); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', String(b.dataset.t === d.t)); }); if (L.tab === 'rt') drawRates(true); if (L.tab === 'gc') drawGc(true); })(); break;
+      case 'stside': (function () { var L = U.live; L.stSel = +d.s; drawSt(true); })(); break;
+      case 'mtab': (function () { var L = U.live; if (L.open && L.tab === d.t) { closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); return; } setTab(d.t); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', String(b.dataset.t === d.t)); }); if (L.tab === 'rt') drawRates(true); if (L.tab === 'gc') drawGc(true); if (L.tab === 'st') drawSt(true); })(); break;
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
       case 'dosub': doSub(+d.s); break;
