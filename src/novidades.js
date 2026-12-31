@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 317, n: [['🛡️', 'Contornos e molduras', 'Os cofres do evento podem dar 50 contornos para o símbolo do clube e 50 molduras para a foto dos jogadores. Vê-os no Inventário: carrega para aplicar (nas molduras escolhes o jogador) ou para retirar.']] },
   { v: 314, n: [['🔄', 'Propostas de empréstimo', 'A mensagem de uma proposta de empréstimo já não aparece depois de a responderes, e diz quando a proposta expirou ou foi cancelada.']] },
   { v: 313, n: [['🗂', 'Mais menus em abas', 'Direção, Plantel, Taças e Painel têm agora abas, e na procura do Mercado vês 20 jogadores e carregas em «Ver mais» para o resto.']] },
   { v: 304, n: [['🗄', 'Cofre novo', 'O cofre do evento tem um desenho novo e a tampa abre antes de saíres com o prémio.']] },

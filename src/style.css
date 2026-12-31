@@ -2920,3 +2920,14 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
   .nx-sqd .sqbar > .nx-tabs { flex: 1 1 0; min-width: 330px; } .nx-sqd .sqbar > .nx-tabs button { padding: 4px 3px; gap: 3px !important; font-size: 11px !important; } .nx-sqd .sqbar > .nx-tabs button i { font-size: 13px !important; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .nx-sqd .sqbar > .nx-tabs { min-width: 380px; } .nx-sqd .sqbar .nx-chip { padding: 4px 5px; } }
+
+/* v317: contornos de símbolo e molduras de jogador (cofres de eventos) */
+.cosg { margin-top: 4px; } .cosgg { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; margin-top: 6px; max-height: 210px; overflow: auto; }
+.cosx { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border: 1px solid color-mix(in srgb, var(--rc, #aab4c8) 60%, #0000); border-radius: 10px; background: #0d141c; }
+.cosx.cosnew { border-color: #f2c94c; box-shadow: 0 0 0 1px #f2c94c55 inset; } .cosx.on { background: #16281f; }
+.cosx small { font-size: 10px; color: var(--rc, #aab4c8); } .cosxi img { display: block; width: 56px; height: 56px; object-fit: contain; }
+.cxm { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; max-width: 520px; } .cxm.cxp { display: block; }
+.cxbig { flex: none; width: 128px; height: 128px; display: grid; place-items: center; border-radius: 14px; background: radial-gradient(circle, #1b2735, #0a0f15); box-shadow: 0 0 0 2px var(--rc, #aab4c8) inset; } .cxbig img { display: block; width: 128px; height: 128px; } .cxinfo { flex: 1 1 200px; min-width: 0; }
+.cxpg { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 52vh; overflow: auto; }
+.cxpl { display: flex; align-items: center; gap: 6px; text-align: left; padding: 4px 6px; border-radius: 10px; min-width: 0; } .cxpl.on { box-shadow: 0 0 0 2px #3ddc84 inset; } .cxpl b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cxpa svg { display: block; }
+.evresi { width: 64px; height: 64px; vertical-align: middle; margin-right: 8px; }
