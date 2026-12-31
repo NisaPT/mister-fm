@@ -3574,7 +3574,7 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.wmode || U.mundo) return '';
     var h = H(); if (!h || !G.featOpen(h, 'youth')) return '';
     return G.ylgPending(h).map(function (x) {
-      return '<div class="ytban"><div class="grow"><b>⚽ ' + esc(x.n) + '</b> contra o <b>' + esc(x.on) + '</b> <span class="dim">· ' + x.t + '</span><br><span class="dim">Jogo à espera. Se avançares a semana sem o ver, não se joga.</span></div><button class="pri" data-act="lglive" data-e="' + x.e + '">▶ Ver ao vivo</button></div>';
+      return '<div class="ytban"><div class="grow"><b>⚽ ' + esc(x.n) + '</b> contra o <b>' + esc(x.on) + '</b> <span class="dim">· ' + x.t + '</span><br><span class="dim">Jogo à espera. Se avançares sem o ver, não se joga.</span></div><button class="pri" data-act="lglive" data-e="' + x.e + '">▶ Ver ao vivo</button></div>';
     }).join('');
   }
   function ytBanner() { return lgBanner() + ytBanner0(); }
@@ -5417,9 +5417,9 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var o = G.escOpt(h, e), F = G.escFmt(e);
       return '<div class="escrow"><div class="escn"><b>' + G.ESC[e].n + '</b> <span class="dim">· ' + F.t + '</span></div>' +
         '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="sim"' + (o.sim ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Jogar os jogos (dá pontos de evolução)</span></label>' +
-        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="live"' + (o.live ? ' checked' : '') + (o.sim ? '' : ' disabled') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver ao vivo (avisa no Painel; se não vires, não se joga)</span></label></div>';
+        '<label class="nx-sw"><input type="checkbox" data-esc="' + e + '" data-k="live"' + (o.live ? ' checked' : '') + (o.sim ? '' : ' disabled') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver ao vivo (avisa no Painel)</span></label></div>';
     }).join('');
-    return '<div class="panel" id="escpanel"><h3>Escalões de formação</h3><p class="dim">Para cada escalão: se joga ou não, e se queres ver os jogos ao vivo. Desligado, o escalão não joga e não recebes mensagens nem pontos dele.</p>' + rows + '</div>';
+    return '<div class="panel" id="escpanel"><h3>Escalões de formação</h3><p class="dim">Para cada escalão: se joga ou não, e se queres ver os jogos ao vivo. Desligado, o escalão não joga e não recebes mensagens nem pontos dele. Com «Ver ao vivo», se avançares sem ver o jogo, ele não se joga.</p>' + rows + '</div>';
   }
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || !t.dataset || t.dataset.esc == null || !S()) return;
