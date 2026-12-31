@@ -5,7 +5,6 @@ const SAI = { // texto que já NÃO pode aparecer na página do menu
   online: ['Compete com outros treinadores', 'Prémios e justiça', 'Mais competições com o nível', 'Grátis, sem Ouro. Máximo', 'Eliminatória de 32 equipas', 'O servidor confere cada equipa'],
   coach: ['Cada caixa mostra 7 cartas', '7 dias = 1 caixa', 'uma só vez', 'Cada subida de nível dá cartas', 'Hat-trick ou 3 assistências'],
   stats: ['Inclui jogos de todas as competições', '👕 jogos', 'recebe um prémio que só depende da posição'],
-  awards: ['Entregues na gala'],
   fixtures: ['Toca num mês para o abrir', 'Pontos: jogos'],
   tables: ['subida/campeão'],
   squad: ['Qual. = qualidade atual', 'Por descobrir'],
@@ -17,7 +16,7 @@ const SAI = { // texto que já NÃO pode aparecer na página do menu
   trophies: ['Só se ganham em torneios online'],
   menu: ['Sons de estádio']
 };
-const COMO = ['online', 'coach', 'stats', 'awards', 'fixtures', 'tables', 'squad', 'youth', 'club', 'dress', 'acc', 'transfers', 'trophies', 'menu'];
+const COMO = ['online', 'coach', 'stats', 'fixtures', 'tables', 'squad', 'youth', 'club', 'dress', 'acc', 'transfers', 'trophies', 'menu'];
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
   for (const [w, h] of [[844, 390], [1280, 720]]) {

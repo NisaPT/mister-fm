@@ -28,8 +28,8 @@ with sync_playwright() as p:
     pg.click('text=Começar a minha vez'); pg.wait_for_timeout(500)
     pg.set_viewport_size({'width':W,'height':H}); pg.wait_for_timeout(400)
     tabs=pg.evaluate("()=>{const a=[...document.querySelectorAll('.rb[data-t]')].map(e=>e.dataset.t);return a}")
-    if not tabs: tabs=['home','news','squad','tactics','youth','transfers','club','acc','board','dress','prep','fixtures','tables','cups','stats','history']
-    allt=['home','news','squad','tactics','youth','transfers','club','acc','board','dress','prep','fixtures','tables','cups','stats','history','menu']
+    if not tabs: tabs=['home','news','squad','tactics','youth','transfers','club','acc','board','dress','prep','fixtures','tables','cups','stats']
+    allt=['home','news','squad','tactics','youth','transfers','club','acc','board','dress','prep','fixtures','tables','cups','stats','menu']
     res={}
     for t in allt:
         pg.evaluate("t=>{const e=document.querySelector('.rb[data-t=\"'+t+'\"],[data-act=tab][data-t=\"'+t+'\"]');if(e)e.click();}",t); pg.wait_for_timeout(350)
