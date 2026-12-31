@@ -5167,7 +5167,7 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     m.innerHTML = '<div class="panel"><div class="row"><select id="stlg"><option value="*"' + (world ? ' selected' : '') + '>🌍 Mundo inteiro</option>' + leagueOpts(lg) + '</select>' +
       (L && L.groups.length > 1 ? '<select id="stgrp">' + L.groupNames.map(function (n, i) { return '<option value="' + i + '"' + (i === grp ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' : '') +
       '</div>' +
-      '<div class="chips stk">' + G.STAT_ORDER.map(function (k) { var d = G.STATS[k]; return '<button class="chip2 ' + (k === key ? 'on' : '') + (d.prize ? ' w' : '') + '" data-act="stkey" data-k="' + k + '">' + d.n + '</button>'; }).join('') + '</div>' +
+      '<div class="chips stk"><button class="chip2 w" data-act="awgo">🏅 Corrida aos prémios ↓</button>' + G.STAT_ORDER.map(function (k) { var d = G.STATS[k]; return '<button class="chip2 ' + (k === key ? 'on' : '') + (d.prize ? ' w' : '') + '" data-act="stkey" data-k="' + k + '">' + d.n + '</button>'; }).join('') + '</div>' +
       '</div>' +
       '<div class="grid2"><div class="panel"><h3>' + D.n + (world ? ' · mundo' : '') + '</h3>' + (rows.length ? '<div class="tbl-wrap"><table class="sttab"><tr><th>#</th><th>Jogador</th><th>Clube</th><th class="n stv">' + (STSHORT[key] || 'Valor') + '</th>' + (prized ? '<th class="n">Prémio</th>' : '') + '</tr>' +
         rows.map(function (r) { var p = r.p, c = club(p.club), mine = c.id === me.id, hum = c.human >= 0;
@@ -5195,12 +5195,12 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         return '<div class="awr' + (mine ? ' me' : '') + '"' + (p ? ' data-act="player" data-p="' + e.pid + '"' : '') + '><span class="awn">' + (i + 1) + '</span><span class="grow"><b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + ' · ' + esc(e.v) + '</span></span></div>';
       }).join('') : '<p class="dim">Ainda sem candidatos.</p>') + '</div>';
     };
-    return '<div class="panel" id="awrace"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h3 class="grow" style="margin:0">🏅 Corrida aos prémios · ' + esc(awName(sc)) + ' <span class="dim">(se a época acabasse hoje)</span></h3>' + awSelect('awsc') + '</div><div class="awg">' + G.AWK.map(function (a, i) { return card(a, race[a[0]], i === 0); }).join('') + '</div></div>';
+    return '<div class="panel" id="awrace"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><div class="grow"><h3 style="margin:0">🏅 Corrida aos prémios · ' + esc(awName(sc)) + '</h3><div class="dim">(se a época acabasse hoje)</div></div>' + awSelect('awsc') + '</div><div class="awg">' + G.AWK.map(function (a, i) { return card(a, race[a[0]], i === 0); }).join('') + '</div></div>';
   }
   function awGalasHTML() {
     var me = myClub(), sc = awScope(), w = sc === '*', hof = (S().hof || []).slice().reverse();
-    return '<div class="panel" id="awgala"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h3 class="grow" style="margin:0">🏅 Galas anteriores · ' + esc(awName(sc)) + '</h3>' + awSelect('awsc2') + '</div>' + (hof.length ? '<div class="tbl-wrap"><table><tr><th>Época</th>' + G.AWK.map(function (a) { return '<th>' + a[1] + ' ' + esc(w ? a[2] : a[3]) + '</th>'; }).join('') + '</tr>' +
-      hof.map(function (r) { var R = w ? r.w : (r.n[sc] || {}); return '<tr><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td>' + G.AWK.map(function (a) { var e = R[a[0]] && R[a[0]][0]; return '<td' + (e && e.cid === me.id ? ' class="win"' : '') + '>' + (e ? '<b>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'
+    return '<div class="panel" id="awgala"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><h3 class="grow" style="margin:0">🏅 Galas anteriores · ' + esc(awName(sc)) + '</h3>' + awSelect('awsc2') + '</div>' + (hof.length ? '<div class="tbl-wrap"><table><tr><th>Época</th>' + G.AWK.map(function (a) { return '<th title="' + esc(w ? a[2] : a[3]) + '">' + a[1] + ' ' + esc(String(w ? a[2] : a[3]).replace(/^Melhor /, '').split(/[ (]/)[0]) + '</th>'; }).join('') + '</tr>' +
+      hof.map(function (r) { var R = w ? r.w : (r.n[sc] || {}); return '<tr><td>' + r.s + '/' + String(r.s + 1).slice(2) + '</td>' + G.AWK.map(function (a) { var e = R[a[0]] && R[a[0]][0]; return '<td' + (e && e.cid === me.id ? ' class="win"' : '') + '>' + (e ? '<b' + (S().players[e.pid] ? ' class="click" data-act="player" data-p="' + e.pid + '"' : '') + '>' + esc(e.n) + '</b><br><span class="dim">' + esc(e.cn) + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'
       : '<p class="dim">A primeira gala é no fim desta época.</p>') + '<p class="dim">Cada vencedor fica com o prémio na ficha, em Carreira.</p></div>';
   }
   function awBind() { ['awsc', 'awsc2'].forEach(function (id) { var e = document.getElementById(id); if (e) e.onchange = function () { U.awSc = this.value; render(); }; }); }
@@ -5208,10 +5208,10 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- épocas passadas (v320: antigo menu «Histórico», agora na Sala de troféus) ----------
   function histHTML() {
     var hs = S().hist;
-    return '<div class="panel"><h3>📜 Épocas passadas</h3><p class="dim">Campeões, taças e melhor marcador de cada época.</p></div>' + (hs.length ? hs.slice().reverse().map(function (x) {
-      return '<div class="panel"><h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
+    return (hs.length ? hs.slice().reverse().map(function (x, i) {
+      return '<div class="panel">' + (i === 0 ? '<h3>📜 Épocas passadas <span class="dim">· campeões, taças e melhor marcador</span></h3>' : '') + '<h2>' + x.s + '/' + String(x.s + 1).slice(2) + '</h2><div class="grid2"><div><h3>Campeões</h3>' + x.champs.map(function (c) { return '<div>' + esc(c.lg) + ': <b>' + esc(c.c) + '</b></div>'; }).join('') + '</div><div><h3>Taças</h3>' + x.cups.map(function (c) { return '<div>' + esc(c.n) + ': <b>' + esc(c.w) + '</b></div>'; }).join('') +
         '<div>Grande Taça Europeia: <b>' + esc(x.cl) + '</b></div>' + (x.intl ? '<h3 style="margin-top:10px">Internacional</h3>' + intlHTML(x.intl) : '') + '<h3 style="margin-top:10px">Melhor marcador</h3><div>' + esc(x.top) + '</div></div></div></div>';
-    }).join('') : '<div class="panel"><p class="dim">O histórico aparece no fim da primeira época.</p></div>');
+    }).join('') : '<div class="panel"><h3>📜 Épocas passadas</h3><p class="dim">O histórico aparece no fim da primeira época.</p></div>');
   }
 
   // ---------- v231: Torneios online (ecrã; o servidor dos torneios abre depois, ver FEATURES.torneios) e Sala de troféus ----------
@@ -7023,6 +7023,7 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlretry': ONL.err = ''; ONL.errT = 0; onlLoad(true); render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
       case 'tab': gotoTab(d.t); break;
+      case 'awgo': (function () { var e = document.getElementById('awrace'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); })(); break;
       case 'trplay': trPlay(d.o); break;
       case 'tjplay': tjPlay(); break;
       case 'tjlive': tjvOpen(); break;
