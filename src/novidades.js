@@ -5,7 +5,8 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 302, n: [['🗄', 'Cofre novo', 'O cofre do evento tem um desenho novo e a tampa abre antes de saíres com o prémio.']] },
+  { v: 304, n: [['🗄', 'Cofre novo', 'O cofre do evento tem um desenho novo e a tampa abre antes de saíres com o prémio.']] },
+  { v: 303, n: [['🎨', 'Cosméticos no Inventário', 'Os cosméticos do mês que saem dos cofres vão para o Inventário (Treinador). Carrega neles para os usar no emblema ou no equipamento do teu clube.']] },
   { v: 301, n: [['👔', 'Treinador em abas', 'A página Treinador tem agora três abas: Skills, Inventário e Contrato. As explicações passaram para o ponto de interrogação (?).']] },
   { v: 299, n: [['🛡️', 'Símbolo do clube', 'Já podes mudar o símbolo do teu clube por 100 moedas Mister: são 80 escudos e podes escolher a cor das linhas, do logo e do fundo (Carteira ou Clube).']] },
   { v: 298, n: [['✉️', 'Propostas recusadas', 'Se recusares uma proposta nos Negócios, a mensagem dela já não aparece mais tarde na caixa de Mensagens.']] },

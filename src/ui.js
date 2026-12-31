@@ -1,4 +1,4 @@
-var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v304'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1631,7 +1631,13 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var EVn = (h.ev && h.ev.v) ? h.ev.v.length : 0, evRow = EVn ? '<div class="row" style="margin:4px 0;align-items:center"><span class="evmini">' + evVault('i', '') + '</span><span class="grow"><b>' + EVn + '</b> cofre' + (EVn === 1 ? '' : 's') + ' do evento por abrir <small class="dim">(grátis; expira 3 dias depois do fim do evento)</small></span><button class="pri sm" data-act="evshow">🔓 Abrir cofre' + (EVn === 1 ? '' : 's') + '</button></div>' : '';
     return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' + evRow +
       '<div class="invg">' +
-      it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
+      cosRows(h) + it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
+  }
+  // v303: cosméticos ganhos nos cofres: ficam aqui; carregar veste-os (selo/moldura no emblema, cor no equipamento)
+  function cosRows(h) {
+    return G.evCosList(h).map(function (x) {
+      return '<button class="invt cosit' + (x.nw ? ' cosnew' : '') + '" data-act="evcos" data-ym="' + esc(x.ym) + '"><span class="rwic" style="color:' + x.cor + '">🎨</span><span class="grow"><b>' + esc(x.n) + '</b><small>' + (x.on ? 'Em uso. ' : x.nw ? 'Novo! ' : '') + (x.slot === 'kit' ? 'Cor do equipamento do teu clube.' : 'Enfeite do emblema do teu clube.') + (x.on ? '' : ' Carrega para usar.') + '</small></span><b class="invn">' + (x.on ? '✔' : x.nw ? '★' : '') + '</b></button>';
+    }).join('');
   }
   function invUse(k) {
     var h = H(), inv = G.invOf(h), I = G.RW_IT[k], c = myClub(), html;
@@ -1877,7 +1883,7 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, evOpen: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, evOpen: 1, evEquip: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -6920,6 +6926,7 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'pzpick': pzPickUI(+d.i); break;
       case 'pzopen': showPz(); break;
       case 'evshow': showEv(); break;
+      case 'evcos': { var cr = G.evEquip(S().turn, d.ym); toast(cr.txt, !cr.ok); if (cr.ok) { rwSave(); render(); } break; }
       case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); } else { rwSave(); U.evRes = er2.txt; } render(); showEv(); }, bt ? 1100 : 0); break; }
       case 'evwinv': closeOv(); rwSave(); toast('🎒 Cofre guardado no Inventário. Abre-o quando quiseres.'); render(); break;
       case 'evclose': closeOv(); break;

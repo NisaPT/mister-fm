@@ -921,6 +921,8 @@ input.skr:disabled { opacity: .45; cursor: not-allowed; }
 .invt { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; }
 .invt small { display: block; font-weight: 400; color: #aab4c8; font-size: 11.5px; }
 .invt.none { opacity: .55; }
+.invt.cosnew { border-color: #f2c94c; box-shadow: 0 0 0 1px #f2c94c55 inset; }
+.invt.cosit .invn { color: #6fcf97; }
 .invn { font-size: 20px; color: #f0d98f; min-width: 28px; text-align: right; }
 .invb { display: grid; gap: 6px; margin: 8px 0; }
 .invb button.todo2 { text-align: left; width: 100%; }
