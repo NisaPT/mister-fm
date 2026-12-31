@@ -12,6 +12,7 @@ window.MISTER_NEWS = [
   { v: 296, n: [['🪙', 'Loja de moedas renovada', 'A Medalha Lendária tem agora um cartão próprio na Carteira: vês o que faz (Épico → Lendário), o preço bem à vista e se já a usaste nesta época ou quantas moedas te faltam.']] },
   { v: 295, n: [['🏅', 'Medalha Lendária', 'Os jogadores já só sobem até Épico por mérito, com 2 épocas entre cada subida. Para passar a Lendário usa a nova Medalha Lendária, na Carteira: custa 150 moedas Mister e só podes usar 1 por época. Só a solo e com amigos.']] },
   { v: 294, n: [['🔭', 'Olheiros mais misteriosos', 'Os jovens que os olheiros trazem mostram só o potencial. A qualidade, o valor e o salário aparecem como «?» até os contratares.']] },
+  { v: 301, n: [['🗄', 'Cofre com animação', 'Quando ganhas um cofre de evento, ele aparece animado e escolhes logo: abrir agora ou enviar para o Inventário.']] },
   { v: 293, n: [['🎖', 'Cosméticos à vista', 'Os selos e molduras que ganhas nos cofres aparecem no emblema do teu clube, e a cor do mês aparece no equipamento nos jogos.']] },
   { v: 292, n: [['🗄', 'Cofre com arte nova', 'A janela do cofre ganhou a imagem do cofre, mostra o prémio que saiu e a tua coleção de cosméticos do mês.']] },
   { v: 291, n: [['🗄', 'Cofres de evento', 'De 3 em 3 dias há um evento novo com uma missão simples. Joga, cumpre a missão e ganha cofres grátis com um prémio surpresa. Vês as hipóteses antes de abrir. Os cofres não se compram nem se trocam.']] },
