@@ -354,7 +354,7 @@ td { padding: 2px 5px; } th { padding: 2px 5px; font-size: 10.5px; } h2 { font-s
 /* emblemas */
 .crest { flex: none; vertical-align: middle; filter: drop-shadow(0 1px 2px #000a); }
 .cnm { vertical-align: middle; margin-left: 6px; } .cn { white-space: nowrap; }
-.t-id .crest { margin-right: 2px; } .mt .crest { width: 30px; height: auto; }
+.t-id .crest { margin-right: 2px; } .t-id .crest:has(image) { margin: 0 8px 0 5px; } /* v323: com contorno, afasta o nome (o contorno passa de fora do símbolo) */ .mt .crest { width: 30px; height: auto; }
 .vs span, .vs span:last-child { text-align: center; } .vs .crest { margin-bottom: 2px; }
 @media (max-width: 700px) { .mt .crest { width: 22px; } }
 

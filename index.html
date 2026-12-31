@@ -361,7 +361,7 @@ td { padding: 2px 5px; } th { padding: 2px 5px; font-size: 10.5px; } h2 { font-s
 /* emblemas */
 .crest { flex: none; vertical-align: middle; filter: drop-shadow(0 1px 2px #000a); }
 .cnm { vertical-align: middle; margin-left: 6px; } .cn { white-space: nowrap; }
-.t-id .crest { margin-right: 2px; } .mt .crest { width: 30px; height: auto; }
+.t-id .crest { margin-right: 2px; } .t-id .crest:has(image) { margin: 0 8px 0 5px; } /* v323: com contorno, afasta o nome (o contorno passa de fora do símbolo) */ .mt .crest { width: 30px; height: auto; }
 .vs span, .vs span:last-child { text-align: center; } .vs .crest { margin-bottom: 2px; }
 @media (max-width: 700px) { .mt .crest { width: 22px; } }
 
@@ -9761,7 +9761,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -9861,7 +9861,7 @@ var EMB = (function () {
   }
   function crest(c, px, syOv) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), sy = syOv || (px >= 30 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
+    var vz = evVis(c), sy = syOv || (px >= 24 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
     if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
     if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz, sy)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)

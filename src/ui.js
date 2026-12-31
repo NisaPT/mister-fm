@@ -1,4 +1,4 @@
-var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -98,7 +98,7 @@ var APP_V='v322'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function crest(c, px, syOv) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), sy = syOv || (px >= 30 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
+    var vz = evVis(c), sy = syOv || (px >= 24 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
     if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
     if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz, sy)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
