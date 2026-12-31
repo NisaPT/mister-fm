@@ -7734,7 +7734,7 @@ var G = (function () {
     if (V.k === 'din') { c.bal += V.v; led(c, 'prize', V.v); txt = 'Entraram ' + money(V.v) + ' no saldo do clube.'; }
     else if (V.k === 'pts') { inv.pts += V.v; txt = V.v + ' pontos de treino no inventário.'; }
     else if (V.k === 'rel') { inv.cd += V.v; txt = 'Tens um Relógio da Construção de 1 dia no inventário.'; }
-    else if (V.k === 'cos') { E.cos[V.ym] = 1; E.nw = E.nw || {}; E.nw[V.ym] = 1; txt = 'Cosmético do mês: ' + EV_MESES[+V.ym.slice(5) - 1].cos + '. Está no Inventário: carrega nele para o usar.'; }
+    else if (V.k === 'cos') { if (!E.cos[V.ym]) { E.cos[V.ym] = 1; E.nw = E.nw || {}; E.nw[V.ym] = 1; } txt = 'Cosmético do mês: ' + EV_MESES[+V.ym.slice(5) - 1].cos + '. Está no Inventário: carrega nele para o usar.'; }
     else { h.mm = mmOf(h) + MM.vault; txt = V.v + ' moedas Mister na Carteira.'; }
     msg(h, '🔓 Cofre aberto: ' + txt, 'Do cofre do evento «' + T.mes + '» saiu: ' + txt);
     return { ok: true, k: V.k, v: V.v, txt: txt };
