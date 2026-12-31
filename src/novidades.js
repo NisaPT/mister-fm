@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 301, n: [['👔', 'Treinador em abas', 'A página Treinador tem agora três abas: Skills, Inventário e Contrato. As explicações passaram para o ponto de interrogação (?).']] },
   { v: 299, n: [['🛡️', 'Símbolo do clube', 'Já podes mudar o símbolo do teu clube por 100 moedas Mister: são 80 escudos e podes escolher a cor das linhas, do logo e do fundo (Carteira ou Clube).']] },
   { v: 298, n: [['✉️', 'Propostas recusadas', 'Se recusares uma proposta nos Negócios, a mensagem dela já não aparece mais tarde na caixa de Mensagens.']] },
   { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 500 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
