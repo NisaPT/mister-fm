@@ -2564,7 +2564,7 @@ var G = (function () {
   function yRows(R) { return R.ys.map(function (p) { return [p, p.ylast || 0]; }).concat((R.bs || []).map(function (p) { return [p, p.ylast || 0, 1]; })); }
   // v309: opções por escalão (Opções): sim = o escalão joga (e ganha pontos); live = o jogo fica à espera para ver ao vivo
   function escOpt(h, e) { var o = h && h.eo && h.eo[e]; return { sim: !o || o.sim !== false, live: !!(o && o.live) }; }
-  function setEscOpt(h, e, k, v) { h.eo = h.eo || {}; var o = h.eo[e] = h.eo[e] || {}; o[k] = !!v; if (k === 'sim' && !v && h.ylg) delete h.ylg[e]; if (k === 'live' && !v && h.ylg) delete h.ylg[e]; }
+  function setEscOpt(h, e, k, v) { h.eo = h.eo || {}; var o = h.eo[e] = h.eo[e] || {}; o[k] = !!v; if ((k === 'sim' || k === 'live') && !v && h.ylg) { ylgClean(h, e); delete h.ylg[e]; } }
   // jogos à espera de serem vistos ao vivo
   function ylgPending(h) {
     var out = []; if (!h || !h.ylg) return out; var c = S.clubs[h.club];
@@ -2574,9 +2574,20 @@ var G = (function () {
   function ylgLive(slot, e) {
     var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null;
     var c = S.clubs[h.club], o = S.clubs[p.oc]; if (!c || !o || escList(c.id, e).filter(function (x) { return !(x.inj > 0); }).length < escFmt(e).n) return null;
-    var f = { h: c.id, a: o.id, comp: 'YT', w: S.week, ko: false, n: true, yt: true };
-    var M = new LiveMatch(f, [ySide(c, slot, null, null, e), ySide(o, -1, null, null, e)]), nb = escFmt(e).nb; M.subsLeft = [nb, nb]; return M;
+    ylgClean(h, e); var opp = escList(o.id, e).filter(function (x) { return !(x.inj > 0); }); if (opp.length < escFmt(e).n) opp = ylgFake(h, c, o, e);
+    var f = { h: c.id, a: o.id, comp: 'YT', lgm: 1, w: S.week, ko: false, n: true, yt: true };
+    var M = new LiveMatch(f, [ySide(c, slot, null, null, e), ySide(o, -1, null, null, e, opp)]), nb = escFmt(e).nb; M.subsLeft = [nb, nb]; return M;
   }
+  // os clubes do computador não têm jogadores nos escalões mais novos: cria-se uma equipa temporária, com força perto da nossa e ajustada pela reputação, que se apaga no fim
+  function ylgFake(h, c, o, e) {
+    var mine = escList(c.id, e), avg = mine.reduce(function (t, p) { return t + p.ca; }, 0) / Math.max(1, mine.length) || 40, k = clamp(1 + (o.rep - c.rep) / 120, 0.82, 1.22), Fm = escFmt(e), F = FORMATIONS[Fm.def], extra = ['DC', 'MC', 'ST', 'DL', 'DR', 'ML'], out = [], ids = [];
+    for (var i = 0; i < Fm.n + Fm.nb; i++) {
+      var pos = i < F.length ? F[i] : extra[(i - F.length) % extra.length], ca = avg * k * (0.92 + rnd() * 0.16);
+      var p = newPlayer({ pos: pos, ca: ca, age: ESC[e].a0 + ri(0, 1), pa: Math.round(ca + 10), origin: 'POR', club: -1, yth: 1, keepPos: true }); p.tmpy = 1; p.esc = e; S.players[p.id] = p; out.push(p); ids.push(p.id);
+    }
+    h.ylg[e].tmp = ids; return out;
+  }
+  function ylgClean(h, e) { var p = h.ylg && h.ylg[e]; if (p && p.tmp) { p.tmp.forEach(function (id) { delete S.players[id]; }); delete p.tmp; } }
   function ylgMsg(h, c, e, oc, gf, ga, rows, sc, ys) {
     var tb = ptsTable(rows);
     if (e !== JUN) { msg(h, 'Escalões de formação: pontos de evolução', '<b>' + ESC[e].n + ' ' + gf + '-' + ga + ' ' + oc.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + tb); return; }
@@ -2588,7 +2599,7 @@ var G = (function () {
   }
   // resultado de um jogo de escalão visto ao vivo: res = {gf, ga, det: {id: {g, a, rt}}}
   function ylgApply(slot, e, res) {
-    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null; var c = S.clubs[h.club], oc = S.clubs[p.oc]; delete h.ylg[e];
+    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null; var c = S.clubs[h.club], oc = S.clubs[p.oc]; ylgClean(h, e); delete h.ylg[e];
     var win = res.gf > res.ga, draw = res.gf === res.ga, mult = 0.6 * ESC[e].pm, rows = [], sc = [], ys = [];
     PSRC = e === JUN ? 'Liga de juniores' : 'Liga de ' + ESC[e].n.toLowerCase();
     Object.keys(res.det).forEach(function (id) {
@@ -2609,7 +2620,7 @@ var G = (function () {
     var low = [], lvd = [];
     for (var e = JUN - 1; e >= 0; e--) {
       if (!escOpen(c, e) || escList(c.id, e).length < 5) continue;
-      var op = escOpt(h, e); delete h.ylg[e]; // um jogo que ficou por ver passa a ser simulado já na semana seguinte? Não: apaga-se e joga-se o novo
+      var op = escOpt(h, e); ylgClean(h, e); delete h.ylg[e]; // um jogo que ficou por ver passa a ser simulado já na semana seguinte? Não: apaga-se e joga-se o novo
       if (!op.sim) continue;
       if (op.live) { h.ylg[e] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(e); continue; }
       PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
@@ -2617,7 +2628,7 @@ var G = (function () {
     }
     if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
     if (juniors(c.id).length >= 5) {
-      var oj = escOpt(h, JUN); delete h.ylg[JUN];
+      var oj = escOpt(h, JUN); ylgClean(h, JUN); delete h.ylg[JUN];
       if (oj.sim && oj.live) { h.ylg[JUN] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(JUN); }
       else if (oj.sim) {
         PSRC = 'Liga de juniores'; var oc = S.clubs[pick(opps)], R = ySim(c, oc, false, 0.6); PSRC = 'Jogo dos juniores';
@@ -2983,8 +2994,8 @@ var G = (function () {
     return { det: det, opp: oc.name, oid: oc.id, gf: g.gf, ga: g.ga, pen: g.pen, win: g.win, perf: perf, names: g.sc.map(pname), bn: g.bs.map(function (p) { return p.id; }) };
   }
   // equipa jovem como "clube" para um jogo ao vivo do torneio de espera
-  function ySide(c, human, form, starters, e) {
-    if (e == null) e = JUN; var Fm = escFmt(e), ys = escList(c.id, e).filter(function (p) { return !(p.inj > 0); });
+  function ySide(c, human, form, starters, e, own) {
+    if (e == null) e = JUN; var Fm = escFmt(e), ys = (own || escList(c.id, e)).filter(function (p) { return !(p.inj > 0); });
     form = fmtOk(form, e) ? form : Fm.def;
     var F = FORMATIONS[form], chosen = !!(starters && starters.length), pool = chosen ? ys.filter(function (p) { return starters.indexOf(p.id) >= 0; }) : ys, used = {};
     var order = F.map(function (sl, i) { return i; }).sort(function (a, b) { return (F[a] === 'GK' ? 0 : 1) - (F[b] === 'GK' ? 0 : 1); });
@@ -5054,6 +5065,7 @@ var G = (function () {
     return f;
   }
   function compName(f) {
+    if (f.comp === 'YT' && f.lgm) return f.rn || 'Liga de jovens';
     if (f.comp === 'YT') return 'Torneio de espera · juniores' + (f.rn ? ' – ' + f.rn : '');
     if (f.comp === 'TR') return 'Jogo de treino · não conta para a tabela';
     if (f.comp === 'CL') return 'Grande Taça Europeia' + (f.rn ? ' – ' + f.rn : '');

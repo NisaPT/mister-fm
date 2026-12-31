@@ -301,6 +301,8 @@
     'Ver ao vivo (avisa no Painel)|Watch live (alerts on the Dashboard)|Ver en directo (avisa en el Panel)|Voir en direct (alerte sur le Tableau de bord)|Live ansehen (Hinweis im Dashboard)',
     'Jogo à espera. Se avançares sem o ver, não se joga.|Match waiting. If you advance without watching it, it is not played.|Partido en espera. Si avanzas sin verlo, no se juega.|Match en attente. Si tu avances sans le voir, il n’est pas joué.|Spiel wartet. Wenn du ohne Ansehen weiterschaltest, wird es nicht gespielt.',
     '▶ Ver ao vivo|▶ Watch live|▶ Ver en directo|▶ Voir en direct|▶ Live ansehen',
+    'Jogos à espera|Matches waiting|Partidos en espera|Matchs en attente|Wartende Spiele',
+    '· se avançares sem os ver, não se jogam|· if you advance without watching, they are not played|· si avanzas sin verlos, no se juegan|· si tu avances sans les voir, ils ne sont pas joués|· wenn du ohne Ansehen weiterschaltest, werden sie nicht gespielt',
     'Ver os meus jogos ao vivo (com relato)|Watch my matches live (with commentary)|Ver mis partidos en directo (con narración)|Regarder mes matchs en direct (avec commentaire)|Meine Spiele live ansehen (mit Kommentar)',
     'Forma física #%|Fitness #%|Condición física #%|Condition physique #%|Fitness #%',
     'A raridade de um jovem fica escondida até ele mostrar o que vale:|A youngster\'s rarity stays hidden until he shows what he is worth:|La rareza de un joven queda oculta hasta que demuestra lo que vale:|La rareté d\'un jeune reste cachée jusqu\'à ce qu\'il montre sa valeur :|Die Seltenheit eines Talents bleibt verborgen, bis es zeigt, was es kann:',

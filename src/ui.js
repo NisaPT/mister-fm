@@ -1,4 +1,4 @@
-var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v311'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3573,9 +3573,10 @@ var APP_V='v308'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function lgBanner() {
     if (U.wmode || U.mundo) return '';
     var h = H(); if (!h || !G.featOpen(h, 'youth')) return '';
-    return G.ylgPending(h).map(function (x) {
-      return '<div class="ytban"><div class="grow"><b>⚽ ' + esc(x.n) + '</b> contra o <b>' + esc(x.on) + '</b> <span class="dim">· ' + x.t + '</span><br><span class="dim">Jogo à espera. Se avançares sem o ver, não se joga.</span></div><button class="pri" data-act="lglive" data-e="' + x.e + '">▶ Ver ao vivo</button></div>';
-    }).join('');
+    var pd = G.ylgPending(h); if (!pd.length) return '';
+    return '<div class="ytban"><div class="grow"><b>⚽ Jogos à espera</b> <span class="dim">· se avançares sem os ver, não se jogam</span></div>' + pd.map(function (x) {
+      return '<button class="pri sm" data-act="lglive" data-e="' + x.e + '" title="' + esc(x.n + ' contra o ' + x.on + ' · ' + x.t) + '">▶ ' + esc(x.n) + ' vs ' + esc(x.on) + '</button>';
+    }).join('') + '</div>';
   }
   function ytBanner() { return lgBanner() + ytBanner0(); }
   function ytBanner0() {
