@@ -472,3 +472,7 @@ v299: símbolo do clube editável por 100 moedas Mister (MM.emb). 80 desenhos SV
 v300: ajustes do símbolo do clube (Tânia): bloqueio das 3 cores iguais (motor e editor), botão Aplicar desligado sem moedas, e um só bloqueio (G.embBlocked) para Modo Online e salas online no editor, no motor e na Carteira.
 v301: janela do cofre ganho (Nelson): ao ganhar um cofre de evento aparece o cofre animado e a pergunta «Abrir» ou «Enviar para o Inventário» (o cofre fica na linha 🗄 do Inventário até abrir ou expirar; V.an marca o cofre já anunciado). Só UI, sem mexer em regras, prémios ou servidor.
 v304: cofre do evento desenhado em SVG (aço escuro, luz ciano, bola no fecho) com tampa que abre; usado na janela do cofre ganho, no ecrã do evento e no Inventário. Substitui a imagem quadrada (Nelson). Só UI.
+v305: Mercado (tabela e jogador livre) mostra o salário que o jogador realmente pede na negociação (mesma conta do construtor de contratos), em vez do salário atual. Cartões não mostram salário. Só UI (Rui).
+v306: Mercado em tabela: jogadores emprestados (meus a outros clubes e candidatos a empréstimo) mostram o salário atual, não o de assinatura (Tânia). Só UI.
+v307: Empréstimos em tabela: candidatos (lista de baixo e pesquisa «Emprestáveis») mostram o salário atual que se paga (Tânia). Só UI.
+v308: Empréstimos em tabela: ordenação e dica da coluna de salário também usam o salário atual (Tânia). Só UI.
