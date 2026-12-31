@@ -2896,3 +2896,27 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 #escpanel .nx-sw { padding: 6px 2px; } .ytban:has([data-act=lglive]) { padding: 6px 14px; margin-bottom: 6px; }
 #escpanel .nx-sw input:checked + .nx-tg { background: var(--neo2); }
 .ytban:has([data-act=lglive]) > .grow { flex: 1 1 100%; } .ytban:has([data-act=lglive]) { gap: 6px 8px; }
+
+.nx-tabs.t5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 760px) { .nx-tabs.t5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* v313: Painel em abas (Hoje, Clube, Liga): sem áreas fixas, os cartões fluem pela grelha */
+.nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-areas: none !important; margin-top: 8px; }
+.nx-home .nx-dash.tb > .nx-card { grid-area: auto !important; }
+.nx-home .nx-dash.tb > .nx-wide, .nx-home .nx-dash.tb > .h-hoje, .nx-home .nx-dash.tb > .h-fsim { grid-column: 1 / -1; }
+.nx-home > .nx-tabs.t3 { margin-top: 8px; }
+/* v313: em horizontal baixo o selo de aviso das abas fica ao lado do nome, não por cima */
+@media (orientation: landscape) and (max-height: 520px) { .nx .nx-tabs button em { position: static !important; margin-left: 2px; flex: none; } }
+/* v313: Plantel em horizontal baixo: filtros rápidos e abas na mesma linha */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-sqd .sqbar { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; } .nx-sqd .sqbar > .nx-tools { flex: 0 1 38%; margin: 0; padding: 4px 6px; min-width: 0; } .nx-sqd .sqbar .nx-chips { flex-wrap: wrap; gap: 4px; }
+  .nx-sqd .sqbar > .nx-tabs { flex: 1 1 62%; min-width: 0; margin: 0; align-items: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-sqd .sqbar .nx-chip { padding: 4px 8px; min-height: 34px; font-size: 11.5px; white-space: nowrap; } .nx-sqd .sqbar .nx-chip .nx-tg { display: none; }
+  .nx-sqd .sqbar > .nx-tools { flex: 0 0 auto; } .nx-sqd .sqbar .nx-chips { flex-wrap: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-sqd .sqbar .nx-chip i { display: none; } .nx-sqd .sqbar .nx-chip { padding: 4px 6px; font-size: 11px; } .nx-sqd .sqbar .nx-chips { gap: 3px; }
+  .nx-sqd .sqbar > .nx-tabs { flex: 1 1 0; min-width: 330px; } .nx-sqd .sqbar > .nx-tabs button { padding: 4px 3px; gap: 3px !important; font-size: 11px !important; } .nx-sqd .sqbar > .nx-tabs button i { font-size: 13px !important; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .nx-sqd .sqbar > .nx-tabs { min-width: 380px; } .nx-sqd .sqbar .nx-chip { padding: 4px 5px; } }

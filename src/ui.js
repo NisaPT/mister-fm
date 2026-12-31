@@ -1,4 +1,4 @@
-var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v313'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2764,7 +2764,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   ];
   function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🛋️', 'Balneário'], ['prep', '🎯', 'Preparação']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas'], ['awards', '🏅', 'Prémios'], ['history', '📜', 'Histórico']]],
@@ -3261,7 +3261,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       })();
       todo = todo.slice(0, 5);
     }
-    var w = [], d = 1;
+    var w = [], wc = [], wl = [], d = 1;
     // próximo jogo
     if (nf) {
       var kp = kitPair(club(nf.h), club(nf.a)), hc = kp[0], ac = kp[1], home = nf.h === c.id;
@@ -3287,31 +3287,32 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) { var oc = oppCard(h, d++); if (oc) w.push(oc); w.push(mtCard(h, d++)); } // v201
     // classificação resumida
     var t = G.standings(c.lg, c.grp), pi = t.findIndex(function (r) { return r.id === c.id; }), a0 = Math.max(0, Math.min(pi - 2, t.length - 6)), rows = t.slice(a0, a0 + 6);
-    w.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
+    wl.push(nxCard('<div class="nx-tab6">' + rows.map(function (r, k) { var cc = club(r.id); return '<div class="nx-tr6' + (r.id === c.id ? ' me' : '') + '"><b>' + (a0 + k + 1) + '</b>' + crest(cc, 18) + '<span class="grow">' + esc(cc.name) + '</span><small>' + r.j + 'j</small><small>' + (r.gm - r.gs > 0 ? '+' : '') + (r.gm - r.gs) + '</small><b>' + r.pts + '</b></div>'; }).join('') + '</div>',
       { t: 'Classificação', ic: '📊', d: d++, cls: 'h-tab', r: '<button class="sm" data-act="tab" data-t="tables">Ver tudo</button>' }));
     // plantel
     var avgF = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.fit; }, 0) / sq.length) : 0, avgM = sq.length ? Math.round(sq.reduce(function (a, p) { return a + p.mor; }, 0) / sq.length) : 0;
     var bestF = sq.filter(function (p) { return p.ap >= 3; }).sort(function (a, b) { return b.rt / b.ap - a.rt / a.ap; }).slice(0, 3);
-    w.push(nxCard(nxMini([['Jogadores', sq.length], ['Forma', avgF + '%'], ['Moral', avgM], ['Lesões', hurt.length, hurt.length ? 'loss' : '']]) +
+    wc.push(nxCard(nxMini([['Jogadores', sq.length], ['Forma', avgF + '%'], ['Moral', avgM], ['Lesões', hurt.length, hurt.length ? 'loss' : '']]) +
       (bestF.length ? '<div class="nx-lis">' + bestF.map(function (p) { return nxLi(posTag(p.pos), esc(G.pname(p)), { act: ' data-act="player" data-p="' + p.id + '"', r: '<span class="win">' + (p.rt / p.ap).toFixed(1) + '</span>', cls: 'pl' }); }).join('') + '</div>' : '<p class="nx-sub">As melhores notas aparecem depois dos primeiros jogos.</p>'),
       { t: 'Plantel', ic: '👥', d: d++, cls: 'h-sq', r: '<button class="sm" data-act="tab" data-t="squad">Abrir</button>' }));
     // finanças
     var gp = G.gatePreview(c, c.tix), wk = c.tv - G.wageBill(c.id) - G.upkeep(c);
-    w.push(nxCard(nxMini([['Saldo', money(c.bal), c.bal < 0 ? 'loss' : 'win'], ['Orçamento', money(G.budget(c))], ['Semana', money(wk), wk < 0 ? 'loss' : ''], ['Bilhete', money(gp.price)]]) +
+    wc.push(nxCard(nxMini([['Saldo', money(c.bal), c.bal < 0 ? 'loss' : 'win'], ['Orçamento', money(G.budget(c))], ['Semana', money(wk), wk < 0 ? 'loss' : ''], ['Bilhete', money(gp.price)]]) +
       '<div class="nx-lis">' + nxLi('🏟️', esc(c.stad + (c.city ? ', ' + c.city : '')) + '<small>Lotação prevista ' + Math.round(gp.att / c.cap * 100) + '%</small>', { act: ' data-act="tab" data-t="club"' }) + '</div>', { t: 'Finanças', ic: '💰', d: d++, cls: 'h-fin' }));
     // marcadores
     var ts = G.topScorers(c.lg, 4);
-    w.push(nxCard(ts.length && ts[0].g ? '<div class="nx-lis">' + ts.map(function (p, k) { return nxLi('<b>' + (k + 1) + '</b>', esc(G.pname(p)) + '<small>' + esc(club(p.club).name) + '</small>', { act: ' data-act="player" data-p="' + p.id + '"', r: '⚽ ' + p.g, cls: 'pl' + (p.club === c.id ? ' me' : '') }); }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem golos', 'Os melhores marcadores da liga aparecem aqui.'), { t: 'Marcadores da liga', ic: '⚽', d: d++, cls: 'h-sc' }));
+    wl.push(nxCard(ts.length && ts[0].g ? '<div class="nx-lis">' + ts.map(function (p, k) { return nxLi('<b>' + (k + 1) + '</b>', esc(G.pname(p)) + '<small>' + esc(club(p.club).name) + '</small>', { act: ' data-act="player" data-p="' + p.id + '"', r: '⚽ ' + p.g, cls: 'pl' + (p.club === c.id ? ' me' : '') }); }).join('') + '</div>' : nxEmpty('⚽', 'Ainda sem golos', 'Os melhores marcadores da liga aparecem aqui.'), { t: 'Marcadores da liga', ic: '⚽', d: d++, cls: 'h-sc' }));
     // mensagens
     var ml = vm(h).slice(0, 4);
-    w.push(nxCard(ml.length ? '<div class="nx-lis">' + ml.map(function (x) { return nxLi(x.read ? '✉️' : '🔵', esc(x.t) + '<small>' + G.weekDate(x.s, x.w).replace(/ 20\d\d$/, '') + '</small>', { act: ' data-act="hmmsg" data-id="' + x.id + '"', cls: x.read ? '' : 'unr' }); }).join('') + '</div>' : nxEmpty('✉️', 'Sem mensagens', 'As notícias do clube aparecem aqui.'), { t: 'Últimas mensagens', ic: '✉️', n: unread || null, d: d++, cls: 'h-msg', r: '<button class="sm" data-act="tab" data-t="news">Abrir</button>' }));
+    wl.push(nxCard(ml.length ? '<div class="nx-lis">' + ml.map(function (x) { return nxLi(x.read ? '✉️' : '🔵', esc(x.t) + '<small>' + G.weekDate(x.s, x.w).replace(/ 20\d\d$/, '') + '</small>', { act: ' data-act="hmmsg" data-id="' + x.id + '"', cls: x.read ? '' : 'unr' }); }).join('') + '</div>' : nxEmpty('✉️', 'Sem mensagens', 'As notícias do clube aparecem aqui.'), { t: 'Últimas mensagens', ic: '✉️', n: unread || null, d: d++, cls: 'h-msg', r: '<button class="sm" data-act="tab" data-t="news">Abrir</button>' }));
     // prémios
     var pr = G.prizeRules(c.id);
-    w.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
-    var pos = pi + 1, wkInc = s.week;
+    wc.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
+    var pos = pi + 1, wkInc = s.week, hsub = subTab('hmSub', 'hj', [['hj'], ['cl'], ['lg']]);
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🧭 ' + esc((c._obj || G.objective(c)).txt), 'info'),
         nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
-      '<div class="nx-dash' + (hasHj ? ' hj' : '') + '">' + w.join('') + '</div></div>';
+      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', todo.length], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
+      '<div class="nx-dash tb' + (hsub === 'hj' && hasHj ? ' hj' : '') + '">' + (hsub === 'hj' ? w : hsub === 'cl' ? wc : wl).join('') + '</div></div>';
   }
 
   // ---------- mensagens ----------
@@ -3455,13 +3456,17 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       return (key === 'age' || key === 'cy' ? a[key] - b[key] : (b[key] || 0) - (a[key] || 0));
     });
     if (U.sqDir) sq.reverse();
+    var sqn = { all: sq.length }; SQ_GRP.forEach(function (g) { sqn[g[0]] = sq.filter(function (p) { return sqLine(p) === g[0]; }).length; });
+    var psub = subTab('sqSub', 'all', [['all'], ['GK'], ['DEF'], ['MID'], ['ATT']]);
+    if (psub !== 'all') sq = sq.filter(function (p) { return sqLine(p) === psub; });
     var out = all.filter(tst.out).length, nf = SQ_CHIP.filter(function (x) { return F[x[0]]; }).length;
     var avgF = all.length ? Math.round(all.reduce(function (a, p) { return a + p.fit; }, 0) / all.length) : 0;
     var html = '<div class="nx nx-sqd">' + nxHead('👥', 'Plantel', esc(c.name) + ' · forma média ' + avgF + '%', out ? nxPill('<i></i>' + out + ' indisponíve' + (out > 1 ? 'is' : 'l'), 'off') : nxPill('<i></i>Todos disponíveis', 'on'),
         nxKpi('👥', 'Jogadores', all.length) + nxKpi('🧾', 'Salários/sem', money(G.wageBill(c.id)), 'gold') + nxKpi('🚑', 'Indisponíveis', out, out ? 'hot' : ''));
-    html += '<section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
+    html += '<div class="sqbar"><section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
       '</section>';
-    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
+    html += nxTabs('sqsub', psub, [['all', 'Todos', '👥', 0], ['GK', 'GR', '🧤', 0], ['DEF', 'DEF', '🧱', 0], ['MID', 'MED', '⚖️', 0], ['ATT', 'AVA', '⚽', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t5"').replace(/<span>(Todos|GR|DEF|MED|AVA)<\/span>/g, function (x, n) { var k = { Todos: 'all', GR: 'GK', DEF: 'DEF', MED: 'MID', AVA: 'ATT' }[n]; return '<span>' + n + ' · ' + sqn[k] + '</span>'; }) + '</div>';
+    html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf || psub !== 'all' ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
       var head = cols === 'ct' ? [['pos', 'Pos'], ['name', 'Nome'], ['wage', 'Sal./sem.'], ['cy', 'Contrato até'], ['val', 'Valor'], ['nat', 'Nac.'], ['age', 'Idade'], ['ca', 'Qual.'], ['rc', 'Cláusula'], ['role', 'Estatuto'], ['', 'Prémios']]
@@ -3543,13 +3548,16 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="tbl-wrap"><table><tr><th>Cargo</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th>Nível</th><th>Clube</th><th class="n">Salário/sem.</th><th class="n">Custo total</th><th></th></tr>' +
       all.map(function (x) { var s = x.s, B = G.stfBuy(s, c), R = G.STAFF_ROLES[x.r]; return '<tr><td>' + R.ic + ' ' + R.n + '</td><td><b>' + esc(G.stfName(s)) + '</b></td><td class="n">' + s.age + '</td><td>' + flag(s.nat) + '</td><td><span class="stb"><i class="abar"><u class="' + acls(s.ab) + '" style="width:' + s.ab * 5 + '%"></u></i><b class="' + acls(s.ab) + '">' + s.ab + '</b></span></td><td>' + (s.from >= 0 ? esc(club(s.from).name) : '<span class="dim">Livre</span>') + '</td><td class="n">' + money(B.w) + '</td><td class="n">' + money(B.cost) + '</td><td><button class="pri sm" data-act="stfhire" data-r="' + x.r + '" data-i="' + s.id + '"' + (c.bal < B.cost ? ' disabled' : '') + '>Contratar</button></td></tr>'; }).join('') + '</table></div></div>';
     var bv = boardView(c, B);
-    m.innerHTML = '<div class="grid2"><div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
+    var sub = subTab('bSub', 'dir', [['dir'], ['tec'], ['mkt']]), nvago = G.STAFF_ORDER.filter(function (r) { return !(c.staff && c.staff[r]); }).length;
+    var tabs = [['dir', 'Direção', '🎩', 0], ['tec', 'Equipa técnica', '👔', nvago], ['mkt', 'Contratar staff', '🔀', 0]];
+    var pres = '<div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
       '<div class="confb"><div class="row"><span>Confiança da direção</span><b class="' + cc + ' grow" style="text-align:right">' + conf + '% · ' + lbl + '</b></div><div class="bar"><i style="width:' + conf + '%"></i></div></div>' +
       '<div class="pgrid pgb">' + [['Ambição', P.amb], ['Paciência', P.pat], ['Rigor financeiro', P.fin]].map(function (x) { return '<div class="pq"><span>' + x[0] + '</span><b class="' + acls(x[1]) + '">' + x[1] + '</b></div>'; }).join('') + '</div>' +
       '<p>Objetivo desta época: <b class="acc">' + esc(obj.txt) + '</b></p>' + fmLines(c, B) +
       '<div class="row"><button class="pri" data-act="bask" data-k="cash"' + (askWhy ? ' disabled' : '') + '>Pedir verba para reforços (+' + money(amt) + ')</button></div>' + (askWhy ? '<p class="dim">' + askWhy + '.</p>' : '<p class="dim">Gasta 14% da confiança.</p>') +
-      '</div>' +
-      bv + '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana.</p></div></div>' + cand;
+      '</div>';
+    var tec = '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana.</p></div>';
+    m.innerHTML = subBar('bsub', sub, tabs) + (sub === 'dir' ? '<div class="grid2">' + pres + bv + '</div>' : sub === 'tec' ? tec : cand);
     var sf = $('#stfflt'); if (sf) sf.onchange = function () { U.stfRole = sf.value || null; render(); };
   }
   function ytHist() {
@@ -4371,7 +4379,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var euOpts = [['CL', 'Grande Taça Europeia']].concat(['EL', 'ECL'].filter(function (k) { return EU[k]; }).map(function (k) { return [k, G.EU_CFG[k].name + '']; })).concat([['INTL', 'Supertaças, FIFA e seleções']]);
     var opts = '<optgroup label="Competições europeias e mundiais">' + euOpts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sel ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</optgroup><optgroup label="Taças nacionais">' + Object.keys(S().cups).map(function (k) { var cp = S().cups[k]; return '<option value="' + cp.id + '"' + (cp.id === sel ? ' selected' : '') + '>' + esc(cp.name) + ' · ' + DATA.countries[cp.c].name + '</option>'; }).join('') + '</optgroup>' + (Object.keys(S().po || {}).length ? '<optgroup label="Play-offs de subida">' + Object.keys(S().po).map(function (k) { return '<option value="PO_' + k + '"' + ('PO_' + k === sel ? ' selected' : '') + '>' + esc(S().leagues[k].name) + '</option>'; }).join('') + '</optgroup>' : '');
     var html = '<div class="panel"><div class="row"><select id="cupsel">' + opts + '</select></div></div>';
-    var eu = sel === 'CL' ? S().cl : EU[sel];
+    var eu = sel === 'CL' ? S().cl : EU[sel], cid = null, rds = null, csub = subTab('cupSub', 'jg', [['jg'], ['qd'], ['mc']]), grp = '', win = '';
     if (sel === 'INTL') {
       var yr = S().season + 1, nxt = [];
       nxt.push('Supertaças nacionais e Supertaça Continental: semana 2 de cada época (campeão vs vencedor da taça)');
@@ -4383,20 +4391,45 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       html += hs.length ? hs.map(function (x) { return '<div class="panel"><h3>' + x.s + '/' + String(x.s + 1).slice(2) + '</h3>' + intlHTML(x.list) + '</div>'; }).join('') : '<div class="panel"><p class="dim">Os primeiros resultados internacionais aparecem no fim da primeira época.</p></div>';
     } else if (eu) {
       var nm = sel === 'CL' ? 'Grande Taça Europeia' : eu.name;
-      if (eu.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor da ' + esc(nm) + ': ' + esc(club(eu.winner).name) + '</h2></div>';
-      if (eu.ko.length) html += koHTML(sel, eu.ko);
-      html += '<div class="grid2">' + eu.groups.map(function (g, i) { return '<div class="panel"><h3>Grupo ' + 'ABCDEFGH'[i] + '</h3>' + tableHTML(sel, i, null) + '</div>'; }).join('') + '</div>';
+      if (eu.winner >= 0) win = '<div class="panel"><h2>🏆 Vencedor da ' + esc(nm) + ': ' + esc(club(eu.winner).name) + '</h2></div>';
+      cid = sel; rds = eu.ko;
+      grp = '<div class="grid2">' + eu.groups.map(function (g, i) { return '<div class="panel"><h3>Grupo ' + 'ABCDEFGH'[i] + '</h3>' + tableHTML(sel, i, null) + '</div>'; }).join('') + '</div>';
     } else if (sel.indexOf('PO_') === 0 && S().po && S().po[sel.slice(3)]) {
       var po = S().po[sel.slice(3)];
-      if (po.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor do play-off: ' + esc(club(po.winner).name) + '</h2></div>';
-      html += koHTML(sel, po.ko.slice().reverse());
+      if (po.winner >= 0) win = '<div class="panel"><h2>🏆 Vencedor do play-off: ' + esc(club(po.winner).name) + '</h2></div>';
+      cid = sel; rds = po.ko;
     } else if (S().cups[sel.slice(4)]) {
       var cp = S().cups[sel.slice(4)];
-      if (cp.winner >= 0) html += '<div class="panel"><h2>🏆 Vencedor: ' + esc(club(cp.winner).name) + '</h2></div>';
-      html += koHTML(cp.id, cp.rounds.slice().reverse());
+      if (cp.winner >= 0) win = '<div class="panel"><h2>🏆 Vencedor: ' + esc(club(cp.winner).name) + '</h2></div>';
+      cid = cp.id; rds = cp.rounds;
     } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Taça de Prata Europeia e a Taça de Bronze Europeia arrancam na próxima época).</p></div>';
+    if (cid != null) {
+      var ctabs = [['jg', 'Jogos', '📅', 0], ['qd', 'Quadro', '🗂️', 0], ['mc', 'Marcadores', '⚽', 0]];
+      if (!rds.length && csub === 'jg' && !U.cupSubSet) csub = 'qd'; // sem eliminatórias (fase de grupos): abre no Quadro
+      html += subBar('cupsub', csub, ctabs) + win;
+      if (csub === 'jg') html += rds.length ? koHTML(cid, eu ? rds : rds.slice().reverse()) : '<div class="nx">' + nxCard(nxEmpty('📅', 'Ainda sem eliminatórias', 'Quando começarem, os jogos aparecem aqui.')) + '</div>';
+      else if (csub === 'qd') html += (grp + (rds.length ? quadroHTML(cid, rds) : '')) || '<div class="nx">' + nxCard(nxEmpty('🗂️', 'Quadro por preencher', 'Aparece quando houver eliminatórias.')) + '</div>';
+      else html += cupScorers(cid);
+    }
     m.innerHTML = html;
-    $('#cupsel').onchange = function () { U.cupSel = this.value; render(); };
+    $('#cupsel').onchange = function () { U.cupSel = this.value; U.cupSubSet = 0; render(); };
+  }
+  // v313: Quadro (quem passou em cada ronda) e Marcadores (golos da competição, somados dos jogos já feitos)
+  function quadroHTML(comp, rounds) {
+    var hum = {}; S().humans.forEach(function (h) { hum[h.club] = 1; });
+    return rounds.map(function (r) {
+      var ties = S().fx.filter(function (f) { return f.comp === comp && f.w === r.w && f.ko; }), done = ties.filter(function (f) { return f.done; }), pend = ties.length - done.length;
+      var ws = done.map(function (f) { return G.winnerOf(f); }).filter(function (x) { return x >= 0; });
+      ws.sort(function (a, b) { return (hum[b] ? 1 : 0) - (hum[a] ? 1 : 0); });
+      return '<div class="panel"><h3>' + esc(r.name) + ' <span class="dim">· ' + ties.length + ' jogo' + (ties.length === 1 ? '' : 's') + (pend ? ' · ' + pend + ' por jogar' : '') + '</span></h3>' + (ws.length ? '<div class="row" style="flex-wrap:wrap;gap:4px">' + ws.slice(0, 40).map(function (id) { return '<span class="chip' + (hum[id] ? ' win' : '') + '">' + esc(club(id).name) + '</span>'; }).join('') + (ws.length > 40 ? '<span class="dim">… +' + (ws.length - 40) + '</span>' : '') + '</div>' : '<p>Ainda sem jogos feitos.</p>') + '</div>';
+    }).join('');
+  }
+  function cupScorers(comp) {
+    var gl = {}, ct = {};
+    S().fx.forEach(function (f) { if (f.comp !== comp || !f.done) return; (f.ev || []).forEach(function (e) { if (e[0] !== 'g') return; gl[e[3]] = (gl[e[3]] || 0) + 1; ct[e[3]] = e[1] ? f.a : f.h; }); });
+    var L = Object.keys(gl).map(function (id) { return { id: id, g: gl[id] }; }).filter(function (x) { return S().players[x.id]; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 15);
+    if (!L.length) return '<div class="nx">' + nxCard(nxEmpty('⚽', 'Ainda sem golos', 'Os melhores marcadores desta competição aparecem aqui.')) + '</div>';
+    return '<div class="panel"><h3>⚽ Melhores marcadores</h3><table>' + L.map(function (x, i) { var p = S().players[x.id]; return '<tr class="click" data-act="player" data-p="' + p.id + '"><td>' + (i + 1) + '</td><td>' + esc(G.pname(p)) + '</td><td class="dim">' + esc(club(ct[x.id]).name) + '</td><td class="n"><b>' + x.g + '</b></td></tr>'; }).join('') + '</table></div>';
   }
   function koHTML(comp, rounds) {
     var hum = {}; S().humans.forEach(function (h) { hum[h.club] = 1; });
@@ -4852,6 +4885,9 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function nxChip(act, k, on, label, ic) { return '<button class="nx-chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-k="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (ic ? '<i aria-hidden="true">' + ic + '</i>' : '') + label + '<span class="nx-tg" aria-hidden="true"></span></button>'; }
   function nxSeg(act, cur, opts, label) { return '<div class="nx-seg" role="group" aria-label="' + esc(label || '') + '">' + opts.map(function (x) { return '<button class="' + (x[0] === cur ? 'on' : '') + '" data-act="' + act + '" data-k="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
   function nxEmpty(ic, t, txt, btn) { return '<div class="nx-empty"><i aria-hidden="true">' + ic + '</i><b>' + t + '</b><small>' + txt + '</small>' + (btn || '') + '</div>'; }
+  // v313: barra de abas (estilo Treinador) com n colunas e aba guardada em U[key]; devolve a aba válida
+  function subTab(key, def, L) { var v = U[key] || def; if (!L.some(function (x) { return x[0] === v; })) v = def; return v; }
+  function subBar(act, cur, L) { return '<div class="nx">' + nxTabs(act, cur, L).replace('class="nx-tabs"', 'class="nx-tabs t' + L.length + '"') + '</div>'; }
   function nxTabs(act, cur, L) { return '<nav class="nx-tabs" aria-label="Secções">' + L.map(function (x, i) { return '<button class="' + (x[0] === cur ? 'on' : '') + '" data-act="' + act + '" data-s="' + x[0] + '" aria-current="' + (x[0] === cur ? 'page' : 'false') + '" style="--d:' + i + '"><i aria-hidden="true">' + x[2] + '</i><span>' + x[1] + '</span>' + (x[3] ? '<em>' + x[3] + '</em>' : '') + '</button>'; }).join('') + '</nav>'; }
   function nxHead(ic, t, sub, pills, kpis) { return '<div class="nx-head"><div class="nx-ht"><i aria-hidden="true">' + ic + '</i><div><h2>' + t + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="grow"></span>' + (pills || '') + '</div>' + (kpis ? '<div class="nx-kpis">' + kpis + '</div>' : '') + '</div>'; }
   function nxTags(p) {
@@ -4958,9 +4994,10 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   var TR_CHIP = [['listed', 'Listados', '✱'], ['free', 'Livres', '🆓'], ['loan', 'Empréstimo', '🔄'], ['youth', 'Jovens talentos', '🎓']];
   function trNFilt(F) { return (F.pos ? 1 : 0) + (F.lg ? 1 : 0) + (+F.minAge || +F.maxAge ? 1 : 0) + (+F.maxVal ? 1 : 0); }
   function trSearch(m) {
-    var c = myClub(), F = U.filt, nf = trNFilt(F), more = U.fMore != null ? U.fMore : innerWidth >= 900 || nf > 0;
-    var res = G.searchPlayers({ name: F.name, pos: F.pos, lg: F.lg, minAge: +F.minAge || 0, maxAge: +F.maxAge || 0, maxVal: +F.maxVal || 0, listed: F.listed, free: F.free, sort: F.sort, youth: F.youth, exclude: c.id, limit: F.loan ? 500 : 80 });
-    var hh = H(), open = G.WINDOW(S().week); if (F.loan) res = res.filter(function (p) { return p.club >= 0 && !G.loanCheck(hh, p); }).slice(0, 80);
+    var c = myClub(), F = U.filt, nf = trNFilt(F), lim = U.trMax || 20, more = U.fMore != null ? U.fMore : innerWidth >= 900 || nf > 0;
+    var res = G.searchPlayers({ name: F.name, pos: F.pos, lg: F.lg, minAge: +F.minAge || 0, maxAge: +F.maxAge || 0, maxVal: +F.maxVal || 0, listed: F.listed, free: F.free, sort: F.sort, youth: F.youth, exclude: c.id, limit: F.loan ? 500 : lim + 1 });
+    var hh = H(), open = G.WINDOW(S().week); if (F.loan) res = res.filter(function (p) { return p.club >= 0 && !G.loanCheck(hh, p); });
+    var hasMore = res.length > lim; res = res.slice(0, lim);
     var any = nf || F.name || TR_CHIP.some(function (x) { return F[x[0]]; });
     var html = '<section class="nx-card nx-search" style="--d:0"><div class="nx-sbar"><label class="nx-in"><i aria-hidden="true">🔎</i><input id="fname" type="search" enterkeyhint="search" aria-label="Nome ou clube" placeholder="Jogador ou clube" value="' + esc(F.name || '') + '"></label><button class="pri" data-act="search">Procurar</button></div>' +
       '<div class="nx-chips" role="group" aria-label="Filtros rápidos">' + TR_CHIP.map(function (x) { return nxChip('fchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
@@ -4969,9 +5006,9 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<label class="nx-fld"><span>🏆 Liga</span><select id="flg"><option value="">Todas as ligas</option>' + leagueOpts(F.lg) + '</select></label>' +
       '<div class="nx-fld"><span>🎂 Idade</span><span class="nx-pair"><input id="fmin" type="number" inputmode="numeric" aria-label="Idade mínima" value="' + (F.minAge || '') + '" placeholder="de 16"><i aria-hidden="true">–</i><input id="fmax" type="number" inputmode="numeric" aria-label="Idade máxima" value="' + (F.maxAge || '') + '" placeholder="até 40"></span></div>' +
       '<label class="nx-fld"><span>💶 Valor máximo</span><select id="fval"><option value="">Qualquer</option>' + [1e5, 5e5, 1e6, 3e6, 5e6, 10e6, 20e6, 50e6].map(function (v) { return '<option value="' + v + '"' + (+F.maxVal === v ? ' selected' : '') + '>' + money(v) + '</option>'; }).join('') + '</select></label></div></section>';
-    html += '<div class="nx-rh"><b>' + res.length + (res.length === 80 ? '+' : '') + '</b><span>jogador' + (res.length === 1 ? '' : 'es') + '</span>' + (any ? '<button class="nx-clear" data-act="fclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span>' + nxSeg('fsort', F.sort || 'ca', TR_SORT, 'Ordenar por') + trViewSeg() + '</div>';
+    html += '<div class="nx-rh"><b>' + res.length + (hasMore ? '+' : '') + '</b><span>jogador' + (res.length === 1 ? '' : 'es') + '</span>' + (any ? '<button class="nx-clear" data-act="fclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span>' + nxSeg('fsort', F.sort || 'ca', TR_SORT, 'Ordenar por') + trViewSeg() + '</div>';
     if (F.loan) html += '<p class="nx-hint">Jogadores que os clubes aceitam emprestar. Pagas o salário até ao fim da época' + (open ? '.' : ' (mercado fechado: não é possível pedir já).') + '</p>';
-    html += res.length ? nxGrid(res, F.loan ? function (p) { return { cur: 1, act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '"' + (open ? '' : ' disabled') + '>🔄 Pedir emprestado</button>' }; } : null) + (res.length === 80 ? '<p class="nx-hint">A mostrar os 80 primeiros. Usa os filtros para afinar.</p>' : '') :
+    html += res.length ? nxGrid(res, F.loan ? function (p) { return { cur: 1, act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '"' + (open ? '' : ' disabled') + '>🔄 Pedir emprestado</button>' }; } : null) + (hasMore ? '<div class="row" style="justify-content:center;margin:8px 0"><button class="pri" data-act="trmore">Ver mais</button></div>' : '') :
       nxCard(nxEmpty('🔍', 'Nenhum jogador encontrado', 'Experimenta tirar alguns filtros.', any ? '<button data-act="fclear">✕ Limpar filtros</button>' : ''));
     m.innerHTML = html;
     $('#fname').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
@@ -4979,6 +5016,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function doSearch(extra) {
     var F = U.filt || {}, g = function (id, d) { var e = $('#' + id); return e ? e.value : d; };
+    if (!extra || !extra.keepMax) U.trMax = 20;
     U.filt = Object.assign({}, F, { name: g('fname', F.name), pos: g('fpos', F.pos), lg: g('flg', F.lg), minAge: g('fmin', F.minAge), maxAge: g('fmax', F.maxAge), maxVal: g('fval', F.maxVal) }, extra || {});
     var y = window.scrollY, pg = document.querySelector('.page2'), py = pg ? pg.scrollTop : 0;
     render();
@@ -7040,6 +7078,10 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
+      case 'bsub': U.bSub = d.s; render(); break;
+      case 'sqsub': U.sqSub = d.s; render(); break;
+      case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
+      case 'hmsub': U.hmSub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;
       case 'sqchip': U.sqF = U.sqF || {}; U.sqF[d.k] = !U.sqF[d.k]; render(); break;
       case 'sqclear': U.sqF = {}; render(); break;
@@ -7149,7 +7191,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ctopen': closeOv(); openContract(+d.p, d.mode, d.o ? +d.o : null); break;
       case 'ctsend': (function () { var D = U.ct; D.counter = false; dealCtSend(); })(); break;
       case 'ctacc': dealCtSend(); break;
-      case 'trsub': U.trSub = d.s; render(); break;
+      case 'trsub': U.trSub = d.s; U.trMax = 20; render(); break;
       case 'loanacc': case 'loanrej': (function () { var r = G.loanRespond(S().turn, +d.i, a === 'loanacc'); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'watch': (function () { var h = H(), i = h.watch.indexOf(+d.p); if (i >= 0) h.watch.splice(i, 1); else h.watch.push(+d.p); autosaveSoon(); toast(i >= 0 ? 'Já não observas este jogador.' : 'Jogador adicionado aos observados.'); $('#pact').innerHTML = playerActions(S().players[+d.p]); rerender(); })(); break;
       case 'upg': (function () { var r = G.upgrade(S().turn, d.k); toast(r.txt, !r.ok); render(); })(); break;
@@ -7157,7 +7199,7 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'reqr': (function () { var r = G.reqRespond(S().turn, +d.r, d.a); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'pins': G.setPI(S().turn, +d.p, d.v); autosaveSoon(); render(); break;
       case 'lrecall': (function () { var r = G.loanRecall(S().turn, +d.p), fc = document.querySelector('.ov .pc3'); toast(r.txt, !r.ok); autosaveSoon(); render(); if (fc && r.ok) openPlayer(+d.p); })(); break;
-      case 'stfrole': U.stfRole = d.r || null; render(); break;
+      case 'stfrole': U.stfRole = d.r || null; U.bSub = 'mkt'; render(); break;
       case 'stfhire': (function () { var r = G.stfHire(S().turn, d.r, +d.i); toast(r.txt, !r.ok); if (r.ok) { U.stfRole = null; autosaveSoon(); } render(); })(); break;
       case 'stffire': ask('Despedir o ' + G.STAFF_ROLES[d.r].n.toLowerCase() + '? Pagas 10 semanas de salário.', 'Despedir', function () { toast(G.stfFire(S().turn, d.r).txt); autosaveSoon(); render(); }); break;
       case 'bask': (function () { var r = G.boardAsk(S().turn, d.k); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
@@ -7183,7 +7225,8 @@ var APP_V='v312'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'fchip': (function () { var o = {}; o[d.k] = !(U.filt || {})[d.k]; doSearch(o); })(); break;
       case 'fsort': doSearch({ sort: d.k }); break;
       case 'fmore': (function () { var g = document.querySelector('.nx-search .nx-fgrid'), on = g && g.hidden; U.fMore = !!on; if (g) g.hidden = !on; var b = document.querySelector('.nx-more'); if (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-expanded', !!on); } })(); break;
-      case 'fclear': U.filt = { sort: (U.filt || {}).sort }; render(); break;
+      case 'fclear': U.filt = { sort: (U.filt || {}).sort }; U.trMax = 20; render(); break;
+      case 'trmore': U.trMax = (U.trMax || 20) + 20; (function () { var y = window.scrollY, pg = document.querySelector('.page2'), py = pg ? pg.scrollTop : 0; render(); var pg2 = document.querySelector('.page2'); if (pg2) pg2.scrollTop = py; window.scrollTo(0, y); })(); break;
       case 'autoxi': G.autoLineup(tacClub()); render(); break;
       case 'ment': tacClub().tac.ment = d.m; if (!U.tor) autosaveSoon(); render(); break;
       case 'grp': U.grpSel = +d.g; U.resWeek = null; render(); break;
