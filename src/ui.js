@@ -1,4 +1,4 @@
-var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1588,7 +1588,7 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><div class="evb"><div class="evart">' + evVault('s', '') + '</div><div>' +
       '<h3 style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
       (R ? '<div class="evres">' + (RC ? '<img class="evresi" src="cosmeticos/' + esc(RC) + '.webp" alt="" width="64" height="64">' : '') + '<b>🔓 ' + esc(R) + '</b></div>' : '') +
-      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Hat-trick ou 3 assistências: ' + (Z.ht ? '✅' : 'por fazer') + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '.</p>' +
+      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '. Extra (hat-tricks, 3 assistências e torneios online): ' + (Z.x | 0) + ' de ' + Z.maxx + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p></div></div>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<p class="dim" style="margin:4px 0 0">Cosméticos do mês (só estética; «×2» = tens o do mesmo mês de dois anos diferentes):</p><div class="evcol">' + col + '</div>' +
@@ -5261,11 +5261,22 @@ var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ONL.cv = { tipo: tipo, modo: modo, sel: sel }; closeOv(); document.body.insertAdjacentHTML('beforeend', cvHtml()); cvRefresh();
   }
   function onlApi() { return MD.api && MD.api(); }
+  // v321: cofres de evento ganhos nos torneios online (hat-trick, 3 assistências ou vitória com 6+ golos de diferença). O servidor guarda-os; aqui entram no solo (G.evOnline) e só depois se pede ao servidor para os apagar (se falhar, repete sem duplicar: o id fica no save).
+  function onlCofres(r) {
+    try { var h = H(), api = onlApi(); if (!r || !h || !api || !api.tojCofresOk || U.mundo || S().mundo) return; // no Mundo Livre o cofre entraria só no aparelho: fica no servidor até jogares a solo
+      var perd = r.perd | 0; if (!(r.cofres && r.cofres.length) && !perd) return;
+      var R = r.cofres && r.cofres.length ? G.evOnline(S().humans.indexOf(h), r.cofres) : { nv: 0, ack: [] };
+      if (perd) toast('🗄 ' + perd + (perd > 1 ? ' cofres dos torneios online perderam-se' : ' cofre dos torneios online perdeu-se') + ': máximo de 2 por dia.', true);
+      if (R.nv || R.ack.length) rwSave(); // só avisa pelos cofres realmente novos (se a confirmação falhar, repete sem avisar outra vez)
+      if (R.ack.length || perd) api.tojCofresOk(R.ack, perd).then(function () { }, function () { });
+      if (R.nv) toast('🗄 ' + (R.nv > 1 ? R.nv + ' cofres do evento ganhos' : 'Cofre do evento ganho') + ' nos torneios online. Abre-' + (R.nv > 1 ? 'os' : 'o') + ' no Painel.');
+    } catch (e) { }
+  }
   function onlLoad(force) {
     var api = onlApi(); if (!api || !api.tojEstado || ONL.busy) return;
     if (!force && ONL.st && Date.now() - ONL.t < 20000) return;
     if (!force && ONL.errT && Date.now() - ONL.errT < 20000) return; // v280: depois de uma falha espera 20 s (antes cada falha desenhava o ecrã e pedia de novo, em ciclo)
-    ONL.t = Date.now(); api.tojEstado(onlRetrato().esc[0]).then(function (r) { ONL.st = r; ONL.err = ''; ONL.errT = 0; if (U.tab === 'online') render(); else onlBg(); }, function (e) { ONL.err = (e && e.message) || 'Não deu para ligar ao servidor.'; ONL.errT = Date.now(); if (U.tab === 'online') render(); });
+    ONL.t = Date.now(); api.tojEstado(onlRetrato().esc[0]).then(function (r) { ONL.st = r; ONL.err = ''; onlCofres(r); ONL.errT = 0; if (U.tab === 'online') render(); else onlBg(); }, function (e) { ONL.err = (e && e.message) || 'Não deu para ligar ao servidor.'; ONL.errT = Date.now(); if (U.tab === 'online') render(); });
   }
   // v276: aviso nos Torneios online. Guarda-se (neste aparelho) o que já foste ver de cada torneio; se o servidor tiver mais (sorteio feito, jogo novo, eliminado,
   // fim), o ícone ganha um número vermelho e, uma vez, aparece um aviso. O número desaparece ao abrires o separador. O servidor é só lido (tojEstado), de 5 em 5 minutos.

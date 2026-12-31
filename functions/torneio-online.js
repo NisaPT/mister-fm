@@ -6,6 +6,7 @@
 //   mundo/w1/tjo/{id}                    edição que já arrancou: equipas, nomes, rondas, jogadas, ronda, primeiraEm, fim
 //   mundo/w1/tjo/{id}/equipas/{chave}    retrato congelado de cada equipa ('u:<uid>' real, 'i:<n>' IA): {retrato, base}
 //   mundo/w1/tjoinsc/{uid}               inscrições de cada conta: {taca|camp: {lobby|ed, desde}} (máx. 1 de cada tipo)
+//   mundo/w1/tjocofres/{uid}             v321: cofres de evento por entregar ao solo: {pend: [{id, why, em}], dia, n} (máx. CF_DIA_MAX por dia)
 //   mundo/w1/tjopremios/{uid}            troféus ganhos: lista [{ed, tipo, esc, lugar, titulo, em}] (sem Ouro nem dinheiro)
 // O cliente chama: tojEstado (ver), tojInscrever, tojSair (só antes de arrancar), tojEquipa (trocas até 30 min antes do jogo).
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
@@ -61,6 +62,8 @@ exports.tojInscrever = onCall({ region: REGION, enforceAppCheck: ENF }, async (r
   await getFirestore().runTransaction(async (tx) => {
     const iRef = col('tjoinsc').doc(uid), iS = await tx.get(iRef), mine = iS.exists ? iS.data() : {}, ja = mine[tipo];
     if (ja && !(ja.ed && Date.now() - ms(ja.desde) > LIVRE_APOS_MS)) throw new HttpsError('already-exists', 'Já estás inscrito neste torneio.');
+    const ativos = Object.keys(mine).filter((k) => k !== tipo && mine[k] && (mine[k].lobby || (mine[k].ed && Date.now() - ms(mine[k].desde) <= LIVRE_APOS_MS))).length; // v321 (Nelson): no máximo 3 torneios online ao mesmo tempo
+    if (ativos + 1 > C.MAX_TOTAL) throw new HttpsError('failed-precondition', 'Só podes estar em ' + C.MAX_TOTAL + ' torneios online ao mesmo tempo.');
     const lRef = col('tjolobby').doc(C.idLobby(tipo, v.escalao)), lS = await tx.get(lRef), agora = Date.now();
     let L = lS.exists ? lS.data() : null;
     if (L && Object.keys(L.membros || {}).length >= T.n) throw new HttpsError('resource-exhausted', 'Esta edição está cheia e vai arrancar. Tenta daqui a 5 minutos.');
@@ -132,6 +135,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   const [iS, pS] = await Promise.all([col('tjoinsc').doc(uid).get(), col('tjopremios').doc(uid).get()]);
   const mine = iS.exists ? iS.data() : {};
   out.premios = ((pS.exists && pS.data().lista) || []).slice(-20).reverse();
+  { const cS = await col('tjocofres').doc(uid).get(), lim = agora - C.CF_VALE_DIAS * 86400e3; out.cofres = ((cS.exists && cS.data().pend) || []).filter((x) => x.em >= lim).slice(0, 20).map((x) => ({ id: x.id, why: x.why })); out.perd = (cS.exists && cS.data().perd) | 0; } // v321: cofres de evento por entregar
   for (const tipo of Object.keys(C.TIPOS)) {
     const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
     const lobbyDoc = ja && ja.lobby ? await col('tjolobby').doc(ja.lobby).get() : null;
@@ -161,6 +165,16 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
     out.tipos[tipo] = r;
   }
   return out;
+});
+
+// v321: o solo já recebeu estes cofres: apaga-os da lista por entregar
+exports.tojCofresOk = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
+  const uid = uidDe(req), ids = req.data && Array.isArray(req.data.ids) ? req.data.ids.filter((x) => typeof x === 'string').slice(0, 50) : [];
+  const perd = Math.max(0, (req.data && req.data.perd) | 0);
+  if (!ids.length && !perd) return { ok: true };
+  const ref = col('tjocofres').doc(uid);
+  await getFirestore().runTransaction(async (tx) => { const s = await tx.get(ref); if (!s.exists) return; const D = s.data(); tx.update(ref, { pend: (D.pend || []).filter((x) => ids.indexOf(x.id) < 0), perd: Math.max(0, (D.perd | 0) - perd) }); });
+  return { ok: true };
 });
 
 // A cada 5 minutos: as edições cuja hora chegou (ou que já estão cheias de reais) arrancam; as vagas em falta ficam com equipas de IA.
@@ -212,7 +226,7 @@ async function jogarEdicao(G, jogo, id, agora) {
     const eRef = col('tjo').doc(id), eS = await eRef.get(); if (!eS.exists) return;
     const E = eS.data(); if (E.fim || agora < C.rondaEm(E.primeiraEm, E.ronda)) return;
     const qs = await eRef.collection('equipas').get(), eq = {}; qs.forEach((d) => { eq[d.id] = d.data(); });
-    const { up, fim, campeao, lugar, elim } = jogo.resolverRonda(G, id, E, eq);
+    const { up, fim, campeao, lugar, elim, cofres } = jogo.resolverRonda(G, id, E, eq);
     const r = E.ronda, ko = E.tipo === 'taca', emRonda = C.rondaEm(E.primeiraEm, r); // v280 (M3): hora da ronda, igual em qualquer execução (o arrayUnion deduplica o troféu)
     const escritas = [];
     escritas.push((tx) => tx.update(eRef, up));
@@ -230,7 +244,17 @@ async function jogarEdicao(G, jogo, id, agora) {
     const gravou = await getFirestore().runTransaction(async (tx) => {
       const atual = await tx.get(eRef);
       if (!atual.exists || atual.data().fim || atual.data().ronda !== r) return false;
-      escritas.forEach((w) => w(tx)); return true;
+      const dia = new Date(emRonda).toISOString().slice(0, 10), ent = {}; // v321: cofres de evento (teto CF_DIA_MAX por conta e por dia; o resto perde-se)
+      for (const c of (cofres || [])) (ent[c.uid] = ent[c.uid] || []).push(c);
+      const cof = [];
+      for (const u of Object.keys(ent)) {
+        const cs = await tx.get(col('tjocofres').doc(u)), D = cs.exists ? cs.data() : {}, pend = (D.pend || []).filter((x) => x.em >= emRonda - C.CF_VALE_DIAS * 86400e3);
+        let n = D.dia === dia ? D.n | 0 : 0;
+        let perd = D.perd | 0;
+        for (const c of ent[u]) { if (pend.some((x) => x.id === c.id)) continue; if (n >= C.CF_DIA_MAX) { perd++; continue; } pend.push({ id: c.id, why: c.why, em: emRonda }); n++; } // v321: o que passa o teto diário perde-se, mas o treinador é avisado (perd)
+        cof.push([u, { pend, dia, n, perd }]);
+      }
+      escritas.forEach((w) => w(tx)); cof.forEach(([u, d]) => tx.set(col('tjocofres').doc(u), d)); return true;
     });
     if (!gravou) { console.log('TJO ronda já jogada por outra execução', id, r + 1); continue; }
     console.log('TJO jogou', id, 'ronda', r + 1, fim ? 'FIM' : '');

@@ -53,6 +53,7 @@ service cloud.firestore {
     match /mundo/{w}/tjoequipa/{id} { allow read, write: if false; } // v245: retrato da equipa do solo de cada conta (só o servidor)
     match /mundo/{w}/tjorevisao/{id} { allow read, write: if false; } // v280: fila de revisão de equipas de torneio (só o servidor)
     match /mundo/{w}/tjopremios/{id} { allow read, write: if false; } // v245: troféus dos torneios online (só o servidor)
+    match /mundo/{w}/tjocofres/{id} { allow read, write: if false; } // v321: cofres de evento dos torneios online por entregar ao solo (só o servidor)
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
     // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (6 letras nas salas novas; 5 nas antigas); listar é proibido.

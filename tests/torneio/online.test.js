@@ -123,7 +123,7 @@ test('taça completa: 5 rondas, 1 campeão, a seguinte só tem vencedores', () =
 test('campeonato completo: 14 rondas e tabela com 8 equipas', () => {
   const p = pool.filter((x) => x.esc === 'E3'), reais = [0, 1].map((i) => ({ uid: 'r' + i, v: C.validar(retrato(p[i].id), OPC) }));
   let { E, eq } = edicao('camp', 'E3', reais), fim = false, n = 0;
-  while (!fim) { const r = J.resolverRonda(G, 'ed', E, eq); n++; E = Object.assign({}, E, r.up); fim = r.fim; if (fim) assert.equal(r.lugar[r.campeao], 1); }
+  while (!fim) { const r = J.resolverRonda(G, 'ed', E, eq); n++; assert.ok(Array.isArray(r.cofres) && r.cofres.every((x) => x.uid && x.id && x.why), 'v321: cofres da ronda'); E = Object.assign({}, E, r.up); fim = r.fim; if (fim) assert.equal(r.lugar[r.campeao], 1); }
   assert.equal(n, 14);
   const t = C.tabela(E.equipas, E.jogadas.map(C.aJogada)); assert.equal(t.length, 8); t.forEach((x) => assert.equal(x.j, 14));
 });
@@ -164,4 +164,14 @@ test('retratoIA nunca devolve undefined (o Firestore recusa) e o jogo aceita jog
   const pool = J.poolIA(G); let semTal = 0;
   pool.forEach((c) => { const r = J.retratoIA(G, c.id); semUndef(r, 'retrato'); r.jogadores.forEach((j) => { if (!j.tal) semTal++; }); });
   assert.ok(semTal > 0, 'a bancada tem jogadores sem talento');
+});
+
+test('v321: cofres da ronda: hat-trick/assistências, goleada só contra IA, só contas reais', () => {
+  const C = require('../../functions/torneio-online-core');
+  const pares = [['u:A', 'i:1'], ['u:B', 'u:C'], ['i:2', 'u:D'], ['u:E', 'u:F']];
+  const res = [{ g: [7, 0], cf: [1, 0] }, { g: [8, 0], cf: [0, 0] }, { g: [0, 6], cf: [0, 2] }, { g: [1, 0], cf: [2, 2] }];
+  const o = C.cofresDaRonda(pares, res, 'ed', 0), por = (u) => o.filter((x) => x.uid === u).length;
+  assert.strictEqual(por('A'), 2, 'hat-trick + goleada à IA'); assert.strictEqual(por('B'), 0, 'goleada contra conta real não conta'); assert.strictEqual(por('E') + por('F'), 0, 'hat-trick contra conta real não conta (Sofia S1)'); assert.strictEqual(por('D'), 3, '2 hat-tricks + goleada');
+  assert.strictEqual(new Set(o.map((x) => x.id)).size, o.length, 'ids únicos');
+  assert.strictEqual(C.MAX_TOTAL, 3); assert.strictEqual(C.CF_DIA_MAX, 2); assert.strictEqual(C.GOLEADA, 6);
 });

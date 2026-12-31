@@ -70,6 +70,9 @@ function jogar(G, A, B, semente, ko) {
     const nm = (id) => { const p = id != null && S.players[id]; return p ? (p.fn ? p.fn.charAt(0) + '. ' : '') + p.ln : null; };
     const ev = []; (M.ev || []).forEach((e) => { if (e.t === 'g' || e.t === 'y' || e.t === 'r') { const o = { t: e.t, s: e.side ? 1 : 0, m: e.min, n: nm(e.p) }; if (e.t === 'g' && e.as != null && nm(e.as)) o.a = nm(e.as); ev.push(o); } });
     ev.sort((x, y) => x.m - y.m); if (ev.length) r.ev = ev;
+    // v321: cofres de evento: hat-tricks e jogadores com 3 assistências de cada lado (por id, antes de apagar os jogadores de bancada)
+    const gN = [{}, {}], aN = [{}, {}]; (M.ev || []).forEach((e) => { if (e.t !== 'g') return; const sd = e.side ? 1 : 0; gN[sd][e.p] = (gN[sd][e.p] || 0) + 1; if (e.as != null) aN[sd][e.as] = (aN[sd][e.as] || 0) + 1; });
+    r.cf = [0, 1].map((sd) => Object.values(gN[sd]).filter((n) => n >= 3).length + Object.values(aN[sd]).filter((n) => n >= 3).length);
   } finally {
     G.seedRnd(null);
     criados.forEach((id) => { delete S.players[id]; });
@@ -96,7 +99,7 @@ function resolverRonda(G, id, E, eq) {
     fim = true; const t = C.tabela(E.equipas, jogadas.map(C.aJogada)); campeao = t[0].e; t.forEach((x, i) => { lugar[x.e] = i + 1; });
   }
   up.elim = elim; up.fim = fim; if (fim) up.campeao = campeao;
-  return { up, fim, campeao, lugar, elim };
+  return { up, fim, campeao, lugar, elim, cofres: C.cofresDaRonda(pares, res, id, r) };
 }
 
 module.exports = { resolverRonda, bancada, opcoes, retratoIA, poolIA, jogar };
