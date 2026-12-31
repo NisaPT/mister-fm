@@ -2678,6 +2678,7 @@ var G = (function () {
   function regionById(id) { return scoutRegions().filter(function (r) { return r.id === id; })[0]; }
   function scoutLvl(c) { return (c.sc || 5) + (c.staff && c.staff.scu ? (c.staff.scu.ab - 8) * 0.4 : 0); }
   // v268: os olheiros entregam jovens de 3 em 3 meses (12 semanas; 24 meias-semanas no Modo Online de 2 jornadas por dia)
+  var SCOUT_N = 2, SCOUT_LEG = 0.02; // v317: 2 jovens por olheiro e por trimestre; cada jovem tem 2% de ser Lendário (antes 0,2% + 0,02% por nível do olheiro)
   function scoutPer() { return S.ritmo2 ? 24 : 12; }
   function scoutRest() { var per = scoutPer(), r = (per - S.week % per) % per; return r || 1; }
   function scoutSlots(c) { return clamp(1 + Math.floor(scoutLvl(c) / 5), 1, 5); }
@@ -2699,7 +2700,7 @@ var G = (function () {
   }
   function genProspect(hIdx, c, reg, focus) {
     var op = [0, 1, 2, JUN].filter(function (e) { return escOpen(c, e); }), E = ESC[pick(op)];
-    var sk = scoutLvl(c), wonder = rnd() < 0.002 + sk * 0.0002, age = ri(E.a0, E.a1);
+    var sk = scoutLvl(c), wonder = rnd() < SCOUT_LEG, age = ri(E.a0, E.a1);
     var pa = wonder ? ri(161, 185) : clamp(Math.round(52 + rnd() * 66 + (sk - 5) * 0.8 + gauss() * 8), 48, 158);
     var ca = clamp(pa * (0.33 + rnd() * 0.17) + (age - 15) * 3, 18, Math.min(100, E.cap, Math.max(18, E.f * pa - 3))), pos = focus && FOCUS_POS[focus] ? pick(FOCUS_POS[focus]) : pick(POS);
     var p = newPlayer({ pos: pos, ca: ca, age: age, pa: pa, origin: reg.o, club: -1 });
@@ -2716,7 +2717,7 @@ var G = (function () {
       var items = [], cost = 0;
       act.forEach(function (a) {
         var reg = regionById(a.s.r); if (!reg) return; cost += scoutCost(c, reg) * 3; // v268: 3 meses de despesas, a mesma por mês que antes
-        var n = 6; // v268: cada olheiro traz 6 jovens por entrega (eram 2 por mês, 6 em 12 semanas), de um escalão desbloqueado ao acaso
+        var n = SCOUT_N; // v317: cada olheiro traz 2 jovens por entrega trimestral (v268 eram 6), de um escalão desbloqueado ao acaso
         for (var k = 0; k < n; k++) { var p = genProspect(hi, c, reg, a.s.f); items.push({ pid: p.id, slot: a.i, city: reg.n, src: p.pros.src }); }
       });
       c.bal -= cost;
