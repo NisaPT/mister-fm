@@ -1513,14 +1513,14 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<path d="M130 152V143M137.6 157.5L146 154.5M134.7 166.5L140 174M125.3 166.5L120 174M122.4 157.5L114 154.5" stroke="#0b1015" stroke-width="2" stroke-linecap="round"/>' +
       '<polygon points="130,141 136,143.6 134.4,146.5 125.6,146.5 124,143.6" fill="#0b1015"/><polygon points="147.5,153 149.4,159.5 145,161.5 142,157.2 144,153.5" fill="#0b1015"/><polygon points="112.5,153 110.6,159.5 115,161.5 118,157.2 116,153.5" fill="#0b1015"/>' +
       '<ellipse cx="124" cy="150" rx="6" ry="3" fill="#fff" opacity=".7"/></g>';
-    var corners = '<g fill="none" stroke="#e8bd4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M34 128V114M34 114H48"/><path d="M226 128V114M226 114H212"/><path d="M34 178V192M34 192H48"/><path d="M226 178V192M226 192H212"/></g>';
+    var corners = '<g class="evv-cn" fill="none" stroke="#e8bd4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M34 128V114M34 114H48"/><path d="M226 128V114M226 114H212"/><path d="M34 178V192M34 192H48"/><path d="M226 178V192M226 192H212"/></g>';
     return '<svg class="evv ' + (cls || '') + '" viewBox="0 0 260 230" role="img" aria-label="Cofre do evento"><defs>' +
       '<linearGradient id="' + g + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#66768a"/><stop offset=".45" stop-color="#2d3844"/><stop offset="1" stop-color="#141a21"/></linearGradient>' +
       '<linearGradient id="' + g + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aabbb"/><stop offset=".25" stop-color="#5a6a7a"/><stop offset="1" stop-color="#2b3641"/></linearGradient>' +
       '<linearGradient id="' + g + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27333e"/><stop offset="1" stop-color="#0e1419"/></linearGradient>' +
       '<linearGradient id="' + g + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".35" stop-color="#e8bd4a"/><stop offset="1" stop-color="#8a621a"/></linearGradient>' +
       '<radialGradient id="' + g + 'd" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#e6ffff"/><stop offset=".3" stop-color="#4ff5e6"/><stop offset="1" stop-color="#0c4a4f"/></radialGradient>' +
-      '<linearGradient id="' + g + 'e" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9ffcf2" stop-opacity=".85"/><stop offset=".6" stop-color="#6ff5e8" stop-opacity=".3"/><stop offset="1" stop-color="#6ff5e8" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="' + g + 'e" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#bffff8" stop-opacity="1"/><stop offset=".6" stop-color="#6ff5e8" stop-opacity=".55"/><stop offset="1" stop-color="#6ff5e8" stop-opacity="0"/></linearGradient>' +
       '<filter id="' + g + 'x" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter>' +
       '</defs>' +
       '<ellipse cx="130" cy="214" rx="108" ry="9" fill="#000" opacity=".5"/>' +
@@ -1538,7 +1538,6 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<g fill="#b9c6d0" stroke="#0b1015" stroke-width="1"><circle cx="44" cy="124" r="3"/><circle cx="216" cy="124" r="3"/><circle cx="44" cy="196" r="3"/><circle cx="216" cy="196" r="3"/></g>' +
         '<rect x="26" y="196" width="208" height="8" rx="4" fill="#0b1015" opacity=".55"/>' +
       '</g>' +
-      '<g class="evv-beams" filter="url(#' + g + 'x)"><polygon points="62,104 104,6 146,6 124,104" fill="' + G_('e') + '"/><polygon points="120,104 156,0 198,10 176,104" fill="' + G_('e') + '"/><polygon points="90,104 50,24 84,18 140,104" fill="' + G_('e') + '" opacity=".6"/></g>' +
       // tampa fechada (frente + topo)
       '<g class="evv-lc">' +
         '<path d="M46 64 H214 L236 90 H24 Z" fill="' + G_('b') + '" stroke="#0b1015" stroke-width="3" stroke-linejoin="round"/><path d="M52 67H208" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>' +
@@ -1547,7 +1546,7 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<path d="M24 121 H236" stroke="#0b1015" stroke-width="5" opacity=".5"/>' +
         '<rect x="112" y="98" width="36" height="32" rx="6" fill="' + G_('f') + '" stroke="#0b1015" stroke-width="2.5"/><rect x="112" y="98" width="36" height="9" rx="6" fill="#fff" opacity=".35"/><rect x="124" y="108" width="12" height="14" rx="3" fill="#0b1015"/><circle cx="130" cy="113" r="2.2" fill="#e8bd4a"/>' +
         '<g fill="#b9c6d0" stroke="#0b1015" stroke-width="1"><circle cx="40" cy="104" r="3"/><circle cx="220" cy="104" r="3"/></g>' +
-        '<g fill="none" stroke="#e8bd4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 118V98M30 98H44"/><path d="M230 118V98M230 98H216"/></g>' +
+        '<g class="evv-cn" fill="none" stroke="#e8bd4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 118V98M30 98H44"/><path d="M230 118V98M230 98H216"/></g>' +
       '</g>' +
       // tampa aberta (presa à traseira, em perspetiva)
       '<g class="evv-lo">' +
@@ -1558,6 +1557,7 @@ var APP_V='v302'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         '<rect x="50" y="94" width="160" height="8" rx="3" fill="#202a33" stroke="#0b1015" stroke-width="2"/><g fill="#e8bd4a" stroke="#0b1015" stroke-width="1.5"><rect x="74" y="92" width="14" height="12" rx="3"/><rect x="172" y="92" width="14" height="12" rx="3"/></g>' +
         '<path d="M66 40 L70 14 M194 40 L190 14" stroke="#e8bd4a" stroke-width="4" stroke-linecap="round"/>' +
       '</g>' +
+      '<g class="evv-beams" filter="url(#' + g + 'x)"><polygon points="58,104 92,0 152,0 130,104" fill="' + G_('e') + '"/><polygon points="116,104 150,-4 214,8 184,104" fill="' + G_('e') + '"/><polygon points="86,104 34,22 80,14 146,104" fill="' + G_('e') + '" opacity=".6"/></g>' +
       '<g class="evv-sp" fill="#d6fffb"><circle cx="86" cy="80" r="3"/><circle cx="130" cy="62" r="4"/><circle cx="178" cy="78" r="3"/><circle cx="106" cy="40" r="2.5"/><circle cx="156" cy="34" r="2.5"/><circle cx="130" cy="20" r="2"/></g>' +
       '</svg>';
   }

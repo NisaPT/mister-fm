@@ -2885,3 +2885,5 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @media (prefers-reduced-motion: reduce) { .evv-big, .evwin .evwglow, .evv-led, .evwin .evwb { animation: none; } .evv.open .evv-lc, .evv.open .evv-lo, .evv.open .evv-beams, .evv.open .evv-in, .evv.open .evv-sp { animation-duration: .01s; animation-delay: 0s; } }
 .evwin .modal, .evwin .modal[data-stop] { height: auto; max-height: 94dvh; }
 @media (max-height: 520px) { .evwin .modal { height: auto; } }
+
+.evmini .evv-cn { display: none; }
