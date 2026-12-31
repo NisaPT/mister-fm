@@ -3582,7 +3582,7 @@ var G = (function () {
   // prémios: ordem fixa (a carta que passa o limite sai trocada pela seguinte, sem novo sorteio); p = percentagem
   var EV_PREM = [{ k: 'din', p: 43, n: 'Dinheiro do clube', ic: '💶' }, { k: 'pts', p: 28, n: 'Pontos de treino', ic: '💪' }, { k: 'rel', p: 14, n: 'Relógio da Construção de 1 dia', ic: '⏱️' }, { k: 'cos', p: 4, n: 'Cosmético do mês', ic: '🎖️' }, { k: 'cx', p: 9, n: 'Contorno do símbolo ou moldura de jogador', ic: '🛡️' }, { k: 'moe', p: 2, n: 'Moedas Mister (prémio raro)', ic: '🪙' }];
   // v317: 100 cosméticos novos (só estética): 50 contornos para o símbolo do clube (s01 a s50) e 50 molduras para a foto de um jogador (m01 a m50). Ficheiros em cosmeticos/<id>.webp. r = raridade (0 a 4).
-  var CX_RAR = [{ n: 'Comum', p: 45, c: '#aab4c8' }, { n: 'Incomum', p: 28, c: '#6fcf97' }, { n: 'Rara', p: 16, c: '#4aa3ff' }, { n: 'Épica', p: 8, c: '#b46bff' }, { n: 'Lendária', p: 3, c: '#f2c94c' }];
+  var CX_RAR = [{ n: 'Comum', w: 10, c: '#aab4c8' }, { n: 'Incomum', w: 6, c: '#6fcf97' }, { n: 'Rara', w: 3, c: '#4aa3ff' }, { n: 'Épica', w: 1.5, c: '#b46bff' }, { n: 'Lendária', w: .6, c: '#f2c94c' }]; // w = peso de CADA item: quanto mais rara a raridade, menos hipótese tem cada item (a % da raridade sai do nº de itens × w, ver abaixo)
   var CX_S = ['Ouro com Estrela', 'Prata Rebitada', 'Bronze Duplo', 'Ouro Ornamentado', 'Aço Escuro', 'Néon Azul', 'Néon Verde', 'Cobre Rosado', 'Ferro Rebitado', 'Ouro e Prata',
     'Louros Dourados', 'Louros de Prata', 'Louros Verdes', 'Carvalho e Louro', 'Espigas de Ouro', 'Louros com Estrela', 'Coroa de Espinhos', 'Louros com Laço', 'Louros Alados', 'Louros e Estrelas',
     'Asas Douradas', 'Asas de Prata', 'Cristais Azuis', 'Fénix de Fogo', 'Asas Celestes', 'Asas Militares', 'Asas de Dragão', 'Asas Velozes', 'Auréola de Estrelas', 'Asas de Anjo',
@@ -3593,10 +3593,11 @@ var G = (function () {
     'Ouro com Coroa', 'Louros', 'Três Estrelas', 'Asas de Prata', 'Ouro Militar', 'Torre', 'Quatro Estrelas', 'Louros e Fita', 'Asas de Aço', 'Coroa Imperial',
     'Fogo', 'Tempestade', 'Fogo Verde', 'Cristal de Gelo', 'Brasas', 'Fogo e Raio', 'Diamante', 'Reator', 'Brilho Estelar', 'Lava',
     'Tecnologia Azul', 'Ouro Estrelado', 'Circuito Verde', 'Asas Turquesa', 'Ouro Real', 'Carbono Verde', 'Aço Azul', 'Escudo de Aço', 'Energia Turquesa', 'Glória Esmeralda'];
-  var CX_RS = '0001011100' + '1111122222' + '2233323233' + '2222323333' + '3333333344', CX_RM = '0000001101' + '1111211211' + '2222222323' + '3333333333' + '2323322234';
+  var CX_RS = '0001011100' + '1111122222' + '2233323233' + '2222323333' + '3333433344', CX_RM = '0000001101' + '1111211211' + '2222222324' + '3333334333' + '2323322234';
   var CX = [], CX_ID = {};
   CX_S.forEach(function (n, i) { var x = { id: 's' + (i < 9 ? '0' : '') + (i + 1), t: 'sy', n: 'Contorno «' + n + '»', r: +CX_RS.charAt(i) }; CX.push(x); CX_ID[x.id] = x; });
   CX_M.forEach(function (n, i) { var x = { id: 'm' + (i < 9 ? '0' : '') + (i + 1), t: 'fr', n: 'Moldura «' + n + '»', r: +CX_RM.charAt(i) }; CX.push(x); CX_ID[x.id] = x; });
+  (function () { var t = 0; CX_RAR.forEach(function (r, i) { r.n_ = CX.filter(function (x) { return x.r === i; }).length; t += r.n_ * r.w; }); CX_RAR.forEach(function (r) { r.p = Math.round(1000 * r.n_ * r.w / t) / 10; r.pi = Math.round(1000 * r.w / t) / 10; }); })(); // p = % da raridade; pi = % de cada item dentro do prémio
   function cxRar() { var r = rnd() * 100, ri = 0, acc = 0; for (; ri < CX_RAR.length - 1; ri++) { acc += CX_RAR[ri].p; if (r < acc) break; } return ri; } // raridade selada quando o cofre é ganho
   function cxPick(E, ri) { // ao abrir: um cosmético que ainda não tens dessa raridade; se não houver, o da raridade mais próxima
     var own = E.cx || {}, i, j, c, L;

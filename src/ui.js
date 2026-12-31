@@ -96,9 +96,9 @@ var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (vz && vz.t === 'Selo') s += '<g transform="scale(2.5)"><circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></g>';
     return s + '</svg>';
   }
-  function crest(c, px) {
+  function crest(c, px, syOv) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), sy = px >= 30 ? evSy(c) : null, key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
+    var vz = evVis(c), sy = syOv || (px >= 30 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
     if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
     if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz, sy)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
@@ -246,8 +246,8 @@ var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
-  function avFor(p, px) {
-    var c = p.club >= 0 ? S().clubs[p.club] : null, a = avatar(p, px, c ? clubColors(c) : null, rarI(p)), fr = px >= 40 ? frOf(p) : null; // v317: moldura do cofre à volta da foto
+  function avFor(p, px, frOv) {
+    var c = p.club >= 0 ? S().clubs[p.club] : null, a = avatar(p, px, c ? clubColors(c) : null, rarI(p)), fr = frOv || (px >= 40 ? frOf(p) : null); // v317: moldura do cofre à volta da foto
     return fr ? a.replace('<svg class="avt"', '<svg style="overflow:visible" class="avt"').replace('</defs>', '</defs>' + cosImg(fr, 50, 50, 100, 1.5)) : a;
   }
   function cnC(c, px) { return crest(c, px || 16) + '<span class="cnm">' + esc(c.name) + '</span>'; }
@@ -1599,7 +1599,7 @@ var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function evPrizeTxt(k, Z) {
     if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV · mín. ' + Z.piso + ' €';
     if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
-    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética'; if (k === 'cx') return 'só estética: 100 cosméticos (Comum 45 %, Incomum 28 %, Rara 16 %, Épica 8 %, Lendária 3 %)';
+    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética'; if (k === 'cx') return 'só estética, 100 cosméticos. Raridade: ' + G.CX_RAR.map(function (r) { return r.n + ' ' + r.p + ' % (' + r.pi + ' % cada)'; }).join(', ');
     return Z.moe + ' moedas';
   }
   function pzPickUI(i) {
@@ -1654,20 +1654,23 @@ var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function cxName(x) { return '<b style="color:' + x.cor + '">' + esc(x.n) + '</b>'; }
   // v317: ecrã de um contorno/moldura: aplicar (moldura: escolher o jogador) ou retirar
+  function cxToastOff() { var t = document.getElementById('toasts'); if (t) t.innerHTML = ''; }
   function showCx(ym) {
     var h = H(), x = null; G.evCosList(h).forEach(function (y) { if (y.ym === ym) x = y; }); if (!x) return;
-    var who = x.pid != null && S().players[x.pid] ? esc(G.pname(S().players[x.pid])) : '';
-    closeOv();
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm" data-stop="1"><div class="cxbig" style="--rc:' + x.cor + '"><img src="cosmeticos/' + x.id + '.webp" alt="" width="128" height="128"></div><div class="cxinfo"><h3 style="margin:0">' + cxName(x) + '</h3><p class="dim" style="margin:2px 0 8px">' + esc(x.rn) + ' · ' + (x.slot === 'sy' ? 'contorno do símbolo do clube' : 'moldura para a foto de um jogador') + '</p>' +
-      (x.on ? '<p><b class="win">Em uso' + (who ? ' em ' + who : ' no símbolo do teu clube') + '.</b></p>' : '<p class="dim">Só estética. Podes retirar quando quiseres: fica sempre no Inventário.</p>') +
+    var P = x.pid != null ? S().players[x.pid] : null, who = P ? esc(G.fullName(P)) : '';
+    if (!P && x.slot === 'fr') { var sq = G.squad(h.club).filter(function (q) { return !q.yth; }); P = G.captainOf(h) || sq[0]; }
+    var pv = x.slot === 'sy' ? '<div class="cxpv">' + crest(myClub(), 88, x.id) + '</div>' : P ? '<div class="cxpv">' + avFor(P, 88, x.id) + '</div>' : '<img src="cosmeticos/' + x.id + '.webp" alt="" width="128" height="128">';
+    closeOv(); cxToastOff();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm" data-stop="1"><div class="cxbig" style="--rc:' + x.cor + '">' + pv + '</div><div class="cxinfo"><h3 style="margin:0">' + cxName(x) + '</h3><p class="dim" style="margin:2px 0 8px">' + esc(x.rn) + ' · ' + (x.slot === 'sy' ? 'contorno do símbolo do clube' : 'moldura para a foto de um jogador') + '</p>' +
+      (x.on ? '<p><b class="win">Em uso' + (who ? ' em ' + who : ' no símbolo do teu clube') + '.</b></p>' : '<p class="dim">' + (x.slot === 'fr' && P ? 'Pré-visualização em ' + esc(G.pname(P)) + '. ' : '') + 'Só estética. Podes retirar quando quiseres: fica sempre no Inventário.</p>') +
       '<div class="row">' + (x.slot === 'fr' ? '<button class="btn pri" data-act="evcxpick" data-ym="' + esc(x.ym) + '">' + (x.on ? '🔁 Mudar de jogador' : '✅ Aplicar') + '</button>' : (x.on ? '' : '<button class="btn pri" data-act="evcxuse" data-ym="' + esc(x.ym) + '">✅ Aplicar</button>')) + (x.on ? '<button class="btn" data-act="evuncos" data-ym="' + esc(x.ym) + '" data-close="1">↩ Retirar</button>' : '') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div></div>');
   }
   function showCxPick(ym) {
     var h = H(), c = myClub(), x = null; G.evCosList(h).forEach(function (y) { if (y.ym === ym) x = y; }); if (!x) return;
     var sq = G.squad(c.id).filter(function (p) { return !p.yth; }).sort(function (a, b) { return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca; });
-    closeOv();
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm cxp" data-stop="1"><h3 style="margin:0 0 4px">Escolhe o jogador</h3><p class="dim" style="margin:0 0 6px">' + cxName(x) + ' vai à volta da foto do jogador. Só pode estar num jogador de cada vez.</p><div class="cxpg">' +
-      sq.map(function (p) { return '<button class="cxpl' + (x.pid === p.id ? ' on' : '') + '" data-act="evcxgo" data-ym="' + esc(ym) + '" data-p="' + p.id + '"><span class="cxpa">' + avatar(p, 40, clubColors(c), rarI(p)) + '</span><span>' + posTag(p.pos) + ' <b>' + esc(G.pname(p)) + '</b></span></button>'; }).join('') + '</div><div class="row" style="margin-top:6px"><button class="btn" data-act="evcx" data-ym="' + esc(ym) + '">← Voltar</button></div></div></div>');
+    closeOv(); cxToastOff();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm cxp" data-stop="1"><div class="cxph"><button class="btn" data-act="evcx" data-ym="' + esc(ym) + '">← Voltar</button><div class="grow"><h3 style="margin:0">Escolhe o jogador</h3><small class="dim">' + cxName(x) + ' fica à volta da foto. Só pode estar num jogador de cada vez.</small></div></div><div class="cxpg">' +
+      sq.map(function (p) { return '<button class="cxpl' + (x.pid === p.id ? ' on' : '') + '" data-act="evcxgo" data-ym="' + esc(ym) + '" data-p="' + p.id + '" title="' + esc(G.fullName(p)) + '"><span class="cxpos">' + posTag(p.pos) + '</span><span class="cxpa">' + avFor(p, 56, x.id) + '</span><span class="cxpn">' + esc(G.fullName(p)) + (x.pid === p.id ? '<small>✔ tem a moldura</small>' : '') + '</span></button>'; }).join('') + '</div></div></div>');
   }
   function invUse(k) {
     var h = H(), inv = G.invOf(h), I = G.RW_IT[k], c = myClub(), html;
@@ -7041,8 +7044,8 @@ var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'evcos': { var cr = G.evEquip(S().turn, d.ym); toast(cr.txt, !cr.ok); if (cr.ok) { rwSave(); render(); } break; }
       case 'evcx': showCx(d.ym); break;
       case 'evcxpick': showCxPick(d.ym); break;
-      case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); toast(xr.txt, !xr.ok); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
-      case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) showCx(d.ym); } break; }
+      case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); if (!xr.ok) toast(xr.txt, true); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
+      case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); if (!ur.ok || !d.close) toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) showCx(d.ym); } break; }
       case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); } else { rwSave(); U.evRes = er2.txt; U.evCid = er2.cid; } render(); showEv(); }, bt ? 1100 : 0); break; }
       case 'evwinv': closeOv(); rwSave(); toast('🎒 Cofre guardado no Inventário. Abre-o quando quiseres.'); render(); break;
       case 'evclose': closeOv(); break;
