@@ -1,4 +1,4 @@
-var APP_V='v305'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4856,14 +4856,14 @@ var APP_V='v305'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v73: Mercado também em tabela (U.trView), como o Plantel e a Academia; o.line vai para a coluna Clube e o.act para a última
   function trViewSeg() { return nxSeg('trview', U.trView || 'cards', [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como'); }
   // salário que o jogador realmente pede na negociação (mesma conta do construtor de contratos)
-  function askWage(p) { var hc = H().club; if (p.club === hc) return p.wage; try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
+  function askWage(p) { var hc = H().club; if (p.club === hc || p.own >= 0) return p.wage; // meu, ou emprestado (paga-se o salário atual) try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
   function nxTable(L, o) {
     var hc = H().club;
     return '<div class="tbl-wrap"><table class="nx-ptbl"><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Clube</th><th class="n">Valor</th><th class="n" title="Salário que pede na negociação">Salário pedido</th><th class="n">Contrato</th><th></th></tr>' + L.map(function (p) {
       var x = (o && o(p)) || {}, cl = p.club >= 0 ? club(p.club) : null, r = rarI(p), st = G.starsPA(p, hc);
       return '<tr class="click' + (r >= 0 ? ' rr' + r : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td class="ptn"><span class="avr">' + avFor(p, 24) + '</span>' + esc(G.fullName(p)) + talIcons(p) + (p.inj ? ' 🚑' : '') + (p.listed ? ' <span class="nx-tag list">✱</span>' : '') + (p.club < 0 ? ' <span class="nx-tag free">🆓</span>' : '') + '</td>' +
         '<td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td data-v="' + st + '">' + starStr(st) + '</td>' +
-        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + askWage(p) + '" title="' + (p.club === hc ? 'Salário atual' : 'Salário que pede para assinar') + '">' + money(askWage(p)) + '</td><td class="n' + (p.club >= 0 && p.cy <= S().season ? ' loss' : '') + '" data-v="' + (p.club >= 0 ? p.cy : 0) + '">' + (p.club >= 0 ? p.cy + 1 : '—') + '</td><td>' + (x.act || '') + '</td></tr>';
+        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + askWage(p) + '" title="' + (p.club === hc || p.own >= 0 ? 'Salário atual' : 'Salário que pede para assinar') + '">' + money(askWage(p)) + '</td><td class="n' + (p.club >= 0 && p.cy <= S().season ? ' loss' : '') + '" data-v="' + (p.club >= 0 ? p.cy : 0) + '">' + (p.club >= 0 ? p.cy + 1 : '—') + '</td><td>' + (x.act || '') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function nxGrid(L, o) { if (U.tab === 'transfers' && U.trView === 'table') return nxTable(L, o); return '<div class="nx-grid">' + L.map(function (p, i) { return nxPlayer(p, Object.assign({ i: Math.min(i, 12) }, (o && o(p)) || {})); }).join('') + '</div>'; }
