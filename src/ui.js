@@ -1,4 +1,4 @@
-var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v307'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4856,14 +4856,14 @@ var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v73: Mercado também em tabela (U.trView), como o Plantel e a Academia; o.line vai para a coluna Clube e o.act para a última
   function trViewSeg() { return nxSeg('trview', U.trView || 'cards', [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como'); }
   // salário que o jogador realmente pede na negociação (mesma conta do construtor de contratos)
-  function askWage(p) { var hc = H().club; if (p.club === hc || p.own >= 0) return p.wage; /* meu, ou emprestado: paga-se o salário atual */ try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
+  function askWage(p, cur) { var hc = H().club; if (cur || p.club === hc || p.own >= 0) return p.wage; /* meu, ou emprestado: paga-se o salário atual */ try { return Math.round(G.contractPreview(S().turn, p.id, { wage: 100, yrs: 3 }, 'sign').W0 / 50) * 50; } catch (e) { return p.wage; } }
   function nxTable(L, o) {
     var hc = H().club;
     return '<div class="tbl-wrap"><table class="nx-ptbl"><tr><th>Pos</th><th>Nome</th><th class="n">Idade</th><th>Nac</th><th class="n">Qual.</th><th>Potencial</th><th>Clube</th><th class="n">Valor</th><th class="n" title="Salário que pede na negociação">Salário pedido</th><th class="n">Contrato</th><th></th></tr>' + L.map(function (p) {
       var x = (o && o(p)) || {}, cl = p.club >= 0 ? club(p.club) : null, r = rarI(p), st = G.starsPA(p, hc);
       return '<tr class="click' + (r >= 0 ? ' rr' + r : '') + '" data-act="player" data-p="' + p.id + '"><td>' + posTag(p.pos) + '</td><td class="ptn"><span class="avr">' + avFor(p, 24) + '</span>' + esc(G.fullName(p)) + talIcons(p) + (p.inj ? ' 🚑' : '') + (p.listed ? ' <span class="nx-tag list">✱</span>' : '') + (p.club < 0 ? ' <span class="nx-tag free">🆓</span>' : '') + '</td>' +
         '<td class="n">' + p.age + '</td><td>' + flag(p.nat) + '</td><td class="n q">' + q(p) + '</td><td data-v="' + st + '">' + starStr(st) + '</td>' +
-        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + askWage(p) + '" title="' + (p.club === hc || p.own >= 0 ? 'Salário atual' : 'Salário que pede para assinar') + '">' + money(askWage(p)) + '</td><td class="n' + (p.club >= 0 && p.cy <= S().season ? ' loss' : '') + '" data-v="' + (p.club >= 0 ? p.cy : 0) + '">' + (p.club >= 0 ? p.cy + 1 : '—') + '</td><td>' + (x.act || '') + '</td></tr>';
+        '<td class="pcl">' + (x.line || (cl ? crest(cl, 14) + ' ' + esc(cl.name) : '<span class="dim">Sem clube</span>')) + '</td><td class="n" data-v="' + p.val + '">' + money(p.val) + '</td><td class="n" data-v="' + askWage(p) + '" title="' + (p.club === hc || p.own >= 0 ? 'Salário atual' : 'Salário que pede para assinar') + '">' + money(askWage(p, x.cur)) + '</td><td class="n' + (p.club >= 0 && p.cy <= S().season ? ' loss' : '') + '" data-v="' + (p.club >= 0 ? p.cy : 0) + '">' + (p.club >= 0 ? p.cy + 1 : '—') + '</td><td>' + (x.act || '') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function nxGrid(L, o) { if (U.tab === 'transfers' && U.trView === 'table') return nxTable(L, o); return '<div class="nx-grid">' + L.map(function (p, i) { return nxPlayer(p, Object.assign({ i: Math.min(i, 12) }, (o && o(p)) || {})); }).join('') + '</div>'; }
@@ -4919,7 +4919,7 @@ var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     html = '<div class="nx-rh"><span>Emprestados e disponíveis</span><span class="grow"></span>' + trViewSeg() + '</div>' + html;
     html += '<div class="nx-cols">' + nxCard(out.length ? nxGrid(out, function (p) { var x = G.loanLine(p); return { line: '<span>Está no ' + crest(club(p.club), 14) + ' <b>' + esc(club(p.club).name) + '</b></span><span class="lnst">' + x.ap + ' J · ' + x.g + '/' + x.as + ' G/A' + (x.ap ? ' · nota ' + x.rt.toFixed(1) : '') + ' · <b class="acc">⚡ +' + x.pts.toFixed(1) + ' pts</b></span>' }; }) : nxEmpty('📤', 'Ninguém emprestado', 'Para emprestar um jogador teu, abre a ficha e escolhe Emprestar. Jovens a jogar evoluem mais depressa.'), { t: 'Emprestados por mim', ic: '📤', n: out.length, sub: out.length ? 'Ganham pontos de evolução nos jogos do clube onde estão, com as regras da tua equipa. Toca num jogador para ver os jogos.' : '', d: 1 }) +
       nxCard(inn.length ? nxGrid(inn, function (p) { return { line: '<span>Vem do ' + crest(club(p.own), 14) + ' <b>' + esc(club(p.own).name) + '</b></span>' }; }) : nxEmpty('📥', 'Ninguém emprestado a ti', 'Pede jogadores emprestados na lista de baixo, com o mercado aberto.'), { t: 'Emprestados a mim', ic: '📥', n: inn.length, d: 2 }) + '</div>';
-    html += nxCard(open ? nxGrid(cands, function (p) { return { act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '">🔄 Pedir emprestado</button>' }; }) : nxEmpty('🔒', 'Mercado fechado', trOpenTxt().replace(/^\S+ /, '') + '.'), { t: 'Disponíveis por empréstimo', ic: '🔄', n: open ? cands.length : null, sub: open ? 'Reservas e jovens que os clubes aceitam emprestar. Pagas o salário até ao fim da época.' : '', d: 3 });
+    html += nxCard(open ? nxGrid(cands, function (p) { return { cur: 1, act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '">🔄 Pedir emprestado</button>' }; }) : nxEmpty('🔒', 'Mercado fechado', trOpenTxt().replace(/^\S+ /, '') + '.'), { t: 'Disponíveis por empréstimo', ic: '🔄', n: open ? cands.length : null, sub: open ? 'Reservas e jovens que os clubes aceitam emprestar. Pagas o salário até ao fim da época.' : '', d: 3 });
     m.innerHTML = html;
   }
   function trMarket(m) {
@@ -4947,7 +4947,7 @@ var APP_V='v306'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<label class="nx-fld"><span>💶 Valor máximo</span><select id="fval"><option value="">Qualquer</option>' + [1e5, 5e5, 1e6, 3e6, 5e6, 10e6, 20e6, 50e6].map(function (v) { return '<option value="' + v + '"' + (+F.maxVal === v ? ' selected' : '') + '>' + money(v) + '</option>'; }).join('') + '</select></label></div></section>';
     html += '<div class="nx-rh"><b>' + res.length + (res.length === 80 ? '+' : '') + '</b><span>jogador' + (res.length === 1 ? '' : 'es') + '</span>' + (any ? '<button class="nx-clear" data-act="fclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span>' + nxSeg('fsort', F.sort || 'ca', TR_SORT, 'Ordenar por') + trViewSeg() + '</div>';
     if (F.loan) html += '<p class="nx-hint">Jogadores que os clubes aceitam emprestar. Pagas o salário até ao fim da época' + (open ? '.' : ' (mercado fechado: não é possível pedir já).') + '</p>';
-    html += res.length ? nxGrid(res, F.loan ? function (p) { return { act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '"' + (open ? '' : ' disabled') + '>🔄 Pedir emprestado</button>' }; } : null) + (res.length === 80 ? '<p class="nx-hint">A mostrar os 80 primeiros. Usa os filtros para afinar.</p>' : '') :
+    html += res.length ? nxGrid(res, F.loan ? function (p) { return { cur: 1, act: '<button class="pri sm" data-act="loanin" data-p="' + p.id + '"' + (open ? '' : ' disabled') + '>🔄 Pedir emprestado</button>' }; } : null) + (res.length === 80 ? '<p class="nx-hint">A mostrar os 80 primeiros. Usa os filtros para afinar.</p>' : '') :
       nxCard(nxEmpty('🔍', 'Nenhum jogador encontrado', 'Experimenta tirar alguns filtros.', any ? '<button data-act="fclear">✕ Limpar filtros</button>' : ''));
     m.innerHTML = html;
     $('#fname').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
