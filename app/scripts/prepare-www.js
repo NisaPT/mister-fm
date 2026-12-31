@@ -8,6 +8,9 @@ fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive:
 // v265: sons gravados (CC0) em sons/*.mp3
 fs.mkdirSync(path.join(www, 'sons'), { recursive: true });
 fs.readdirSync(path.join(root, 'sons')).filter((f) => /\.mp3$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'sons', f), path.join(www, 'sons', f)));
+// v317: cosméticos dos cofres (contornos de símbolo e molduras de jogador) em cosmeticos/*.webp
+fs.mkdirSync(path.join(www, 'cosmeticos'), { recursive: true });
+fs.readdirSync(path.join(root, 'cosmeticos')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'cosmeticos', f), path.join(www, 'cosmeticos', f)));
 // v182: variante «v1 sem loja nem anúncios» (app/variante.json). O firebase-config.js do pacote recebe loja:false; o do site fica como está.
 const vr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'variante.json'), 'utf8'));
 fs.appendFileSync(path.join(www, 'firebase-config.js'), '\nwindow.MISTER_FIREBASE.loja = ' + (vr.loja === true) + '; // app/variante.json (v203: omitido ou false = sem loja nem anúncios)\n'); console.log('variante: ' + (vr.loja === true ? 'COM loja' : 'SEM loja nem anúncios'));

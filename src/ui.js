@@ -1,4 +1,4 @@
-var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v317'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -85,17 +85,23 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function evVis(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; var v = G.evVisual(st.humans[c.human]); return v.emb; } // v293: cosmético do mês no emblema do teu clube
   function evKit(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).kit; } // v293: cor do mês no equipamento
   // v299: desenha o símbolo do clube e[s,l,g,f] (src/emblemas.js); o cosmético do mês (Moldura/Selo) continua por cima
-  function embMarkup(e, px, vz) {
-    var s = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 100 115" aria-hidden="true">' + EMB.svg(e.s, { l: e.l, g: e.g, f: e.f }, vz);
+  // v317: 100 cosméticos novos em cosmeticos/<id>.webp (s = contorno do símbolo, m = moldura do jogador). COSF[id] = fração da imagem que o «buraco» ocupa: a imagem é desenhada para o buraco coincidir com o símbolo/foto
+  var COSF = {s01:0.511,s02:0.505,s03:0.47,s04:0.435,s05:0.485,s06:0.421,s07:0.469,s08:0.456,s09:0.475,s10:0.47,s11:0.47,s12:0.452,s13:0.466,s14:0.452,s15:0.465,s16:0.461,s17:0.463,s18:0.426,s19:0.456,s20:0.452,s21:0.456,s22:0.416,s23:0.37,s24:0.346,s25:0.336,s26:0.447,s27:0.409,s28:0.456,s29:0.338,s30:0.439,s31:0.381,s32:0.406,s33:0.412,s34:0.495,s35:0.397,s36:0.434,s37:0.347,s38:0.42,s39:0.357,s40:0.382,s41:0.343,s42:0.358,s43:0.476,s44:0.381,s45:0.39,s46:0.372,s47:0.46,s48:0.452,s49:0.32,s50:0.291,m01:0.66,m02:0.636,m03:0.654,m04:0.656,m05:0.656,m06:0.698,m07:0.605,m08:0.646,m09:0.642,m10:0.636,m11:0.606,m12:0.64,m13:0.645,m14:0.62,m15:0.56,m16:0.565,m17:0.642,m18:0.716,m19:0.641,m20:0.56,m21:0.505,m22:0.722,m23:0.592,m24:0.548,m25:0.569,m26:0.552,m27:0.66,m28:0.56,m29:0.554,m30:0.481,m31:0.437,m32:0.441,m33:0.439,m34:0.571,m35:0.458,m36:0.479,m37:0.61,m38:0.612,m39:0.585,m40:0.47,m41:0.654,m42:0.606,m43:0.613,m44:0.543,m45:0.56,m46:0.613,m47:0.602,m48:0.596,m49:0.515,m50:0.43};
+  // cap: a imagem nunca passa de «cap» vezes o tamanho do símbolo/foto (asas e chamas grandes não tapam o ecrã); fica atrás do desenho
+  function cosImg(id, cx, cy, side, cap) { var f = COSF[id]; if (!f) return ''; var w = Math.round(Math.min(side / f, side * cap) * 10) / 10; return '<image href="cosmeticos/' + id + '.webp" x="' + Math.round((cx - w / 2) * 10) / 10 + '" y="' + Math.round((cy - w / 2) * 10) / 10 + '" width="' + w + '" height="' + w + '"/>'; }
+  function evSy(c) { var st = S(); if (!c || c.human == null || c.human < 0 || !st || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).sy; }
+  function frOf(p) { var c = p && p.club >= 0 ? S().clubs[p.club] : null, st = S(); if (!c || c.human == null || c.human < 0 || !st.humans || !st.humans[c.human]) return null; return G.evVisual(st.humans[c.human]).fr[p.id] || null; }
+  function embMarkup(e, px, vz, sy) {
+    var s = '<svg class="crest" width="' + px + '" height="' + Math.round(px * 1.15) + '" viewBox="0 0 100 115" aria-hidden="true"' + (sy ? ' style="overflow:visible"' : '') + '>' + (sy ? cosImg(sy, 50, 57.5, 100, 1.7) : '') + EMB.svg(e.s, { l: e.l, g: e.g, f: e.f }, vz);
     if (vz && vz.t === 'Selo') s += '<g transform="scale(2.5)"><circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></g>';
     return s + '</svg>';
   }
-  function crest(c, px) {
+  function crest(c, px, syOv) {
     px = px || 22; c = mainC(c);
-    var vz = evVis(c), key = c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
+    var vz = evVis(c), sy = syOv || (px >= 30 ? evSy(c) : null), key = (sy ? sy + '|' : '') + c.name + '|' + (c.col ? c.col.join() : '') + '|' + px + (vz ? '|' + vz.ym : '') + (c.emb ? '|e' + c.emb.s + c.emb.l + c.emb.g + c.emb.f : '');
     if (CRC[key]) return CRC[key];
     if (c.emb && !G.embCheck(c.emb)) c.emb = null; // v299: nunca desenha símbolo inválido (o save pode ter sido editado)
-    if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
+    if (c.emb && window.EMB) return (CRC[key] = embMarkup(c.emb, px, vz, sy)); // v299: símbolo escolhido pelo treinador (80 desenhos, 3 cores)
     var k = clubColors(c), h = hashN(c.on || c.name), id = 'cr' + (++CRN), cd = c.col ? null : crestDef(c);
     var shapes = ['M4 3h32v21c0 11-9 17-16 20C13 41 4 35 4 24z', 'M4 3h32v18c0 13-10 19-16 22C14 40 4 34 4 21z', 'M4 5q16-5 32 0v19c0 10-9 16-16 19C13 40 4 34 4 24z'];
     var sh = shapes[h % 3], pat = (h >> 3) % 6, a = k[0], b = k[1], body = '';
@@ -113,6 +119,7 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<g clip-path="url(#' + id + ')">' + body + '</g><path d="' + sh + '" fill="none" stroke="' + (vz && vz.t === 'Moldura' ? vz.cor : '#d9b865') + '" stroke-width="' + (vz && vz.t === 'Moldura' ? 3.6 : 2) + '"/><path d="' + sh + '" fill="none" stroke="#0008" stroke-width=".6"/>' +
       '<text x="20" y="' + (pat === 0 ? 29 : 27) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + fs + '" fill="' + tc + '" stroke="' + sc + '" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">' + esc(txt) + '</text></svg>';
     if (vz && vz.t === 'Selo') svg = svg.replace('</svg>', '<circle cx="33" cy="39" r="6.5" fill="' + vz.cor + '" stroke="#fff" stroke-width="1.6"/><path d="M33 35.2l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="#fff"/></svg>');
+    if (sy) svg = svg.replace('<svg class="crest"', '<svg style="overflow:visible" class="crest"').replace(/(<svg[^>]*>)/, '$1' + cosImg(sy, 20, 23, 40, 1.7));
     return (CRC[key] = svg);
   }
   // ---------- avatares (retratos semi-realistas gerados por código) ----------
@@ -239,7 +246,10 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); });
     return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
   }
-  function avFor(p, px) { var c = p.club >= 0 ? S().clubs[p.club] : null; return avatar(p, px, c ? clubColors(c) : null, rarI(p)); }
+  function avFor(p, px, frOv) {
+    var c = p.club >= 0 ? S().clubs[p.club] : null, a = avatar(p, px, c ? clubColors(c) : null, rarI(p)), fr = frOv || (px >= 40 ? frOf(p) : null); // v317: moldura do cofre à volta da foto
+    return fr ? a.replace('<svg class="avt"', '<svg style="overflow:visible" class="avt"').replace('</defs>', '</defs>' + cosImg(fr, 50, 50, 100, 1.5)) : a;
+  }
   function cnC(c, px) { return crest(c, px || 16) + '<span class="cnm">' + esc(c.name) + '</span>'; }
   // v100: bandeiras (fonte Twemoji embutida, funciona também no Windows); Inglaterra e Escócia desenhadas à mão
   var FLAGISO = { POR: 'PT', ENG: 'ENG', SCO: 'SCO', ESP: 'ES', ITA: 'IT', GER: 'DE', FRA: 'FR', BRA: 'BR', NED: 'NL', BEL: 'BE', COL: 'CO', ARG: 'AR', GHA: 'GH', CHI: 'CL', CIV: 'CI', URU: 'UY', SEN: 'SN', NGA: 'NG', MLI: 'ML', SWE: 'SE', CMR: 'CM', NOR: 'NO', DEN: 'DK', SRB: 'RS', BIH: 'BA', CRO: 'HR', SVN: 'SI', UKR: 'UA', AUS: 'AU', MAR: 'MA', LUX: 'LU', POL: 'PL', GRE: 'GR', KOR: 'KR', MEX: 'MX', MOZ: 'MZ', GEO: 'GE', ALB: 'AL', SUI: 'CH', AUT: 'AT', TUR: 'TR', CZE: 'CZ', HUN: 'HU', ROU: 'RO', JPN: 'JP', USA: 'US', EUA: 'US', EGY: 'EG', ECU: 'EC', IRN: 'IR', PAR: 'PY', GUI: 'GN', CPV: 'CV', ANG: 'AO', COD: 'CD', GNB: 'GW', ISL: 'IS', FIN: 'FI', IRL: 'IE', WAL: 'GB-WLS', SVK: 'SK', BUL: 'BG', MNE: 'ME', MKD: 'MK', ISR: 'IL', CAN: 'CA', VEN: 'VE', PER: 'PE', BOL: 'BO', CRC: 'CR', ALG: 'DZ', TUN: 'TN', GAB: 'GA', BFA: 'BF', TOG: 'TG', BEN: 'BJ', ZAM: 'ZM', ZIM: 'ZW', KEN: 'KE', GAM: 'GM', SLE: 'SL', LBR: 'LR', JAM: 'JM', NZL: 'NZ', UZB: 'UZ', KVX: 'XK', LTU: 'LT', LVA: 'LV', EST: 'EE', CYP: 'CY', ARM: 'AM', AZE: 'AZ', KSA: 'SA', QAT: 'QA', CGO: 'CG', TAN: 'TZ', UGA: 'UG', ETH: 'ET' };
@@ -1573,12 +1583,12 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function showEv() {
     var h = H(), Z = G.evInfo(h), T = Z.t, rows = Z.tab.map(function (x) { return '<tr><td>' + x.ic + ' ' + esc(x.n) + '</td><td><b>' + x.p + ' %</b></td><td>' + esc(evPrizeTxt(x.k, Z)) + '</td></tr>'; }).join('');
     var vs = Z.v.map(function (v) { return '<button class="btn pri" data-act="evopen" data-id="' + esc(v.id) + '">🔓 Abrir cofre</button>'; }).join(' ');
-    var lim = Z.lim, mo = Z.mo, R = U.evRes; U.evRes = null;
+    var lim = Z.lim, mo = Z.mo, R = U.evRes, RC = U.evCid; U.evRes = null; U.evCid = null;
     var col = G.EV_MESES.map(function (m, i) { var ym = Object.keys(Z.cos).filter(function (k) { return +k.slice(5) === i + 1; }); return '<span class="' + (ym.length ? 'on' : '') + '" style="color:' + m.c + '">' + (ym.length ? '✔ ' : '') + esc(m.cos) + (ym.length > 1 ? ' ×' + ym.length : '') + '</span>'; }).join('');
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><div class="evb"><div class="evart">' + evVault('s', '') + '</div><div>' +
       '<h3 style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
-      (R ? '<div class="evres"><b>🔓 ' + esc(R) + '</b></div>' : '') +
+      (R ? '<div class="evres">' + (RC ? '<img class="evresi" src="cosmeticos/' + esc(RC) + '.webp" alt="" width="64" height="64">' : '') + '<b>🔓 ' + esc(R) + '</b></div>' : '') +
       '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Hat-trick ou 3 assistências: ' + (Z.ht ? '✅' : 'por fazer') + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p></div></div>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -1589,7 +1599,7 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function evPrizeTxt(k, Z) {
     if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV · mín. ' + Z.piso + ' €';
     if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
-    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética';
+    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'só estética'; if (k === 'cx') return 'só estética, 100 cosméticos. Raridade: ' + G.CX_RAR.map(function (r) { return r.n + ' ' + r.p + ' % (' + r.pi + ' % cada)'; }).join(', ');
     return Z.moe + ' moedas';
   }
   function pzPickUI(i) {
@@ -1635,9 +1645,32 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   // v303: cosméticos ganhos nos cofres: ficam aqui; carregar veste-os (selo/moldura no emblema, cor no equipamento)
   function cosRows(h) {
-    return G.evCosList(h).map(function (x) {
-      return '<button class="invt cosit' + (x.nw ? ' cosnew' : '') + '" data-act="evcos" data-ym="' + esc(x.ym) + '"><span class="rwic" style="color:' + x.cor + '">🎨</span><span class="grow"><b>' + esc(x.n) + '</b><small>' + (x.on ? 'Em uso. ' : x.nw ? 'Novo! ' : '') + (x.slot === 'kit' ? 'Cor do equipamento do teu clube.' : 'Enfeite do emblema do teu clube.') + (x.on ? '' : ' Carrega para usar.') + '</small></span><b class="invn">' + (x.on ? '✔' : x.nw ? '★' : '') + '</b></button>';
-    }).join('');
+    var L = G.evCosList(h), t = '', g = '';
+    L.forEach(function (x) {
+      if (x.cx) { g += '<button class="cosx' + (x.nw ? ' cosnew' : '') + (x.on ? ' on' : '') + '" style="--rc:' + x.cor + '" data-act="evcx" data-ym="' + esc(x.ym) + '" aria-label="' + esc(x.n + ', ' + x.rn + (x.on ? ', em uso' : '')) + '"><span class="cosxi"><img src="cosmeticos/' + x.id + '.webp" alt="" loading="lazy" width="56" height="56"></span><small>' + (x.nw ? '★ Novo' : x.on ? '✔ Em uso' : esc(x.rn)) + '</small></button>'; return; }
+      t += '<button class="invt cosit' + (x.nw ? ' cosnew' : '') + '" data-act="evcos" data-ym="' + esc(x.ym) + '"><span class="rwic" style="color:' + x.cor + '">🎨</span><span class="grow"><b>' + esc(x.n) + '</b><small>' + (x.on ? 'Em uso. ' : x.nw ? 'Novo! ' : '') + (x.slot === 'kit' ? 'Cor do equipamento do teu clube.' : 'Enfeite do emblema do teu clube.') + (x.on ? '' : ' Carrega para usar.') + '</small></span><b class="invn">' + (x.on ? '✔' : x.nw ? '★' : '') + '</b></button>';
+    });
+    return t + (g ? '<div class="cosg" style="grid-column:1/-1"><b>🛡️ Contornos e molduras</b> <small class="dim">Carrega para ver, aplicar ou retirar.</small><div class="cosgg">' + g + '</div></div>' : '');
+  }
+  function cxName(x) { return '<b style="color:' + x.cor + '">' + esc(x.n) + '</b>'; }
+  // v317: ecrã de um contorno/moldura: aplicar (moldura: escolher o jogador) ou retirar
+  function cxToastOff() { var t = document.getElementById('toasts'); if (t) t.innerHTML = ''; }
+  function showCx(ym) {
+    var h = H(), x = null; G.evCosList(h).forEach(function (y) { if (y.ym === ym) x = y; }); if (!x) return;
+    var P = x.pid != null ? S().players[x.pid] : null, who = P ? esc(G.fullName(P)) : '';
+    if (!P && x.slot === 'fr') { var sq = G.squad(h.club).filter(function (q) { return !q.yth; }); P = G.captainOf(h) || sq[0]; }
+    var pv = x.slot === 'sy' ? '<div class="cxpv">' + crest(myClub(), 88, x.id) + '</div>' : P ? '<div class="cxpv">' + avFor(P, 88, x.id) + '</div>' : '<img src="cosmeticos/' + x.id + '.webp" alt="" width="128" height="128">';
+    closeOv(); cxToastOff();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm" data-stop="1"><div class="cxbig" style="--rc:' + x.cor + '">' + pv + '</div><div class="cxinfo"><h3 style="margin:0">' + cxName(x) + '</h3><p class="dim" style="margin:2px 0 8px">' + esc(x.rn) + ' · ' + (x.slot === 'sy' ? 'contorno do símbolo do clube' : 'moldura para a foto de um jogador') + '</p>' +
+      (x.on ? '<p><b class="win">Em uso' + (who ? ' em ' + who : ' no símbolo do teu clube') + '.</b></p>' : '<p class="dim">' + (x.slot === 'fr' && P ? 'Pré-visualização em ' + esc(G.pname(P)) + '. ' : '') + 'Só estética. Podes retirar quando quiseres: fica sempre no Inventário.</p>') +
+      '<div class="row">' + (x.slot === 'fr' ? '<button class="btn pri" data-act="evcxpick" data-ym="' + esc(x.ym) + '">' + (x.on ? '🔁 Mudar de jogador' : '✅ Aplicar') + '</button>' : (x.on ? '' : '<button class="btn pri" data-act="evcxuse" data-ym="' + esc(x.ym) + '">✅ Aplicar</button>')) + (x.on ? '<button class="btn" data-act="evuncos" data-ym="' + esc(x.ym) + '" data-close="1">↩ Retirar</button>' : '') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div></div>');
+  }
+  function showCxPick(ym) {
+    var h = H(), c = myClub(), x = null; G.evCosList(h).forEach(function (y) { if (y.ym === ym) x = y; }); if (!x) return;
+    var sq = G.squad(c.id).filter(function (p) { return !p.yth; }).sort(function (a, b) { return POSORD[a.pos] - POSORD[b.pos] || b.ca - a.ca; });
+    closeOv(); cxToastOff();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm cxp" data-stop="1"><div class="cxph"><button class="btn" data-act="evcx" data-ym="' + esc(ym) + '">← Voltar</button><div class="grow"><h3 style="margin:0">Escolhe o jogador</h3><small class="dim">' + cxName(x) + ' fica à volta da foto. Só pode estar num jogador de cada vez.</small></div></div><div class="cxpg">' +
+      sq.map(function (p) { return '<button class="cxpl' + (x.pid === p.id ? ' on' : '') + '" data-act="evcxgo" data-ym="' + esc(ym) + '" data-p="' + p.id + '" title="' + esc(G.fullName(p)) + '"><span class="cxpos">' + posTag(p.pos) + '</span><span class="cxpa">' + avFor(p, 56, x.id) + '</span><span class="cxpn">' + esc(G.fullName(p)) + (x.pid === p.id ? '<small>✔ tem a moldura</small>' : '') + '</span></button>'; }).join('') + '</div></div></div>');
   }
   function invUse(k) {
     var h = H(), inv = G.invOf(h), I = G.RW_IT[k], c = myClub(), html;
@@ -1883,7 +1916,7 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     RO: { contractPreview: 1, trialDemand: 1, loansOut: 1, loanOpts: 1, trialInfo: 1, rvNext: 1, oppReport: 1 },
     EXTRA: { release: 1, respondOffer: 1, dealRespond: 1 },
     // funções do motor cujo 1.º parâmetro é o índice do treinador e que mudam o jogo (as de leitura e as da Loja/jogos ficam de fora). Gerada com o servidor: ver permitidas() em functions/mundo-sim.js
-    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, evOpen: 1, evEquip: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
+    H: { torneioJovem: 1, dmDia: 1, treinoAmigavel: 1, msTac: 1, youthSend: 1, upgrade: 1, loanOut: 1, loanRespond: 1, loanIn: 1, facUpgrade: 1, stadExpand: 1, buyLic: 1, setTix: 1, dealPropose: 1, scoutNow: 1, makeOffer: 1, signFree: 1, sgTake: 1, setCaptain: 1, renamePlayer: 1, reqRespond: 1, setSP: 1, setPI: 1, loanRecall: 1, stfHire: 1, stfFire: 1, boardAsk: 1, youthTrain: 1, ytLineup: 1, prospectDismiss: 1, trialSign: 1, scoutSend: 1, scoutRecall: 1, prospectSign: 1, trialKeep: 1, rarReveal: 1, rvLater: 1, ctAct: 1, pzOpen: 1, evOpen: 1, evEquip: 1, evUnequip: 1, pzDone: 1, pzStreak: 1, rwPick: 1, rwFlip: 1, rwDone: 1, ycPick: 1, ycDone: 1, invPts: 1, invLvl: 1, invLvlStad: 1, invClk: 1, bancoDia: 1, invDbl: 1, contractNegotiate: 1 },
     prim: function (v) { return v === null || ['number', 'string', 'boolean'].indexOf(typeof v) >= 0 || (Array.isArray(v) && v.length < 40 && v.every(MD.prim)) || (v && typeof v === 'object' && Object.keys(v).length < 20 && Object.keys(v).every(function (k) { return MD.prim(v[k]); })); },
     wrap: function () {
       if (MD.wrapped) return; MD.wrapped = true;
@@ -7009,10 +7042,14 @@ var APP_V='v316'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'pzopen': showPz(); break;
       case 'evshow': showEv(); break;
       case 'evcos': { var cr = G.evEquip(S().turn, d.ym); toast(cr.txt, !cr.ok); if (cr.ok) { rwSave(); render(); } break; }
-      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); } else { rwSave(); U.evRes = er2.txt; } render(); showEv(); }, bt ? 1100 : 0); break; }
+      case 'evcx': showCx(d.ym); break;
+      case 'evcxpick': showCxPick(d.ym); break;
+      case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); if (!xr.ok) toast(xr.txt, true); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
+      case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); if (!ur.ok || !d.close) toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) showCx(d.ym); } break; }
+      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); } else { rwSave(); U.evRes = er2.txt; U.evCid = er2.cid; } render(); showEv(); }, bt ? 1100 : 0); break; }
       case 'evwinv': closeOv(); rwSave(); toast('🎒 Cofre guardado no Inventário. Abre-o quando quiseres.'); render(); break;
       case 'evclose': closeOv(); break;
-      case 'evopen': { var er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); } else { rwSave(); U.evRes = er.txt; } render(); showEv(); break; }
+      case 'evopen': { var er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); } else { rwSave(); U.evRes = er.txt; U.evCid = er.cid; } render(); showEv(); break; }
       case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
