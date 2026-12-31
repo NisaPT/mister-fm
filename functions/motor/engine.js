@@ -4013,9 +4013,25 @@ var G = (function () {
     return S.clubs.filter(function (c) { return c.human < 0 && !c.isB && c.id !== own.id && squad(c.id).length < 32 && teamLevel(c.rep) - 26 <= p.ca && teamLevel(c.rep) + 18 >= p.ca; })
       .sort(function (a, b) { return Math.abs(teamLevel(a.rep) - p.ca) - Math.abs(teamLevel(b.rep) - p.ca); }).slice(0, 12);
   }
+  // v314: a proposta existe desde o dia 0 da semana, mas a mensagem pode chegar mais tarde (m.k/m.d). Se já foi respondida, expirou ou foi cancelada,
+  // a mensagem por chegar sai e a já recebida diz o que aconteceu (saves antigos sem m.loan: casa pelo título e pelo jogador).
+  function loanMsgOf(m, r) { return m.loan === r.id || (m.loan == null && /^Proposta de empréstimo/.test(m.t) && String(m.b).indexOf('data-p="' + r.pid + '"') >= 0); }
+  function loanMsgNote(h, r, txt) {
+    var k = S.season * 100 + S.week, d = h === S.humans[0] ? dayNow() : 0;
+    h.msgs = (h.msgs || []).filter(function (m) { return !(loanMsgOf(m, r) && S.humans.length === 1 && m.k === k && m.d > d); });
+    (h.msgs || []).forEach(function (m) { if (loanMsgOf(m, r) && String(m.b).indexOf('class="lnote"') < 0) m.b += '<br><b class="lnote">' + txt + '</b>'; });
+  }
+  // saves antigos: mensagens de proposta cuja proposta já não está aberta passam a dizê-lo (corre ao carregar)
+  function loanMsgRepair() {
+    S.humans.forEach(function (h) { (h.msgs || []).forEach(function (m) {
+      if (!/^Proposta de empréstimo/.test(m.t) || String(m.b).indexOf('class="lnote"') >= 0) return;
+      var x = /data-p="(\d+)"/.exec(m.b); if (!x) return;
+      if (!(h.loanReqs || []).some(function (r) { return r.st === 'open' && r.pid === +x[1] && (m.loan == null || m.loan === r.id); })) m.b += '<br><b class="lnote">Esta proposta já não está ativa: foi respondida, expirou ou o jogador mudou.</b>';
+    }); });
+  }
   function loanOffers() {
     S.humans.forEach(function (h) {
-      var own = S.clubs[h.club]; h.loanReqs = (h.loanReqs || []).filter(function (r) { var p = S.players[r.pid]; return r.st === 'open' && nowT() <= r.due && p && p.club === own.id && p.own < 0; });
+      var own = S.clubs[h.club]; h.loanReqs = (h.loanReqs || []).filter(function (r) { var p = S.players[r.pid], ok = r.st === 'open' && nowT() <= r.due && p && p.club === own.id && p.own < 0; if (r.st === 'open' && !ok) loanMsgNote(h, r, nowT() > r.due ? 'Esta proposta expirou: não respondeste a tempo.' : 'Esta proposta foi cancelada: o jogador já não está disponível.'); return ok; });
       if (!WINDOW(S.week) || h.loanReqs.length >= 3) return;
       var sq = squad(own.id).filter(function (p) { return p.own < 0 && !p.trial && !(p.inj > 0) && !h.loanReqs.some(function (r) { return r.pid === p.id; }); }), ranked = sq.slice().sort(function (a, b) { return b.ca - a.ca; });
       var cand = ranked.filter(function (p, i) { return i >= 11 || (p.age <= 22 && p.ap < Math.max(2, (S.week % 22) * 0.2)); });
@@ -4023,8 +4039,8 @@ var G = (function () {
       cand = cand.concat(ys); if (!cand.length || rnd() > 0.55) return;
       var tries = 2; while (tries--) {
         var p = pick(cand), cl = loanClubsFor(p, own); if (!cl.length) continue;
-        var b = pick(cl); h.loanReqs.push({ id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, cid: b.id, st: 'open', due: nowT() + 2 });
-        msg(h, 'Proposta de empréstimo: ' + pname(p), 'O <b>' + b.name + '</b> (' + S.leagues[b.lg].name + ') quer <a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> por empréstimo até ao fim da época. Ele paga o salário todo. Responde em <b>Mercado → Empréstimos</b> nas próximas 2 semanas.');
+        var b = pick(cl), rq = { id: S.nextReq = (S.nextReq || 1) + 1, pid: p.id, cid: b.id, st: 'open', due: nowT() + 2 }; h.loanReqs.push(rq);
+        msg(h, 'Proposta de empréstimo: ' + pname(p), 'O <b>' + b.name + '</b> (' + S.leagues[b.lg].name + ') quer <a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> por empréstimo até ao fim da época. Ele paga o salário todo. Responde em <b>Mercado → Empréstimos</b> nas próximas 2 semanas.', { loan: rq.id });
         break;
       }
     });
@@ -4033,11 +4049,11 @@ var G = (function () {
     var h = S.humans[hIdx], own = S.clubs[h.club], r = (h.loanReqs || []).filter(function (x) { return x.id === rid && x.st === 'open'; })[0];
     if (!r) return { ok: false, txt: 'Esta proposta já não está disponível.' };
     var p = S.players[r.pid], b = S.clubs[r.cid];
-    if (!accept) { r.st = 'rej'; h.loanReqs = h.loanReqs.filter(function (x) { return x.st === 'open'; }); return { ok: true, txt: 'Recusaste o pedido do ' + b.name + '.' }; }
-    if (!p || p.club !== own.id || p.own >= 0) { r.st = 'void'; return { ok: false, txt: 'O jogador já não está disponível.' }; }
+    if (!accept) { r.st = 'rej'; loanMsgNote(h, r, 'Recusaste esta proposta.'); h.loanReqs = h.loanReqs.filter(function (x) { return x.st === 'open'; }); return { ok: true, txt: 'Recusaste o pedido do ' + b.name + '.' }; }
+    if (!p || p.club !== own.id || p.own >= 0) { r.st = 'void'; loanMsgNote(h, r, 'Esta proposta foi cancelada: o jogador já não está disponível.'); return { ok: false, txt: 'O jogador já não está disponível.' }; }
     if (!WINDOW(S.week)) return { ok: false, txt: 'O mercado está fechado.' };
-    if (squad(b.id).length >= 34) { r.st = 'void'; return { ok: false, txt: 'O ' + b.name + ' já não tem espaço no plantel.' }; }
-    var wy = p.yth, role = loanRole(p, b); cleanLineup(own, p.id); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80; loanStart(p, b, role); autoLineup(b); logMkt(p, own, b, 0, 'l'); r.st = 'done';
+    if (squad(b.id).length >= 34) { r.st = 'void'; loanMsgNote(h, r, 'Esta proposta foi cancelada: o ' + b.name + ' já não tem espaço no plantel.'); return { ok: false, txt: 'O ' + b.name + ' já não tem espaço no plantel.' }; }
+    var wy = p.yth, role = loanRole(p, b); cleanLineup(own, p.id); moveIdx(p, b.id, 0); p.own = own.id; p.wy = wy ? 1 : 0; p.listed = false; p.mor = 80; loanStart(p, b, role); autoLineup(b); logMkt(p, own, b, 0, 'l'); r.st = 'done'; loanMsgNote(h, r, 'Aceitaste: ' + fullName(p) + ' foi emprestado ao ' + b.name + '.');
     h.loanReqs = h.loanReqs.filter(function (x) { return x.st === 'open'; });
     return { ok: true, txt: fullName(p) + ' vai emprestado ao ' + b.name + ' até ao fim da época. Eles pagam o salário.' };
   }
@@ -5025,7 +5041,7 @@ var G = (function () {
     S.humans.forEach(function (h) { walk(h.msgs, 0); walk(h.trophies, 0); });
   }
   function load(str) {
-    S = JSON.parse(str); if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
+    S = JSON.parse(str); try { loanMsgRepair(); } catch (e) { } if (!S.nm) migrateNames(); if (S.nm < 2) migrateEuro(); S.awards = S.awards || {}; for (var zk in S.players) { var zp = S.players[zk]; if (!zp) continue; for (var zi = 0; zi < PZ0.length; zi++) if (zp[PZ0[zi]] === undefined) zp[PZ0[zi]] = 0; if (zp.listed === undefined) zp.listed = false; if (zp.own === undefined) zp.own = -1; }
     S.mkt = S.mkt || []; S.debts = S.debts || []; S.addons = S.addons || []; S.neg = S.neg || {}; S.sched = S.sched || []; S.eu = S.eu || {}; S.po = S.po || {}; S.intl = S.intl || []; S.clubs.forEach(ensureFac); S.clubs.forEach(function (c) { if (c.tac && !c.tac.ins) c.tac.ins = { press: 1, width: 1, tempo: 1, line: 1, pass: 1 }; });
     S.clubs.forEach(function (c) { if (c.emb && !embCheck(c.emb)) c.emb = null; }); // v299: um save editado não pode meter símbolo/cores inválidos (vão para o SVG)
     S.clubs.forEach(function (c) { if (c.ac == null) c.ac = clamp(Math.round(c.rep / 6) + 1, 1, 20); if (c.sc == null) c.sc = clamp(Math.round(c.rep / 7) + 1, 1, 20); });
@@ -5118,7 +5134,7 @@ var G = (function () {
     edFix(from); edFix(to);
   }
   return {
-    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, ageOuts: ageOuts, releaseComp: releaseComp, ageOutNext: ageOutNext, ageOutInfo: ageOutInfo, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
+    newWorld: newWorld, assignHumans: assignHumans, youthOf: youthOf, ESC: ESC, JUN: JUN, AC_MAX: AC_MAX, escOf: escOf, escCap: escCap, escList: escList, escOpen: escOpen, escForAge: escForAge, juniors: juniors, youthRoom: youthRoom, escPlace: escPlace, ageOuts: ageOuts, releaseComp: releaseComp, ageOutNext: ageOutNext, ageOutInfo: ageOutInfo, promoteYouth: promoteYouth, promoteCheck: promoteCheck, releaseYouth: releaseYouth, upgrade: upgrade, upgradeCost: upgradeCost, loanOut: loanOut, loanRespond: loanRespond, loanMsgRepair: loanMsgRepair, loanIn: loanIn, EU_CFG: EU_CFG, SUP_NAME: SUP_NAME, FAC: FAC, FAC_KEYS: FAC_KEYS, facBase: facBase, facCost: facCost, facWeeks: facWeeks, facUpgrade: facUpgrade, expandCost: expandCost, stadExpand: stadExpand, stadMax: stadMax, stadRoom: stadRoom, expandPlan: expandPlan, licCost: licCost, licWeeks: licWeeks, buyLic: buyLic, LIC_MAX: LIC_MAX, setTix: setTix, gatePreview: gatePreview, tixBest: tixBest, basePrice: basePrice, upkeep: upkeep, facMult: facMult, ensureFac: ensureFac, detail: detail, detailKeys: detailKeys, dv: dv, prizeRules: prizeRules, dealMeter: dealMeter, dealHint: dealHint, dealPropose: dealPropose, dealRespond: dealRespond, dealAcceptCounter: dealAcceptCounter, dealWithdraw: dealWithdraw, contractPreview: contractPreview, contractNegotiate: contractNegotiate, setSignFee: setSignFee, signPricing: signPricing, SIGN_GOLD: SIGN_GOLD, MIN_SQUAD: MIN_SQUAD, describeT: describeT, normT: normT, offerT: offerT, swapVal: swapVal, ROLE_ORD: ROLE_ORD, ROLE_PT: ROLE_PT, wantedRole: wantedRole, dealAsk: dealAsk, cashNow: cashNow, loanCheck: loanCheck, scoutNow: scoutNow, youthWage: youthWage, freeKids: freeKids,
     edCreatePlayer: edCreatePlayer, edDeletePlayer: edDeletePlayer, edMovePlayer: edMovePlayer, edFix: edFix, attrBase: attrBase,
     changeClub: changeClub, addHuman: addHuman, mundoMigrar: mundoMigrar, CL_ALLOC: CL_ALLOC,
     get S() { return S; }, set S(v) { S = v; },
