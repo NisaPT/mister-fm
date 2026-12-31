@@ -475,3 +475,4 @@ v304: cofre do evento desenhado em SVG (aço escuro, luz ciano, bola no fecho) c
 v305: Mercado (tabela e jogador livre) mostra o salário que o jogador realmente pede na negociação (mesma conta do construtor de contratos), em vez do salário atual. Cartões não mostram salário. Só UI (Rui).
 v306: Mercado em tabela: jogadores emprestados (meus a outros clubes e candidatos a empréstimo) mostram o salário atual, não o de assinatura (Tânia). Só UI.
 v307: Empréstimos em tabela: candidatos (lista de baixo e pesquisa «Emprestáveis») mostram o salário atual que se paga (Tânia). Só UI.
+v308: Empréstimos em tabela: ordenação e dica da coluna de salário também usam o salário atual (Tânia). Só UI.
