@@ -165,3 +165,13 @@ test('retratoIA nunca devolve undefined (o Firestore recusa) e o jogo aceita jog
   pool.forEach((c) => { const r = J.retratoIA(G, c.id); semUndef(r, 'retrato'); r.jogadores.forEach((j) => { if (!j.tal) semTal++; }); });
   assert.ok(semTal > 0, 'a bancada tem jogadores sem talento');
 });
+
+test('v321: cofres da ronda: hat-trick/assistências, goleada só contra IA, só contas reais', () => {
+  const C = require('../../functions/torneio-online-core');
+  const pares = [['u:A', 'i:1'], ['u:B', 'u:C'], ['i:2', 'u:D']];
+  const res = [{ g: [7, 0], cf: [1, 0] }, { g: [8, 0], cf: [0, 0] }, { g: [0, 6], cf: [0, 2] }];
+  const o = C.cofresDaRonda(pares, res, 'ed', 0), por = (u) => o.filter((x) => x.uid === u).length;
+  assert.strictEqual(por('A'), 2, 'hat-trick + goleada à IA'); assert.strictEqual(por('B'), 0, 'goleada contra conta real não conta'); assert.strictEqual(por('D'), 3, '2 hat-tricks + goleada');
+  assert.strictEqual(new Set(o.map((x) => x.id)).size, o.length, 'ids únicos');
+  assert.strictEqual(C.MAX_TOTAL, 3); assert.strictEqual(C.GOLEADA, 6);
+});

@@ -9,6 +9,10 @@ const TIPOS = {
   camp: { n: 8, espera: 6 * 3600e3, nome: 'Campeonato paralelo', rondas: 14 },
 };
 const MAX_POR_TIPO = 1;           // 1 campeonato e 1 taça ao mesmo tempo, por conta
+const MAX_TOTAL = 3;              // v321 (Nelson): no máximo 3 torneios online ao mesmo tempo, por conta (hoje os tipos só dão 2: 1 taça + 1 campeonato)
+const CF_DIA_MAX = 3;             // v321: cofres de evento vindos dos torneios online, no máximo por conta e por dia (UTC): trava o abuso e o volume
+const GOLEADA = 6;                // v321: «vitória acima de 5 golos de diferença» = 6 ou mais
+const CF_VALE_DIAS = 7;           // um cofre por entregar caduca ao fim de 7 dias
 const FECHO_MS = 30 * 60e3;       // plantel e tática fecham 30 min antes do jogo (20:30)
 const MAX_TROCAS = 0;             // jogadores novos por ronda: 0 = a convocatória feita na inscrição fica fixa durante o torneio
 const MAX_SUBIDA_CA = 4;          // quanto pode subir a qualidade de um jogador entre rondas (treino no solo)
@@ -155,10 +159,19 @@ function tabela(equipas, jogadas) {
 // Firestore não aceita listas dentro de listas: as rondas guardam-se como { j: [{ c, f }] } e as jogadas como { j: [{ c, f, g, pen }] }
 const dePares = (pares) => ({ j: pares.map((p) => ({ c: p[0], f: p[1] })) });
 const aPares = (R) => R.j.map((x) => [x.c, x.f]);
+// v321: cofres ganhos numa ronda pelas contas reais. res[i].cf = [n casa, n fora] (hat-tricks + jogadores com 3 assistências, vindo do motor). A goleada (6+ golos) só conta contra uma equipa de IA (contra outra conta real seria combinável entre amigos).
+const cofresDaRonda = (pares, res, id, r) => { const out = [];
+  pares.forEach((p, i) => [0, 1].forEach((s) => {
+    const k = p[s]; if (typeof k !== 'string' || !k.startsWith('u:')) return;
+    const g = res[i].g, cf = (res[i].cf || [0, 0])[s] | 0, n = (id || '') + '|' + r + '|' + i + '|' + s;
+    for (let j = 0; j < Math.min(cf, 3); j++) out.push({ uid: k.slice(2), id: n + '|h' + j, why: 'Hat-trick ou 3 assistências de um dos teus jogadores no torneio online.' });
+    if (g[s] - g[1 - s] >= GOLEADA && String(p[1 - s]).startsWith('i:')) out.push({ uid: k.slice(2), id: n + '|g', why: 'Vitória por ' + (g[s] - g[1 - s]) + ' golos de diferença no torneio online.' });
+  }));
+  return out; };
 const deJogada = (pares, res) => ({ j: pares.map((p, i) => Object.assign({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null }, res[i].ev ? { ev: res[i].ev } : {})) });
 const aJogada = (R) => ({ jogos: R.j.map((x) => [x.c, x.f]), res: R.j.map((x) => ({ g: x.g, pen: x.pen, ev: x.ev })) });
 
 // teto do escalão: depois de arrancar, a equipa nunca pode ficar mais forte do que o escalão da edição (E1 é o mais forte)
 const acimaDoEscalao = (escEdicao, media) => escIdx(escalaoDe(media)) < escIdx(escEdicao);
 
-module.exports = { acimaDoEscalao, dePares, aPares, deJogada, aJogada, TIPOS, MAX_POR_TIPO, FECHO_MS, MAX_TROCAS, MAX_SUBIDA_CA, ESCALOES, LIM, idLobby, escalaoDe, decidir, rng, validar, trocaOk, escolherIA, as21, diaLx, primeiraRondaMs, rondaEm, fechaEm, calendarioLiga, chaveTaca, arrancar, vencedor, proximaTaca, tabela };
+module.exports = { cofresDaRonda, MAX_TOTAL, CF_DIA_MAX, GOLEADA, CF_VALE_DIAS, acimaDoEscalao, dePares, aPares, deJogada, aJogada, TIPOS, MAX_POR_TIPO, FECHO_MS, MAX_TROCAS, MAX_SUBIDA_CA, ESCALOES, LIM, idLobby, escalaoDe, decidir, rng, validar, trocaOk, escolherIA, as21, diaLx, primeiraRondaMs, rondaEm, fechaEm, calendarioLiga, chaveTaca, arrancar, vencedor, proximaTaca, tabela };

@@ -183,6 +183,7 @@
     tojInscrever: function (tipo, retrato) { return fnCall('tojInscrever', { tipo: tipo, retrato: retrato }); }, // v245: retrato da equipa do solo (só leitura)
     tojEquipa: function (tipo, retrato) { return fnCall('tojEquipa', { tipo: tipo, retrato: retrato }); },
     tojSair: function (tipo) { return fnCall('tojSair', { tipo: tipo }); },
+    tojCofresOk: function (ids) { return fnCall('tojCofresOk', { ids: ids }); }, // v321: o solo já recebeu estes cofres de evento dos torneios online
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };
