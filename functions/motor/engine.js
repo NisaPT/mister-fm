@@ -4032,7 +4032,7 @@ var G = (function () {
   function loanOffers() {
     S.humans.forEach(function (h) {
       var own = S.clubs[h.club]; h.loanReqs = (h.loanReqs || []).filter(function (r) { var p = S.players[r.pid], ok = r.st === 'open' && nowT() <= r.due && p && p.club === own.id && p.own < 0; if (r.st === 'open' && !ok) loanMsgNote(h, r, nowT() > r.due ? 'Esta proposta expirou: não respondeste a tempo.' : 'Esta proposta foi cancelada: o jogador já não está disponível.'); return ok; });
-      if (!WINDOW(S.week) || h.loanReqs.length >= 3) return;
+      if (!WINDOW(S.week) || h.loanReqs.length >= 3 || !featOpen(h, 'transfers')) return; // v315: sem Mercado desbloqueado não há propostas (a mensagem mandava ir a um separador com cadeado)
       var sq = squad(own.id).filter(function (p) { return p.own < 0 && !p.trial && !(p.inj > 0) && !h.loanReqs.some(function (r) { return r.pid === p.id; }); }), ranked = sq.slice().sort(function (a, b) { return b.ca - a.ca; });
       var cand = ranked.filter(function (p, i) { return i >= 11 || (p.age <= 22 && p.ap < Math.max(2, (S.week % 22) * 0.2)); });
       var ys = juniors(own.id).filter(function (p) { return p.age >= 17 && p.own < 0 && !h.loanReqs.some(function (r) { return r.pid === p.id; }); });
