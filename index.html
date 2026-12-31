@@ -13994,13 +13994,14 @@ var EMB = (function () {
     } else html += '<div class="panel"><p class="dim">Esta competição ainda não começou (a Taça de Prata Europeia e a Taça de Bronze Europeia arrancam na próxima época).</p></div>';
     if (cid != null) {
       var ctabs = [['jg', 'Jogos', '📅', 0], ['qd', 'Quadro', '🗂️', 0], ['mc', 'Marcadores', '⚽', 0]];
+      if (!rds.length && csub === 'jg' && !U.cupSubSet) csub = 'qd'; // sem eliminatórias (fase de grupos): abre no Quadro
       html += subBar('cupsub', csub, ctabs) + win;
       if (csub === 'jg') html += rds.length ? koHTML(cid, eu ? rds : rds.slice().reverse()) : '<div class="nx">' + nxCard(nxEmpty('📅', 'Ainda sem eliminatórias', 'Quando começarem, os jogos aparecem aqui.')) + '</div>';
       else if (csub === 'qd') html += (grp + (rds.length ? quadroHTML(cid, rds) : '')) || '<div class="nx">' + nxCard(nxEmpty('🗂️', 'Quadro por preencher', 'Aparece quando houver eliminatórias.')) + '</div>';
       else html += cupScorers(cid);
     }
     m.innerHTML = html;
-    $('#cupsel').onchange = function () { U.cupSel = this.value; render(); };
+    $('#cupsel').onchange = function () { U.cupSel = this.value; U.cupSubSet = 0; render(); };
   }
   // v313: Quadro (quem passou em cada ronda) e Marcadores (golos da competição, somados dos jogos já feitos)
   function quadroHTML(comp, rounds) {
@@ -16668,7 +16669,7 @@ var EMB = (function () {
       case 'csub': U.cSub = d.s; render(); break;
       case 'bsub': U.bSub = d.s; render(); break;
       case 'sqsub': U.sqSub = d.s; render(); break;
-      case 'cupsub': U.cupSub = d.s; render(); break;
+      case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
       case 'hmsub': U.hmSub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;
       case 'sqchip': U.sqF = U.sqF || {}; U.sqF[d.k] = !U.sqF[d.k]; render(); break;
@@ -16779,7 +16780,7 @@ var EMB = (function () {
       case 'ctopen': closeOv(); openContract(+d.p, d.mode, d.o ? +d.o : null); break;
       case 'ctsend': (function () { var D = U.ct; D.counter = false; dealCtSend(); })(); break;
       case 'ctacc': dealCtSend(); break;
-      case 'trsub': U.trSub = d.s; render(); break;
+      case 'trsub': U.trSub = d.s; U.trMax = 20; render(); break;
       case 'loanacc': case 'loanrej': (function () { var r = G.loanRespond(S().turn, +d.i, a === 'loanacc'); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'watch': (function () { var h = H(), i = h.watch.indexOf(+d.p); if (i >= 0) h.watch.splice(i, 1); else h.watch.push(+d.p); autosaveSoon(); toast(i >= 0 ? 'Já não observas este jogador.' : 'Jogador adicionado aos observados.'); $('#pact').innerHTML = playerActions(S().players[+d.p]); rerender(); })(); break;
       case 'upg': (function () { var r = G.upgrade(S().turn, d.k); toast(r.txt, !r.ok); render(); })(); break;
