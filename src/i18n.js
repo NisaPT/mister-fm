@@ -766,6 +766,8 @@
     'Jogar online|Play online|Jugar online|Jouer en ligne|Online spielen',
     'Ver clubes|View clubs|Ver clubes|Voir les clubs|Vereine ansehen',
     'Inventário|Inventory|Inventario|Inventaire|Inventar',
+    'Abrir cofre|Open vault|Abrir cofre|Ouvrir le coffre|Tresor öffnen',
+    'Abrir cofres|Open vaults|Abrir cofres|Ouvrir les coffres|Tresore öffnen',
     'Enviar para o Inventário|Send to Inventory|Enviar al Inventario|Envoyer à l\'Inventaire|In das Inventar legen',
     'Ganhaste um cofre do evento|You won an event vault|Has ganado un cofre del evento|Tu as gagné un coffre d\'événement|Du hast einen Event-Tresor gewonnen',
     'O prémio já está dentro. Queres abrir agora?|The prize is already inside. Open it now?|El premio ya está dentro. ¿Lo abres ahora?|Le prix est déjà dedans. Tu l\'ouvres maintenant ?|Der Preis ist schon drin. Jetzt öffnen?',

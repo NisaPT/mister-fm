@@ -2874,3 +2874,6 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @keyframes evwfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-height: 520px) { .evwin .evwc, .evwin .evwart { width: 96px; height: 96px; } .evwin .evwc { margin: 0 auto; } .evwin .modal { padding: 10px 14px; } }
 @media (prefers-reduced-motion: reduce) { .evwin .evwart, .evwin .evwglow, .evwin .evwsp i, .evwin .evwb { animation: none; } .evwin .evwsp { display: none; } }
+
+.evwin .modal, .evwin .modal[data-stop] { height: auto; max-height: 94dvh; }
+@media (max-height: 520px) { .evwin .modal { height: auto; } }

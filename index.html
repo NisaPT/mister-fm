@@ -2881,6 +2881,9 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @keyframes evwfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-height: 520px) { .evwin .evwc, .evwin .evwart { width: 96px; height: 96px; } .evwin .evwc { margin: 0 auto; } .evwin .modal { padding: 10px 14px; } }
 @media (prefers-reduced-motion: reduce) { .evwin .evwart, .evwin .evwglow, .evwin .evwsp i, .evwin .evwb { animation: none; } .evwin .evwsp { display: none; } }
+
+.evwin .modal, .evwin .modal[data-stop] { height: auto; max-height: 94dvh; }
+@media (max-height: 520px) { .evwin .modal { height: auto; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -11044,7 +11047,7 @@ var EMB = (function () {
   function invPanel(h) {
     var inv = G.invOf(h), R = h.rwq ? h.rwq.length : 0;
     var it = function (k, n, extra) { var I = G.RW_IT[k]; return '<button class="invt' + (n ? '' : ' none') + '" data-act="invuse" data-k="' + k + '"><span class="rwic">' + I.ic + '</span><span class="grow"><b>' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</b><small>' + (extra || esc(I.d)) + '</small></span><b class="invn">' + n + '</b></button>'; };
-    var EVn = (h.ev && h.ev.v) ? h.ev.v.length : 0, evRow = EVn ? '<div class="row" style="margin:4px 0"><span class="grow">🗄 <b>' + EVn + '</b> cofre' + (EVn === 1 ? '' : 's') + ' do evento por abrir <small class="dim">(grátis; expira 3 dias depois do fim do evento)</small></span><button class="pri sm" data-act="evshow">🔓 Abrir</button></div>' : '';
+    var EVn = (h.ev && h.ev.v) ? h.ev.v.length : 0, evRow = EVn ? '<div class="row" style="margin:4px 0"><span class="grow">🗄 <b>' + EVn + '</b> cofre' + (EVn === 1 ? '' : 's') + ' do evento por abrir <small class="dim">(grátis; expira 3 dias depois do fim do evento)</small></span><button class="pri sm" data-act="evshow">🔓 Abrir cofre' + (EVn === 1 ? '' : 's') + '</button></div>' : '';
     return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' + evRow +
       '<div class="invg">' +
       it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
@@ -17421,6 +17424,8 @@ var EMB = (function () {
     'Jogar online|Play online|Jugar online|Jouer en ligne|Online spielen',
     'Ver clubes|View clubs|Ver clubes|Voir les clubs|Vereine ansehen',
     'Inventário|Inventory|Inventario|Inventaire|Inventar',
+    'Abrir cofre|Open vault|Abrir cofre|Ouvrir le coffre|Tresor öffnen',
+    'Abrir cofres|Open vaults|Abrir cofres|Ouvrir les coffres|Tresore öffnen',
     'Enviar para o Inventário|Send to Inventory|Enviar al Inventario|Envoyer à l\'Inventaire|In das Inventar legen',
     'Ganhaste um cofre do evento|You won an event vault|Has ganado un cofre del evento|Tu as gagné un coffre d\'événement|Du hast einen Event-Tresor gewonnen',
     'O prémio já está dentro. Queres abrir agora?|The prize is already inside. Open it now?|El premio ya está dentro. ¿Lo abres ahora?|Le prix est déjà dedans. Tu l\'ouvres maintenant ?|Der Preis ist schon drin. Jetzt öffnen?',
