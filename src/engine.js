@@ -2678,7 +2678,7 @@ var G = (function () {
   function regionById(id) { return scoutRegions().filter(function (r) { return r.id === id; })[0]; }
   function scoutLvl(c) { return (c.sc || 5) + (c.staff && c.staff.scu ? (c.staff.scu.ab - 8) * 0.4 : 0); }
   // v268: os olheiros entregam jovens de 3 em 3 meses (12 semanas; 24 meias-semanas no Modo Online de 2 jornadas por dia)
-  var SCOUT_N = 2, SCOUT_LEG = 0.02; // v317: 2 jovens por olheiro e por trimestre; cada jovem tem 2% de ser Lendário (antes 0,2% + 0,02% por nível do olheiro)
+  var SCOUT_N = 2, SCOUT_LEG = 0.01; // v317: 2 jovens por olheiro e por trimestre; cada jovem tem 1% de ser Lendário (antes 0,2% + 0,02% por nível do olheiro)
   function scoutPer() { return S.ritmo2 ? 24 : 12; }
   function scoutRest() { var per = scoutPer(), r = (per - S.week % per) % per; return r || 1; }
   function scoutSlots(c) { return clamp(1 + Math.floor(scoutLvl(c) / 5), 1, 5); }
