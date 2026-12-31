@@ -2960,6 +2960,20 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .stnote { margin: 0 0 4px; color: var(--dim); font-size: 10.5px; line-height: 1.35; }
 @media (orientation: landscape) and (max-height: 520px) { .stsum { grid-template-columns: 1fr 1fr; column-gap: 12px; padding: 5px 8px; } .str { padding: 1px 6px; font-size: 11px; } }
 @media (min-width: 1200px) and (min-height: 600px) { .mx2[data-tab=st] .mxs { width: min(560px, 50vw); } .stsum { grid-template-columns: 1fr 1fr; column-gap: 16px; } .str { font-size: 13px; grid-template-columns: minmax(0, 1fr) repeat(6, 32px) 40px; padding: 4px 10px; } .stsum .sx .sxh { font-size: 13px; } }
+
+/* v322b: revisão do Diogo: cabeçalho fixo (o ✕ já não tapa a Nota), resumo em pares, números maiores, vencedor destacado, uma equipa de cada vez */
+.mx2 .mxs #p-st { padding-top: 0 !important; }
+.stw::before { content: ""; flex: none; position: sticky; top: 0; z-index: 5; display: block; height: 36px; margin: 0 -8px; background: #0a0f17; }
+.stw { gap: 6px; }
+.stsum { grid-template-columns: 1fr 1fr !important; column-gap: 14px; row-gap: 4px; padding: 6px 10px; }
+.stsum .sx .sxh { font-size: 10.5px; align-items: baseline; gap: 4px; } .stsum .sx .sxh span { min-width: 0; flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stsum .sx .sxh b { font-size: 15px; font-weight: 700; color: #aeb8cc; } .stsum .sx .sxh b.win { color: #fff; font-weight: 800; }
+.stw .sx .sxb { background: var(--cb, #6f8fcf) !important; border: 1px solid #ffffff30; } .stw .sx .sxb i { background: var(--ca, #d9b865) !important; }
+.stnote { margin: 0; } .stsw { display: flex; gap: 6px; } .stsw button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; } .stsw button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stsw button.on { background: linear-gradient(135deg, var(--neo), var(--neo2)); color: #06120a; border: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .stw::before { height: 32px; } .stsum { padding: 4px 8px; row-gap: 2px; } .stsum .sx .sxb { height: 3px; margin-top: 1px; } .stsw button { padding: 3px 8px; } }
+@media (min-width: 1200px) and (min-height: 600px) { .stsum .sx .sxh { font-size: 12px; } .stsum .sx .sxh b { font-size: 17px; } }
+.mx2 .mxs #p-st { overflow-x: hidden; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -16243,7 +16257,7 @@ var EMB = (function () {
   }
   // v322: separador Estatísticas do jogo em direto. Tudo sai do que o motor já regista (M.stats, M.ev, M.log, M.rt, M.subsLeft); nada é gravado nem enviado ao servidor.
   // Por jogador (remates, à baliza, golos esperados, golos, assistências, defesas, nota) conta-se a partir do relato (M.log); funciona em qualquer jogo, também se acabou de terminar.
-  function stNum(a, b, n, dec, pct, low) { var t = (a + b) || 1, f = function (v) { return pct ? Math.round(v / t * 100) + '%' : dec ? v.toFixed(dec) : v; }; return '<div class="sx' + (low ? ' lo' : '') + '"><div class="sxh"><b>' + f(a) + '</b><span>' + n + '</span><b>' + f(b) + '</b></div><div class="sxb"><i style="width:' + (a / t * 100) + '%"></i></div></div>'; }
+  function stNum(a, b, n, dec, pct, nohi) { var t = (a + b) || 1, f = function (v) { return pct ? Math.round(v / t * 100) + '%' : dec ? v.toFixed(dec) : v; }, w = nohi || a === b ? '' : a > b ? '0' : '1'; return '<div class="sx"><div class="sxh"><b' + (w === '0' ? ' class="win"' : '') + '>' + f(a) + '</b><span>' + n + '</span><b' + (w === '1' ? ' class="win"' : '') + '>' + f(b) + '</b></div><div class="sxb"><i style="width:' + (a / t * 100) + '%"></i></div></div>'; }
   function stPlayers(M, s) {
     var P = S().players, st = M.stats, px = st.px || {}, c = {};
     var get = function (id) { return c[id] || (c[id] = { sh: 0, on: 0, g: 0, a: 0, sv: 0, y: 0, r: 0 }); };
@@ -16260,7 +16274,7 @@ var EMB = (function () {
     return rows;
   }
   function stTable(M, s) {
-    var rows = stPlayers(M, s), L = U.live;
+    var rows = stPlayers(M, s);
     return '<section class="stt"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b></header>' +
       '<div class="str h"><span class="n">Jogador</span><span title="Remates">Rem</span><span title="Remates à baliza">Bal</span><span title="Golos esperados">xG</span><span title="Golos">G</span><span title="Assistências">A</span><span title="Defesas">Def</span><span title="Nota">Nota</span></div>' +
       rows.map(function (r) {
@@ -16273,11 +16287,17 @@ var EMB = (function () {
     var st = M.stats, xg = st.xg || [0, 0], big = st.big || [0, 0], cnt = function (t, s) { return M.ev.filter(function (e) { return e.t === t && e.side === s; }).length; };
     var sv = [0, 0]; M.log.forEach(function (l) { if (l.k === 'sv' && l.s >= 0) sv[l.s]++; });
     var avg = [0, 1].map(function (s) { var on = M.on[s].filter(function (x) { return x.p; }); return on.length ? on.reduce(function (a, x) { return a + rtOf(M, x.p); }, 0) / on.length : 0; });
-    var res = [0, 1].map(function (s) { return M.score[s]; });
-    var html = '<div class="gct"><div class="gtm">' + crest(M.side[0], 24) + '<span>' + esc(M.side[0].name) + '</span></div><div class="gres">' + res[0] + '<i>–</i>' + res[1] + '<small>' + minTxt(M) + '</small></div><div class="gtm a">' + crest(M.side[1], 24) + '<span>' + esc(M.side[1].name) + '</span></div></div>' +
-      '<div class="stsum">' + stNum(xg[0], xg[1], 'Golos esperados', 2) + stNum(st.pos[0], st.pos[1], 'Posse', 0, true) + stNum(st.sh[0], st.sh[1], 'Remates') + stNum(st.on[0], st.on[1], 'À baliza') + stNum(st.sh[0] - st.on[0], st.sh[1] - st.on[1], 'Ao lado') + stNum(sv[0], sv[1], 'Defesas') + stNum(big[0], big[1], 'Grandes ocasiões') +
-      stNum(cnt('y', 0), cnt('y', 1), 'Amarelos') + stNum(cnt('r', 0), cnt('r', 1), 'Vermelhos') + stNum(5 - M.subsLeft[0], 5 - M.subsLeft[1], 'Substituições') + stNum(avg[0], avg[1], 'Nota média do onze', 1) + '</div>' +
-      stTable(M, 0) + stTable(M, 1) + '<p class="stnote">Golos esperados (xG): a probabilidade de golo de cada remate, somada. Bal = remates à baliza; Def = defesas do guarda-redes.</p>';
+    var kk = matchKits(M), mine = [0, 1].filter(function (s) { return ctl(M, s); }), vs = mine.length === 1;
+    if (L.stSel == null) L.stSel = mine.length ? mine[0] : 0;
+    var sel = L.stSel, btn = function (s) { return '<button class="' + (sel === s ? 'on' : '') + '" data-act="stside" data-s="' + s + '">' + crest(M.side[s], 16) + '<span>' + (vs ? (s === mine[0] ? 'Minha equipa' : 'Adversário') : esc(M.side[s].name)) + '</span></button>'; };
+    el.style.setProperty('--ca', kk[0][0]); el.style.setProperty('--cb', kk[1][0]);
+    // pares na mesma linha: xG/posse, remates/à baliza, ao lado/defesas, ocasiões/nota, amarelos/vermelhos
+    var html = '<div class="stsum">' + stNum(xg[0], xg[1], 'Golos esperados', 2) + stNum(st.pos[0], st.pos[1], 'Posse', 0, true) + stNum(st.sh[0], st.sh[1], 'Remates') + stNum(st.on[0], st.on[1], 'À baliza') + stNum(st.sh[0] - st.on[0], st.sh[1] - st.on[1], 'Ao lado', 0, false, true) + stNum(sv[0], sv[1], 'Defesas') + stNum(big[0], big[1], 'Grandes ocasiões') + stNum(avg[0], avg[1], 'Nota média', 1) +
+      stNum(cnt('y', 0), cnt('y', 1), 'Amarelos', 0, false, true) + stNum(cnt('r', 0), cnt('r', 1), 'Vermelhos', 0, false, true) + stNum(M.subsUsed[0].length, M.subsUsed[1].length, 'Substituições', 0, false, true) + '</div>' +
+      '<p class="stnote"><b>xG</b> = golos esperados: a probabilidade de golo de cada remate, somada.</p>' +
+      '';
+    var order = vs ? [mine[0], 1 - mine[0]] : [0, 1];
+    html += '<div class="stsw" role="group" aria-label="Equipa">' + btn(order[0]) + btn(order[1]) + '</div>' + stTable(M, sel) + '<p class="stnote">Bal = remates à baliza; Def = defesas do guarda-redes. O 2.º amarelo conta só como vermelho.</p>';
     el.innerHTML = html;
   }
   function drawRates(force) {
@@ -17102,6 +17122,7 @@ var EMB = (function () {
       case 'lins': U.live.m.setIns(+d.s, d.k, +d.v); render(); break;
       case 'lment': U.live.m.setMent(+d.s, d.m); render(); break;
       case 'mclose': closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); break;
+      case 'stside': (function () { var L = U.live; L.stSel = +d.s; drawSt(true); })(); break;
       case 'mtab': (function () { var L = U.live; if (L.open && L.tab === d.t) { closePanel(); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); return; } setTab(d.t); document.querySelectorAll('.mdock .tb').forEach(function (b) { b.setAttribute('aria-expanded', String(b.dataset.t === d.t)); }); if (L.tab === 'rt') drawRates(true); if (L.tab === 'gc') drawGc(true); if (L.tab === 'st') drawSt(true); })(); break;
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
