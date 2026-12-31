@@ -476,3 +476,4 @@ v305: Mercado (tabela e jogador livre) mostra o salário que o jogador realmente
 v306: Mercado em tabela: jogadores emprestados (meus a outros clubes e candidatos a empréstimo) mostram o salário atual, não o de assinatura (Tânia). Só UI.
 v307: Empréstimos em tabela: candidatos (lista de baixo e pesquisa «Emprestáveis») mostram o salário atual que se paga (Tânia). Só UI.
 v308: Empréstimos em tabela: ordenação e dica da coluna de salário também usam o salário atual (Tânia). Só UI.
+v309: Opções > Escalões de formação (Rui): por escalão, ligar/desligar «jogar os jogos» (sem jogo não há mensagens nem pontos) e «ver ao vivo» (o jogo fica à espera no Painel com botão Ver ao vivo; se avançares sem ver, não se joga). Por defeito tudo como antes (joga, sem ver ao vivo). Estado em h.eo[escalão]={sim,live} e h.ylg[escalão]={oc} (vai no save). Jogo ao vivo em formação automática (ytm 'lg'). Motor: youthMatch, escOpt, ylgLive, ylgApply.

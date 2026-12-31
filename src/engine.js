@@ -2562,24 +2562,69 @@ var G = (function () {
   }
   // linhas da tabela de pontos: titulares e suplentes de um ySim
   function yRows(R) { return R.ys.map(function (p) { return [p, p.ylast || 0]; }).concat((R.bs || []).map(function (p) { return [p, p.ylast || 0, 1]; })); }
-  function youthMatch(h) {
-    var c = S.clubs[h.club];
-    var opps = S.leagues[c.lg].groups[c.grp].filter(function (x) { return x !== c.id; }); if (!opps.length) return;
-    // escalões mais novos: jogos com menos pontos (um só resumo por semana)
-    var low = [];
-    for (var e = JUN - 1; e >= 0; e--) {
-      if (!escOpen(c, e) || escList(c.id, e).length < 5) continue;
-      PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
-      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
-    }
-    if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
-    if (juniors(c.id).length < 5) return;
-    PSRC = 'Liga de juniores'; var oc = S.clubs[pick(opps)], R = ySim(c, oc, false, 0.6), ys = R.ys, gf = R.gf, ga = R.ga, sc = R.sc; PSRC = 'Jogo dos juniores';
-    msg(h, 'Juniores ' + gf + '-' + ga + ' ' + oc.name + ': pontos de evolução', ptsTable(yRows(R)) + '<br><span class="dim">Futebol de 7: ' + ys.length + ' titulares e ' + R.bs.length + ' suplentes (os suplentes ganham metade dos pontos). Gasta os pontos na ficha de cada jovem (treino intensivo ou de potencial).</span>');
+  // v309: opções por escalão (Opções): sim = o escalão joga (e ganha pontos); live = o jogo fica à espera para ver ao vivo
+  function escOpt(h, e) { var o = h && h.eo && h.eo[e]; return { sim: !o || o.sim !== false, live: !!(o && o.live) }; }
+  function setEscOpt(h, e, k, v) { h.eo = h.eo || {}; var o = h.eo[e] = h.eo[e] || {}; o[k] = !!v; if (k === 'sim' && !v && h.ylg) delete h.ylg[e]; if (k === 'live' && !v && h.ylg) delete h.ylg[e]; }
+  // jogos à espera de serem vistos ao vivo
+  function ylgPending(h) {
+    var out = []; if (!h || !h.ylg) return out; var c = S.clubs[h.club];
+    for (var e = JUN; e >= 0; e--) { var p = h.ylg[e]; if (p && escOpt(h, e).sim && escOpt(h, e).live && S.clubs[p.oc] && escOpen(c, e)) out.push({ e: e, n: ESC[e].n, oc: p.oc, on: S.clubs[p.oc].name, t: escFmt(e).t }); }
+    return out;
+  }
+  function ylgLive(slot, e) {
+    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null;
+    var c = S.clubs[h.club], o = S.clubs[p.oc]; if (!c || !o || escList(c.id, e).filter(function (x) { return !(x.inj > 0); }).length < escFmt(e).n) return null;
+    var f = { h: c.id, a: o.id, comp: 'YT', w: S.week, ko: false, n: true, yt: true };
+    var M = new LiveMatch(f, [ySide(c, slot, null, null, e), ySide(o, -1, null, null, e)]), nb = escFmt(e).nb; M.subsLeft = [nb, nb]; return M;
+  }
+  function ylgMsg(h, c, e, oc, gf, ga, rows, sc, ys) {
+    var tb = ptsTable(rows);
+    if (e !== JUN) { msg(h, 'Escalões de formação: pontos de evolução', '<b>' + ESC[e].n + ' ' + gf + '-' + ga + ' ' + oc.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + tb); return; }
+    msg(h, 'Juniores ' + gf + '-' + ga + ' ' + oc.name + ': pontos de evolução', tb + '<br><span class="dim">Futebol de 7. Gasta os pontos na ficha de cada jovem (treino intensivo ou de potencial).</span>');
     var cnt = {}; sc.forEach(function (p) { cnt[p.id] = (cnt[p.id] || 0) + 1; });
     Object.keys(cnt).forEach(function (id) { if (cnt[id] >= 2) { var p = S.players[id]; p.ca = Math.min(p.pa, Math.round((p.ca + 0.6) * 100) / 100); msg(h, 'Jovem em destaque: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> marcou ' + cnt[id] + ' golos nos juniores (' + c.name + ' ' + gf + '-' + ga + ' ' + oc.name + '). Está a crescer a olhos vistos!'); } });
     h.yres.unshift({ s: S.season, w: S.week, opp: oc.name, gf: gf, ga: ga, sc: sc.map(pname) }); if (h.yres.length > 14) h.yres.pop();
     ys.forEach(function (p) { if (!p.rdy && p.age <= 18 && p.ca >= teamLevel(c.rep) - 14) { p.rdy = 1; msg(h, 'Pronto para a equipa principal: ' + pname(p), '<a data-act="player" data-p="' + p.id + '">' + fullName(p) + '</a> (' + POS_PT[p.pos] + ', ' + p.age + ' anos) já tem nível para treinar com os mais velhos. Vê o separador Academia.'); } });
+  }
+  // resultado de um jogo de escalão visto ao vivo: res = {gf, ga, det: {id: {g, a, rt}}}
+  function ylgApply(slot, e, res) {
+    var h = S.humans[slot], p = h && h.ylg && h.ylg[e]; if (!p) return null; var c = S.clubs[h.club], oc = S.clubs[p.oc]; delete h.ylg[e];
+    var win = res.gf > res.ga, draw = res.gf === res.ga, mult = 0.6 * ESC[e].pm, rows = [], sc = [], ys = [];
+    PSRC = e === JUN ? 'Liga de juniores' : 'Liga de ' + ESC[e].n.toLowerCase();
+    Object.keys(res.det).forEach(function (id) {
+      var q = S.players[id]; if (!q || !q.yth) return; var d = res.det[id], rt = d.rt || 6; ys.push(q);
+      q.ya = (q.ya || 0) + 1; q.yrt = (q.yrt || 0) + rt; q.yg = (q.yg || 0) + d.g; q.yas = (q.yas || 0) + d.a; if (q.tal) talMatch(q, { g: d.g, a: d.a, cs: res.ga === 0, ko: false });
+      for (var i = 0; i < d.g; i++) sc.push(q);
+      var v = addPts(q, (1 + (win ? 1 : draw ? 0.5 : 0) + d.g * 2 + d.a + (rt >= 7.5 ? 2 : rt >= 6.8 ? 1 : 0) + (q.pos === 'GK' && res.ga === 0 ? 1.5 : 0)) * mult, PSRC);
+      rows.push([q, v]);
+    });
+    PSRC = 'Jogo dos juniores'; ylgMsg(h, c, e, oc, res.gf, res.ga, rows, sc, ys);
+    return { n: ESC[e].n, opp: oc.name, gf: res.gf, ga: res.ga };
+  }
+  function youthMatch(h) {
+    var c = S.clubs[h.club];
+    var opps = S.leagues[c.lg].groups[c.grp].filter(function (x) { return x !== c.id; }); if (!opps.length) return;
+    h.ylg = h.ylg || {};
+    // escalões mais novos: jogos com menos pontos (um só resumo por semana)
+    var low = [], lvd = [];
+    for (var e = JUN - 1; e >= 0; e--) {
+      if (!escOpen(c, e) || escList(c.id, e).length < 5) continue;
+      var op = escOpt(h, e); delete h.ylg[e]; // um jogo que ficou por ver passa a ser simulado já na semana seguinte? Não: apaga-se e joga-se o novo
+      if (!op.sim) continue;
+      if (op.live) { h.ylg[e] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(e); continue; }
+      PSRC = 'Liga de ' + ESC[e].n.toLowerCase(); var oe = S.clubs[pick(opps)], Re = ySim(c, oe, false, 0.6 * ESC[e].pm, ESC[e].np, e); PSRC = 'Jogo dos juniores';
+      low.push('<b>' + ESC[e].n + ' ' + Re.gf + '-' + Re.ga + ' ' + oe.name + '</b> <span class="dim">· ' + escFmt(e).t + '</span>' + ptsTable(yRows(Re)));
+    }
+    if (low.length) msg(h, 'Escalões de formação: pontos de evolução', low.join('') + '<span class="dim">Os Juvenis jogam futebol de 7 e os Iniciados e Infantis futebol de 5; os suplentes também entram e ganham metade dos pontos. Nos escalões mais novos os jogos dão menos pontos e os jovens têm um teto de qualidade até subirem de escalão.</span>');
+    if (juniors(c.id).length >= 5) {
+      var oj = escOpt(h, JUN); delete h.ylg[JUN];
+      if (oj.sim && oj.live) { h.ylg[JUN] = { oc: pick(opps), s: S.season, w: S.week }; lvd.push(JUN); }
+      else if (oj.sim) {
+        PSRC = 'Liga de juniores'; var oc = S.clubs[pick(opps)], R = ySim(c, oc, false, 0.6); PSRC = 'Jogo dos juniores';
+        ylgMsg(h, c, JUN, oc, R.gf, R.ga, yRows(R), R.sc, R.ys);
+      }
+    }
+    if (lvd.length) msg(h, 'Jogos dos escalões prontos para ver ao vivo', 'Tens ' + lvd.length + (lvd.length === 1 ? ' jogo' : ' jogos') + ' à espera: ' + lvd.map(function (x) { return ESC[x].n; }).join(', ') + '. Abre o Painel e toca em <b>Ver ao vivo</b>. Se avançares sem ver, o jogo não se joga e não há pontos.');
   }
 
   // ---------- rede de olheiros por cidade (camadas jovens) ----------
@@ -5073,7 +5118,7 @@ var G = (function () {
     LiveMatch: LiveMatch, endWeek: endWeek, weekDate: weekDate, msg: msg, topScorers: topScorers, searchPlayers: searchPlayers,
     askingPrice: askingPrice, wageDemand: wageDemand, makeOffer: makeOffer, completeTransfer: completeTransfer, contractOK: contractOK,
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
-    swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
+    escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
     PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
