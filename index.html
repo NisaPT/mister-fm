@@ -9455,7 +9455,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v300'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v301'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10594,41 +10594,41 @@ var EMB = (function () {
       '<span class="skr2"><i>' + d.R.ic + '</i>' + esc(d.R.n) + '<small>' + r + '%</small></span></div>' +
       '<div class="skfx"><span>◀ ' + skSideTxt(h, d, 'L', v) + '</span><span>' + skSideTxt(h, d, 'R', v) + ' ▶</span></div></div>';
   }
-  function coachLevels(h) {
+  function coachLevelsTxt(h) { // v301: lista dos níveis para o «?» (texto simples, uma linha por nível)
     var L = G.coachLv(h), rows = [];
     for (var n = 2; n <= 10; n++) {
       var f = G.FEAT.filter(function (x) { return x.lv === n; })[0], sk = G.SK.filter(function (x) { return x.lv === n; });
       var got = h.lvAll || L >= n, what = (f ? f.ic + ' ' + esc(f.n) : '') + sk.map(function (x) { return (f ? ' + ' : '') + 'barra ' + x.ic + ' ' + esc(x.n); }).join('');
-      rows.push('<div class="lvrow' + (got ? ' got' : '') + (L + 1 === n && !h.lvAll ? ' nxt' : '') + '"><b>' + n + '</b><span class="grow">' + what + '</span><span>' + (got ? '✓' : '🔒') + '</span></div>');
+      rows.push((got ? '✓ ' : '🔒 ') + '<b>' + n + '</b>: ' + what);
     }
-    rows.push('<div class="lvrow' + (L >= 11 ? ' got' : '') + '"><b>11–' + G.LV_MAX + '</b><span class="grow">Cada nível aumenta a força das barras e os efeitos do nível (moral, pedidos, salários)</span><span>' + (L >= G.LV_MAX ? '✓' : '') + '</span></div>');
-    return rows.join('');
+    rows.push((L >= G.LV_MAX ? '✓ ' : '') + '<b>11–' + G.LV_MAX + '</b>: cada nível aumenta a força das barras e os efeitos do nível (moral, pedidos, salários)');
+    return rows.join('<br>');
   }
   function tabCoach(m) {
-    var h = H(), c = myClub(), p = lvProg(h), e = G.lvEff(h), T = G.ctEnsure(h), B = h.board || { conf: 50 }, s = S();
+    var h = H(), c = myClub(), p = lvProg(h), T = G.ctEnsure(h), B = h.board || { conf: 50 }, s = S(), sub = U.cSub || 'sk';
+    if (['sk', 'inv', 'ct'].indexOf(sub) < 0) sub = 'sk';
     var nx = G.FEAT.filter(function (f) { return !G.featOpen(h, f.k); })[0], nsk = G.SK.filter(function (x) { return !G.skOpen(h, x.k); })[0];
     var amp = Math.round(G.skAmp(h) * 100), dirty = U.skd && Object.keys(U.skd).some(function (k) { return U.skd[k] !== G.skVal(h, k); });
-    var yrs = T.cy - s.season, base = G.coachBase(h), used = T.act === s.season;
-    m.innerHTML =
-      '<div class="panel lvpan coachhd"><div class="row"><span class="lvbig">⭐ ' + p.L + '</span><div class="grow"><b>' + esc(h.name) + '</b> <span class="dim">· treinador do ' + esc(c.name) + '</span><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + (nx ? ' · próxima função: ' + nx.ic + ' ' + esc(nx.n) + ' no nível ' + nx.lv : nsk ? ' · próxima barra: ' + nsk.ic + ' ' + esc(nsk.n) + ' no nível ' + nsk.lv : '') + '</span></div></div>' +
-      '<div class="cstats"><span><small>Força das barras</small><b>' + amp + '%</b></span><span><small>Salário</small><b>' + money(T.w) + '/sem.</b></span><span><small>Contrato até</small><b>' + (T.cy + 1) + '</b></span><span><small>Confiança da direção</small><b>' + Math.round(B.conf) + '%</b></span></div></div>' +
-      pzPanel(h) + invPanel(h) + '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">Skills do treinador</h3>' + (dirty ? '<button class="sm" data-act="skreset">Desfazer</button><button class="pri sm" data-act="sksave">Guardar</button>' : '') + '</div>' +
-            G.SK.map(function (d) { return skRow(h, d); }).join('') + '</div>' +
-      '<div class="grid2"><div class="panel"><h3>Contrato</h3>' +
+    var yrs = T.cy - s.season, base = G.coachBase(h), used = T.act === s.season, R = h.rwq ? h.rwq.length : 0, pend = G.pzInfo(h).pend || 0;
+    var tabs = [['sk', 'Skills', '🎚️', dirty ? '!' : 0], ['inv', 'Inventário', '🎒', R + pend], ['ct', 'Contrato', '📝', 0]];
+    var body = '';
+    if (sub === 'sk') body = '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">Skills do treinador</h3>' + (dirty ? '<button class="sm" data-act="skreset">Desfazer</button><button class="pri sm" data-act="sksave">Guardar</button>' : '') + '</div>' +
+      G.SK.map(function (d) { return skRow(h, d); }).join('') + '</div>' + lvRecent(h);
+    else if (sub === 'inv') body = invPanel(h) + pzPanel(h);
+    else body = '<div class="panel"><h3>Contrato</h3>' +
       '<div class="ckv"><span>Salário</span><b>' + money(T.w) + '/sem.</b></div><div class="ckv"><span>Termina</span><b>Junho de ' + (T.cy + 1) + (yrs <= 0 ? ' (esta época)' : '') + '</b></div><div class="ckv"><span>No clube desde</span><b>' + T.since + '/' + String(T.since + 1).slice(2) + '</b></div><div class="ckv"><span>Salário de mercado para o teu nível</span><b>' + money(base) + '/sem.</b></div><div class="ckv"><span>Ganhos na carreira</span><b>' + money(T.earn) + '</b></div>' + (T.bon ? '<div class="ckv"><span>dos quais prémios por títulos</span><b>' + money(T.bon) + '</b></div>' : '') +
       '<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">' +
       '<button class="sm" data-act="ctact" data-k="raise"' + (used ? ' disabled' : '') + '>Pedir aumento</button>' +
       '<button class="sm" data-act="ctact" data-k="cut"' + (used ? ' disabled' : '') + '>Abdicar de 20%</button>' +
-      '<button class="sm" data-act="ctact" data-k="renew"' + (yrs > 1 ? ' disabled' : '') + '>Renovar contrato</button></div>' +
-      '<ul class="tutl dim"><li><b>Pedir aumento</b>: +15% (ou o salário de mercado), precisa de 60% de confiança e baixa-a 8%.</li><li><b>Abdicar de 20%</b>: o clube poupa e a direção ganha 6% de confiança.</li><li>Só uma destas por época. Renovar é possível nas duas últimas épocas do contrato, com 50% de confiança.</li><li>O salário sai das contas do clube; títulos dão prémio de 3 a 6 semanas de salário.</li></ul></div>' +
-      '<div class="panel"><h3>O que dá cada nível</h3><div class="lvrows">' + coachLevels(h) + '</div>' +
-      '<h3 style="margin-top:8px">Efeitos do teu nível</h3><ul class="tutl"><li>Moral dos jogadores tende a ser <b>+' + String(e.mor).replace('.', ',') + '</b> mais alta.</li><li><b>' + e.req + '%</b> menos pedidos de aumento e de minutos.</li><li>Contratos aceites com mais facilidade e salários pedidos <b>−' + String(e.wage).replace('.', ',') + '%</b>.</li><li>Jogadores à experiência com <b>+' + e.stay + '%</b> de vontade de ficar.</li></ul></div></div>' +
-      lvXpPanel(h);
+      '<button class="sm" data-act="ctact" data-k="renew"' + (yrs > 1 ? ' disabled' : '') + '>Renovar contrato</button></div></div>';
+    m.innerHTML =
+      '<div class="panel lvpan coachhd"><div class="row"><span class="lvbig">⭐ ' + p.L + '</span><div class="grow"><b>' + esc(h.name) + '</b> <span class="dim">· treinador do ' + esc(c.name) + '</span><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + (nx ? ' · próxima função: ' + nx.ic + ' ' + esc(nx.n) + ' no nível ' + nx.lv : nsk ? ' · próxima barra: ' + nsk.ic + ' ' + esc(nsk.n) + ' no nível ' + nsk.lv : '') + '</span></div></div>' +
+      '<div class="cstats"><span><small>Força das barras</small><b>' + amp + '%</b></span><span><small>Salário</small><b>' + money(T.w) + '/sem.</b></span><span><small>Contrato até</small><b>' + (T.cy + 1) + '</b></span><span><small>Confiança da direção</small><b>' + Math.round(B.conf) + '%</b></span></div></div>' +
+      '<div class="nx">' + nxTabs('csub', sub, tabs).replace('class="nx-tabs"', 'class="nx-tabs t3"') + '</div><div class="csub-body">' + body + '</div>';
   }
-  function lvXpPanel(h) {
-    var src = (h.xpl || []).slice(0, 8);
-    return '<div class="panel"><h3>Como ganhar experiência</h3><ul class="tutl"><li>Vitórias (10 XP), empates (5) e derrotas (2). Jogos europeus valem mais.</li><li>Títulos: campeonato ou taça 150, subida de divisão 120, provas europeias 300, torneios de juniores 40.</li><li>Promover jovens da academia à equipa principal: 25 a 50.</li><li>Balneário feliz no fim de cada mês: até 15. Responder bem a pedidos e cumprir promessas também conta.</li><li>Melhorar a academia: 20 ou mais por nível.</li></ul>' +
-      (src.length ? '<h3 style="margin-top:8px">Experiência recente</h3><div class="dim">' + src.map(function (x) { return '+' + String(x.v).replace('.', ',') + ' ' + esc(x.t) + ' <span style="opacity:.7">(' + G.weekDate(Math.floor(x.w / 60), x.w % 60) + ')</span>'; }).join('<br>') + '</div>' : '') + '</div>';
+  function lvRecent(h) {
+    var src = (h.xpl || []).slice(0, 8); if (!src.length) return '';
+    return '<div class="panel"><h3>Experiência recente</h3><div class="dim">' + src.map(function (x) { return '+' + String(x.v).replace('.', ',') + ' ' + esc(x.t) + ' <span style="opacity:.7">(' + G.weekDate(Math.floor(x.w / 60), x.w % 60) + ')</span>'; }).join('<br>') + '</div></div>';
   }
   function skLive(k, v) {
     var h = H(), d = G.SK.filter(function (x) { return x.k === k; })[0], row = document.querySelector('.skrow[data-sk="' + k + '"]'); if (!row || !d) return;
@@ -12471,6 +12471,12 @@ var EMB = (function () {
         ['⚖️', 'Justiça', 'O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.']
       ].concat(ONL_LADDER.map(function (r) { return [lv >= r[0] ? r[1] : '🔒', 'Nível ' + r[0] + ': ' + r[2], r[3] + (lv >= r[0] ? '' : '. Só abre quando o primeiro pacote estiver a funcionar bem.')]; })),
       coach: [
+        ['⭐', 'O que dá cada nível', coachLevelsTxt(H())],
+        ['📈', 'Efeitos do teu nível', (function () { var e = G.lvEff(H()); return 'Moral dos jogadores tende a ser <b>+' + String(e.mor).replace('.', ',') + '</b> mais alta. <b>' + e.req + '%</b> menos pedidos de aumento e de minutos. Contratos aceites com mais facilidade e salários pedidos <b>−' + String(e.wage).replace('.', ',') + '%</b>. Jogadores à experiência com <b>+' + e.stay + '%</b> de vontade de ficar.'; })()],
+        ['✨', 'Como ganhar experiência', 'Vitórias (10 XP), empates (5) e derrotas (2); jogos europeus valem mais. Títulos: campeonato ou taça 150, subida de divisão 120, provas europeias 300, torneios de juniores 40. Promover jovens da academia à equipa principal: 25 a 50. Balneário feliz no fim de cada mês: até 15. Responder bem a pedidos e cumprir promessas também conta. Melhorar a academia: 20 ou mais por nível.'],
+        ['📝', 'Contrato: pedir aumento', '+15% (ou o salário de mercado). Precisa de 60% de confiança e baixa-a 8%.'],
+        ['📝', 'Contrato: abdicar de 20%', 'O clube poupa e a direção ganha 6% de confiança.'],
+        ['📝', 'Contrato: renovar', 'Só nas duas últimas épocas do contrato, com 50% de confiança. Pedir aumento e abdicar: só uma destas por época. O salário sai das contas do clube; títulos dão prémio de 3 a 6 semanas de salário.'],
         ['🎁', 'Caixas de prémios', 'Cada caixa mostra 7 cartas viradas e abres só 1.'],
         ['🧭', 'Metas da semana', 'Cumpre as 3 metas para ganhar 1 caixa (há um limite de caixas por época).'],
         ['🔥', 'Dias seguidos a jogar', '7 dias seguidos a jogar = 1 caixa.'],
@@ -16370,6 +16376,7 @@ var EMB = (function () {
       case 'msgsel': if (d.id) { var ms = (H().msgs || []).filter(function (x) { return x.id === +d.id; })[0]; U.msgSel = +d.id; if (ms) ms.read = true; render(); var rr = document.querySelector('.nx-mr2'); if (rr) rr.scrollTop = 0; } break;
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;
+      case 'csub': U.cSub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;
       case 'sqchip': U.sqF = U.sqF || {}; U.sqF[d.k] = !U.sqF[d.k]; render(); break;
       case 'sqclear': U.sqF = {}; render(); break;
@@ -18886,6 +18893,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 301, n: [['👔', 'Treinador em abas', 'A página Treinador tem agora três abas: Skills, Inventário e Contrato. As explicações passaram para o ponto de interrogação (?).']] },
   { v: 299, n: [['🛡️', 'Símbolo do clube', 'Já podes mudar o símbolo do teu clube por 100 moedas Mister: são 80 escudos e podes escolher a cor das linhas, do logo e do fundo (Carteira ou Clube).']] },
   { v: 298, n: [['✉️', 'Propostas recusadas', 'Se recusares uma proposta nos Negócios, a mensagem dela já não aparece mais tarde na caixa de Mensagens.']] },
   { v: 297, n: [['🔴', 'Medalha Mítica', 'Nova medalha de 500 moedas na Carteira: passa um Lendário com a qualidade máxima a Mítico (1 por época). O degrau mais alto voltou a chamar-se Mítico, em vez de Mestre.']] },
