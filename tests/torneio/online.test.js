@@ -168,10 +168,10 @@ test('retratoIA nunca devolve undefined (o Firestore recusa) e o jogo aceita jog
 
 test('v321: cofres da ronda: hat-trick/assistências, goleada só contra IA, só contas reais', () => {
   const C = require('../../functions/torneio-online-core');
-  const pares = [['u:A', 'i:1'], ['u:B', 'u:C'], ['i:2', 'u:D']];
-  const res = [{ g: [7, 0], cf: [1, 0] }, { g: [8, 0], cf: [0, 0] }, { g: [0, 6], cf: [0, 2] }];
+  const pares = [['u:A', 'i:1'], ['u:B', 'u:C'], ['i:2', 'u:D'], ['u:E', 'u:F']];
+  const res = [{ g: [7, 0], cf: [1, 0] }, { g: [8, 0], cf: [0, 0] }, { g: [0, 6], cf: [0, 2] }, { g: [1, 0], cf: [2, 2] }];
   const o = C.cofresDaRonda(pares, res, 'ed', 0), por = (u) => o.filter((x) => x.uid === u).length;
-  assert.strictEqual(por('A'), 2, 'hat-trick + goleada à IA'); assert.strictEqual(por('B'), 0, 'goleada contra conta real não conta'); assert.strictEqual(por('D'), 3, '2 hat-tricks + goleada');
+  assert.strictEqual(por('A'), 2, 'hat-trick + goleada à IA'); assert.strictEqual(por('B'), 0, 'goleada contra conta real não conta'); assert.strictEqual(por('E') + por('F'), 0, 'hat-trick contra conta real não conta (Sofia S1)'); assert.strictEqual(por('D'), 3, '2 hat-tricks + goleada');
   assert.strictEqual(new Set(o.map((x) => x.id)).size, o.length, 'ids únicos');
-  assert.strictEqual(C.MAX_TOTAL, 3); assert.strictEqual(C.GOLEADA, 6);
+  assert.strictEqual(C.MAX_TOTAL, 3); assert.strictEqual(C.CF_DIA_MAX, 2); assert.strictEqual(C.GOLEADA, 6);
 });

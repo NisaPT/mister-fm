@@ -66,10 +66,10 @@ test('v321: 1 cofre por hat-trick (não só o 1.º do evento) sem gastar o teto 
   // dois jogadores com hat-trick no mesmo jogo = 2 cofres
   X.G.evMatch({ h: X.c.id, a: 9, comp: 'L', hg: 6, ag: 0, done: true }, { ev: [1, 2, 3].map(m => ({ t: 'g', side: 0, min: m, p: 1 })).concat([4, 5, 6].map(m => ({ t: 'g', side: 0, min: m, p: 2 }))), xi: [[], []], subsUsed: [[], []] });
   assert.strictEqual(X.G.evInfo(X.h).v.length, 6);
-  for (let i = 0; i < 12; i++) ht(80 + i); assert.strictEqual(X.G.evInfo(X.h).x, 10);
+  for (let i = 0; i < 12; i++) ht(80 + i); assert.strictEqual(X.G.evInfo(X.h).x, 5);
 });
 test('v321: cofres dos torneios online entram uma só vez e o treino continua a não contar', () => {
   const X = mk(T0), it = [{ id: 'a|1', why: 'x' }, { id: 'a|2', why: 'y' }];
-  assert.strictEqual(X.G.evOnline(0, it).join(), 'a|1,a|2'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2);
-  assert.strictEqual(X.G.evOnline(0, it).join(), 'a|1,a|2'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2, 'repetir não duplica');
+  assert.strictEqual(X.G.evOnline(0, it).ack.join(), 'a|1,a|2'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2);
+  const R2 = X.G.evOnline(0, it); assert.strictEqual(R2.ack.join(), 'a|1,a|2'); assert.strictEqual(R2.nv, 0, 'sem aviso repetido'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2, 'repetir não duplica');
 });

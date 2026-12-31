@@ -7754,7 +7754,7 @@ var G = (function () {
   // Evento = dia real UTC ÷ 3 (EV_DIAS). Formato = evento % 8 (EV_FMT). Fontes por evento: 2 jogos oficiais = 1 cofre; missão do formato = 1; hat-trick ou 3 assistências = 1 (máx. 1). Teto EV_MAX = 3 cofres por evento.
   // O prémio é sorteado QUANDO o cofre é ganho e fica selado em h.ev.v[] (id de uso único); abrir só o entrega (evOpen) e uma segunda abertura recusa. Sem Ouro (nem servidor): tudo no save; no Mundo Livre a ação evOpen segue no lote normal.
   // Só contam jogos oficiais já jogados (applyResult), nunca treino de equipa/juniores nem jogos simulados fora do calendário; o relógio do aparelho só diz que evento é, não dá jogos.
-  var EV_DIAS = 3, EV_MAX = 3, EV_JOGOS = 2, EV_MAX_X = 10; // v321: EV_MAX_X = cofres extra por evento (1 por hat-trick ou 3 assistências, e os dos torneios online); não contam para o teto EV_MAX
+  var EV_DIAS = 3, EV_MAX = 3, EV_JOGOS = 2, EV_MAX_X = 5, EV_PISOS_MAX = 20, EV_PISO_X = 250; // v321: EV_MAX_X = cofres extra por evento (1 por hat-trick ou 3 assistências, e os dos torneios online); não contam para o teto EV_MAX
   var EV_FMT = [
     { n: 'Golos', t: 'Marcar 4 golos', k: 'g', m: 4 }, { n: 'Muralha', t: 'Não sofrer golos num jogo', k: 'cs', m: 1 }, { n: 'Vitórias', t: 'Ganhar 2 jogos', k: 'w', m: 2 },
     { n: 'Remontada', t: 'Pontuar depois de perder ao intervalo', k: 'rem', m: 1 }, { n: 'Treino', t: 'Fazer 3 jogos de treino', k: 'tr', m: 3 }, { n: 'Jovens', t: 'Jogar com um jovem vindo da academia', k: 'yth', m: 1 },
@@ -7800,15 +7800,15 @@ var G = (function () {
   function evYm(ev) { var d = new Date(ev * EV_DIAS * 864e5); return d.getUTCFullYear() + '-' + (d.getUTCMonth() < 9 ? '0' : '') + (d.getUTCMonth() + 1); }
   function evTema(ev) { var d = new Date(ev * EV_DIAS * 864e5), nx = new Date((ev + 1) * EV_DIAS * 864e5), cp = EV_MESES[d.getUTCMonth()], f = EV_FMT[ev % EV_FMT.length]; return { id: ev, ym: evYm(ev), mes: cp.n, cor: cp.c, cos: cp.cos, fmt: ev % EV_FMT.length, fn: f.n, mt: f.t, ult: nx.getUTCMonth() !== d.getUTCMonth(), ini: ev * EV_DIAS * 864e5, fim: (ev + 1) * EV_DIAS * 864e5 }; }
   function evEnsure(h) {
-    var E = h.ev = h.ev || { id: -1, g: 0, n: 0, x: 0, p: 0, ht: 0, mi: 0, md: 0, v: [], cos: {}, mo: { ym: '', dn: 0, pts: 0, moe: 0, rel: 0 }, nid: 0 }, now = evNow();
+    var E = h.ev = h.ev || { id: -1, g: 0, n: 0, x: 0, p: 0, ht: 0, mi: 0, md: 0, v: [], cos: {}, mo: { ym: '', dn: 0, pts: 0, moe: 0, rel: 0, pisos: 0 }, nid: 0 }, now = evNow();
     if (E.id >= 0 && now < E.id) return E; // relógio do aparelho andou para trás: não se ganha nada até voltar ao evento
     if (E.id !== now) { E.id = now; E.g = 0; E.n = 0; E.x = 0; E.p = 0; E.ht = 0; E.mi = 0; E.md = 0; }
     E.v = (E.v || []).filter(function (x) { return x.ev >= now - 1; }); // um cofre expira 3 dias depois do fim do evento em que foi ganho
-    var ym = evYm(E.id); if (E.mo.ym !== ym) E.mo = { ym: ym, dn: 0, pts: 0, moe: 0, rel: 0 };
+    var ym = evYm(E.id); if (E.mo.ym !== ym) E.mo = { ym: ym, dn: 0, pts: 0, moe: 0, rel: 0, pisos: 0 };
     return E;
   }
   function evOn(E) { return E.id === evNow(); }
-  function evSort(E, c, force) { // sorteio selado no momento em que o cofre é ganho
+  function evSort(E, c, force, extra) { // sorteio selado no momento em que o cofre é ganho
     var T = evTema(E.id), r = rnd() * 100, i = 0, acc = 0, mo = E.mo, ok, x, k, v = 0, tries;
     for (; i < EV_PREM.length - 1; i++) { acc += EV_PREM[i].p; if (r < acc) break; }
     if (force) i = 3;
@@ -7823,14 +7823,16 @@ var G = (function () {
       else { ok = mo.moe + MM.vault <= EV_LIM.moe; v = MM.vault; }
       if (ok) break;
     }
-    if (!ok) { k = 'din'; v = EV_DIN_PISO; din = 0; } // tudo no limite: piso de 500 €
+    if (!ok) { // tudo no limite: piso (500 €; 250 € nos cofres extra). v321: depois de EV_PISOS_MAX pisos no mês o cofre extra já não se cria
+      if (extra && (mo.pisos | 0) >= EV_PISOS_MAX) return null;
+      k = 'din'; v = extra ? EV_PISO_X : EV_DIN_PISO; din = 0; mo.pisos = (mo.pisos | 0) + 1; }
     if (k === 'din') mo.dn += din; else if (k === 'pts') mo.pts += pts; else if (k === 'rel') mo.rel++; else if (k === 'moe') mo.moe += MM.vault;
     return { k: k, v: v, d: k === 'din' ? din : 0 };
   }
-  function evGive(h, src, why, extra) { // extra (v321): cofre de hat-trick/assistências ou de torneio online; tem teto próprio (EV_MAX_X) e não gasta os 3 cofres normais do evento
+  function evGive(h, src, why, extra) { // devolve o cofre; null = teto de extras do evento; 0 = limite mensal de pisos (cofre perdido) // extra (v321): cofre de hat-trick/assistências ou de torneio online; tem teto próprio (EV_MAX_X) e não gasta os 3 cofres normais do evento
     var E = evEnsure(h); if (!evOn(E) || (extra ? (E.x | 0) >= EV_MAX_X : E.n >= EV_MAX)) return null;
     var c = S.clubs[h.club], T = evTema(E.id), force = E.n === 2 && !E.cos[T.ym] || (T.ult && E.n === 0 && !E.cos[T.ym]); // 3.º cofre do evento (ou o 1.º do último evento do mês) garante o cosmético do mês
-    var pr = evSort(E, c, force), V = { id: 'ev' + E.id + '_' + (++E.nid), ev: E.id, src: src, why: why, k: pr.k, v: pr.v, d: pr.d, ym: T.ym };
+    var pr = evSort(E, c, force, extra); if (!pr) return 0; var V = { id: 'ev' + E.id + '_' + (++E.nid), ev: E.id, src: src, why: why, k: pr.k, v: pr.v, d: pr.d, ym: T.ym };
     if (extra) E.x = (E.x | 0) + 1; else E.n++; E.v.push(V);
     msg(h, '🗄 Cofre do evento ganho', why + ' Ganhaste 1 cofre grátis do evento «' + T.mes + '». Abre-o no <b>Painel</b>, na linha dos cofres do evento (expira 3 dias depois do fim do evento). Os cofres não se compram nem se trocam.', { evv: V.id });
     return V;
@@ -7860,16 +7862,26 @@ var G = (function () {
       // v321: 1 cofre por hat-trick e 1 por cada jogador com 3 assistências (antes só o 1.º do evento contava e os seguintes perdiam-se)
       var gN = {}, aN = {}, got = []; ev.forEach(function (e) { if (e.t !== 'g' || e.side !== s) return; gN[e.p] = (gN[e.p] || 0) + 1; if (e.as != null) aN[e.as] = (aN[e.as] || 0) + 1; });
       Object.keys(gN).forEach(function (id) { if (gN[id] >= 3) got.push('Hat-trick de um dos teus jogadores.'); }); Object.keys(aN).forEach(function (id) { if (aN[id] >= 3) got.push('3 assistências de um dos teus jogadores.'); });
-      got.forEach(function (why) { if (evGive(h, 'ht', why, 1)) E.ht = (E.ht | 0) + 1; });
+      var opp = S.clubs[s ? f.h : f.a]; if (opp && opp.human >= 0) got = []; // v321 (Sofia): sem cofre extra quando os dois clubes são de treinadores (combinável entre amigos)
+      var perdT = 0, perdP = 0; got.forEach(function (why) { var V = evGive(h, 'ht', why, 1); if (V) E.ht = (E.ht | 0) + 1; else if (V === null) perdT++; else perdP++; });
+      if (perdT) msg(h, '🗄 Cofre extra perdido', 'Ganhaste ' + perdT + (perdT > 1 ? ' cofres' : ' cofre') + ' por hat-trick ou assistências, mas o evento já tem ' + EV_MAX_X + ' cofres extra. Volta a haver no próximo evento.');
+      if (perdP) msg(h, '🗄 Cofre extra perdido', 'Este mês já recebeste muitos cofres extra e o limite acabou. Volta a haver no mês que vem.');
     });
   }
   // v321: cofres dos torneios online. O servidor guarda-os (um por hat-trick, 3 assistências ou vitória com 6 ou mais golos de diferença) e o cliente vai buscá-los: it = [{id, why}]. Devolve os ids entregues (o servidor apaga-os); os que o teto do evento recusa ficam para depois.
+  // Devolve { nv: cofres novos entregues agora, ack: ids a confirmar ao servidor, perd: perdidos pelo limite mensal }. Os que o teto do evento recusa ficam por entregar (não entram em ack).
   function evOnline(hIdx, it) {
-    var h = S.humans[hIdx], ok = []; if (!h || !it) return ok;
-    var E = evEnsure(h), seen = E.tj = E.tj || []; if (!evOn(E)) return ok;
-    it.forEach(function (x) { if (!x || !x.id) return; if (seen.indexOf(x.id) >= 0) { ok.push(x.id); return; } if (evGive(h, 'tj', String(x.why || 'Torneio online.').slice(0, 120), 1)) { seen.push(x.id); ok.push(x.id); } });
+    var h = S.humans[hIdx], R = { nv: 0, ack: [], perd: 0, cheio: 0 }; if (!h || !it) return R;
+    var E = evEnsure(h), seen = E.tj = E.tj || []; if (!evOn(E)) return R;
+    it.forEach(function (x) {
+      if (!x || !x.id) return; if (seen.indexOf(x.id) >= 0) { R.ack.push(x.id); return; }
+      var V = evGive(h, 'tj', String(x.why || 'Torneio online.').slice(0, 120), 1);
+      if (V === null) { R.cheio++; return; } seen.push(x.id); R.ack.push(x.id); if (V) R.nv++; else R.perd++;
+    });
     if (seen.length > 300) E.tj = seen.slice(-200);
-    return ok;
+    if (R.perd) msg(h, '🗄 Cofre extra perdido', 'Este mês já recebeste muitos cofres extra e o limite acabou: ' + R.perd + (R.perd > 1 ? ' cofres dos torneios online perderam-se' : ' cofre dos torneios online perdeu-se') + '.');
+    if (R.cheio && !E.tjc) { E.tjc = E.id; msg(h, '🗄 Cofres dos torneios online à espera', 'O evento já tem ' + EV_MAX_X + ' cofres extra. Os que faltam ficam guardados (7 dias) e entram quando houver espaço.'); }
+    return R;
   }
   // v293: cosméticos do mês à vista. Usa-se sempre o mais recente de cada tipo: Selo/Moldura (emblema do clube) e Cor (equipamento). Só estética, calculado do que o treinador já ganhou (h.ev.cos), sem estado novo.
   // v303: os cosméticos ganhos nos cofres vão para o Inventário e só se vestem quando o treinador carrega neles (evEquip). E.nw = ganhos por usar; E.eq = {emb, kit} escolhido. Saves antigos (sem E.eq) continuam com o mais recente de cada tipo.
@@ -9716,7 +9728,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v320'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v321'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11306,7 +11318,7 @@ var EMB = (function () {
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><div class="evb"><div class="evart">' + evVault('s', '') + '</div><div>' +
       '<h3 style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
       (R ? '<div class="evres">' + (RC ? '<img class="evresi" src="cosmeticos/' + esc(RC) + '.webp" alt="" width="64" height="64">' : '') + '<b>🔓 ' + esc(R) + '</b></div>' : '') +
-      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '. Extra (1 por hat-trick ou 3 assistências, e dos torneios online): ' + (Z.x | 0) + ' de ' + Z.maxx + '.</p>' +
+      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '. Extra (hat-tricks, 3 assistências e torneios online): ' + (Z.x | 0) + ' de ' + Z.maxx + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p></div></div>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<p class="dim" style="margin:4px 0 0">Cosméticos do mês (só estética; «×2» = tens o do mesmo mês de dois anos diferentes):</p><div class="evcol">' + col + '</div>' +
@@ -14981,10 +14993,13 @@ var EMB = (function () {
   function onlApi() { return MD.api && MD.api(); }
   // v321: cofres de evento ganhos nos torneios online (hat-trick, 3 assistências ou vitória com 6+ golos de diferença). O servidor guarda-os; aqui entram no solo (G.evOnline) e só depois se pede ao servidor para os apagar (se falhar, repete sem duplicar: o id fica no save).
   function onlCofres(r) {
-    try { var h = H(), api = onlApi(); if (!r || !r.cofres || !r.cofres.length || !h || !api || !api.tojCofresOk) return;
-      var ids = G.evOnline(S().humans.indexOf(h), r.cofres); if (!ids.length) return;
-      rwSave(); api.tojCofresOk(ids).then(function () { }, function () { });
-      toast('🗄 ' + (ids.length > 1 ? ids.length + ' cofres do evento ganhos' : 'Cofre do evento ganho') + ' nos torneios online. Abre-' + (ids.length > 1 ? 'os' : 'o') + ' no Painel.');
+    try { var h = H(), api = onlApi(); if (!r || !h || !api || !api.tojCofresOk || U.mundo || S().mundo) return; // no Mundo Livre o cofre entraria só no aparelho: fica no servidor até jogares a solo
+      var perd = r.perd | 0; if (!(r.cofres && r.cofres.length) && !perd) return;
+      var R = r.cofres && r.cofres.length ? G.evOnline(S().humans.indexOf(h), r.cofres) : { nv: 0, ack: [] };
+      if (perd) toast('🗄 ' + perd + (perd > 1 ? ' cofres dos torneios online perderam-se' : ' cofre dos torneios online perdeu-se') + ': máximo de 2 por dia.', true);
+      if (R.nv || R.ack.length) rwSave(); // só avisa pelos cofres realmente novos (se a confirmação falhar, repete sem avisar outra vez)
+      if (R.ack.length || perd) api.tojCofresOk(R.ack, perd).then(function () { }, function () { });
+      if (R.nv) toast('🗄 ' + (R.nv > 1 ? R.nv + ' cofres do evento ganhos' : 'Cofre do evento ganho') + ' nos torneios online. Abre-' + (R.nv > 1 ? 'os' : 'o') + ' no Painel.');
     } catch (e) { }
   }
   function onlLoad(force) {
@@ -19393,7 +19408,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 321, n: [['🗄', 'Cofres por hat-trick', 'Cada hat-trick (ou 3 assistências) de um jogador teu dá 1 cofre do evento, mesmo que já tenhas ganho outros. Os torneios online também dão cofres: por hat-trick, 3 assistências ou vitória com 6 ou mais golos de diferença sobre uma equipa de IA (máximo 3 por dia). Só podes estar em 3 torneios online ao mesmo tempo.']] },
+  { v: 321, n: [['🗄', 'Cofres por hat-trick', 'Cada hat-trick (ou 3 assistências) de um jogador teu dá 1 cofre do evento, mesmo que já tenhas ganho outros. Os torneios online também dão cofres: por hat-trick, 3 assistências ou vitória com 6 ou mais golos de diferença sobre uma equipa de IA (máximo 2 por dia). Só podes estar em 3 torneios online ao mesmo tempo.']] },
   { v: 320, n: [['🧹', 'Menos menus', 'Os menus «Prémios» e «Histórico» acabaram. A corrida aos prémios está em Estatísticas, e as épocas passadas e as galas estão na Sala de troféus. Os prémios de cada jogador estão na ficha dele, em Carreira.']] },
   { v: 318, n: [['🔭', 'Menos jovens dos olheiros', 'Cada olheiro passa a trazer 2 jovens de três em três meses (antes 6), e a hipótese de aparecer um Lendário é de 1% por jovem. Escolhe com cuidado quem contratas.']] },
   { v: 317, n: [['🛡️', 'Contornos e molduras', 'Os cofres do evento podem dar 50 contornos para o símbolo do clube e 50 molduras para a foto dos jogadores. Vê-os no Inventário: carrega para aplicar (nas molduras escolhes o jogador) ou para retirar.']] },

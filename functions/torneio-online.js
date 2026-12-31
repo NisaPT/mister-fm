@@ -135,7 +135,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   const [iS, pS] = await Promise.all([col('tjoinsc').doc(uid).get(), col('tjopremios').doc(uid).get()]);
   const mine = iS.exists ? iS.data() : {};
   out.premios = ((pS.exists && pS.data().lista) || []).slice(-20).reverse();
-  { const cS = await col('tjocofres').doc(uid).get(), lim = agora - C.CF_VALE_DIAS * 86400e3; out.cofres = ((cS.exists && cS.data().pend) || []).filter((x) => x.em >= lim).slice(0, 20).map((x) => ({ id: x.id, why: x.why })); } // v321: cofres de evento por entregar
+  { const cS = await col('tjocofres').doc(uid).get(), lim = agora - C.CF_VALE_DIAS * 86400e3; out.cofres = ((cS.exists && cS.data().pend) || []).filter((x) => x.em >= lim).slice(0, 20).map((x) => ({ id: x.id, why: x.why })); out.perd = (cS.exists && cS.data().perd) | 0; } // v321: cofres de evento por entregar
   for (const tipo of Object.keys(C.TIPOS)) {
     const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
     const lobbyDoc = ja && ja.lobby ? await col('tjolobby').doc(ja.lobby).get() : null;
@@ -170,9 +170,10 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
 // v321: o solo já recebeu estes cofres: apaga-os da lista por entregar
 exports.tojCofresOk = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), ids = req.data && Array.isArray(req.data.ids) ? req.data.ids.filter((x) => typeof x === 'string').slice(0, 50) : [];
-  if (!ids.length) return { ok: true };
+  const perd = Math.max(0, (req.data && req.data.perd) | 0);
+  if (!ids.length && !perd) return { ok: true };
   const ref = col('tjocofres').doc(uid);
-  await getFirestore().runTransaction(async (tx) => { const s = await tx.get(ref); if (!s.exists) return; const D = s.data(); tx.update(ref, { pend: (D.pend || []).filter((x) => ids.indexOf(x.id) < 0) }); });
+  await getFirestore().runTransaction(async (tx) => { const s = await tx.get(ref); if (!s.exists) return; const D = s.data(); tx.update(ref, { pend: (D.pend || []).filter((x) => ids.indexOf(x.id) < 0), perd: Math.max(0, (D.perd | 0) - perd) }); });
   return { ok: true };
 });
 
@@ -249,8 +250,9 @@ async function jogarEdicao(G, jogo, id, agora) {
       for (const u of Object.keys(ent)) {
         const cs = await tx.get(col('tjocofres').doc(u)), D = cs.exists ? cs.data() : {}, pend = (D.pend || []).filter((x) => x.em >= emRonda - C.CF_VALE_DIAS * 86400e3);
         let n = D.dia === dia ? D.n | 0 : 0;
-        for (const c of ent[u]) { if (n >= C.CF_DIA_MAX || pend.some((x) => x.id === c.id)) continue; pend.push({ id: c.id, why: c.why, em: emRonda }); n++; }
-        cof.push([u, { pend, dia, n }]);
+        let perd = D.perd | 0;
+        for (const c of ent[u]) { if (pend.some((x) => x.id === c.id)) continue; if (n >= C.CF_DIA_MAX) { perd++; continue; } pend.push({ id: c.id, why: c.why, em: emRonda }); n++; } // v321: o que passa o teto diário perde-se, mas o treinador é avisado (perd)
+        cof.push([u, { pend, dia, n, perd }]);
       }
       escritas.forEach((w) => w(tx)); cof.forEach(([u, d]) => tx.set(col('tjocofres').doc(u), d)); return true;
     });
