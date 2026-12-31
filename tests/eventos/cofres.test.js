@@ -38,11 +38,11 @@ test('sorteio selado e abertura única (repetir não dá nada)', () => {
   const bal2 = X.c.bal, r2 = X.G.evOpen(0, v.id); assert.strictEqual(r2.ok, false); assert.strictEqual(X.c.bal, bal2);
   assert.strictEqual(X.G.evInfo(X.h).v.length, 0);
 });
-test('probabilidades por cofre perto de 46/30/15/7/2 % (sem limites)', () => {
-  const X = mk(T0), cont = { din: 0, pts: 0, rel: 0, cos: 0, moe: 0 }, N = 6000; X.G.evInfo(X.h);
+test('probabilidades por cofre perto de 43/28/14/4/9/2 % (sem limites)', () => {
+  const X = mk(T0), cont = { din: 0, pts: 0, rel: 0, cos: 0, cx: 0, moe: 0 }, N = 6000; X.G.evInfo(X.h);
   for (let i = 0; i < N; i++) { const E = X.h.ev; E.n = 0; E.g = 1; E.v = []; E.cos = {}; E.mo = { ym: E.mo.ym, dn: 0, pts: 0, moe: 0, rel: 0 }; E.id = X.G.evNow(); jogo(X); const v = E.v[0]; if (v) cont[v.k]++; }
   const tot = Object.values(cont).reduce((a, b) => a + b, 0), pc = k => 100 * cont[k] / tot;
-  assert.ok(Math.abs(pc('din') - 46) < 3 && Math.abs(pc('pts') - 30) < 3 && Math.abs(pc('rel') - 15) < 2.5 && Math.abs(pc('cos') - 7) < 2 && Math.abs(pc('moe') - 2) < 1.2, JSON.stringify(cont));
+  assert.ok(Math.abs(pc('din') - 43) < 3 && Math.abs(pc('pts') - 28) < 3 && Math.abs(pc('rel') - 14) < 2.5 && Math.abs(pc('cos') - 4) < 2 && Math.abs(pc('cx') - 9) < 2 && Math.abs(pc('moe') - 2) < 1.2, JSON.stringify(cont));
 });
 test('limites mensais: nunca passa de 50 pontos, 2 Relógios, 20 moedas, 1 semana de TV', () => {
   const X = mk(T0); const E0 = X.G.evInfo(X.h); const E = X.h.ev; let rel = 0, pts = 0, moe = 0, dn = 0;

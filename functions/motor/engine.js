@@ -3581,7 +3581,32 @@ var G = (function () {
     { n: 'Noite de Terror', c: '#8b5cf6', cos: 'Cor «Noite»' }, { n: 'Derbi do Mês', c: '#ef4444', cos: 'Moldura «Derbi»' }, { n: 'Natal', c: '#22c55e', cos: 'Selo «Natal»' }
   ];
   // prémios: ordem fixa (a carta que passa o limite sai trocada pela seguinte, sem novo sorteio); p = percentagem
-  var EV_PREM = [{ k: 'din', p: 46, n: 'Dinheiro do clube', ic: '💶' }, { k: 'pts', p: 30, n: 'Pontos de treino', ic: '💪' }, { k: 'rel', p: 15, n: 'Relógio da Construção de 1 dia', ic: '⏱️' }, { k: 'cos', p: 7, n: 'Cosmético do mês', ic: '🎖️' }, { k: 'moe', p: 2, n: 'Moedas Mister (prémio raro)', ic: '🪙' }];
+  var EV_PREM = [{ k: 'din', p: 43, n: 'Dinheiro do clube', ic: '💶' }, { k: 'pts', p: 28, n: 'Pontos de treino', ic: '💪' }, { k: 'rel', p: 14, n: 'Relógio da Construção de 1 dia', ic: '⏱️' }, { k: 'cos', p: 4, n: 'Cosmético do mês', ic: '🎖️' }, { k: 'cx', p: 9, n: 'Contorno do símbolo ou moldura de jogador', ic: '🛡️' }, { k: 'moe', p: 2, n: 'Moedas Mister (prémio raro)', ic: '🪙' }];
+  // v317: 100 cosméticos novos (só estética): 50 contornos para o símbolo do clube (s01 a s50) e 50 molduras para a foto de um jogador (m01 a m50). Ficheiros em cosmeticos/<id>.webp. r = raridade (0 a 4).
+  var CX_RAR = [{ n: 'Comum', w: 10, c: '#aab4c8' }, { n: 'Incomum', w: 6, c: '#6fcf97' }, { n: 'Rara', w: 3, c: '#4aa3ff' }, { n: 'Épica', w: 1.5, c: '#b46bff' }, { n: 'Lendária', w: .6, c: '#f2c94c' }]; // w = peso de CADA item: quanto mais rara a raridade, menos hipótese tem cada item (a % da raridade sai do nº de itens × w, ver abaixo)
+  var CX_S = ['Ouro com Estrela', 'Prata Rebitada', 'Bronze Duplo', 'Ouro Ornamentado', 'Aço Escuro', 'Néon Azul', 'Néon Verde', 'Cobre Rosado', 'Ferro Rebitado', 'Ouro e Prata',
+    'Louros Dourados', 'Louros de Prata', 'Louros Verdes', 'Carvalho e Louro', 'Espigas de Ouro', 'Louros com Estrela', 'Coroa de Espinhos', 'Louros com Laço', 'Louros Alados', 'Louros e Estrelas',
+    'Asas Douradas', 'Asas de Prata', 'Cristais Azuis', 'Fénix de Fogo', 'Asas Celestes', 'Asas Militares', 'Asas de Dragão', 'Asas Velozes', 'Auréola de Estrelas', 'Asas de Anjo',
+    'Coroa e Fita', 'Louros e Três Estrelas', 'Castelo', 'Fita Dourada', 'Taça Real', 'Fita Superior', 'Coroa Real', 'Estrela de Campeão', 'Cavaleiro', 'Coroa Alada',
+    'Chamas', 'Relâmpagos', 'Hexágono Néon', 'Anel Digital', 'Diamante', 'Gelo', 'Blindagem Verde', 'Nó Celta', 'Explosão de Luz', 'Glória Alada'];
+  var CX_M = ['Aço', 'Ouro', 'Bronze', 'Carbono', 'Prata Facetada', 'Prata Rebitada', 'Ouro Negro', 'Cobre Rosa', 'Ferro', 'Aço e Ouro',
+    'Néon Azul', 'Néon Verde', 'Carbono Azul', 'Aço Verde', 'Néon Laranja', 'Néon Duplo', 'Painel Técnico', 'Radar', 'Néon Ciano', 'Néon Esmeralda',
+    'Ouro com Coroa', 'Louros', 'Três Estrelas', 'Asas de Prata', 'Ouro Militar', 'Torre', 'Quatro Estrelas', 'Louros e Fita', 'Asas de Aço', 'Coroa Imperial',
+    'Fogo', 'Tempestade', 'Fogo Verde', 'Cristal de Gelo', 'Brasas', 'Fogo e Raio', 'Diamante', 'Reator', 'Brilho Estelar', 'Lava',
+    'Tecnologia Azul', 'Ouro Estrelado', 'Circuito Verde', 'Asas Turquesa', 'Ouro Real', 'Carbono Verde', 'Aço Azul', 'Escudo de Aço', 'Energia Turquesa', 'Glória Esmeralda'];
+  var CX_RS = '0001011100' + '1111122222' + '2233323233' + '2222323333' + '3333433344', CX_RM = '0000001101' + '1111211211' + '2222222324' + '3333334333' + '2323322234';
+  var CX = [], CX_ID = {};
+  CX_S.forEach(function (n, i) { var x = { id: 's' + (i < 9 ? '0' : '') + (i + 1), t: 'sy', n: 'Contorno «' + n + '»', r: +CX_RS.charAt(i) }; CX.push(x); CX_ID[x.id] = x; });
+  CX_M.forEach(function (n, i) { var x = { id: 'm' + (i < 9 ? '0' : '') + (i + 1), t: 'fr', n: 'Moldura «' + n + '»', r: +CX_RM.charAt(i) }; CX.push(x); CX_ID[x.id] = x; });
+  (function () { var t = 0; CX_RAR.forEach(function (r, i) { r.n_ = CX.filter(function (x) { return x.r === i; }).length; t += r.n_ * r.w; }); CX_RAR.forEach(function (r) { r.p = Math.round(1000 * r.n_ * r.w / t) / 10; r.pi = Math.round(1000 * r.w / t) / 10; }); })(); // p = % da raridade; pi = % de cada item dentro do prémio
+  function cxRar() { var r = rnd() * 100, ri = 0, acc = 0; for (; ri < CX_RAR.length - 1; ri++) { acc += CX_RAR[ri].p; if (r < acc) break; } return ri; } // raridade selada quando o cofre é ganho
+  function cxPick(E, ri) { // ao abrir: um cosmético que ainda não tens dessa raridade; se não houver, o da raridade mais próxima
+    var own = E.cx || {}, i, j, c, L;
+    for (j = 0; j < CX_RAR.length; j++) {
+      c = [ri + j, ri - j]; for (i = 0; i < 2; i++) { if (c[i] < 0 || c[i] >= CX_RAR.length) continue; L = CX.filter(function (x) { return x.r === c[i] && !own[x.id]; }); if (L.length) return L[Math.floor(rnd() * L.length)]; }
+    }
+    return null;
+  }
   var EV_DIN = [[5, 60], [10, 30], [20, 10]], EV_PTS = [[3, 60], [6, 30], [12, 10]], EV_DIN_PISO = 500; // dinheiro em centésimos de semana de TV
   var EV_LIM = { dn: 100, pts: 50, moe: 20, rel: 2 }; // por mês: 1 semana de TV (100 centésimos), 50 pontos, 20 moedas, 2 Relógios
   function evDia() { return Math.floor(Date.now() / 864e5); }
@@ -3608,6 +3633,7 @@ var G = (function () {
       else if (k === 'pts') { ok = mo.pts + pts <= EV_LIM.pts; v = pts; }
       else if (k === 'rel') { ok = mo.rel + 1 <= EV_LIM.rel; v = 1; }
       else if (k === 'cos') { ok = !E.cos[T.ym]; v = 1; }
+      else if (k === 'cx') { ok = Object.keys(E.cx || {}).length < CX.length; v = ok ? cxRar() : 0; }
       else { ok = mo.moe + MM.vault <= EV_LIM.moe; v = MM.vault; }
       if (ok) break;
     }
@@ -3654,6 +3680,11 @@ var G = (function () {
   }
   // v293: cosméticos do mês à vista. Usa-se sempre o mais recente de cada tipo: Selo/Moldura (emblema do clube) e Cor (equipamento). Só estética, calculado do que o treinador já ganhou (h.ev.cos), sem estado novo.
   // v303: os cosméticos ganhos nos cofres vão para o Inventário e só se vestem quando o treinador carrega neles (evEquip). E.nw = ganhos por usar; E.eq = {emb, kit} escolhido. Saves antigos (sem E.eq) continuam com o mais recente de cada tipo.
+  function evFrames(h) { // molduras em uso: só conta o jogador que ainda é do clube; cada moldura só está num jogador
+    var E = h && h.ev, o = {}, seen = {}; if (!E || !E.fr || !E.cx) return o;
+    Object.keys(E.fr).forEach(function (pid) { var id = E.fr[pid], p = S.players[pid]; if (E.cx[id] && CX_ID[id] && p && p.club === h.club && !seen[id]) { o[pid] = id; seen[id] = pid; } });
+    return o;
+  }
   function evCosList(h) {
     var E = h && h.ev, L = []; if (!E || !E.cos) return L;
     Object.keys(E.cos).sort().reverse().forEach(function (ym) {
@@ -3662,20 +3693,44 @@ var G = (function () {
     });
     var eq = E.eq || {}, got = { emb: 0, kit: 0 };
     L.forEach(function (x) { if (eq[x.slot] === x.ym) { x.on = true; got[x.slot] = 1; } });
-    L.forEach(function (x) { if (!got[x.slot] && !x.nw && !eq[x.slot]) { x.on = true; got[x.slot] = 1; } }); // sem escolha: o mais recente já usado
-    return L;
+    L.forEach(function (x) { if (!got[x.slot] && !x.nw && eq[x.slot] === undefined) { x.on = true; got[x.slot] = 1; } }); // sem escolha: o mais recente já usado (retirar guarda '' e acaba com isto)
+    var fr = evFrames(h), byId = {}; Object.keys(fr).forEach(function (pid) { byId[fr[pid]] = pid; });
+    var N = []; CX.forEach(function (x) {
+      if (!E.cx || !E.cx[x.id]) return;
+      var y = { ym: x.id, id: x.id, cx: true, n: x.n, t: x.t === 'sy' ? 'Contorno' : 'Moldura', slot: x.t, r: x.r, rn: CX_RAR[x.r].n, cor: CX_RAR[x.r].c, nw: !!(E.nw && E.nw[x.id]) };
+      if (x.t === 'sy') y.on = eq.sy === x.id; else if (byId[x.id] != null) { y.on = true; y.pid = +byId[x.id]; }
+      N.push(y);
+    });
+    N.sort(function (a, b) { return (b.nw ? 1 : 0) - (a.nw ? 1 : 0) || b.r - a.r || (a.id < b.id ? -1 : 1); });
+    return N.concat(L);
   }
   function evVisual(h) {
-    var o = { emb: null, kit: null };
-    evCosList(h).forEach(function (x) { if (x.on) o[x.slot] = { ym: x.ym, cor: x.cor, n: x.n, t: x.t }; });
-    return o;
+    var o = { emb: null, kit: null, sy: null, fr: {} };
+    evCosList(h).forEach(function (x) { if (x.on && !x.cx) o[x.slot] = { ym: x.ym, cor: x.cor, n: x.n, t: x.t }; else if (x.on && x.slot === 'sy') o.sy = x.id; });
+    o.fr = evFrames(h); return o;
   }
-  function evEquip(hIdx, ym) {
+  function evEquip(hIdx, key, pid) {
     var h = S.humans[hIdx], E = h && h.ev, x = null; if (!E) return { ok: false, txt: 'Não tens cosméticos.' };
-    evCosList(h).forEach(function (y) { if (y.ym === ym) x = y; });
+    evCosList(h).forEach(function (y) { if (y.ym === key) x = y; });
     if (!x) return { ok: false, txt: 'Não tens esse cosmético.' };
-    E.eq = E.eq || {}; E.eq[x.slot] = x.ym; if (E.nw) delete E.nw[x.ym];
-    return { ok: true, txt: x.n + ' ' + (x.slot === 'kit' ? 'já está no equipamento do teu clube.' : 'já está no emblema do teu clube.') };
+    E.eq = E.eq || {};
+    if (x.cx && x.slot === 'fr') {
+      var p = S.players[pid]; if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador do teu plantel.' };
+      E.fr = E.fr || {}; Object.keys(E.fr).forEach(function (q) { if (E.fr[q] === x.id || +q === +pid) delete E.fr[q]; }); E.fr[p.id] = x.id; if (E.nw) delete E.nw[x.id];
+      return { ok: true, txt: x.n + ' já está em ' + pname(p) + '.' };
+    }
+    E.eq[x.slot] = x.ym; if (E.nw) delete E.nw[x.ym];
+    return { ok: true, txt: x.n + ' ' + (x.slot === 'kit' ? 'já está no equipamento do teu clube.' : x.slot === 'sy' ? 'já está à volta do símbolo do teu clube.' : 'já está no emblema do teu clube.') };
+  }
+  function evUnequip(hIdx, key) { // retirar: o cosmético volta ao Inventário (nunca se perde)
+    var h = S.humans[hIdx], E = h && h.ev, x = null; if (!E) return { ok: false, txt: 'Não tens cosméticos.' };
+    evCosList(h).forEach(function (y) { if (y.ym === key) x = y; });
+    if (!x || !x.on) return { ok: false, txt: 'Esse cosmético não está em uso.' };
+    E.eq = E.eq || {};
+    if (x.cx && x.slot === 'fr') { Object.keys(E.fr || {}).forEach(function (q) { if (E.fr[q] === x.id) delete E.fr[q]; }); }
+    else if (x.cx) delete E.eq[x.slot];
+    else E.eq[x.slot] = '';
+    return { ok: true, txt: x.n + ' retirado. Continua no Inventário.' };
   }
   function evInfo(h) {
     var E = evEnsure(h), on = evOn(E), T = evTema(evNow()), F = EV_FMT[T.fmt], din = (S.clubs[h.club] || {}).tv || 0;
@@ -3687,14 +3742,19 @@ var G = (function () {
     var h = S.humans[hIdx], E = h && evEnsure(h), c = h && S.clubs[h.club]; if (!E) return { ok: false, txt: 'Sem clube.' };
     var i = -1; E.v.forEach(function (x, j) { if (x.id === id) i = j; });
     if (i < 0) return { ok: false, txt: 'Este cofre já foi aberto ou expirou.' };
-    var V = E.v.splice(i, 1)[0], inv = invOf(h), txt = '', T = evTema(V.ev);
+    var V = E.v.splice(i, 1)[0], inv = invOf(h), txt = '', T = evTema(V.ev), cid = null;
     if (V.k === 'din') { c.bal += V.v; led(c, 'prize', V.v); txt = 'Entraram ' + money(V.v) + ' no saldo do clube.'; }
     else if (V.k === 'pts') { inv.pts += V.v; txt = V.v + ' pontos de treino no inventário.'; }
     else if (V.k === 'rel') { inv.cd += V.v; txt = 'Tens um Relógio da Construção de 1 dia no inventário.'; }
     else if (V.k === 'cos') { if (!E.cos[V.ym]) { E.cos[V.ym] = 1; E.nw = E.nw || {}; E.nw[V.ym] = 1; } txt = 'Cosmético do mês: ' + EV_MESES[+V.ym.slice(5) - 1].cos + '. Está no Inventário: carrega nele para o usar.'; }
+    else if (V.k === 'cx') {
+      var X = cxPick(E, V.v || 0); E.cx = E.cx || {};
+      if (!X) { inv.pts += 10; txt = 'Já tens todos os cosméticos de contorno e moldura: 10 pontos de treino no inventário.'; V.k = 'pts'; V.v = 10; }
+      else { E.cx[X.id] = 1; E.nw = E.nw || {}; E.nw[X.id] = 1; cid = X.id; txt = X.n + ' (' + CX_RAR[X.r].n + '). Está no Inventário: ' + (X.t === 'sy' ? 'carrega nele para o pôr no símbolo do clube.' : 'carrega nele para escolher o jogador.'); }
+    }
     else { h.mm = mmOf(h) + MM.vault; txt = V.v + ' moedas Mister na Carteira.'; }
     msg(h, '🔓 Cofre aberto: ' + txt, 'Do cofre do evento «' + T.mes + '» saiu: ' + txt);
-    return { ok: true, k: V.k, v: V.v, txt: txt };
+    return { ok: true, k: V.k, v: V.v, txt: txt, cid: cid };
   }
   // usar itens do inventário
   function invPts(hIdx, pid, n) {
@@ -5177,7 +5237,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
