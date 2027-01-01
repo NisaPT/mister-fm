@@ -8,6 +8,9 @@ fs.rmSync(www, { recursive: true, force: true }); fs.mkdirSync(www, { recursive:
 // v265: sons gravados (CC0) em sons/*.mp3
 fs.mkdirSync(path.join(www, 'sons'), { recursive: true });
 fs.readdirSync(path.join(root, 'sons')).filter((f) => /\.mp3$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'sons', f), path.join(www, 'sons', f)));
+// v335: arte do GOLO! em golo/*.webp
+fs.mkdirSync(path.join(www, 'golo'), { recursive: true });
+fs.readdirSync(path.join(root, 'golo')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'golo', f), path.join(www, 'golo', f)));
 // v317: cosméticos dos cofres (contornos de símbolo e molduras de jogador) em cosmeticos/*.webp
 fs.mkdirSync(path.join(www, 'cosmeticos'), { recursive: true });
 fs.readdirSync(path.join(root, 'cosmeticos')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'cosmeticos', f), path.join(www, 'cosmeticos', f)));
