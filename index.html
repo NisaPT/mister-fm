@@ -1628,16 +1628,16 @@ tr.flash td { animation: fxflash 1.6s ease; }
 
 /* ===================== v72: Painel com grelha fixa pela largura real do menu (sem colunas espremidas ao lado) ===================== */
 .nx-home { container: nxhome / inline-size; }
-.nx-home .nx-dash { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-areas: "next" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+.nx-home .nx-dash { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-areas: "next" "tab" "sq" "fin" "msg" "sc" "prz"; }
 .nx-home .h-next { grid-area: next; } .nx-home .h-todo { grid-area: todo; } .nx-home .h-tab { grid-area: tab; } .nx-home .h-sq { grid-area: sq; }
 .nx-home .h-fin { grid-area: fin; } .nx-home .h-msg { grid-area: msg; } .nx-home .h-sc { grid-area: sc; } .nx-home .h-prz { grid-area: prz; }
 .nx-home .nx-dash > .nx-card { display: flex; flex-direction: column; }
 .nx-home .h-next .nxg { flex: 1; align-content: center; }
 @container nxhome (min-width: 640px) {
-  .nx-home .nx-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "next next" "todo tab" "sq fin" "msg sc" "prz prz"; }
+  .nx-home .nx-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "next next" "tab sq" "fin msg" "sc prz"; }
 }
 @container nxhome (min-width: 1000px) {
-  .nx-home .nx-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "next next todo" "tab sq fin" "sc msg prz"; }
+  .nx-home .nx-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "next next tab" "sq fin msg" "sc prz prz"; }
 }
 .nx-home .nx-li > span, .nx-home .nx-li small { overflow-wrap: normal; word-break: normal; }
 .nx-home .nx-li > span { overflow: hidden; text-overflow: ellipsis; }
@@ -2421,9 +2421,9 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 .nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
 /* v176: "O que fazer hoje" (Modo Online) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
 .nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
-.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
-@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }
-@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next todo" "hoje hoje hoje" "tab sq fin" "sc msg prz"; } }
+.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "tab" "sq" "fin" "msg" "sc" "prz"; }
+@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "tab sq" "fin msg" "sc prz"; } }
+@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next tab" "hoje hoje hoje" "sq fin msg" "sc prz prz"; } }
 /* v177: rótulos dos KPI do cabeçalho nunca partem a palavra (Diogo, Painel 390 px) */
 .nx-kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; }
 
@@ -3008,6 +3008,24 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 }
 /* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
 .nx-g-help > .nx-head { display: none; }
+/* v331: loja e inventário em quadradinhos, como os dias do Calendário */
+.shop-items, .invg { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.shop-it, .invt { position: relative; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; min-height: 132px; padding: 10px 8px 8px; text-align: center; border-radius: 12px; border: 1px solid rgba(217, 184, 101, .3); background: #10181f; overflow: hidden; }
+.shop-it { display: flex; } .invt { display: flex; }
+.shop-it:hover:not(:disabled), .invt:hover { border-color: rgba(217, 184, 101, .7); }
+.shop-it .si-ic, .invt .rwic { font-size: 30px; line-height: 1; }
+.shop-it .si-t, .invt .grow { flex: 1 1 auto; align-items: center; width: 100%; }
+.shop-it .si-t b, .invt .grow > b { font-size: 12.5px; line-height: 1.2; }
+.shop-it .si-t small, .invt small { font-size: 10.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-it .si-p { align-self: center; padding: 3px 9px; font-size: 12px; }
+.invt .invn { position: absolute; top: 4px; right: 6px; min-width: 0; font-size: 15px; padding: 0 6px; border-radius: 8px; background: #000a; }
+.invt.none { opacity: .5; }
+.invg .cosg, .invg .cosgg { grid-column: 1 / -1; }
+/* v331 (revisão do Diogo): Painel sem buracos, quadrados todos iguais, títulos alinhados */
+.nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
+.invt small { display: none; }
+.shop-it .si-t b, .invt .grow > b { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
+.shop-it .si-t, .invt .grow { justify-content: flex-start; }
 
 /* v330: em horizontal, a aba Troféus do Clube esconde os 3 números do cabeçalho para ganhar altura */
 @media (orientation: landscape) and (max-height: 520px) { .nx-club.tro .nx-kpis { display: none; } }
@@ -9798,7 +9816,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10675,7 +10693,7 @@ var EMB = (function () {
     home: { t: 'Painel', ic: '🏠', tabs: ['home'], s: [
       { ic: '🏠', t: 'O teu Painel', x: 'É o resumo da semana. Tudo o que precisa da tua atenção aparece aqui, por ordem de importância.', sel: '.nx-head' },
       { ic: '⏭', t: 'Próximo jogo', x: 'Vê o adversário, a data e a competição. Toca no cartão para preparar o jogo.', sel: '.h-next' },
-      { ic: '🔔', t: 'Para fazer', x: 'A lista do que está pendente. Toca numa linha para ir direto ao assunto.', sel: '.h-todo' },
+      { ic: '🔔', t: 'Para fazer', x: 'A lista do que está pendente está no <b>sino</b> 🔔 lá em cima, ao lado do dinheiro. Toca numa linha para ir direto ao assunto.', sel: '.bellb' },
       { ic: '▶', t: 'Avançar', x: 'Passa os dias até ao jogo. No dia do jogo carrega em <b>Jogar jornada</b> e vês o jogo ao vivo, com substituições.', sel: '[data-act=autoday], [data-act=endturn]' }] },
     news: { t: 'Mensagens', ic: '✉️', tabs: ['news'], s: [
       { ic: '✉️', t: 'Mensagens', x: 'A direção, os jogadores e os outros clubes falam contigo aqui.', sel: '.nx-head' },
@@ -12922,7 +12940,7 @@ var EMB = (function () {
   function helpRules() {
     var W = G.WIN_S, V = G.WIN_W;
     return {
-      home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Para fazer', 'toca numa linha'], ['▶', 'Avançar', 'até ao próximo jogo']],
+      home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Sino no topo', 'o que tens para fazer'], ['▶', 'Avançar', 'até ao próximo jogo']],
       news: [['🔵', 'Importantes', 'param o avanço'], ['➡️', 'Atalho', 'cada mensagem tem um']],
       squad: [['🔎', 'Filtros', 'lesionados, contrato, à venda'], ['🪪', 'Ficha', 'toca num jogador'], ['🔤', 'Mudar nome', G.MM.player + ' moedas Mister']],
       tactics: [['📋', 'Trocar', 'toca num lugar'], ['✨', 'Melhor onze', 'faz tudo por ti'], ['⚔️', 'Ofensivo', 'ataca mais, deixa buracos']],
@@ -13153,7 +13171,7 @@ var EMB = (function () {
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
-    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
+    // v331: «Para fazer» já só existe no sino do topo (homeTodo)
     var onc = onlHomeCard(d); if (onc) { w.push(onc); d++; } // v276: aviso dos Torneios online também no Painel (a barra lateral pode estar rolada)
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
@@ -13185,8 +13203,8 @@ var EMB = (function () {
     wc.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week, hsub = subTab('hmSub', 'hj', [['hj'], ['cl'], ['lg']]);
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🧭 ' + esc((c._obj || G.objective(c)).txt), 'info'),
-        nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
-      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', todo.length], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
+        nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold')) +
+      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', 0], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
       '<div class="nx-dash tb' + (hsub === 'hj' && hasHj ? ' hj' : '') + '">' + (hsub === 'hj' ? w : hsub === 'cl' ? wc : wl).join('') + '</div></div>';
   }
 
@@ -19575,6 +19593,10 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 331, n: [['🔔', 'Para fazer só no sino', 'A lista do que tens para fazer saiu do Painel: está no sino, lá em cima, ao lado do dinheiro.'], ['🔲', 'Inventário e loja em quadradinhos', 'Os itens do Inventário e da Loja aparecem agora em quadradinhos, como os dias do Calendário.']] },
+  { v: 329, n: [['📋', 'Tática em abas', 'Na Tática, Mentalidade, Instruções e Sistema estão agora em abas, à direita. Ficou tudo mais arrumado.']] },
+  { v: 328, n: [['❓', 'Ajuda nas Opções', 'A Ajuda passou a ser uma aba das Opções.'], ['🧹', 'Menu Treinadores eliminado', 'Tiraste um menu a menos: o que estava nos Treinadores está agora no Treinador.']] },
+  { v: 323, n: [['🛡️', 'Contorno do símbolo no topo', 'O contorno que escolheres para o símbolo do clube também aparece no cabeçalho.']] },
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
   { v: 330, n: [['🏆', 'Sala de troféus no Clube', 'A Sala de troféus saiu do menu lateral e é agora a aba «Troféus» do Clube, ao lado de Resumo, Estádio e Instalações. Os troféus, as galas e as épocas passadas estão lá.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },

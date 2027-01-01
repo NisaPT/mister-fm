@@ -1,4 +1,4 @@
-var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -875,7 +875,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     home: { t: 'Painel', ic: '🏠', tabs: ['home'], s: [
       { ic: '🏠', t: 'O teu Painel', x: 'É o resumo da semana. Tudo o que precisa da tua atenção aparece aqui, por ordem de importância.', sel: '.nx-head' },
       { ic: '⏭', t: 'Próximo jogo', x: 'Vê o adversário, a data e a competição. Toca no cartão para preparar o jogo.', sel: '.h-next' },
-      { ic: '🔔', t: 'Para fazer', x: 'A lista do que está pendente. Toca numa linha para ir direto ao assunto.', sel: '.h-todo' },
+      { ic: '🔔', t: 'Para fazer', x: 'A lista do que está pendente está no <b>sino</b> 🔔 lá em cima, ao lado do dinheiro. Toca numa linha para ir direto ao assunto.', sel: '.bellb' },
       { ic: '▶', t: 'Avançar', x: 'Passa os dias até ao jogo. No dia do jogo carrega em <b>Jogar jornada</b> e vês o jogo ao vivo, com substituições.', sel: '[data-act=autoday], [data-act=endturn]' }] },
     news: { t: 'Mensagens', ic: '✉️', tabs: ['news'], s: [
       { ic: '✉️', t: 'Mensagens', x: 'A direção, os jogadores e os outros clubes falam contigo aqui.', sel: '.nx-head' },
@@ -3122,7 +3122,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function helpRules() {
     var W = G.WIN_S, V = G.WIN_W;
     return {
-      home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Para fazer', 'toca numa linha'], ['▶', 'Avançar', 'até ao próximo jogo']],
+      home: [['⏭', 'Próximo jogo', 'toca para preparar'], ['🔔', 'Sino no topo', 'o que tens para fazer'], ['▶', 'Avançar', 'até ao próximo jogo']],
       news: [['🔵', 'Importantes', 'param o avanço'], ['➡️', 'Atalho', 'cada mensagem tem um']],
       squad: [['🔎', 'Filtros', 'lesionados, contrato, à venda'], ['🪪', 'Ficha', 'toca num jogador'], ['🔤', 'Mudar nome', G.MM.player + ' moedas Mister']],
       tactics: [['📋', 'Trocar', 'toca num lugar'], ['✨', 'Melhor onze', 'faz tudo por ti'], ['⚔️', 'Ofensivo', 'ataca mais, deixa buracos']],
@@ -3353,7 +3353,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) { var hj = MD.hojeCard(h, c); if (hj) { w.push(hj); hasHj = true; } }
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
-    w.push(nxCard(todo.length ? '<div class="nx-lis">' + todo.join('') + '</div>' : nxEmpty('✅', 'Tudo em ordem', 'Carrega em Avançar quando estiveres pronto.'), { t: 'Para fazer', ic: '🔔', n: todo.length || null, d: d++, cls: 'h-todo' + (hot ? ' hot' : ''), r: U.mundo ? MD.cdPill() : '' }));
+    // v331: «Para fazer» já só existe no sino do topo (homeTodo)
     var onc = onlHomeCard(d); if (onc) { w.push(onc); d++; } // v276: aviso dos Torneios online também no Painel (a barra lateral pode estar rolada)
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
@@ -3385,8 +3385,8 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     wc.push(nxCard('<div class="nx-prz"><span>⚽<b>' + money(pr.goal) + '</b><small>golo</small></span><span>🅰<b>' + money(pr.assist) + '</b><small>assist.</small></span><span>🧤<b>' + money(pr.clean) + '</b><small>sem sofrer</small></span><span>🏆<b>' + money(pr.win) + '</b><small>vitória</small></span><span class="neg">🟨<b>' + money(pr.yel) + '</b><small>amarelo</small></span><span class="neg">🟥<b>' + money(pr.red) + '</b><small>vermelho</small></span></div>', { t: 'Prémios por jogo', ic: '🎁', d: d++, cls: 'h-prz' }));
     var pos = pi + 1, wkInc = s.week, hsub = subTab('hmSub', 'hj', [['hj'], ['cl'], ['lg']]);
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🧭 ' + esc((c._obj || G.objective(c)).txt), 'info'),
-        nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold') + nxKpi('🔔', 'Para fazer', todo.length, hot ? 'hot' : '')) +
-      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', todo.length], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
+        nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold')) +
+      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', 0], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
       '<div class="nx-dash tb' + (hsub === 'hj' && hasHj ? ' hj' : '') + '">' + (hsub === 'hj' ? w : hsub === 'cl' ? wc : wl).join('') + '</div></div>';
   }
 
