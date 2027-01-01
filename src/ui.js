@@ -1,4 +1,4 @@
-var APP_V='v337'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v338'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4217,7 +4217,7 @@ var APP_V='v337'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (TOR) html += '<div class="tor-bar"><span class="grow">🏆 Vale só para os jogos do torneio e não muda a tática do teu jogo a solo.</span><button class="sm" data-act="torcancel">Cancelar</button><button class="pri sm" data-act="torsave">💾 Guardar para o torneio</button></div>';
     html += '<div class="nx-tacg"><section class="nx-card nx-xi" style="--d:1"><header class="nx-ch"><h3><i aria-hidden="true">👕</i>Equipa titular</h3><button class="pri sm" data-act="autoxi">✨ Escolher melhor onze</button></header>' +
       '' + tLegend() + '<div class="pitch">';
-    slots.forEach(function (sn, i) { var xy = slotPos(slots, i); html += '<div class="slot2" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' + tCard(S().players[c.tac.xi[i]], sn, '', sel && sel.t === 'x' && sel.i === i, 'x', i) + '</div>'; });
+    slots.forEach(function (sn, i) { var xy = slotPos(slots, i); html += '<div class="slot2" data-x="' + xy[0] + '" data-y="' + xy[1] + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' + tCard(S().players[c.tac.xi[i]], sn, '', sel && sel.t === 'x' && sel.i === i, 'x', i) + '</div>'; });
     html += '</div>' +
       '<header class="nx-ch nx-bh"><h3><i aria-hidden="true">🪑</i>Banco <span class="nx-n">' + nb + '/9</span></h3></header><div class="bench">';
     for (var k = 0; k < 9; k++) html += tCard(S().players[c.tac.subs[k]], null, '', sel && sel.t === 's' && sel.i === k, 's', k, true);
@@ -4239,7 +4239,74 @@ var APP_V='v337'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (!TOR) { $('#autochk').onchange = function () { c.tac.auto = this.checked; }; $('#livechk').onchange = function () { H().live = this.checked; }; }
     document.querySelectorAll('.ov.tov').forEach(function (o) { o.remove(); });
     if (sel) document.body.insertAdjacentHTML('beforeend', tCands(c, sel));
+    tacFit(); setTimeout(tacFit, 120);
   }
+  // v338: as cartas dos jogadores nunca se sobrepõem no relvado (afasta e, se for preciso, encolhe um pouco) e trocam-se arrastando
+  function tacFit() {
+    var pitch = document.querySelector('.nx-xi .pitch'); if (!pitch) return;
+    var sl = [].slice.call(pitch.querySelectorAll('.slot2')), W = pitch.clientWidth, Hh = pitch.clientHeight; if (!sl.length || !W || !Hh) return;
+    var GAP = 3, s, it, i, j, pos, ok;
+    sl.forEach(function (e) { e.style.transform = ''; });
+    var bw = sl.map(function (e) { return e.offsetWidth; }), bh = sl.map(function (e) { return e.offsetHeight; });
+    for (s = 1; s >= 0.7; s -= 0.05) {
+      var w = bw.map(function (x) { return x * s; }), h = bh.map(function (x) { return x * s; });
+      pos = sl.map(function (e) { return [+e.dataset.x * W / 100, +e.dataset.y * Hh / 100]; });
+      for (it = 0; it < 120; it++) {
+        var moved = false;
+        for (i = 0; i < sl.length; i++) for (j = i + 1; j < sl.length; j++) {
+          var dx = pos[j][0] - pos[i][0], dy = pos[j][1] - pos[i][1], ox = (w[i] + w[j]) / 2 + GAP - Math.abs(dx), oy = (h[i] + h[j]) / 2 + GAP - Math.abs(dy);
+          if (ox <= 0 || oy <= 0) continue;
+          moved = true;
+          if (ox <= oy) { var sx = dx === 0 ? (i % 2 ? 1 : -1) : (dx > 0 ? 1 : -1); pos[i][0] -= sx * ox / 2; pos[j][0] += sx * ox / 2; }
+          else { var sy = dy === 0 ? 1 : (dy > 0 ? 1 : -1); pos[i][1] -= sy * oy / 2; pos[j][1] += sy * oy / 2; }
+        }
+        for (i = 0; i < sl.length; i++) { pos[i][0] = Math.max(w[i] / 2, Math.min(W - w[i] / 2, pos[i][0])); pos[i][1] = Math.max(h[i] / 2, Math.min(Hh - h[i] / 2, pos[i][1])); }
+        if (!moved) break;
+      }
+      ok = true;
+      for (i = 0; i < sl.length && ok; i++) for (j = i + 1; j < sl.length; j++) if ((w[i] + w[j]) / 2 - Math.abs(pos[j][0] - pos[i][0]) > 0.5 && (h[i] + h[j]) / 2 - Math.abs(pos[j][1] - pos[i][1]) > 0.5) { ok = false; break; }
+      if (ok) break;
+    }
+    s = Math.max(0.7, Math.min(1, s));
+    sl.forEach(function (e, k) { e.style.left = (pos[k][0] / W * 100) + '%'; e.style.top = (pos[k][1] / Hh * 100) + '%'; e.style.transform = s < 0.999 ? 'translate(-50%,-50%) scale(' + s.toFixed(2) + ')' : ''; });
+  }
+  (function () {
+    var rt = 0, f = function () { clearTimeout(rt); rt = setTimeout(tacFit, 80); };
+    window.addEventListener('resize', f); window.addEventListener('orientationchange', f);
+    var dr = null, swallow = 0;
+    function tgt(x, y) { var e = document.elementFromPoint(x, y); return e && e.closest ? e.closest('.nx-xi .pcard[data-act="tslot"]') : null; }
+    function clean() { document.querySelectorAll('.tdrop').forEach(function (e) { e.classList.remove('tdrop'); }); if (dr) { if (dr.g) dr.g.remove(); dr.card.classList.remove('tdrag-src'); } document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', cn); dr = null; }
+    function mv(e) {
+      if (!dr || e.pointerId !== dr.id) return;
+      if (!dr.g) {
+        if (Math.abs(e.clientX - dr.x) + Math.abs(e.clientY - dr.y) < 10) return;
+        var r = dr.card.getBoundingClientRect(), g = dr.card.cloneNode(true); g.className += ' tdrag-g'; g.style.width = r.width + 'px'; g.removeAttribute('data-act');
+        document.body.appendChild(g); dr.g = g; dr.w = r.width; dr.h = r.height; dr.card.classList.add('tdrag-src');
+      }
+      e.preventDefault(); dr.g.style.left = (e.clientX - dr.w / 2) + 'px'; dr.g.style.top = (e.clientY - dr.h / 2) + 'px';
+      var t = tgt(e.clientX, e.clientY); document.querySelectorAll('.tdrop').forEach(function (x) { if (x !== t) x.classList.remove('tdrop'); }); if (t && t !== dr.card) t.classList.add('tdrop');
+    }
+    function up(e) {
+      if (!dr || e.pointerId !== dr.id) return;
+      var d = dr, t = d.g ? tgt(e.clientX, e.clientY) : null, moved = !!d.g; clean();
+      if (!moved) return;
+      swallow = Date.now() + 400;
+      if (!t || t === d.card) return;
+      var c = tacClub(), a = { t: d.card.dataset.t, i: +d.card.dataset.i }, b = { t: t.dataset.t, i: +t.dataset.i }, pa = tAt(c, a), pb = tAt(c, b), S_ = S().players;
+      var bad = function (id) { var p = id != null && id >= 0 ? S_[id] : null; return p && (p.inj > 0 || p.sus > 0) ? p : null; }, inA = b.t === 'x' ? bad(pa) : null, inB = a.t === 'x' ? bad(pb) : null;
+      if (inA || inB) { var q = inA || inB; toast(G.pname(q) + ' não pode jogar (' + (q.inj > 0 ? 'lesionado' : 'castigado') + ').', true); return; }
+      if (a.t === 'x' && (pb == null || pb < 0) && b.t === 'x') { toast('Arrasta para cima de um jogador, ou escolhe primeiro um suplente para este lugar.', true); return; }
+      tSwap(c, b, pa); U.tsel = null; if (!U.tor) autosaveSoon(); rerender();
+    }
+    function cn(e) { clean(); }
+    document.addEventListener('pointerdown', function (e) {
+      if (dr || (e.button || 0) !== 0 || !e.isPrimary) return;
+      var card = e.target.closest && e.target.closest('.nx-xi .pcard[data-act="tslot"]'); if (!card || card.classList.contains('empty') || document.querySelector('.ov.tov')) return;
+      dr = { card: card, id: e.pointerId, x: e.clientX, y: e.clientY, g: null };
+      document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', cn);
+    }, true);
+    document.addEventListener('click', function (e) { if (Date.now() < swallow) { e.stopPropagation(); e.preventDefault(); swallow = 0; } }, true);
+  })();
 
   // ---------- jogos ----------
   // v63: o calendário mostra também a época por semanas (mercado, pausas para seleções, torneios de juniores) e a data de cada jogo
