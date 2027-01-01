@@ -3077,9 +3077,9 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .boom.go .gsp { animation: gspark 2.2s ease-out both; }
 @keyframes gspark { 0% { opacity: 0; transform: scale(.85); } 14% { opacity: .75; transform: scale(1); } 55% { opacity: .6; transform: translateY(-3%) scale(1.04); } 100% { opacity: 0; transform: translateY(-8%) scale(1.1); } }
 .boom .gg { position: relative; }
-.boom .gplk { position: relative; width: 92%; margin: -7% auto 0; }
+.boom .gplk { position: relative; width: 78%; margin: -7% auto 0; }
 .boom .gplk img.pl { width: 100%; }
-.boom .gplk .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 17%; padding-right: 8%; gap: 0; font: 800 7cqw/1 var(--fd); font-size: clamp(16px, 7cqw, 50px); color: #fff3d0; text-shadow: 0 2px 0 #3a1d02, 0 0 8px rgba(0, 0, 0, .7); white-space: nowrap; overflow: hidden; }
+.boom .gplk .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 17%; padding-right: 8%; gap: 0; font: 800 6cqw/1 var(--fd); font-size: clamp(15px, 6cqw, 43px); color: #fff3d0; text-shadow: 0 2px 0 #3a1d02, 0 0 8px rgba(0, 0, 0, .7); white-space: nowrap; overflow: hidden; }
 .boom .gplk .gtx span { overflow: hidden; text-overflow: ellipsis; }
 .boom .gplk img.bl { position: absolute; left: 4.5%; top: 50%; width: 10%; transform: translateY(-50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
 .boom .gas { position: relative; width: 66%; margin: -1% auto 0; }
@@ -16352,8 +16352,11 @@ var EMB = (function () {
     var m = e.target.closest && e.target.closest('#mn'); if (!m) return; var n = Date.now(); pfTaps = pfTaps.filter(function (x) { return n - x < 3000; }); pfTaps.push(n);
     if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
   });
+  // v335: pré-carrega a arte do golo ao abrir o jogo em direto (rede lenta: a arte não aparece depois do nome)
+  var goloPre = 0;
+  function goloPreload() { if (goloPre) return; goloPre = 1; ['faiscas-camada', 'golo-dourado', 'golo-adversario-prata-vermelho', 'placa-marcador-dourada', 'placa-marcador-adversario', 'placa-assistente', 'icone-bola', 'icone-bota'].forEach(function (f) { try { new Image().src = 'golo/' + f + '.webp'; } catch (e) { } }); }
   function startLoop() {
-    var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
+    goloPreload(); var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
     L.raf = requestAnimationFrame(frame);
   }

@@ -6475,8 +6475,11 @@ var APP_V='v335'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var m = e.target.closest && e.target.closest('#mn'); if (!m) return; var n = Date.now(); pfTaps = pfTaps.filter(function (x) { return n - x < 3000; }); pfTaps.push(n);
     if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
   });
+  // v335: pré-carrega a arte do golo ao abrir o jogo em direto (rede lenta: a arte não aparece depois do nome)
+  var goloPre = 0;
+  function goloPreload() { if (goloPre) return; goloPre = 1; ['faiscas-camada', 'golo-dourado', 'golo-adversario-prata-vermelho', 'placa-marcador-dourada', 'placa-marcador-adversario', 'placa-assistente', 'icone-bola', 'icone-bota'].forEach(function (f) { try { new Image().src = 'golo/' + f + '.webp'; } catch (e) { } }); }
   function startLoop() {
-    var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
+    goloPreload(); var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
     L.raf = requestAnimationFrame(frame);
   }
