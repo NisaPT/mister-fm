@@ -17,6 +17,8 @@ const { chromium } = require('playwright');
     ok(nb.right <= nw.left + 1 && nb.width > 0, `${w}: sino à esquerda do dinheiro`);
     const ic = await p.$eval('.rb .ni img, .rb .ni', e => e.getBoundingClientRect().height); ok(ic >= (w > 1000 ? 30 : 24), `${w}: ícone do menu com ${ic.toFixed(0)}px`);
     const cnt = await p.$eval('.bellb', e => +(e.textContent.trim() || 0)); console.log('itens', cnt);
+    const hb = await p.$eval('.bellb', e => e.getBoundingClientRect().height), hw = await p.$eval('.walchip', e => e.getBoundingClientRect().height); ok(Math.abs(hb - hw) <= 6, `${w}: altura do sino ${hb.toFixed(0)} ~ chip ${hw.toFixed(0)}`);
+    for (const n of [0, 5, 12, 150]) { await p.evaluate(n => { const b = document.querySelector('.bellb'); b.querySelector('.badge')?.remove(); if (n) { const s = document.createElement('span'); s.className = 'badge' + (n > 9 ? ' b2' : ''); s.textContent = n > 99 ? '99+' : n; b.appendChild(s); } }, n); const r = await p.$eval('.bellb', e => { const b = e.querySelector('.badge'); const a = e.getBoundingClientRect(), c = b && b.getBoundingClientRect(); return { a, c }; }); ok(!r.c || (r.c.height === 16 && r.c.right <= r.a.right + 7), `${w}: círculo com ${n} tarefas ok`); if (n === 12) await p.locator('.top2').screenshot({ path: `/tmp/v325-b12-${w}.png` }); }
     await p.screenshot({ path: `/tmp/v325-topo-${w}.png` });
     await p.click('.bellb'); await p.waitForSelector('.bellov');
     const n = await p.$$eval('.bellov .nx-li', l => l.length); ok(n === cnt, `${w}: lista tem ${n} linhas = contador ${cnt}`);

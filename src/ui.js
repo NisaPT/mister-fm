@@ -2749,7 +2749,7 @@ var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v325: sino de tarefas no topo: o mesmo conteúdo do cartão «Para fazer» do Painel; tocar numa linha vai direto ao assunto
   function bellBtn() {
     var n = 0, hot = 0; try { var T = homeTodo(); n = T.todo.length; hot = T.hot; } catch (e) { }
-    return '<button class="bellb' + (n ? ' has' : '') + (hot ? ' hot' : '') + '" data-act="bell" title="Para fazer" aria-label="Para fazer: ' + n + '"><i aria-hidden="true">🔔</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
+    return '<button class="bellb' + (n ? ' has' : '') + (hot ? ' hot' : '') + '" data-act="bell" title="Para fazer" aria-label="Para fazer"><i aria-hidden="true">🔔</i>' + (n ? '<span class="badge' + (n > 9 ? ' b2' : '') + '">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</button>';
   }
   function openBell() {
     closeOv();
