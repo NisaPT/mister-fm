@@ -2999,3 +2999,5 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
   .nx-tacr .nx-tabs.sb button { padding: 2px 3px; gap: 4px; font-size: 11px; } .nx-tacr .nx-tabs.sb button i { font-size: 13px; } .nx-tacr .nx-tabs.sb button span { white-space: nowrap; overflow: visible; text-overflow: clip; }
   .nx-tac .nx-ins .nx-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nx-tac .nx-ins .nx-seg button { font-size: 11px; padding: 0 3px; white-space: nowrap; }
 }
+/* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
+.nx-g-help > .nx-head { display: none; }
