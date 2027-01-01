@@ -1,4 +1,4 @@
-var APP_V='v328'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v329'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4179,13 +4179,15 @@ var APP_V='v328'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     for (var k = 0; k < 9; k++) html += tCard(S().players[c.tac.subs[k]], null, '', sel && sel.t === 's' && sel.i === k, 's', k, true);
     html += '</div></section>';
     var forms = Object.keys(G.FORMATIONS), groups = [['Linha de 3', function (f) { return f[0] === '3'; }], ['Linha de 4', function (f) { return f[0] === '4'; }], ['Linha de 5', function (f) { return f[0] === '5'; }]];
-    html += nxCard(groups.map(function (g) { return '<div class="nx-fg"><small>' + g[0] + '</small><div class="nx-forms">' + forms.filter(g[1]).map(function (f) { return '<button class="nx-form' + (f === c.tac.form ? ' on' : '') + (/Extremos|Falso|Alas|Largo|2-1-3|1-3-2/.test(f) ? ' w' : '') + '" data-act="form" data-f="' + esc(f) + '" aria-pressed="' + (f === c.tac.form) + '">' + esc(f) + '</button>'; }).join('') + '</div></div>'; }).join('') +
-      '', { t: 'Sistema', ic: '🧩', d: 2, cls: 'nx-sys' });
-    html += '<div class="nx-tacr">'; // v74: o Sistema fica por baixo dos suplentes, a toda a largura; Mentalidade, Instruções e Opções sobem para o lado do relvado
-    html += nxCard(nxSeg('ment', c.tac.ment, Object.keys(G.MENT).map(function (k) { return [k, G.MENT[k].n]; }), 'Mentalidade').replace(/data-k="/g, 'data-m="') +
-      '<div class="nx-str">' + ['Defesa', 'Meio-campo', 'Ataque'].map(function (l, i) { var v = [st.d, st.m, st.a][i]; return '<div><span>' + l + '</span><div class="nx-bar"><i style="width:' + Math.min(100, v / 1.8) + '%"></i></div><b>' + Math.round(v / 2) + '</b></div>'; }).join('') + '</div>', { t: 'Mentalidade', ic: '🧠', d: 3 });
-    html += nxCard('<div class="nx-ins">' + Object.keys(G.INS).map(function (k) { var I = G.INS[k], cur = (c.tac.ins || G.INS_DEF)[k]; return '<div class="nx-fld"><span>' + I.n + '</span>' + nxSeg('ins', cur, I.o.map(function (o, i) { return [i, o]; }), I.n).replace(/data-k="(\d+)"/g, 'data-k="' + k + '" data-v="$1"') + '</div>'; }).join('') + '</div>' +
-      '', { t: 'Instruções de equipa', ic: '📣', d: 4 });
+    var pSys = nxCard(groups.map(function (g) { return '<div class="nx-fg"><small>' + g[0] + '</small><div class="nx-forms">' + forms.filter(g[1]).map(function (f) { return '<button class="nx-form' + (f === c.tac.form ? ' on' : '') + (/Extremos|Falso|Alas|Largo|2-1-3|1-3-2/.test(f) ? ' w' : '') + '" data-act="form" data-f="' + esc(f) + '" aria-pressed="' + (f === c.tac.form) + '">' + esc(f) + '</button>'; }).join('') + '</div></div>'; }).join('') +
+      '', { cls: 'nx-sys' });
+    var pMent = nxCard(nxSeg('ment', c.tac.ment, Object.keys(G.MENT).map(function (k) { return [k, G.MENT[k].n]; }), 'Mentalidade').replace(/data-k="/g, 'data-m="') +
+      '<div class="nx-str">' + ['Defesa', 'Meio-campo', 'Ataque'].map(function (l, i) { var v = [st.d, st.m, st.a][i]; return '<div><span>' + l + '</span><div class="nx-bar"><i style="width:' + Math.min(100, v / 1.8) + '%"></i></div><b>' + Math.round(v / 2) + '</b></div>'; }).join('') + '</div>', { cls: 'nx-tp' });
+    var pIns = nxCard('<div class="nx-ins">' + Object.keys(G.INS).map(function (k) { var I = G.INS[k], cur = (c.tac.ins || G.INS_DEF)[k]; return '<div class="nx-fld"><span>' + I.n + '</span>' + nxSeg('ins', cur, I.o.map(function (o, i) { return [i, o]; }), I.n).replace(/data-k="(\d+)"/g, 'data-k="' + k + '" data-v="$1"') + '</div>'; }).join('') + '</div>' +
+      '', { cls: 'nx-tp' });
+    // v326: Mentalidade, Instruções e Sistema são abas (U.tacSub) na coluna da direita; Opções fica por baixo
+    var tsub = subTab('tacSub', 'ment', [['ment'], ['ins'], ['sys']]);
+    html += '<div class="nx-tacr">' + subBar('tacsub', tsub, [['ment', 'Mentalidade', '🧠', 0], ['ins', 'Instruções', '📣', 0], ['sys', 'Sistema', '🧩', 0]]) + (tsub === 'ment' ? pMent : tsub === 'ins' ? pIns : pSys);
     if (!TOR) html += nxCard('<label class="nx-sw"><input type="checkbox" id="autochk"' + (c.tac.auto ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Escolher a equipa automaticamente antes de cada jogo</span></label>' +
       '<label class="nx-sw"><input type="checkbox" id="livechk"' + (H().live ? ' checked' : '') + '><span class="nx-tg" aria-hidden="true"></span><span>Ver os meus jogos ao vivo (com relato)</span></label>', { t: 'Opções', ic: '⚙️', d: 5 });
     html += '</div></div></div>';
@@ -7227,6 +7229,7 @@ var APP_V='v328'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlsub': U.onlSub = d.s; render(); break;
       case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
+      case 'tacsub': U.tacSub = d.s; render(); break;
       case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
       case 'hmsub': U.hmSub = d.s; render(); break;
       case 'clsub': U.clSub = d.s; render(); break;

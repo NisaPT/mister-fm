@@ -1576,9 +1576,9 @@ tr.flash td { animation: fxflash 1.6s ease; }
 
 /* ===================== v70: Tática com os componentes nx-* ===================== */
 .nx-tacg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.nx-tacg { grid-template-areas: 'xi r' 'sy sy'; } .nx-tacg > .nx-xi { grid-area: xi; } .nx-tacg > .nx-sys { grid-area: sy; } .nx-tacg > .nx-tacr { grid-area: r; }
+.nx-tacg { grid-template-areas: 'xi r'; } .nx-tacg > .nx-xi { grid-area: xi; } .nx-tacg > .nx-tacr { grid-area: r; }
 .nx-tacr { display: grid; gap: 12px; min-width: 0; }
-@media (max-width: 900px) { .nx-tacg { grid-template-columns: 1fr; grid-template-areas: 'xi' 'sy' 'r'; } }
+@media (max-width: 900px) { .nx-tacg { grid-template-columns: 1fr; grid-template-areas: 'xi' 'r'; } }
 /* v74: no PC o relvado fica um pouco mais baixo e o banco numa só linha, para a Equipa titular acabar à altura da coluna da direita */
 @media (min-width: 901px) and (min-height: 521px) { .nx-xi .pitch { max-width: 480px; } .nx-xi .bench { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 .nx-xi .nx-ch { flex-wrap: wrap; } .nx-xi .nx-ch .pri { margin-left: auto; }
@@ -1600,7 +1600,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 @media (max-width: 520px) { .nx-tac .nx-seg { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); } }
 .nx-xi .pitch { margin-left: auto; margin-right: auto; } .nx-xi .legend { justify-content: center; }
 @media (orientation: landscape) and (max-height: 520px) {
-  .nx-tacg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: 'xi r' 'sy r'; gap: 10px; }
+  .nx-tacg { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: 'xi r'; gap: 10px; }
   .nx-xi { padding: 10px; } .nx-xi > .nx-sub { display: none; } .nx-xi .nx-ch h3 { font-size: 14px; } .nx-xi .nx-ch h3 > i { display: none; }
   .nx-tac .nx-card { padding: 10px; } .nx .nx-form { min-height: 30px; padding: 0 9px; font-size: 11.5px; }
 }
@@ -2992,5 +2992,12 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .bellm h2 { margin: 0 0 8px; } .bellm .x { position: absolute; top: 6px; right: 6px; }
 .bellm .nx-li { cursor: pointer; }
 
+/* v326: abas Mentalidade | Instruções | Sistema na Tática; o Sistema ocupa agora a coluna da direita */
+.nx-tacr > .nx { width: 100%; } .nx-tacr .nx-tabs.sb { margin-bottom: 0; max-width: none; }
+/* v326 (Diogo): em ecrãs pequenos as abas da Tática têm letra menor e os segmentos ficam sempre em 3 colunas */
+@media (max-width: 700px) {
+  .nx-tacr .nx-tabs.sb button { padding: 2px 3px; gap: 4px; font-size: 11px; } .nx-tacr .nx-tabs.sb button i { font-size: 13px; } .nx-tacr .nx-tabs.sb button span { white-space: nowrap; overflow: visible; text-overflow: clip; }
+  .nx-tac .nx-ins .nx-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nx-tac .nx-ins .nx-seg button { font-size: 11px; padding: 0 3px; white-space: nowrap; }
+}
 /* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
 .nx-g-help > .nx-head { display: none; }
