@@ -2949,7 +2949,7 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var m = $('#main'); U.lateBar = '';
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, family: tabFamily, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
-    var gb = grpBar() || U.lateBar; if (gb) m.insertAdjacentHTML('afterbegin', gb);
+    var gb = grpBar(), hd = !gb && U.lateBar && m.querySelector('.nx-head'); if (hd) hd.insertAdjacentHTML('afterend', U.lateBar); else if (gb || U.lateBar) m.insertAdjacentHTML('afterbegin', gb || U.lateBar); // Torneios online: a faixa grande do título fica antes das abas
     try { var ron = document.querySelector('.rail2 .rb.on'), rl = ron && ron.parentNode.parentNode; if (rl && rl.scrollHeight > rl.clientHeight) { var rr = ron.getBoundingClientRect(), lr = rl.getBoundingClientRect(); if (rr.bottom > lr.bottom) rl.scrollTop += rr.bottom - lr.bottom + 6; else if (rr.top < lr.top) rl.scrollTop -= lr.top - rr.top + 6; } } catch (e) { } // v280: o separador ativo fica sempre à vista no menu lateral
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave(); mmFx(h);
@@ -4938,7 +4938,7 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function nxEmpty(ic, t, txt, btn) { return '<div class="nx-empty"><i aria-hidden="true">' + ic + '</i><b>' + t + '</b><small>' + txt + '</small>' + (btn || '') + '</div>'; }
   // v313: barra de abas (estilo Treinador) com n colunas e aba guardada em U[key]; devolve a aba válida
   function subTab(key, def, L) { var v = U[key] || def; if (!L.some(function (x) { return x[0] === v; })) v = def; return v; }
-  function subBar(act, cur, L) { return '<div class="nx">' + nxTabs(act, cur, L).replace('class="nx-tabs"', 'class="nx-tabs t' + L.length + '"') + '</div>'; }
+  function subBar(act, cur, L) { return '<div class="nx">' + nxTabs(act, cur, L).replace('class="nx-tabs"', 'class="nx-tabs sb t' + L.length + '"') + '</div>'; }
   function nxTabs(act, cur, L) { return '<nav class="nx-tabs" aria-label="Secções">' + L.map(function (x, i) { return '<button class="' + (x[0] === cur ? 'on' : '') + '" data-act="' + act + '" data-s="' + x[0] + '" aria-current="' + (x[0] === cur ? 'page' : 'false') + '" style="--d:' + i + '"><i aria-hidden="true">' + x[2] + '</i><span>' + x[1] + '</span>' + (x[3] ? '<em>' + x[3] + '</em>' : '') + '</button>'; }).join('') + '</nav>'; }
   function nxHead(ic, t, sub, pills, kpis) { return '<div class="nx-head"><div class="nx-ht"><i aria-hidden="true">' + ic + '</i><div><h2>' + t + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="grow"></span>' + (pills || '') + '</div>' + (kpis ? '<div class="nx-kpis">' + kpis + '</div>' : '') + '</div>'; }
   function nxTags(p) {
