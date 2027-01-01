@@ -6543,10 +6543,10 @@ var APP_V='v334'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var bm = $('#boom'); if (!bm || !e) return;
     var P = S() && S().players || {}, nm = function (id) { var p = id != null && P[id]; return p ? esc(G.pname(p)) : ''; };
     var sd = M.side[e.s], against = !!(sd && sd.human < 0 && M.side[1 - e.s] && M.side[1 - e.s].human >= 0), sp = '';
-    for (var i = 0; i < 14; i++) sp += '<i style="--a:' + Math.round(i * 360 / 14 + (i % 3) * 7) + 'deg;--d:' + (46 + (i * 37) % 40) + '%;--s:' + (3 + (i * 5) % 5) + 'px;--t:' + (i % 4) * .06 + 's"></i>';
+    for (var i = 0; i < 30; i++) sp += '<i style="--a:' + Math.round(i * 360 / 30 + (i % 3) * 5) + 'deg;--d:' + (46 + (i * 37) % 50) + '%;--s:' + (4 + (i * 5) % 7) + 'px;--t:' + (i % 4) * .06 + 's"></i>';
     var a = nm(e.p), b = nm(e.q);
     bm.className = 'boom' + (against ? ' ag' : '');
-    bm.innerHTML = '<div class="gsp">' + sp + '</div><b class="gt">GOLO!</b>' + (a ? '<div class="gsc"><span aria-hidden="true">⚽</span>' + a + '</div>' : '') + (a && b ? '<div class="gas"><span aria-hidden="true">👟</span>' + b + '</div>' : '');
+    bm.innerHTML = '<div class="gsp">' + sp + '</div><b class="gt">GOLO!</b>' + (a ? '<div class="gsc"><span class="gbl" aria-hidden="true">⚽</span>' + a + '</div>' : '') + (a && b ? '<div class="gas"><span aria-hidden="true">👟</span>' + b + '</div>' : '');
     void bm.offsetWidth; bm.classList.add('go');
     clearTimeout(bm._t); bm._t = setTimeout(function () { bm.classList.remove('go'); }, 2600);
   }
