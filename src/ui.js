@@ -1,4 +1,4 @@
-var APP_V='v334'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v335'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6475,8 +6475,11 @@ var APP_V='v334'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var m = e.target.closest && e.target.closest('#mn'); if (!m) return; var n = Date.now(); pfTaps = pfTaps.filter(function (x) { return n - x < 3000; }); pfTaps.push(n);
     if (pfTaps.length >= 5) { pfTaps = []; U.perfOn = !U.perfOn; if (U.live) U.live.pf = null; if (!U.perfOn && pfOv) { pfOv.remove(); pfOv = null; } toast(U.perfOn ? 'Diagnóstico de fluidez ligado. No fim do jogo toca em Copiar.' : 'Diagnóstico desligado.'); }
   });
+  // v335: pré-carrega a arte do golo ao abrir o jogo em direto (rede lenta: a arte não aparece depois do nome)
+  var goloPre = 0;
+  function goloPreload() { if (goloPre) return; goloPre = 1; ['faiscas-camada', 'golo-dourado', 'golo-adversario-prata-vermelho', 'placa-marcador-dourada', 'placa-marcador-adversario', 'placa-assistente', 'icone-bola', 'icone-bota'].forEach(function (f) { try { new Image().src = 'golo/' + f + '.webp'; } catch (e) { } }); }
   function startLoop() {
-    var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
+    goloPreload(); var L = U.live; L.run = true; L.timer = true; L.lt = 0; if (window.MisterSom) MisterSom.crowd(true); if (L.raf) cancelAnimationFrame(L.raf);
     if (L.ball && L.ents && !L.ball.own && !L.ball.fl && !L.script) kickoffBall(L.needKick != null ? L.needKick : 0); L.needKick = null;
     L.raf = requestAnimationFrame(frame);
   }
@@ -6544,9 +6547,11 @@ var APP_V='v334'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var P = S() && S().players || {}, nm = function (id) { var p = id != null && P[id]; return p ? esc(G.pname(p)) : ''; };
     var sd = M.side[e.s], against = !!(sd && sd.human < 0 && M.side[1 - e.s] && M.side[1 - e.s].human >= 0), sp = '';
     for (var i = 0; i < 30; i++) sp += '<i style="--a:' + Math.round(i * 360 / 30 + (i % 3) * 5) + 'deg;--d:' + (46 + (i * 37) % 50) + '%;--s:' + (4 + (i * 5) % 7) + 'px;--t:' + (i % 4) * .06 + 's"></i>';
-    var a = nm(e.p), b = nm(e.q);
+    var a = nm(e.p), b = nm(e.q), ad = against ? 'adversario' : 'dourada';
     var L = U.live; bm.className = 'boom' + (against ? ' ag' : '');
-    bm.innerHTML = '<div class="gsp">' + sp + '</div><b class="gt">GOLO!</b>' + (a ? '<div class="gsc"><span class="gbl" aria-hidden="true">⚽</span>' + a + '</div>' : '') + (a && b ? '<div class="gas"><span aria-hidden="true">👟</span>' + b + '</div>' : '');
+    bm.innerHTML = '<div class="gw"><img class="gsp" src="golo/faiscas-camada.webp" alt="" draggable="false"><img class="gg" src="golo/' + (against ? 'golo-adversario-prata-vermelho' : 'golo-dourado') + '.webp" alt="" draggable="false">' +
+      (a ? '<div class="gplk"><img class="pl" src="golo/placa-marcador-' + ad + '.webp" alt="" draggable="false"><img class="bl" src="golo/icone-bola.webp" alt="" draggable="false"><div class="gtx"><span>' + a + '</span></div></div>' : '') +
+      (a && b ? '<div class="gas"><img class="pl" src="golo/placa-assistente.webp" alt="" draggable="false"><img class="bt" src="golo/icone-bota.webp" alt="" draggable="false"><div class="gtx"><span>' + b + '</span></div></div>' : '') + '</div>';
     void bm.offsetWidth; bm.classList.add('go'); if (L) L.gb = { cls: bm.className, html: bm.innerHTML, t0: Date.now() };
     clearTimeout(goalT); goalT = setTimeout(function () { var x = $('#boom'); if (x) x.classList.remove('go'); if (L) L.gb = null; }, 2600);
   }
