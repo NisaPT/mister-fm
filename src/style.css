@@ -2991,3 +2991,6 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .bellm { width: min(520px, 94vw); max-height: min(80vh, 100% - 16px); overflow: auto; position: relative; }
 .bellm h2 { margin: 0 0 8px; } .bellm .x { position: absolute; top: 6px; right: 6px; }
 .bellm .nx-li { cursor: pointer; }
+
+/* v327: em horizontal a Ajuda não mostra a faixa do título (ganha altura) */
+@media (orientation: landscape) and (max-height: 520px) { .nx-g-help > .nx-head { display: none; } }
