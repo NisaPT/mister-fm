@@ -1081,6 +1081,7 @@
     // ----- classificações, prémios, histórico
     'Classificação|Standing|Clasificación|Classement|Platzierung',
     'Classificações|Standings|Clasificaciones|Classements|Tabellen',
+    'Competições|Competitions|Competiciones|Compétitions|Wettbewerbe',
     'Classificações e resultados das ligas|League standings and results|Clasificaciones y resultados de las ligas|Classements et résultats des ligues|Ligatabellen und Ergebnisse',
     'Posição atual|Current position|Posición actual|Position actuelle|Aktuelle Platzierung',
     'Melhores marcadores|Top scorers|Máximos goleadores|Meilleurs buteurs|Beste Torschützen',

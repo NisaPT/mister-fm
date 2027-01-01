@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 330, n: [['🏆', 'Competições', 'O menu «Tabelas» passou a «Competições» e tem três abas: Classificações, Taças e Estatísticas. Os menus Taças e Estatísticas saíram do lado.']] },
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },
   { v: 321, n: [['🗄', 'Cofres por hat-trick', 'Cada hat-trick (ou 3 assistências) de um jogador teu dá 1 cofre do evento, mesmo que já tenhas ganho outros. Os torneios online também dão cofres: por hat-trick, 3 assistências ou vitória com 6 ou mais golos de diferença sobre uma equipa de IA (máximo 2 por dia). Só podes estar em 3 torneios online ao mesmo tempo.']] },
