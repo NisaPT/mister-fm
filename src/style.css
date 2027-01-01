@@ -1621,16 +1621,16 @@ tr.flash td { animation: fxflash 1.6s ease; }
 
 /* ===================== v72: Painel com grelha fixa pela largura real do menu (sem colunas espremidas ao lado) ===================== */
 .nx-home { container: nxhome / inline-size; }
-.nx-home .nx-dash { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-areas: "next" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
+.nx-home .nx-dash { grid-template-columns: minmax(0, 1fr); align-items: stretch; grid-template-areas: "next" "tab" "sq" "fin" "msg" "sc" "prz"; }
 .nx-home .h-next { grid-area: next; } .nx-home .h-todo { grid-area: todo; } .nx-home .h-tab { grid-area: tab; } .nx-home .h-sq { grid-area: sq; }
 .nx-home .h-fin { grid-area: fin; } .nx-home .h-msg { grid-area: msg; } .nx-home .h-sc { grid-area: sc; } .nx-home .h-prz { grid-area: prz; }
 .nx-home .nx-dash > .nx-card { display: flex; flex-direction: column; }
 .nx-home .h-next .nxg { flex: 1; align-content: center; }
 @container nxhome (min-width: 640px) {
-  .nx-home .nx-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "next next" "todo tab" "sq fin" "msg sc" "prz prz"; }
+  .nx-home .nx-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "next next" "tab sq" "fin msg" "sc prz"; }
 }
 @container nxhome (min-width: 1000px) {
-  .nx-home .nx-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "next next todo" "tab sq fin" "sc msg prz"; }
+  .nx-home .nx-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "next next tab" "sq fin msg" "sc prz prz"; }
 }
 .nx-home .nx-li > span, .nx-home .nx-li small { overflow-wrap: normal; word-break: normal; }
 .nx-home .nx-li > span { overflow: hidden; text-overflow: ellipsis; }
@@ -2414,9 +2414,9 @@ small:has(+ b), b + small, .nx-q small, .nx-tr6 small, .nx-kpi small { font-size
 .nx-li.done { opacity: .6; } .nx-li.done > .grow { text-decoration: line-through; text-decoration-color: #ffffff40; }
 /* v176: "O que fazer hoje" (Modo Online) e "Simular rápido" (offline) sobem para logo a seguir ao próximo jogo */
 .nx-home .h-hoje, .nx-home .h-fsim { grid-area: hoje; }
-.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "todo" "tab" "sq" "fin" "msg" "sc" "prz"; }
-@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "todo tab" "sq fin" "msg sc" "prz prz"; } }
-@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next todo" "hoje hoje hoje" "tab sq fin" "sc msg prz"; } }
+.nx-home .nx-dash.hj { grid-template-areas: "next" "hoje" "tab" "sq" "fin" "msg" "sc" "prz"; }
+@container nxhome (min-width: 640px) { .nx-home .nx-dash.hj { grid-template-areas: "next next" "hoje hoje" "tab sq" "fin msg" "sc prz"; } }
+@container nxhome (min-width: 1000px) { .nx-home .nx-dash.hj { grid-template-areas: "next next tab" "hoje hoje hoje" "sq fin msg" "sc prz prz"; } }
 /* v177: rótulos dos KPI do cabeçalho nunca partem a palavra (Diogo, Painel 390 px) */
 .nx-kpi small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; }
 
@@ -3001,3 +3001,16 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 }
 /* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
 .nx-g-help > .nx-head { display: none; }
+/* v330: loja e inventário em quadradinhos, como os dias do Calendário */
+.shop-items, .invg { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.shop-it, .invt { position: relative; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; min-height: 132px; padding: 10px 8px 8px; text-align: center; border-radius: 12px; border: 1px solid rgba(217, 184, 101, .3); background: #10181f; overflow: hidden; }
+.shop-it { display: flex; } .invt { display: flex; }
+.shop-it:hover:not(:disabled), .invt:hover { border-color: rgba(217, 184, 101, .7); }
+.shop-it .si-ic, .invt .rwic { font-size: 30px; line-height: 1; }
+.shop-it .si-t, .invt .grow { flex: 1 1 auto; align-items: center; width: 100%; }
+.shop-it .si-t b, .invt .grow > b { font-size: 12.5px; line-height: 1.2; }
+.shop-it .si-t small, .invt small { font-size: 10.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-it .si-p { align-self: center; padding: 3px 9px; font-size: 12px; }
+.invt .invn { position: absolute; top: 4px; right: 6px; min-width: 0; font-size: 15px; padding: 0 6px; border-radius: 8px; background: #000a; }
+.invt.none { opacity: .5; }
+.invg .cosg, .invg .cosgg { grid-column: 1 / -1; }
