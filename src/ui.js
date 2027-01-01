@@ -1,4 +1,4 @@
-var APP_V='v336'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v337'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1588,7 +1588,7 @@ var APP_V='v336'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal" data-stop="1"><div class="evb"><div class="evart">' + evVault('s', '') + '</div><div>' +
       '<h3 style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</h3>' +
       (R ? '<div class="evres">' + (RC ? '<img class="evresi" src="cosmeticos/' + esc(RC) + '.webp" alt="" width="64" height="64">' : '') + '<b>🔓 ' + esc(R) + '</b></div>' : '') +
-      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '. Extra (hat-tricks, 3 assistências e torneios online): ' + (Z.x | 0) + ' de ' + Z.maxx + '.</p>' +
+      '<p class="dim">Termina em ' + evTimeLeft(T.fim - Date.now()) + ' (UTC). Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + '. Jogos oficiais: ' + Z.g + '/' + Z.gm + '. Cofres ganhos: ' + Z.n + ' de ' + Z.max + '. Hat-tricks e 3 assistências dão sempre cofre (neste evento: ' + (Z.ht | 0) + '). Cofres extra dos torneios online: ' + (Z.x | 0) + ' de ' + Z.maxx + '.</p>' +
       '<p><b>' + esc(Z.txt) + '</b> Sem Ouro, não vale em torneios online nem em rankings. Expira 3 dias depois do fim do evento.</p></div></div>' +
       '<table class="evt"><thead><tr><th>Prémio</th><th>Hipótese</th><th>Valor</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<p class="dim" style="margin:4px 0 0">Cosméticos do mês (só estética; «×2» = tens o do mesmo mês de dois anos diferentes):</p><div class="evcol">' + col + '</div>' +

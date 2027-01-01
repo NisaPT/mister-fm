@@ -66,10 +66,18 @@ test('v321: 1 cofre por hat-trick (não só o 1.º do evento) sem gastar o teto 
   // dois jogadores com hat-trick no mesmo jogo = 2 cofres
   X.G.evMatch({ h: X.c.id, a: 9, comp: 'L', hg: 6, ag: 0, done: true }, { ev: [1, 2, 3].map(m => ({ t: 'g', side: 0, min: m, p: 1 })).concat([4, 5, 6].map(m => ({ t: 'g', side: 0, min: m, p: 2 }))), xi: [[], []], subsUsed: [[], []] });
   assert.strictEqual(X.G.evInfo(X.h).v.length, 6);
-  for (let i = 0; i < 12; i++) ht(80 + i); assert.strictEqual(X.G.evInfo(X.h).x, 5);
+  for (let i = 0; i < 12; i++) ht(80 + i); assert.strictEqual(X.G.evInfo(X.h).ht, 17, 'v337: sem teto, todos dão cofre'); assert.strictEqual(X.G.evInfo(X.h).x, 0);
 });
 test('v321: cofres dos torneios online entram uma só vez e o treino continua a não contar', () => {
   const X = mk(T0), it = [{ id: 'a|1', why: 'x' }, { id: 'a|2', why: 'y' }];
   assert.strictEqual(X.G.evOnline(0, it).ack.join(), 'a|1,a|2'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2);
   const R2 = X.G.evOnline(0, it); assert.strictEqual(R2.ack.join(), 'a|1,a|2'); assert.strictEqual(R2.nv, 0, 'sem aviso repetido'); assert.strictEqual(X.G.evInfo(X.h).v.length, 2, 'repetir não duplica');
+});
+test('v337: hat-trick dá SEMPRE cofre, mesmo com 5 extras já ganhos; sem mensagem de cofre perdido', () => {
+  const X = mk(T0); X.G.evInfo(X.h); const n0 = X.h.msgs ? X.h.msgs.length : 0;
+  for (let i = 0; i < 12; i++) X.G.evMatch({ h: X.c.id, a: 9, comp: 'L', hg: 3, ag: 0, done: true }, { ev: [1, 2, 3].map(m => ({ t: 'g', side: 0, min: m, p: 77 })), xi: [[], []], subsUsed: [[], []] });
+  const I = X.G.evInfo(X.h); assert.strictEqual(I.ht, 12); assert.strictEqual(I.v.filter(v => v.src === 'ht').length, 12); assert.strictEqual(I.x, 0);
+  assert.ok(!JSON.stringify(X.h.msgs || X.S.msgs || []).includes('Cofre extra perdido'));
+  // torneios online continuam com teto de 5 por evento (ficam à espera no servidor, não se perdem)
+  const r = X.G.evOnline(0, Array.from({ length: 7 }, (_, i) => ({ id: 't' + i, why: 'x' }))); assert.strictEqual(r.nv, 5); assert.strictEqual(r.cheio, 2); assert.strictEqual(r.ack.length, 5);
 });
