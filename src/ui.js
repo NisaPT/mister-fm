@@ -1,4 +1,4 @@
-var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2746,6 +2746,18 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
     });
   }
+  // v325: sino de tarefas no topo: o mesmo conteúdo do cartão «Para fazer» do Painel; tocar numa linha vai direto ao assunto
+  function bellBtn() {
+    var n = 0, hot = 0; try { var T = homeTodo(); n = T.todo.length; hot = T.hot; } catch (e) { }
+    return '<button class="bellb' + (n ? ' has' : '') + (hot ? ' hot' : '') + '" data-act="bell" title="Para fazer" aria-label="Para fazer"><i aria-hidden="true">🔔</i>' + (n ? '<span class="badge' + (n > 9 ? ' b2' : '') + '">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</button>';
+  }
+  function openBell() {
+    closeOv();
+    var T = homeTodo();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov bellov" data-act="closeov"><div class="modal bellm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🔔 Para fazer' + (T.todo.length ? ' <span class="dim">(' + T.todo.length + ')</span>' : '') + '</h2>' +
+      (T.todo.length ? '<div class="nx-lis">' + T.todo.join('') + '</div>' : '<p class="dim" style="margin:8px 0">✅ Tudo em ordem. Carrega em Avançar quando estiveres pronto.</p>') + '</div></div>');
+    var ov = document.querySelector('.bellov'); if (ov) ov.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nx-li')) setTimeout(function () { var o = document.querySelector('.bellov'); if (o) o.remove(); }, 0); });
+  }
   function openWallet() {
     var h = H(), c = myClub(); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Carteira</h2>' +
@@ -2935,7 +2947,7 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var curNav = all.filter(function (t) { return t[0] === tabPar(U.tab); })[0] || all[0], cur = TABSUB[U.tab] ? [U.tab, TABSUB[U.tab][0], TABSUB[U.tab][1]] : curNav;
     var cc = clubColors(c), pos = posIn(c.id), win = G.WINDOW(s.week), calOn = U.tab === 'fixtures';
     var top = '<header class="top2"><div class="t-id">' + crest(c, 26) + '<div><b class="t-club">' + esc(c.name) + '</b><div class="t-sub">' + esc(s.leagues[c.lg].name) + ' · ' + pos + 'º<span class="tsw"> · Sem ' + s.week + '</span><span class="lvsep"> · </span><a class="lvlink" data-act="lvinfo" title="Nível de treinador">⭐ Nv ' + G.coachLv(h) + '</a>' + (s.humans.length > 1 ? ' · <span style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</span>' : '') + '</div></div></div>' +
-      '<div class="t-chips"><span class="chip3 tapc walchip" data-act="wallet" role="button" tabindex="0" title="Carteira: dinheiro e moedas Mister"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b>' + GCOIN + '<b class="mmn">' + G.mmOf(h) + '</b></span>' +
+      bellBtn() + '<div class="t-chips"><span class="chip3 tapc walchip" data-act="wallet" role="button" tabindex="0" title="Carteira: dinheiro e moedas Mister"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b>' + GCOIN + '<b class="mmn">' + G.mmOf(h) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>🕘</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
       '<div class="t-act">' + hqBtn('') + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
@@ -3280,8 +3292,8 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v67: Painel com o estilo nx-* (cabeçalho com números, cartões em grelha, linhas tocáveis)
   function nxLi(ic, html, o) { o = o || {}; return '<div class="nx-li tapc' + (o.cls ? ' ' + o.cls : '') + '"' + (o.act || '') + ' role="button" tabindex="0"><i aria-hidden="true">' + ic + '</i><span class="grow">' + html + '</span>' + (o.r != null ? '<b>' + o.r + '</b>' : '<em aria-hidden="true">›</em>') + '</div>'; }
   function nxMini(L) { return '<div class="nx-mini">' + L.map(function (x) { return '<div><small>' + x[0] + '</small><b class="' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join('') + '</div>'; }
-  function tabHome(m) {
-    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0, hasHj = false;
+  function homeTodo() { // v325: a lista do «Para fazer» (Painel e sino do topo)
+    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), todo = [], hi = [], hot = 0;
     G.ensureFac(c);
     var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
     var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
@@ -3313,6 +3325,14 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       })();
       todo = todo.slice(0, 5);
     }
+    return { todo: todo, hot: hot };
+  }
+  function tabHome(m) {
+    var h = H(), c = myClub(), s = S(), sq = G.squad(c.id).filter(function (p) { return !p.yth; }), nf = G.nextOppText(c.id), todo = [], hi = [], hot = 0, hasHj = false;
+    G.ensureFac(c);
+    var T = homeTodo(), todo = T.todo, hot = T.hot;
+    var unread = vm(h).filter(function (x) { return !x.read; }).length, offs = tabBadge('transfers');
+    var hurt = sq.filter(function (p) { return p.inj > 0; }), sus = sq.filter(function (p) { return p.sus > 0; }), exp = sq.filter(function (p) { return p.cy === s.season; });
     var w = [], wc = [], wl = [], d = 1;
     // próximo jogo
     if (nf) {
@@ -7246,6 +7266,7 @@ var APP_V='v323'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ajuda': openHelp(d.k || U.tab); break;
       case 'ajudax': if (e.target.closest('[data-stop]') && !e.target.closest('.x, button')) break; document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); }); break;
       case 'wallet': openWallet(); break;
+      case 'bell': openBell(); break;
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
       case 'clren': openClubName(); break;
