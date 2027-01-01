@@ -3385,7 +3385,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var pos = pi + 1, wkInc = s.week, hsub = subTab('hmSub', 'hj', [['hj'], ['cl'], ['lg']]);
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🧭 ' + esc((c._obj || G.objective(c)).txt), 'info'),
         nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold')) +
-      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', todo.length], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
+      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', 0], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
       '<div class="nx-dash tb' + (hsub === 'hj' && hasHj ? ' hj' : '') + '">' + (hsub === 'hj' ? w : hsub === 'cl' ? wc : wl).join('') + '</div></div>';
   }
 

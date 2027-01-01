@@ -3021,6 +3021,11 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .invt .invn { position: absolute; top: 4px; right: 6px; min-width: 0; font-size: 15px; padding: 0 6px; border-radius: 8px; background: #000a; }
 .invt.none { opacity: .5; }
 .invg .cosg, .invg .cosgg { grid-column: 1 / -1; }
+/* v330 (revisão do Diogo): Painel sem buracos, quadrados todos iguais, títulos alinhados */
+.nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
+.invt small { display: none; }
+.shop-it .si-t b, .invt .grow > b { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
+.shop-it .si-t, .invt .grow { justify-content: flex-start; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -13195,7 +13200,7 @@ var EMB = (function () {
     var pos = pi + 1, wkInc = s.week, hsub = subTab('hmSub', 'hj', [['hj'], ['cl'], ['lg']]);
     m.innerHTML = ytBanner() + '<div class="nx nx-home">' + nxHead('🏠', 'Painel', esc(c.name) + ' · ' + esc(s.leagues[c.lg].name) + ' · ' + G.weekDate(s.season, wkInc), nxPill('🧭 ' + esc((c._obj || G.objective(c)).txt), 'info'),
         nxKpi('🏁', 'Posição', pos + 'º') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : 'gold')) +
-      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', todo.length], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
+      nxTabs('hmsub', hsub, [['hj', 'Hoje', '🔔', 0], ['cl', 'Clube', '🏟️', 0], ['lg', 'Liga', '🏆', unread]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') +
       '<div class="nx-dash tb' + (hsub === 'hj' && hasHj ? ' hj' : '') + '">' + (hsub === 'hj' ? w : hsub === 'cl' ? wc : wl).join('') + '</div></div>';
   }
 

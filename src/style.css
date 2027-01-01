@@ -3014,3 +3014,8 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .invt .invn { position: absolute; top: 4px; right: 6px; min-width: 0; font-size: 15px; padding: 0 6px; border-radius: 8px; background: #000a; }
 .invt.none { opacity: .5; }
 .invg .cosg, .invg .cosgg { grid-column: 1 / -1; }
+/* v330 (revisão do Diogo): Painel sem buracos, quadrados todos iguais, títulos alinhados */
+.nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
+.invt small { display: none; }
+.shop-it .si-t b, .invt .grow > b { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
+.shop-it .si-t, .invt .grow { justify-content: flex-start; }
