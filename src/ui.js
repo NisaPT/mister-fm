@@ -1,4 +1,4 @@
-var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v333'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2721,12 +2721,44 @@ var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<span class="mc-b"><b class="mc-n">Símbolo do clube</b><small>80 escudos à escolha e 3 cores: linhas, logo e fundo. Só moedas do jogo.</small>' + (poor ? '<span class="mc-st warn">Faltam ' + (price - n) + ' moedas</span>' : '<span class="mc-st ok">Disponível</span>') + '</span>' +
       '<span class="mc-p' + (poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + price + '</b><em>moedas</em></span></button>';
   }
+  // v333: a Loja da Carteira em quadradinhos (como o Inventário): tocar num quadrado abre o detalhe com descrição, preço e comprar
+  function shopItems(h) {
+    var n = G.mmOf(h), out = [];
+    ['L', 'M'].forEach(function (k) {
+      var o = MEDAL_O[k], used = G.medalEpoca(h, k), L = G.medalList(S().turn, k), price = G.MM[o.mm];
+      out.push({ id: 'med' + k, n: o.n, img: medalImg(k), cls: o.cls, price: price, from: o.from, to: o.to,
+        d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. 1 por época e por clube. Não se vende nem se troca.',
+        off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price, btn: 'Escolher jogador' });
+    });
+    var c = myClub();
+    out.push({ id: 'emb', n: 'Símbolo do clube', img: '<span class="mc-ic">' + crest(c, 46) + '</span>', cls: 'mE', price: G.MM.emb,
+      d: '80 escudos à escolha e 3 cores: linhas, logo e fundo. Só moedas do jogo.', off: '', act: 'emblem', poor: n < G.MM.emb, btn: 'Mudar símbolo' });
+    return out;
+  }
+  function shopTile(it) {
+    return '<button class="shop-it sqt ' + it.cls + (it.off || it.poor ? ' dis' : '') + '" data-act="walitem" data-i="' + it.id + '"><span class="sq-im">' + it.img + '</span><b class="sq-n">' + it.n + '</b><span class="sq-p' + (it.poor ? ' poor' : '') + '">' + GCOIN + it.price + '</span></button>';
+  }
+  function openShopItem(id) {
+    var h = H(), it = shopItems(h).filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    var n = G.mmOf(h), st = it.off ? '<span class="mc-st off">' + it.off + '</span>' : it.poor ? '<span class="mc-st warn">Faltam ' + (it.price - n) + ' moedas</span>' : '<span class="mc-st ok">Disponível</span>';
+    closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal shopd" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
+      '<div class="medc ' + it.cls + '">' + it.img + '<span class="mc-b"><b class="mc-n">' + it.n + '</b>' + (it.from != null ? '<span class="mc-up">' + rarChip(it.from) + '<i>→</i>' + rarChip(it.to) + '</span>' : '') + '<small>' + it.d + '</small>' + st + '</span>' +
+      '<span class="mc-p' + (it.poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + it.price + '</b><em>moedas</em></span></div>' +
+      '<p class="dim">Tens <b>' + n + '</b> moedas Mister.</p>' +
+      '<div class="row"><button data-act="wallet">‹ Loja</button><span class="grow"></span><button class="pri" data-act="' + it.act + '"' + (it.k ? ' data-k="' + it.k + '"' : '') + (it.off || it.poor ? ' disabled' : '') + '>' + it.btn + '</button></div></div></div>');
+  }
   function medalBlock(h) {
-    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b></div><p class="dim">As medalhas só estão disponíveis a solo e com amigos. No Modo Online não se usam.</p></div>';
-    return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b><span class="dim">Só com moedas ganhas a jogar</span></div>' +
-      '<div class="ws-cat"><span class="ws-tag">🏅 Medalhas · evolução de jogador</span></div><div class="medcs">' +
-      medalCard(h, 'L', Object.assign({ img: MEDAL_IMG }, MEDAL_O.L)) + medalCard(h, 'M', Object.assign({ img: MEDAL_IMG_M }, MEDAL_O.M)) + '</div>' +
-      '<div class="ws-cat"><span class="ws-tag">🛡️ Clube · personalização</span></div><div class="medcs">' + embCard(h) + '</div></div>';
+    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
+    return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b><span class="dim">Toca num quadrado para ver o detalhe</span></div><div class="shop-items">' + shopItems(h).map(shopTile).join('') + '</div></div>';
+  }
+  // v333: aba «Moedas»: como ganhar, como gastar e limites, a partir da tabela única MM_USOS (os números são sempre os reais)
+  function moedasTab(h) {
+    return '<div class="wal-mo"><p class="mo-i">As <b>moedas Mister</b> ganham-se a jogar e gastam-se na Loja e em personalizações. Não se compram com dinheiro.</p>' +
+      '<div class="mo-c in"><h3>⬆️ Como ganhar</h3><ul>' + G.mmUsosHtml('in') + '</ul></div>' +
+      '<div class="mo-c out"><h3>⬇️ Como gastar <span class="dim">(moedas)</span></h3><ul>' + G.mmUsosHtml('out') + '</ul></div>' +
+      '<div class="mo-c lim"><h3>ℹ️ Bom saber</h3><ul><li>Medalhas: 1 por época e por clube; não se vendem nem se trocam.</li>' +
+      (U.mundo ? '<li>No Modo Online as moedas não se gastam: mudar o nome de um jogador é grátis, o nome do clube é pedido com Ouro, e não há mudança de posição nem corte de salário.</li>' : '<li>Medalhas, símbolo, posição e corte de salário só a solo e com amigos, não no Modo Online.</li>') + '</ul></div></div>';
   }
   function medalPick(kind) {
     kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm];
@@ -2758,13 +2790,12 @@ var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       (T.todo.length ? '<div class="nx-lis">' + T.todo.join('') + '</div>' : '<p class="dim" style="margin:8px 0">✅ Tudo em ordem. Carrega em Avançar quando estiveres pronto.</p>') + '</div></div>');
     var ov = document.querySelector('.bellov'); if (ov) ov.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nx-li')) setTimeout(function () { var o = document.querySelector('.bellov'); if (o) o.remove(); }, 0); });
   }
-  function openWallet() {
-    var h = H(), c = myClub(); closeOv();
+  function openWallet(tab) {
+    var h = H(), c = myClub(); closeOv(); if (typeof tab === 'string') U.walTab = tab; var t = U.walTab === 'moedas' ? 'moedas' : 'loja';
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Carteira</h2>' +
       '<div class="wal-g"><div><i>💰</i><span>Dinheiro do clube</span><b>' + money(c.bal) + '</b></div><div class="gold">' + GCOIN + '<span>Moedas Mister</span><b>' + G.mmOf(h) + '</b></div></div>' +
-      medalBlock(h) +
-      '<div class="wal-how"><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul>' + (U.mundo ? '<p class="dim">No Modo Online as moedas não se gastam: mudar o nome de um jogador é grátis, o nome do clube é pedido com Ouro, e não há mudança de posição nem corte de salário.</p>' : '') + '</div>' +
-      (U.mundo ? '' : '<button class="pri" data-act="clren">🔤 Mudar o nome do clube</button>') + '</div></div>');
+      '<div class="waltabs"><button data-act="waltab" data-k="loja" class="' + (t === 'loja' ? 'on' : '') + '">🛍️ Loja</button><button data-act="waltab" data-k="moedas" class="' + (t === 'moedas' ? 'on' : '') + '">🪙 Moedas</button></div>' +
+      (t === 'loja' ? medalBlock(h) + (U.mundo ? '' : '<button class="pri" data-act="clren">🔤 Mudar o nome do clube</button>') : moedasTab(h)) + '</div></div>');
   }
   // v299: editor do símbolo do clube (100 moedas Mister): 80 desenhos e 3 cores (linhas, logo, fundo)
   function embDefault() { var c = myClub(), k = clubColors(c), a = k[0], b = k[1]; return c.emb ? { s: c.emb.s, l: c.emb.l, g: c.emb.g, f: c.emb.f } : { s: 0, l: lumOf(a) > .6 ? '#10131a' : '#ffffff', g: b, f: a }; }
@@ -3600,7 +3631,7 @@ var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     var hs = (B.hist || []).slice(-6).reverse();
     var main = conf >= 60 ? 'A direção está satisfeita. Mantém a posição e as contas em ordem.' : K.ok && c.bal >= 0 ? 'A confiança está baixa mas já só pode subir: tens a posição pedida e o saldo positivo. Aguenta o ritmo e ela recupera ' + f1(K.d) + '% por semana.' : !K.ok ? 'O que mais pesa é a posição: estás abaixo do objetivo.' : 'O que mais pesa são as finanças: o saldo está negativo.';
-    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
   function fmLines(c, B) { // v104: objetivos de formação da direção (resumo; o detalhe está em "O que a direção acha")
     var FM = G.fmInfo(c, B); if (!FM.open) return '<p class="dim">🎓 Formação: a academia ainda está bloqueada, por isso a direção não pede nada.</p>'; if (!FM.l.length) return '<p class="dim">🎓 Formação: este ano a direção não pede nada.</p>';
@@ -4950,7 +4981,7 @@ var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function trEnd() {
     var L = U.live, M = L.m, a = U.trRes || { left: 0, xp: 0 }, nm = function (id) { var p = S().players[id]; return p ? G.pname(p) : ''; };
-    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</span></li>'; }).join('');
+    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</li>'; }).join('');
     stopLoop(L); U.live = null; U.trRes = null; U.screen = 'game'; autosaveSoon(); render();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(M.side[0].name) + ' ' + M.score[0] + ' – ' + M.score[1] + ' ' + esc(M.side[1].name) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
@@ -7263,6 +7294,8 @@ var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ajuda': openHelp(d.k || U.tab); break;
       case 'ajudax': if (e.target.closest('[data-stop]') && !e.target.closest('.x, button')) break; document.querySelectorAll('.hqov').forEach(function (o) { o.remove(); }); break;
       case 'wallet': openWallet(); break;
+      case 'waltab': openWallet(d.k); break;
+      case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
