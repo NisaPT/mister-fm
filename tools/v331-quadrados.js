@@ -1,4 +1,4 @@
-// v330: «Para fazer» só no sino; inventário e loja em quadradinhos (node tools/v330-quadrados.js)
+// v331: «Para fazer» só no sino; inventário e loja em quadradinhos (node tools/v330-quadrados.js)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };

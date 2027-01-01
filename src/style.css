@@ -3001,7 +3001,7 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 }
 /* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
 .nx-g-help > .nx-head { display: none; }
-/* v330: loja e inventário em quadradinhos, como os dias do Calendário */
+/* v331: loja e inventário em quadradinhos, como os dias do Calendário */
 .shop-items, .invg { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .shop-it, .invt { position: relative; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; min-height: 132px; padding: 10px 8px 8px; text-align: center; border-radius: 12px; border: 1px solid rgba(217, 184, 101, .3); background: #10181f; overflow: hidden; }
 .shop-it { display: flex; } .invt { display: flex; }
@@ -3014,8 +3014,11 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .invt .invn { position: absolute; top: 4px; right: 6px; min-width: 0; font-size: 15px; padding: 0 6px; border-radius: 8px; background: #000a; }
 .invt.none { opacity: .5; }
 .invg .cosg, .invg .cosgg { grid-column: 1 / -1; }
-/* v330 (revisão do Diogo): Painel sem buracos, quadrados todos iguais, títulos alinhados */
+/* v331 (revisão do Diogo): Painel sem buracos, quadrados todos iguais, títulos alinhados */
 .nx-home .nx-dash.tb, .nx-home .nx-dash.tb.hj { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
 .invt small { display: none; }
 .shop-it .si-t b, .invt .grow > b { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
 .shop-it .si-t, .invt .grow { justify-content: flex-start; }
+
+/* v330: em horizontal, a aba Troféus do Clube esconde os 3 números do cabeçalho para ganhar altura */
+@media (orientation: landscape) and (max-height: 520px) { .nx-club.tro .nx-kpis { display: none; } }
