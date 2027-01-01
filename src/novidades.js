@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 338, n: [['🧩', 'Tática sem caixas sobrepostas', 'Os jogadores no campo já não se tapam uns aos outros. E podes trocar dois jogadores arrastando um para cima do outro (também do banco para o campo).']] },
   { v: 337, n: [['🗄', 'Cofre por hat-trick sempre garantido', 'Hat-tricks e 3 assistências dão sempre cofre, mesmo que o evento já tenha muitos cofres extra. Já não se perde nenhum.']] },
   { v: 336, n: [['🔥', 'GOLO! igual à maqueta', 'O «GOLO!» agora aparece com as letras de metal, faíscas e a placa do marcador, como no desenho.']] },
   { v: 335, n: [['🔥', 'GOLO! com faíscas', 'O «GOLO!» ficou muito mais bonito: letras douradas com faíscas, o nome de quem marcou (com a bola) e de quem assistiu (com a bota).']] },
