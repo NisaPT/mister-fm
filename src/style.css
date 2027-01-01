@@ -3001,3 +3001,6 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 }
 /* v328: a Ajuda não mostra a faixa do título (horizontal e PC): o separador já diz onde estás */
 .nx-g-help > .nx-head { display: none; }
+
+/* v330: em horizontal, a aba Troféus do Clube esconde os 3 números do cabeçalho para ganhar altura */
+@media (orientation: landscape) and (max-height: 520px) { .nx-club.tro .nx-kpis { display: none; } }

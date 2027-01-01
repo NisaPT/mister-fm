@@ -18,7 +18,9 @@ const { chromium } = require('playwright');
     await p.evaluate(() => { const e = document.querySelector('.rail2 [data-t=club]'); if (e) e.click(); }); await p.waitForTimeout(400); await clear();
     ok(await p.$('.nx-club') != null, 'nível 1: o Clube abre'); ok(await p.$('.nx-club .trs') != null, 'nível 1: abre na aba Troféus'); await shot('n1');
     await p.click('[data-act=clsub][data-s=std]'); await p.waitForTimeout(300);
-    ok(await p.$('.nx-club .nx-tix') == null, 'nível 1: Estádio continua bloqueado'); await clear();
+    ok(await p.$('.nx-club .nx-tix') == null, 'nível 1: Estádio continua bloqueado');
+    ok(await p.evaluate(() => /Os troféus já estão abertos/.test((document.querySelector('.tz,.tzov,[role=dialog]')||document.body).textContent)), 'aviso do cadeado explica o Clube');
+    ok(w > 900 || await p.evaluate(() => getComputedStyle(document.querySelector('.nx-club .nx-kpis')).display === 'none'), 'horizontal: KPIs escondidos na aba Troféus'); await clear();
     // nível alto
     await p.evaluate(() => { const h = G.S.humans[0]; h.lvAll = true; h.tzOld = true; h.xp = 1e6; }); await clear();
     await p.click('[data-act=tab][data-t=club]'); await p.waitForTimeout(400); await clear();
