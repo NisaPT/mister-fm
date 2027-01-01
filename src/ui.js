@@ -1,4 +1,4 @@
-var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v326'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1109,7 +1109,7 @@ var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function lvProg(h) { var L = G.coachLv(h), a = G.lvXp(L), b = G.lvXp(L + 1), x = h.xp || 0; return L >= G.LV_MAX ? { L: L, pct: 100, txt: 'nível máximo' } : { L: L, pct: Math.max(0, Math.min(100, Math.round((x - a) / (b - a) * 100))), txt: Math.floor(x - a) + ' / ' + (b - a) + ' XP' }; }
   function tabHelp(m) {
     var h = H(), p = lvProg(h), nv = TZ_ORDER.filter(function (z) { return tzOpen(h, z) && !tzSeen(h, z); }).length;
-    m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre o menu 👔 Treinador para ver os níveis, as skills e o contrato</span></span><span class="dim">›</span></div>' +
+    m.innerHTML = '<div class="panel lvpan todo2" data-act="tab" data-t="coach"><span class="lvbig">⭐ ' + p.L + '</span><span class="grow"><b>Nível de treinador</b><div class="lvbar"><i style="width:' + p.pct + '%"></i></div><span class="dim">' + p.txt + ' · abre a aba Treinador da Direção: níveis, skills e contrato</span></span><span class="dim">›</span></div>' +
       (LOJA ? ouroCard() : '') + '<div class="panel"><h3>Tutoriais</h3><p class="dim" style="margin:0 0 8px">Cada zona do jogo tem um tutorial curto, passo a passo, que abre na primeira vez que lá entras. <span>' + (h.lvAll ? 'Neste jogo tens todas as funções abertas.' : 'Cada nível de treinador até ao 10 abre uma função nova.') + '</span> <span>Revê aqui o que quiseres.</span></p>' +
       TZ_ORDER.map(function (z) { var op = tzOpen(h, z), f = TZ_FEAT[z] ? featK(TZ_FEAT[z]) : null; return '<div class="todo2' + (op ? '' : ' lkrow') + '" data-act="tut" data-k="' + z + '"><span>' + (op ? TZ[z].ic : '🔒') + '</span><span class="grow"><b>' + esc(TZ[z].t) + '</b> <span class="dim">· ' + TZ[z].s.length + (TZ[z].s.length === 1 ? ' passo' : ' passos') + (op ? (tzSeen(h, z) ? ' · visto' : ' · novo') : ' · abre no nível ' + f.lv) + '</span></span><span class="dim">›</span></div>'; }).join('') +
       '<div class="row" style="margin-top:8px"><span class="grow"></span><button class="sm" data-act="tzreset">Rever todos desde o início</button></div></div>' + faqPanel();
@@ -2801,22 +2801,24 @@ var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 
   // ---------- ecrã principal ----------
   var SECS = [
-    ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática, Preparação e Balneário'], ['club', 'Clube e Estádio'], ['board', 'Direção, Equipa Técnica e Finanças'], ['transfers', 'Mercado']]],
+    ['club', null, [['home', 'Painel'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática, Preparação e Balneário'], ['club', 'Clube e Estádio'], ['board', 'Direção, Equipa Técnica e Finanças'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
-    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
+    ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções e Ajuda']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   // v324: Preparação e Balneário vivem dentro da Tática; Finanças (antiga «Contas») dentro da Direção. Continuam a ser ecrãs com nome próprio (links e mensagens não mudam), mas mostram a barra de abas do grupo e acendem o menu do pai
   try { G.FEAT.forEach(function (f) { if (f.k === 'acc') f.n = 'Finanças e empréstimos'; }); } catch (e) { } // nome só do ecrã; o motor do servidor não muda
-  var TABPAR = { prep: 'tactics', dress: 'tactics', acc: 'board' };
-  var TABSUB = { prep: ['🎯', 'Preparação'], dress: ['🛋️', 'Balneário'], acc: ['📒', 'Finanças'] };
+  var TABPAR = { prep: 'tactics', dress: 'tactics', acc: 'board', coach: 'board', help: 'menu' };
+  var TABSUB = { prep: ['🎯', 'Preparação'], dress: ['🛋️', 'Balneário'], acc: ['📒', 'Finanças'], help: ['❓', 'Ajuda'], coach: ['👔', 'Treinador'] };
   function tabPar(t) { return TABPAR[t] || t; }
   function dirBar(cur) { // abas da Direção: Direção | Equipa técnica | Contratar staff | Finanças (cur = 'fin' quando o ecrã é o das Finanças)
     var c = myClub(), nvago = G.STAFF_ORDER.filter(function (r) { return !(c.staff && c.staff[r]); }).length, lf = lockedFeat('acc');
-    return subBar('bsub', cur, [['dir', 'Direção', '🎩', 0], ['tec', 'Equipa técnica', '👔', nvago], ['mkt', 'Contratar staff', '🔀', 0], ['fin', 'Finanças', lf ? '🔒' : '📒', 0]]);
+    return subBar('bsub', cur, [['dir', 'Direção', '🎩', 0], ['tec', 'Equipa técnica', '👔', nvago], ['mkt', 'Contratar staff', '🔀', 0], ['fin', 'Finanças', lf ? '🔒' : '📒', 0], ['coach', 'Treinador', '👔', 0]]);
   }
   function grpBar() { // abas do grupo Tática (Tática | Preparação | Balneário); a Direção tem a sua barra própria (bsub)
     if (U.tab === 'acc') return dirBar('fin');
+    if (U.tab === 'coach') return dirBar('coach'); // v326: o antigo menu Treinador é uma aba da Direção
+    if (tabPar(U.tab) === 'menu') return subBar('tab', U.tab, [['menu', 'Opções', '⚙️', 0], ['help', 'Ajuda', '❓', tabBadge('help') || 0]]).replace(/data-s="/g, 'data-t="'); // v326: a Ajuda é uma aba das Opções
     if (U.tor || tabPar(U.tab) !== 'tactics') return '';
     var L = [['tactics', 'Tática', '📋'], ['prep', 'Preparação', '🎯'], ['dress', 'Balneário', '🛋️']].map(function (x) { var lf = lockedFeat(x[0]), bn = lf ? 0 : tabBadge(x[0]); return [x[0], x[1], lf ? '🔒' : x[2], bn || 0]; });
     return subBar('tab', U.tab, L).replace(/data-s="/g, 'data-t="');
@@ -2825,9 +2827,9 @@ var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabLabel(tab) { tab = tabPar(tab); var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
   function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
-    ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['board', '🏛️', 'Direção']]],
+    ['Clube', [['home', '🏠', 'Painel'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['board', '🏛️', 'Direção']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas']]],
-    ['Mundo', [['browse', '🛡️', 'Clubes'], ['family', '🪪', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
+    ['Mundo', [['browse', '🛡️', 'Clubes'], ['family', '🪪', 'Treinadores'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
   function navBtn(t, cls) {
@@ -7233,7 +7235,7 @@ var APP_V='v325'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
       case 'onlsub': U.onlSub = d.s; render(); break;
-      case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
+      case 'bsub': if (d.s === 'fin') gotoTab('acc'); else if (d.s === 'coach') gotoTab('coach'); else { U.bSub = d.s; if (U.tab === 'acc' || U.tab === 'coach') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
       case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
       case 'hmsub': U.hmSub = d.s; render(); break;
