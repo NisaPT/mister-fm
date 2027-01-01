@@ -2758,7 +2758,7 @@ var APP_V='v333'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="mo-c in"><h3>⬆️ Como ganhar</h3><ul>' + G.mmUsosHtml('in') + '</ul></div>' +
       '<div class="mo-c out"><h3>⬇️ Como gastar <span class="dim">(moedas)</span></h3><ul>' + G.mmUsosHtml('out') + '</ul></div>' +
       '<div class="mo-c lim"><h3>ℹ️ Bom saber</h3><ul><li>Medalhas: 1 por época e por clube; não se vendem nem se trocam.</li>' +
-      (U.mundo ? '<li>No Modo Online as moedas não se gastam: mudar o nome de um jogador é grátis, o nome do clube é pedido com Ouro, e não há mudança de posição nem corte de salário.</li>' : '<li>Medalhas, símbolo, posição e corte de salário só a solo e com amigos, não no Modo Online.</li>') + '</ul></div></div>';
+      (U.mundo ? '<li>No Modo Online as moedas não têm uso: mudar o nome de um jogador é grátis, e não há mudança de posição, corte de salário, medalhas nem símbolo.</li><li>Mudar o nome do clube no Modo Online custa ' + ML_NOME + ' de <b>Ouro</b> (não são moedas Mister) e só 1 vez em 7 dias.</li>' : '<li>Medalhas, símbolo, posição e corte de salário só a solo e com amigos, não no Modo Online.</li>') + '</ul></div></div>';
   }
   function medalPick(kind) {
     kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm];
