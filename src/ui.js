@@ -1,4 +1,4 @@
-var APP_V='v333'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v334'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5873,7 +5873,7 @@ var APP_V='v333'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="mcp" id="mcp" title="Competição"><span aria-hidden="true">' + (f.comp === 'TR' ? '🤝' : f.comp.indexOf('CUP_') === 0 || f.comp === 'SUC' || f.comp.indexOf('SUP_') === 0 ? '🏆' : f.comp === 'CL' || f.comp === 'EL' || f.comp === 'ECL' ? '⭐' : '⚽') + '</span><b>' + esc(G.compName(f)) + '</b></div>' +
       '<div class="ban" id="ban"><div class="bi" id="bi">⏱</div><div class="bt"><div class="bk" id="bk">Pronto</div><div class="bx" id="bx">Carrega em Começar para dar o pontapé de saída.</div></div><div class="cm" id="cm"></div></div>' +
       '<div class="pitchw' + (M.f.yt ? ' f' + G.FORMATIONS[M.form[0]].length : '') + '" id="pitchw">' + lpitchSvg(M.f.yt ? G.FORMATIONS[M.form[0]].length : 11) + '<div class="cc"></div>' + (M.f.yt ? '<span class="pfmt">Futebol de ' + G.FORMATIONS[M.form[0]].length + '</span>' : '') +
-      '<div id="dots"><svg class="plines" id="plines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><i class="blk" id="blk0"></i><i class="blk" id="blk1"></i></div><div class="ball" id="ball"></div><div class="boom" id="boom">GOLO!</div></div>' +
+      '<div id="dots"><svg class="plines" id="plines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><i class="blk" id="blk0"></i><i class="blk" id="blk1"></i></div><div class="ball" id="ball"></div>' + boomKeep() + '</div>' +
       '<div class="stb" id="statl"></div></div>' +
       '<div class="mdock"><div class="mtabs">' + tabs.map(function (t) { return '<button class="tb" data-act="mtab" data-t="' + t[0] + '" aria-expanded="' + !!(L.open && L.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="mxs"><button class="mclose" data-act="mclose" aria-label="Fechar painel">✕</button>' +
@@ -6534,9 +6534,29 @@ var APP_V='v333'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     }
     if (fill) { var cm = $('#cm'); cm.textContent = fill.m + "'  " + fill.t; cm.classList.remove('in'); void cm.offsetWidth; cm.classList.add('in'); }
     if (!first && news.some(function (e) { return e.k === 'g'; })) {
-      var bm = $('#boom'), sbd = $('#sb'); bm.classList.remove('go'); void bm.offsetWidth; bm.classList.add('go');
+      var bm = $('#boom'), sbd = $('#sb'); goalAnim(M, news.filter(function (e) { return e.k === 'g'; }).pop());
       sbd.classList.remove('flash'); void sbd.offsetWidth; sbd.classList.add('flash');
     }
+  }
+  // v334: animação de golo sobre o relvado: «GOLO!» dourado com faíscas, marcador (⚽) e assistente (👟, só se houver). Só desenho; dura ~2,6 s, não apanha toques
+  function goalAnim(M, e) {
+    var bm = $('#boom'); if (!bm || !e) return;
+    var P = S() && S().players || {}, nm = function (id) { var p = id != null && P[id]; return p ? esc(G.pname(p)) : ''; };
+    var sd = M.side[e.s], against = !!(sd && sd.human < 0 && M.side[1 - e.s] && M.side[1 - e.s].human >= 0), sp = '';
+    for (var i = 0; i < 30; i++) sp += '<i style="--a:' + Math.round(i * 360 / 30 + (i % 3) * 5) + 'deg;--d:' + (46 + (i * 37) % 50) + '%;--s:' + (4 + (i * 5) % 7) + 'px;--t:' + (i % 4) * .06 + 's"></i>';
+    var a = nm(e.p), b = nm(e.q);
+    var L = U.live; bm.className = 'boom' + (against ? ' ag' : '');
+    bm.innerHTML = '<div class="gsp">' + sp + '</div><b class="gt">GOLO!</b>' + (a ? '<div class="gsc"><span class="gbl" aria-hidden="true">⚽</span>' + a + '</div>' : '') + (a && b ? '<div class="gas"><span aria-hidden="true">👟</span>' + b + '</div>' : '');
+    void bm.offsetWidth; bm.classList.add('go'); if (L) L.gb = { cls: bm.className, html: bm.innerHTML, t0: Date.now() };
+    clearTimeout(goalT); goalT = setTimeout(function () { var x = $('#boom'); if (x) x.classList.remove('go'); if (L) L.gb = null; }, 2600);
+  }
+  // v334: ao pausar o ecrã redesenha-se; a animação de golo em curso continua de onde ia
+  var goalT = 0;
+  function boomKeep() {
+    var L = U.live, g = L && L.gb, el = Date.now() - (g ? g.t0 : 0);
+    if (!g || el >= 2600) return '<div class="boom" id="boom" aria-hidden="true">GOLO!</div>';
+    clearTimeout(goalT); goalT = setTimeout(function () { var x = $('#boom'); if (x) x.classList.remove('go'); L.gb = null; }, 2600 - el);
+    return '<div class="' + g.cls + '" id="boom" aria-hidden="true" style="animation-delay:-' + (el / 1000).toFixed(2) + 's">' + g.html + '</div>';
   }
   // v72: separador Substituições (antes Notas): toca no nome de quem sai e escolhe na lista dos suplentes quem entra
   function rateRow(M, x, act, s, open) {
