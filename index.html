@@ -3071,23 +3071,30 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .boom::before { content: ""; position: absolute; left: 50%; top: 48%; width: 80%; height: 64%; transform: translate(-50%, -50%); background: radial-gradient(ellipse at center, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, .25) 48%, transparent 72%); z-index: -1; }
 .boom.go { animation: gboom 2.6s ease-out forwards; }
 @keyframes gboom { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.05); } 22% { transform: scale(1); } 82% { opacity: 1; transform: scale(1.02); } 100% { opacity: 0; transform: scale(1.06) translateY(-3%); } }
-.boom .gw { position: relative; width: min(88%, 105vh); container-type: inline-size; }
+.boom .gw { position: relative; width: min(100%, 120vh); container-type: inline-size; }
 .boom .gw img { display: block; width: 100%; height: auto; }
 .boom .gsp { position: absolute; left: -8%; top: -12%; width: 116%; height: auto; opacity: 0; mix-blend-mode: screen; }
 .boom.go .gsp { animation: gspark 2.2s ease-out both; }
 @keyframes gspark { 0% { opacity: 0; transform: scale(.85); } 14% { opacity: .75; transform: scale(1); } 55% { opacity: .6; transform: translateY(-3%) scale(1.04); } 100% { opacity: 0; transform: translateY(-8%) scale(1.1); } }
 .boom .gg { position: relative; }
-.boom .gplk { position: relative; width: 78%; margin: -7% auto 0; }
+.boom .gplk { position: relative; width: 66%; margin: -4% auto 0; }
 .boom .gplk img.pl { width: 100%; }
-.boom .gplk .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 17%; padding-right: 8%; gap: 0; font: 800 6cqw/1 var(--fd); font-size: clamp(15px, 6cqw, 43px); color: #fff3d0; text-shadow: 0 2px 0 #3a1d02, 0 0 8px rgba(0, 0, 0, .7); white-space: nowrap; overflow: hidden; }
+.boom .gplk .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 17%; padding-right: 8%; gap: 0; font: 800 5.2cqw/1 var(--fd); font-size: clamp(15px, 5.2cqw, 43px); color: #fff3d0; text-shadow: 0 2px 0 #3a1d02, 0 0 8px rgba(0, 0, 0, .7); white-space: nowrap; overflow: hidden; }
 .boom .gplk .gtx span { overflow: hidden; text-overflow: ellipsis; }
-.boom .gplk img.bl { position: absolute; left: 4.5%; top: 50%; width: 10%; transform: translateY(-50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
-.boom .gas { position: relative; width: 66%; margin: -1% auto 0; }
+.boom .gplk img.bl { position: absolute; left: 3%; top: 50%; width: 13%; transform: translateY(-50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.boom .gas { position: relative; width: 56%; margin: -1% auto 0; }
 .boom .gas img.pl { width: 100%; }
-.boom .gas .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 16%; padding-right: 5%; font: 700 4.4cqw/1 var(--fd); font-size: clamp(12px, 4.4cqw, 32px); color: #f3ead2; text-shadow: 0 2px 0 #000; white-space: nowrap; overflow: hidden; }
+.boom .gas .gtx { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 16%; padding-right: 5%; font: 700 3.8cqw/1 var(--fd); font-size: clamp(12px, 3.8cqw, 30px); color: #f3ead2; text-shadow: 0 2px 0 #000; white-space: nowrap; overflow: hidden; }
 .boom .gas .gtx span { overflow: hidden; text-overflow: ellipsis; }
-.boom .gas img.bt { position: absolute; left: 4%; top: 50%; width: 11%; transform: translateY(-50%); }
+.boom .gas img.bt { position: absolute; left: 4%; top: 50%; width: 13%; height: auto; transform: translateY(-50%); }
 @media (prefers-reduced-motion: reduce) { .boom.go { animation: none !important; opacity: 1; transform: none; } .boom .gsp { display: none; } }
+/* v336: o golo dourado extraído já traz faíscas e halo; a camada de faíscas só no adversário */
+.boom:not(.ag) .gsp { display: none; }
+.boom:not(.ag).go .gg { animation: gpulse 2.4s ease-out both; }
+@keyframes gpulse { 0% { filter: brightness(1.9) saturate(1.3); } 25% { filter: brightness(1.15); } 100% { filter: brightness(1); } }
+.boom.ag .gw { width: min(86%, 100vh); }
+.boom .gplk .gtx.g2 { font-size: clamp(13px, 4.3cqw, 36px); } .boom .gplk .gtx.g3 { font-size: clamp(12px, 3.5cqw, 30px); }
+.boom .gas .gtx.g2 { font-size: clamp(11px, 3.2cqw, 26px); } .boom .gas .gtx.g3 { font-size: clamp(10px, 2.7cqw, 22px); }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9875,7 +9882,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v335'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v336'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -16427,8 +16434,8 @@ var EMB = (function () {
     var a = nm(e.p), b = nm(e.q), ad = against ? 'adversario' : 'dourada';
     var L = U.live; bm.className = 'boom' + (against ? ' ag' : '');
     bm.innerHTML = '<div class="gw"><img class="gsp" src="golo/faiscas-camada.webp" alt="" draggable="false"><img class="gg" src="golo/' + (against ? 'golo-adversario-prata-vermelho' : 'golo-dourado') + '.webp" alt="" draggable="false">' +
-      (a ? '<div class="gplk"><img class="pl" src="golo/placa-marcador-' + ad + '.webp" alt="" draggable="false"><img class="bl" src="golo/icone-bola.webp" alt="" draggable="false"><div class="gtx"><span>' + a + '</span></div></div>' : '') +
-      (a && b ? '<div class="gas"><img class="pl" src="golo/placa-assistente.webp" alt="" draggable="false"><img class="bt" src="golo/icone-bota.webp" alt="" draggable="false"><div class="gtx"><span>' + b + '</span></div></div>' : '') + '</div>';
+      (a ? '<div class="gplk"><img class="pl" src="golo/placa-marcador-' + ad + '.webp" alt="" draggable="false"><img class="bl" src="golo/icone-bola.webp" alt="" draggable="false"><div class="gtx' + (a.length > 20 ? ' g3' : a.length > 14 ? ' g2' : '') + '"><span>' + a + '</span></div></div>' : '') +
+      (a && b ? '<div class="gas"><img class="pl" src="golo/placa-assistente.webp" alt="" draggable="false"><img class="bt" src="golo/icone-bota.webp" alt="" draggable="false"><div class="gtx' + (b.length > 22 ? ' g3' : b.length > 16 ? ' g2' : '') + '"><span>' + b + '</span></div></div>' : '') + '</div>';
     void bm.offsetWidth; bm.classList.add('go'); if (L) L.gb = { cls: bm.className, html: bm.innerHTML, t0: Date.now() };
     clearTimeout(goalT); goalT = setTimeout(function () { var x = $('#boom'); if (x) x.classList.remove('go'); if (L) L.gb = null; }, 2600);
   }
@@ -19723,6 +19730,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 336, n: [['🔥', 'GOLO! igual à maqueta', 'O «GOLO!» agora aparece com as letras de metal, faíscas e a placa do marcador, como no desenho.']] },
   { v: 335, n: [['🔥', 'GOLO! com faíscas', 'O «GOLO!» ficou muito mais bonito: letras douradas com faíscas, o nome de quem marcou (com a bola) e de quem assistiu (com a bota).']] },
   { v: 334, n: [['⚽', 'Animação de golo', 'Quando há golo, aparece «GOLO!» em grande sobre o relvado, com o nome de quem marcou e de quem fez a assistência.']] },
   { v: 333, n: [['🛍️', 'Loja em quadradinhos', 'Na Carteira, a Loja tem agora quadradinhos: toca num para ver a descrição, o preço e comprar.'], ['🪙', 'Aba Moedas', 'Uma aba nova explica tudo sobre as moedas: como ganhar, como gastar e os limites.']] },

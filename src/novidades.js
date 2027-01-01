@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 336, n: [['🔥', 'GOLO! igual à maqueta', 'O «GOLO!» agora aparece com as letras de metal, faíscas e a placa do marcador, como no desenho.']] },
   { v: 335, n: [['🔥', 'GOLO! com faíscas', 'O «GOLO!» ficou muito mais bonito: letras douradas com faíscas, o nome de quem marcou (com a bola) e de quem assistiu (com a bota).']] },
   { v: 334, n: [['⚽', 'Animação de golo', 'Quando há golo, aparece «GOLO!» em grande sobre o relvado, com o nome de quem marcou e de quem fez a assistência.']] },
   { v: 333, n: [['🛍️', 'Loja em quadradinhos', 'Na Carteira, a Loja tem agora quadradinhos: toca num para ver a descrição, o preço e comprar.'], ['🪙', 'Aba Moedas', 'Uma aba nova explica tudo sobre as moedas: como ganhar, como gastar e os limites.']] },

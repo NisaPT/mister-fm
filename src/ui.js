@@ -1,4 +1,4 @@
-var APP_V='v335'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v336'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6550,8 +6550,8 @@ var APP_V='v335'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var a = nm(e.p), b = nm(e.q), ad = against ? 'adversario' : 'dourada';
     var L = U.live; bm.className = 'boom' + (against ? ' ag' : '');
     bm.innerHTML = '<div class="gw"><img class="gsp" src="golo/faiscas-camada.webp" alt="" draggable="false"><img class="gg" src="golo/' + (against ? 'golo-adversario-prata-vermelho' : 'golo-dourado') + '.webp" alt="" draggable="false">' +
-      (a ? '<div class="gplk"><img class="pl" src="golo/placa-marcador-' + ad + '.webp" alt="" draggable="false"><img class="bl" src="golo/icone-bola.webp" alt="" draggable="false"><div class="gtx"><span>' + a + '</span></div></div>' : '') +
-      (a && b ? '<div class="gas"><img class="pl" src="golo/placa-assistente.webp" alt="" draggable="false"><img class="bt" src="golo/icone-bota.webp" alt="" draggable="false"><div class="gtx"><span>' + b + '</span></div></div>' : '') + '</div>';
+      (a ? '<div class="gplk"><img class="pl" src="golo/placa-marcador-' + ad + '.webp" alt="" draggable="false"><img class="bl" src="golo/icone-bola.webp" alt="" draggable="false"><div class="gtx' + (a.length > 20 ? ' g3' : a.length > 14 ? ' g2' : '') + '"><span>' + a + '</span></div></div>' : '') +
+      (a && b ? '<div class="gas"><img class="pl" src="golo/placa-assistente.webp" alt="" draggable="false"><img class="bt" src="golo/icone-bota.webp" alt="" draggable="false"><div class="gtx' + (b.length > 22 ? ' g3' : b.length > 16 ? ' g2' : '') + '"><span>' + b + '</span></div></div>' : '') + '</div>';
     void bm.offsetWidth; bm.classList.add('go'); if (L) L.gb = { cls: bm.className, html: bm.innerHTML, t0: Date.now() };
     clearTimeout(goalT); goalT = setTimeout(function () { var x = $('#boom'); if (x) x.classList.remove('go'); if (L) L.gb = null; }, 2600);
   }
