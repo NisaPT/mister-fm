@@ -1,4 +1,4 @@
-var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v332'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -893,9 +893,9 @@ var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       { ic: '📅', t: 'Calendário', x: 'Os teus jogos, as janelas do mercado, as pausas para seleções e os aniversários.', sel: '.nx-head' },
       { ic: '🗓️', t: 'Mês e época', x: 'Muda de vista e de mês. Toca num dia para ver os detalhes.', sel: '.nx-cal, .calg' },
       { ic: '🗂️', t: 'Filtros', x: 'Os filtros servem também de legenda das cores.', sel: '.nx-chips, .nx-seg' }] },
-    league: { t: 'Tabelas e Taças', ic: '📊', tabs: ['tables', 'cups'], s: [
-      { ic: '📊', t: 'Tabelas', x: 'As classificações e os resultados de todas as ligas do jogo.', sel: '.nx-head' },
-      { ic: '🏆', t: 'Taças', x: 'As eliminatórias das taças nacionais, europeias e dos torneios.', sel: NAVSEL('cups') }] },
+    league: { t: 'Competições', ic: '🏆', tabs: ['tables', 'cups'], s: [
+      { ic: '📊', t: 'Classificações', x: 'As classificações e os resultados de todas as ligas do jogo.', sel: '.nx-head' },
+      { ic: '🏆', t: 'Taças e Estatísticas', x: 'As abas de cima levam-te às eliminatórias das taças e às estatísticas e prémios.', sel: '.nx-tabs.sb' }] },
     coach: { t: 'Treinador', ic: '👔', tabs: ['coach'], s: [
       { ic: '⭐', t: 'Nível de treinador', x: 'Ganhas experiência com vitórias, títulos e jovens promovidos. Cada nível até ao 10 abre uma função nova.', sel: '.coachhd' },
       { ic: '🎚️', t: 'Skills', x: 'Barras em que escolhes onde apostar (por exemplo moral ou condição física). Depois de guardar, só mudam ao fim de algumas semanas.', sel: '.skrow' },
@@ -2802,13 +2802,13 @@ var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- ecrã principal ----------
   var SECS = [
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática, Preparação e Balneário'], ['club', 'Clube e Estádio'], ['board', 'Direção, Equipa Técnica e Finanças'], ['transfers', 'Mercado']]],
-    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['stats', 'Estatísticas']]],
+    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Competições'], ['online', 'Torneios online']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes']]],
     ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções e Ajuda']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   // v324: Preparação e Balneário vivem dentro da Tática; Finanças (antiga «Contas») dentro da Direção. Continuam a ser ecrãs com nome próprio (links e mensagens não mudam), mas mostram a barra de abas do grupo e acendem o menu do pai
   try { G.FEAT.forEach(function (f) { if (f.k === 'acc') f.n = 'Finanças e empréstimos'; }); } catch (e) { } // nome só do ecrã; o motor do servidor não muda
-  var TABPAR = { prep: 'tactics', dress: 'tactics', acc: 'board', help: 'menu' };
+  var TABPAR = { prep: 'tactics', dress: 'tactics', acc: 'board', help: 'menu', cups: 'tables', stats: 'tables' }; // v330: Taças e Estatísticas são abas de Competições
   var TABSUB = { prep: ['🎯', 'Preparação'], dress: ['🛋️', 'Balneário'], acc: ['📒', 'Finanças'], help: ['❓', 'Ajuda'] };
   function tabPar(t) { return TABPAR[t] || t; }
   function dirBar(cur) { // abas da Direção: Direção | Equipa técnica | Contratar staff | Finanças (cur = 'fin' quando o ecrã é o das Finanças)
@@ -2818,6 +2818,7 @@ var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function grpBar() { // abas do grupo Tática (Tática | Preparação | Balneário); a Direção tem a sua barra própria (bsub)
     if (U.tab === 'acc') return dirBar('fin');
     if (tabPar(U.tab) === 'menu') return subBar('tab', U.tab, [['menu', 'Opções', '⚙️', 0], ['help', 'Ajuda', '❓', tabBadge('help') || 0]]).replace(/data-s="/g, 'data-t="'); // v326: a Ajuda é uma aba das Opções
+    if (tabPar(U.tab) === 'tables') return subBar('tab', U.tab, [['tables', 'Classificações', '📊'], ['cups', 'Taças', '🏆'], ['stats', 'Estatísticas', lockedFeat('stats') ? '🔒' : '📈']].map(function (x) { return [x[0], x[1], x[2], 0]; })).replace('nx-tabs sb', 'nx-tabs sb comp').replace(/data-s="/g, 'data-t="'); // v330: Competições = Classificações | Taças | Estatísticas
     if (U.tor || tabPar(U.tab) !== 'tactics') return '';
     var L = [['tactics', 'Tática', '📋'], ['prep', 'Preparação', '🎯'], ['dress', 'Balneário', '🛋️']].map(function (x) { var lf = lockedFeat(x[0]), bn = lf ? 0 : tabBadge(x[0]); return [x[0], x[1], lf ? '🔒' : x[2], bn || 0]; });
     return subBar('tab', U.tab, L).replace(/data-s="/g, 'data-t="');
@@ -2827,7 +2828,7 @@ var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function gotoTab(t) { if (t === 'trophies') { t = 'club'; U.clSub = 'tro'; } if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['board', '🏛️', 'Direção']]],
-    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['stats', '📈', 'Estatísticas']]],
+    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '🏆', 'Competições'], ['online', '📡', 'Torneios online']]],
     ['Mundo', [['browse', '🛡️', 'Clubes'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
@@ -4482,7 +4483,7 @@ var APP_V='v331'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (cid != null) {
       var ctabs = [['jg', 'Jogos', '📅', 0], ['qd', 'Quadro', '🗂️', 0], ['mc', 'Marcadores', '⚽', 0]];
       if (!rds.length && csub === 'jg' && !U.cupSubSet) csub = 'qd'; // sem eliminatórias (fase de grupos): abre no Quadro
-      html += subBar('cupsub', csub, ctabs) + win;
+      html += subBar('cupsub', csub, ctabs).replace('nx-tabs sb', 'nx-tabs sb minor') + win;
       if (csub === 'jg') html += rds.length ? koHTML(cid, eu ? rds : rds.slice().reverse()) : '<div class="nx">' + nxCard(nxEmpty('📅', 'Ainda sem eliminatórias', 'Quando começarem, os jogos aparecem aqui.')) + '</div>';
       else if (csub === 'qd') html += (grp + (rds.length ? quadroHTML(cid, rds) : '')) || '<div class="nx">' + nxCard(nxEmpty('🗂️', 'Quadro por preencher', 'Aparece quando houver eliminatórias.')) + '</div>';
       else html += cupScorers(cid);
