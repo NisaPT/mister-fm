@@ -2818,7 +2818,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function grpBar() { // abas do grupo Tática (Tática | Preparação | Balneário); a Direção tem a sua barra própria (bsub)
     if (U.tab === 'acc') return dirBar('fin');
     if (tabPar(U.tab) === 'menu') return subBar('tab', U.tab, [['menu', 'Opções', '⚙️', 0], ['help', 'Ajuda', '❓', tabBadge('help') || 0]]).replace(/data-s="/g, 'data-t="'); // v326: a Ajuda é uma aba das Opções
-    if (tabPar(U.tab) === 'tables') return subBar('tab', U.tab, [['tables', 'Classificações', '📊'], ['cups', 'Taças', '🏆'], ['stats', 'Estatísticas', lockedFeat('stats') ? '🔒' : '📈']].map(function (x) { return [x[0], x[1], x[2], 0]; })).replace(/data-s="/g, 'data-t="'); // v330: Competições = Classificações | Taças | Estatísticas
+    if (tabPar(U.tab) === 'tables') return subBar('tab', U.tab, [['tables', 'Classificações', '📊'], ['cups', 'Taças', '🏆'], ['stats', 'Estatísticas', lockedFeat('stats') ? '🔒' : '📈']].map(function (x) { return [x[0], x[1], x[2], 0]; })).replace('nx-tabs sb', 'nx-tabs sb comp').replace(/data-s="/g, 'data-t="'); // v330: Competições = Classificações | Taças | Estatísticas
     if (U.tor || tabPar(U.tab) !== 'tactics') return '';
     var L = [['tactics', 'Tática', '📋'], ['prep', 'Preparação', '🎯'], ['dress', 'Balneário', '🛋️']].map(function (x) { var lf = lockedFeat(x[0]), bn = lf ? 0 : tabBadge(x[0]); return [x[0], x[1], lf ? '🔒' : x[2], bn || 0]; });
     return subBar('tab', U.tab, L).replace(/data-s="/g, 'data-t="');
@@ -4482,7 +4482,7 @@ var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (cid != null) {
       var ctabs = [['jg', 'Jogos', '📅', 0], ['qd', 'Quadro', '🗂️', 0], ['mc', 'Marcadores', '⚽', 0]];
       if (!rds.length && csub === 'jg' && !U.cupSubSet) csub = 'qd'; // sem eliminatórias (fase de grupos): abre no Quadro
-      html += subBar('cupsub', csub, ctabs) + win;
+      html += subBar('cupsub', csub, ctabs).replace('nx-tabs sb', 'nx-tabs sb minor') + win;
       if (csub === 'jg') html += rds.length ? koHTML(cid, eu ? rds : rds.slice().reverse()) : '<div class="nx">' + nxCard(nxEmpty('📅', 'Ainda sem eliminatórias', 'Quando começarem, os jogos aparecem aqui.')) + '</div>';
       else if (csub === 'qd') html += (grp + (rds.length ? quadroHTML(cid, rds) : '')) || '<div class="nx">' + nxCard(nxEmpty('🗂️', 'Quadro por preencher', 'Aparece quando houver eliminatórias.')) + '</div>';
       else html += cupScorers(cid);
