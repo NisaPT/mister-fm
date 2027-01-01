@@ -3048,9 +3048,19 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .waltabs { display: flex; gap: 6px; margin: 10px 0 8px; } .waltabs button { flex: 1; padding: 6px 10px; border-radius: 8px; } .waltabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: var(--acc); }
 .wal-mo { text-align: left; font-size: 13px; line-height: 1.4; } .wal-mo .mo-i { margin: 0 0 8px; }
 .mo-c { margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid #ffffff1f; background: #07130e; } .mo-c.in { border-color: #4ade8066; } .mo-c.out { border-color: #ffb02e66; }
-.mo-c h3 { margin: 0 0 6px; font-size: 14px; } .mo-c ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; } .mo-c li b { color: #ffd166; }
+.mo-c h3 { margin: 0 0 6px; font-size: 14px; } .mo-c ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; } .mo-c li b { color: #ffd166; } .mo-c ul.mo-bs { padding-left: 16px; list-style: disc; } .mo-t small { display: block; font-size: 11px; opacity: .7; line-height: 1.25; } .mo-full { margin-top: 8px; font-size: 11px; opacity: .8; } .mo-full summary { cursor: pointer; } .mo-full ul { padding-left: 16px; list-style: disc; }
 .mo-r { display: flex; align-items: flex-start; gap: 8px; } .mo-b { flex: none; min-width: 40px; text-align: center; font-weight: 800; padding: 1px 6px; border-radius: 8px; background: #0006; } .mo-b.in { color: #4ade80; } .mo-b.out { color: #ffd166; }
-@media (orientation: landscape) and (min-width: 700px) { .wal-mo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; } .wal-mo .mo-i { grid-column: 1 / -1; } }
+
+/* v333 (Diogo): Carteira mais larga e faixa única de dinheiro + moedas */
+.modal.wal { width: min(720px, 94vw); max-width: min(720px, 94vw); }
+.wal-g.wal-strip > div { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; } .wal-g.wal-strip i { font-size: 18px; } .wal-g.wal-strip b { font-size: 17px; }
+.wal-mo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; } .wal-mo .mo-i, .wal-mo .mo-c.lim { grid-column: 1 / -1; }
+@media (max-width: 560px) { .wal-mo { grid-template-columns: 1fr; } }
+.waltabs { margin: 6px 0; }
+.wal-shop .shop-items { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.wal .shop-it.sqt { aspect-ratio: auto; min-height: 128px; } .shop-it .sq-im { overflow: hidden; } .shop-it .sq-im .medal-img { width: 56px; height: 56px; }
+.shop-it .sq-n { min-height: 2.3em; display: flex; align-items: center; justify-content: center; }
+.mo-r .mo-b { min-width: 52px; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -12590,15 +12600,26 @@ var EMB = (function () {
   }
   function medalBlock(h) {
     if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
-    return '<div class="wal-shop"><div class="ws-h"><b>Loja de moedas</b><span class="dim">Toca num quadrado para ver o detalhe</span></div><div class="shop-items">' + shopItems(h).map(shopTile).join('') + '</div></div>';
+    return '<div class="wal-shop"><div class="ws-h"><b>Gasta as tuas moedas</b><span class="dim">Toca num quadrado para ver o detalhe</span></div><div class="shop-items">' + shopItems(h).map(shopTile).join('') + '</div></div>';
   }
   // v333: aba «Moedas»: como ganhar, como gastar e limites, a partir da tabela única MM_USOS (os números são sempre os reais)
   function moedasTab(h) {
-    return '<div class="wal-mo"><p class="mo-i">As <b>moedas Mister</b> ganham-se a jogar e gastam-se na Loja e em personalizações. Não se compram com dinheiro.</p>' +
-      '<div class="mo-c in"><h3>⬆️ Como ganhar</h3><ul>' + G.mmUsosHtml('in') + '</ul></div>' +
-      '<div class="mo-c out"><h3>⬇️ Como gastar <span class="dim">(moedas)</span></h3><ul>' + G.mmUsosHtml('out') + '</ul></div>' +
-      '<div class="mo-c lim"><h3>ℹ️ Bom saber</h3><ul><li>Medalhas: 1 por época e por clube; não se vendem nem se trocam.</li>' +
-      (U.mundo ? '<li>No Modo Online as moedas não têm uso: mudar o nome de um jogador é grátis, e não há mudança de posição, corte de salário, medalhas nem símbolo.</li><li>Mudar o nome do clube no Modo Online custa ' + ML_NOME + ' de <b>Ouro</b> (não são moedas Mister) e só 1 vez em 7 dias.</li>' : '<li>Medalhas, símbolo, posição e corte de salário só a solo e com amigos, não no Modo Online.</li>') + '</ul></div></div>';
+    var SH = { // textos curtos por uso; os números vêm sempre de G.MM (tabela MM_USOS do motor)
+      start: ['Começas com estas moedas', ''], win: ['Cada vitória (campeonato ou taça)', ''], title: ['Cada título no fim da época', 'Liga, taça nacional ou provas europeias.'],
+      vault: ['Prémio raro do cofre de evento', 'No máximo 1 prémio destes por mês. Os cofres são grátis.'],
+      player: ['Mudar o nome de um jogador', ''], club: ['Mudar o nome do clube', 'A 1.ª vez é grátis.'], pos: ['Mudar a posição de um jogador', 'Para uma posição vizinha.'],
+      medal: ['Medalha Lendária (Épico → Lendário)', '1 por época e por clube. Não se vende nem se troca.'], medalm: ['Medalha Mítica (Lendário máximo → Mítico)', '1 por época e por clube. Não se vende nem se troca.'],
+      emb: ['Mudar o símbolo do clube', '80 escudos e 3 cores.'], cut: ['Baixar 10% ao salário de um jogador', '1 vez por contrato, no máximo 3 por época.']
+    };
+    var row = function (u) { var s = SH[u.k] || [u.t.replace(/<\/?b>/g, '').replace('{v}', G.MM[u.k]), ''], v = G.MM[u.k];
+      return '<li class="mo-r"><span class="mo-b ' + u.d + '">' + (u.d === 'in' ? (u.k === 'start' ? v : '+' + v) : '−' + v) + '</span><span class="mo-t">' + s[0] + (s[1] ? '<small>' + s[1] + '</small>' : '') + '</span></li>'; };
+    var rows = function (d) { return G.MM_USOS.filter(function (u) { return u.d === d; }).map(row).join(''); };
+    return '<div class="wal-mo"><p class="mo-i">Ganhas moedas a jogar e gastas-as na Loja. <b>Não se compram com dinheiro.</b></p>' +
+      '<div class="mo-c in"><h3>⬆️ Ganhas</h3><ul>' + rows('in') + '</ul></div>' +
+      '<div class="mo-c out"><h3>⬇️ Gastas</h3><ul>' + rows('out') + '</ul></div>' +
+      '<div class="mo-c lim"><h3>ℹ️ Bom saber</h3><ul class="mo-bs">' +
+      (U.mundo ? '<li>No Modo Online as moedas não têm uso: mudar o nome de um jogador é grátis, e não há mudança de posição, corte de salário, medalhas nem símbolo.</li><li>Mudar o nome do clube no Modo Online custa ' + ML_NOME + ' de <b>Ouro</b> (não são moedas Mister) e só 1 vez em 7 dias.</li>' : '<li>Medalhas, símbolo, posição e corte de salário só a solo e com amigos, não no Modo Online.</li>') + '</ul>' +
+      '<details class="mo-full"><summary>Ver regras completas</summary><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul></details></div></div>';
   }
   function medalPick(kind) {
     kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm];
@@ -12633,8 +12654,8 @@ var EMB = (function () {
   function openWallet(tab) {
     var h = H(), c = myClub(); closeOv(); if (typeof tab === 'string') U.walTab = tab; var t = U.walTab === 'moedas' ? 'moedas' : 'loja';
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal wal" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>Carteira</h2>' +
-      '<div class="wal-g"><div><i>💰</i><span>Dinheiro do clube</span><b>' + money(c.bal) + '</b></div><div class="gold">' + GCOIN + '<span>Moedas Mister</span><b>' + G.mmOf(h) + '</b></div></div>' +
-      '<div class="waltabs"><button data-act="waltab" data-k="loja" class="' + (t === 'loja' ? 'on' : '') + '">🛍️ Loja</button><button data-act="waltab" data-k="moedas" class="' + (t === 'moedas' ? 'on' : '') + '">🪙 Moedas</button></div>' +
+      '<div class="wal-g wal-strip"><div><i>💰</i><span>Dinheiro do clube</span><b>' + money(c.bal) + '</b></div><div class="gold">' + GCOIN + '<span>Moedas Mister</span><b>' + G.mmOf(h) + '</b></div></div>' +
+      '<div class="waltabs"><button data-act="waltab" data-k="loja" class="' + (t === 'loja' ? 'on' : '') + '">🛍️ Loja</button><button data-act="waltab" data-k="moedas" class="' + (t === 'moedas' ? 'on' : '') + '">🪙 Como funcionam</button></div>' +
       (t === 'loja' ? medalBlock(h) + (U.mundo ? '' : '<button class="pri" data-act="clren">🔤 Mudar o nome do clube</button>') : moedasTab(h)) + '</div></div>');
   }
   // v299: editor do símbolo do clube (100 moedas Mister): 80 desenhos e 3 cores (linhas, logo, fundo)
@@ -13471,7 +13492,7 @@ var EMB = (function () {
     }
     var hs = (B.hist || []).slice(-6).reverse();
     var main = conf >= 60 ? 'A direção está satisfeita. Mantém a posição e as contas em ordem.' : K.ok && c.bal >= 0 ? 'A confiança está baixa mas já só pode subir: tens a posição pedida e o saldo positivo. Aguenta o ritmo e ela recupera ' + f1(K.d) + '% por semana.' : !K.ok ? 'O que mais pesa é a posição: estás abaixo do objetivo.' : 'O que mais pesa são as finanças: o saldo está negativo.';
-    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    return '<div class="panel bdv"><h3>🗣️ O que a direção acha</h3><p><b>' + main + '</b></p><ul class="bdl">' + it.map(function (x) { return '<li><span class="' + (x[0] === 'ok' ? 'win' : x[0] === 'bad' ? 'loss' : 'dim') + '">' + (x[0] === 'ok' ? '✔' : x[0] === 'bad' ? '✖' : 'ℹ') + '</span> <b>' + x[1] + ':</b> ' + esc(x[2]) + (x[3] != null ? '<div class="fmb"><i style="width:' + Math.round(x[3] * 100) + '%"></i></div>' : '') + '</li>'; }).join('') + '</ul>' + (hs.length ? '<h4>Últimas variações</h4><ul class="bdl">' + hs.map(function (x) { return '<li><span class="' + (x.d >= 0 ? 'win' : 'loss') + '">' + f1(x.d) + '%</span> ' + esc(x.t) + ' <span class="dim">· época ' + x.s + ', sem. ' + x.w + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
   }
   function fmLines(c, B) { // v104: objetivos de formação da direção (resumo; o detalhe está em "O que a direção acha")
     var FM = G.fmInfo(c, B); if (!FM.open) return '<p class="dim">🎓 Formação: a academia ainda está bloqueada, por isso a direção não pede nada.</p>'; if (!FM.l.length) return '<p class="dim">🎓 Formação: este ano a direção não pede nada.</p>';
@@ -14821,7 +14842,7 @@ var EMB = (function () {
   }
   function trEnd() {
     var L = U.live, M = L.m, a = U.trRes || { left: 0, xp: 0 }, nm = function (id) { var p = S().players[id]; return p ? G.pname(p) : ''; };
-    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</li>'; }).join('');
+    var gl = M.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return '<li>' + e.min + '\' · ' + esc(nm(e.p)) + (e.as != null && nm(e.as) ? ' <span class="dim">(' + esc(nm(e.as)) + ')</span>' : '') + ' <span class="dim">' + esc(M.side[e.side].name) + '</span></li>'; }).join('');
     stopLoop(L); U.live = null; U.trRes = null; U.screen = 'game'; autosaveSoon(); render();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" role="dialog" aria-modal="true" aria-label="Resultado do jogo de treino"><div class="modal" style="width:min(460px,94vw)"><h3>🤝 Jogo de treino</h3><p style="font-size:20px;text-align:center;margin:6px 0"><b>' + esc(M.side[0].name) + ' ' + M.score[0] + ' – ' + M.score[1] + ' ' + esc(M.side[1].name) + '</b></p>' +
       (gl ? '<ul class="dim" style="margin:0 0 8px;padding-left:18px">' + gl + '</ul>' : '<p class="dim">Sem golos.</p>') +
