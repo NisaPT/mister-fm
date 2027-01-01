@@ -3029,3 +3029,32 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .nx .nx-tabs.sb.minor button i { font-size: 13px; }
 /* v330: em horizontal, a aba Troféus do Clube esconde os 3 números do cabeçalho para ganhar altura */
 @media (orientation: landscape) and (max-height: 520px) { .nx-club.tro .nx-kpis { display: none; } }
+
+/* v333: Loja da Carteira em quadradinhos + aba Moedas */
+.wal-shop .shop-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.wal .shop-it.sqt { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; aspect-ratio: 1 / 1; min-height: 0; padding: 8px 6px; border-radius: 12px; border: 1px solid #ffb02e66; background: linear-gradient(135deg, #ffb02e14, #ffffff08); text-align: center; }
+.wal .shop-it.sqt.mM { border-color: #ff3b3b88; background: linear-gradient(135deg, #ff3b3b14, #ffffff08); } .wal .shop-it.sqt.mE { border-color: #7fc4ec88; background: linear-gradient(135deg, #7fc4ec14, #ffffff08); }
+.wal .shop-it.sqt.dis { opacity: .7; } .wal .shop-it.sqt.dis .medal-img { filter: grayscale(.6) brightness(.8); }
+.shop-it .sq-im { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; } .shop-it .sq-im .medal-img { width: 52px; height: 52px; } .shop-it .sq-im .mc-ic { width: auto; }
+.shop-it .sq-n { font-size: 11.5px; line-height: 1.15; } .shop-it .sq-p { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #ffd166; font-size: 14px; } .shop-it .sq-p.poor { color: #ff8a8a; }
+.modal.shopd { max-width: 520px; } .modal.shopd .medc { margin-bottom: 8px; }
+.waltabs { display: flex; gap: 6px; margin: 10px 0 8px; } .waltabs button { flex: 1; padding: 6px 10px; border-radius: 8px; } .waltabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: var(--acc); }
+.wal-mo { text-align: left; font-size: 13px; line-height: 1.4; } .wal-mo .mo-i { margin: 0 0 8px; }
+.mo-c { margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid #ffffff1f; background: #07130e; } .mo-c.in { border-color: #4ade8066; } .mo-c.out { border-color: #ffb02e66; }
+.mo-c h3 { margin: 0 0 6px; font-size: 14px; } .mo-c ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; } .mo-c li b { color: #ffd166; } .mo-c ul.mo-bs { padding-left: 16px; list-style: disc; } .mo-t small { display: block; font-size: 11px; opacity: .7; line-height: 1.25; } .mo-full { margin-top: 8px; font-size: 11px; opacity: .8; } .mo-full summary { cursor: pointer; } .mo-full ul { padding-left: 16px; list-style: disc; }
+.mo-r { display: flex; align-items: flex-start; gap: 8px; } .mo-b { flex: none; min-width: 40px; text-align: center; font-weight: 800; padding: 1px 6px; border-radius: 8px; background: #0006; } .mo-b.in { color: #4ade80; } .mo-b.out { color: #ffd166; }
+
+/* v333 (Diogo): Carteira mais larga e faixa única de dinheiro + moedas */
+.modal.wal { width: min(720px, 94vw); max-width: min(720px, 94vw); }
+.wal-g.wal-strip > div { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; } .wal-g.wal-strip i { font-size: 18px; } .wal-g.wal-strip b { font-size: 17px; }
+.wal-mo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; } .wal-mo .mo-i, .wal-mo .mo-c.lim { grid-column: 1 / -1; }
+@media (max-width: 560px) { .wal-mo { grid-template-columns: 1fr; } }
+.waltabs { margin: 6px 0; }
+.wal-shop .shop-items { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.wal .shop-it.sqt { aspect-ratio: auto; min-height: 128px; } .shop-it .sq-im { overflow: hidden; } .shop-it .sq-im .medal-img { width: 56px; height: 56px; }
+.shop-it .sq-n { min-height: 2.3em; display: flex; align-items: center; justify-content: center; }
+.mo-r .mo-b { min-width: 52px; }
+/* v333 (Tânia): quadrados mesmo quadrados, 128x128 */
+.wal-shop .shop-items { grid-template-columns: repeat(auto-fill, 128px); justify-content: start; gap: 8px; }
+.wal .shop-it.sqt { width: 128px; height: 128px; min-height: 128px; max-height: 128px; aspect-ratio: auto; }
+.shop-it .sq-im .medal-img { width: 52px; height: 52px; }

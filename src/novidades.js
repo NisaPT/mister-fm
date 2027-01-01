@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 333, n: [['🛍️', 'Loja em quadradinhos', 'Na Carteira, a Loja tem agora quadradinhos: toca num para ver a descrição, o preço e comprar.'], ['🪙', 'Aba Moedas', 'Uma aba nova explica tudo sobre as moedas: como ganhar, como gastar e os limites.']] },
   { v: 332, n: [['🏆', 'Competições', 'O menu «Tabelas» passou a «Competições» e tem três abas: Classificações, Taças e Estatísticas. Os menus Taças e Estatísticas saíram do lado.']] },
   { v: 331, n: [['🔔', 'Para fazer só no sino', 'A lista do que tens para fazer saiu do Painel: está no sino, lá em cima, ao lado do dinheiro.'], ['🔲', 'Inventário e loja em quadradinhos', 'Os itens do Inventário e da Loja aparecem agora em quadradinhos, como os dias do Calendário.']] },
   { v: 329, n: [['📋', 'Tática em abas', 'Na Tática, Mentalidade, Instruções e Sistema estão agora em abas, à direita. Ficou tudo mais arrumado.']] },
