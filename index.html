@@ -1565,6 +1565,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx-y .nx-sl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* ===================== v69: Clube com os componentes nx-* ===================== */
+.nx-tabs.t2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .nx-tabs.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .nx-tabs.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .nx-kv { display: grid; gap: 2px; } .nx-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 2px; border-bottom: 1px solid #ffffff0d; flex-wrap: wrap; }
@@ -2974,6 +2975,12 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @media (orientation: landscape) and (max-height: 520px) { .stw::before { height: 32px; } .stsum { padding: 4px 8px; row-gap: 2px; } .stsum .sx .sxb { height: 3px; margin-top: 1px; } .stsw button { padding: 3px 8px; } }
 @media (min-width: 1200px) and (min-height: 600px) { .stsum .sx .sxh { font-size: 12px; } .stsum .sx .sxh b { font-size: 17px; } }
 .mx2 .mxs #p-st { overflow-x: hidden; }
+
+/* v324: barras de abas de grupo (Tática, Direção, Torneios online): mais baixas em horizontal e sem esticar no PC */
+.nx-tabs.sb { margin-bottom: 8px; width: 100%; box-sizing: border-box; }
+@media (min-width: 1000px) { .nx-tabs.sb { max-width: 760px; } .nx-tabs.sb.t2 { max-width: 480px; } .nx .nx-tabs.sb button { min-height: 40px; flex-direction: row; gap: 7px; font-size: 13px; } .nx .nx-tabs.sb button i { font-size: 16px; } }
+@media (orientation: landscape) and (max-height: 420px) { .nx-tabs.sb { padding: 2px; gap: 3px; margin-bottom: 4px; } .nx .nx-tabs.sb button { min-height: 30px !important; padding: 2px 6px; } }
+.nx > .nx:has(> .nx-tabs.sb) { width: 100%; align-self: stretch; box-sizing: border-box; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -10686,8 +10693,8 @@ var EMB = (function () {
       { ic: '🏟️', t: 'Clube', x: 'Finanças, estádio e instalações do clube.', sel: '.nx-head' },
       { ic: '🎟️', t: 'Estádio e bilhetes', x: 'Preços mais altos dão mais dinheiro mas enchem menos o estádio.', sel: '.nx-tabs' },
       { ic: '🏗️', t: 'Obras', x: 'As obras demoram e custam dinheiro: a barra mostra quantos dias faltam. Os Relógios da Construção encurtam uma obra em curso.' }] },
-    acc: { t: 'Contas', ic: '📒', tabs: ['acc'], s: [
-      { ic: '📒', t: 'Contas do clube', x: 'O detalhe de cada receita e despesa, semana a semana.', sel: '.nx-head' },
+    acc: { t: 'Finanças', ic: '📒', tabs: ['acc'], s: [
+      { ic: '📒', t: 'Finanças do clube', x: 'O detalhe de cada receita e despesa, semana a semana.', sel: '.nx-head' },
       { ic: '📤', t: 'Emprestados', x: 'Onde estão os jogadores emprestados, quantos jogos fizeram e como evoluem.' }] },
     board: { t: 'Direção', ic: '🏛️', tabs: ['board'], s: [
       { ic: '🏛️', t: 'Direção', x: 'A confiança da direção depende dos resultados e do objetivo da época.', sel: '.nx-head' },
@@ -12434,7 +12441,7 @@ var EMB = (function () {
     board: ['Direção', ['<b>Confiança</b>: bons resultados e finanças saudáveis aumentam-na. Se acabares a época abaixo do objetivo com a confiança no fim, o presidente despede-te.', '<b>Equipa técnica</b>: o efeito depende do nível (1-20); 8 é a média. Ao substituir alguém pagas 10 semanas de salário ao atual.', 'Os treinadores livres e os de outros clubes custam uma indemnização ao clube de origem. A lista renova-se em cada janela de transferências.']],
     dress: ['Balneário', ['Grupos descontentes arrastam-se uns aos outros: cuida do capitão e das promessas.']],
     prep: ['Preparação do jogo', ['<b>Bolas paradas</b>: o marcador escolhido só bate se estiver em campo. O número entre parêntesis é a qualidade na especialidade.', '<b>Instruções individuais</b>: ofensivo ajuda no ataque mas deixa buracos atrás; defensivo faz o contrário.']],
-    acc: ['Contas', ['<b>Emprestados</b>: ganham pontos de evolução nos jogos que fazem, com as mesmas regras da tua equipa. Recebes um relatório todos os meses. Só os podes chamar de volta com o mercado aberto.']],
+    acc: ['Finanças', ['<b>Emprestados</b>: ganham pontos de evolução nos jogos que fazem, com as mesmas regras da tua equipa. Recebes um relatório todos os meses. Só os podes chamar de volta com o mercado aberto.']],
     tactics: ['Tática', ['Toca num jogador para ver os dados dele e escolher outro para essa posição. A cor e o símbolo mostram se joga na posição certa.', 'Os sistemas a dourado usam extremos, alas ou falso 9.', '<b>Instruções de equipa</b>: pressão alta ganha a bola mais cedo mas deixa espaço atrás; linha subida ajuda o ataque e expõe os centrais.']],
     squad: ['Plantel', ['Mudar o nome de um jogador custa <b>{mm.player} moedas Mister</b> de cada vez.']],
     transfers: ['Mercado', ['Numa proposta podes usar dinheiro, prestações, bónus, percentagem de venda futura e até 3 jogadores na troca.', 'Os botões −10% e +10% ajustam o valor.', '<b>Olheiros</b>: mais olheiros dão relatórios mais frequentes e estrelas de potencial mais fiáveis.']],
@@ -12552,23 +12559,38 @@ var EMB = (function () {
 
   // ---------- ecrã principal ----------
   var SECS = [
-    ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática'], ['club', 'Finanças e Estádio'], ['acc', 'Contas e Empréstimos'], ['board', 'Direção e Equipa Técnica'], ['dress', 'Balneário'], ['prep', 'Preparação do Jogo'], ['transfers', 'Mercado']]],
+    ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática, Preparação e Balneário'], ['club', 'Clube e Estádio'], ['board', 'Direção, Equipa Técnica e Finanças'], ['transfers', 'Mercado']]],
     ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes'], ['family', 'Treinadores']]],
     ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções'], ['help', 'Ajuda e tutoriais']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
-  function secOf(tab) { for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
-  function tabLabel(tab) { var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
+  // v324: Preparação e Balneário vivem dentro da Tática; Finanças (antiga «Contas») dentro da Direção. Continuam a ser ecrãs com nome próprio (links e mensagens não mudam), mas mostram a barra de abas do grupo e acendem o menu do pai
+  try { G.FEAT.forEach(function (f) { if (f.k === 'acc') f.n = 'Finanças e empréstimos'; }); } catch (e) { } // nome só do ecrã; o motor do servidor não muda
+  var TABPAR = { prep: 'tactics', dress: 'tactics', acc: 'board' };
+  var TABSUB = { prep: ['🎯', 'Preparação'], dress: ['🛋️', 'Balneário'], acc: ['📒', 'Finanças'] };
+  function tabPar(t) { return TABPAR[t] || t; }
+  function dirBar(cur) { // abas da Direção: Direção | Equipa técnica | Contratar staff | Finanças (cur = 'fin' quando o ecrã é o das Finanças)
+    var c = myClub(), nvago = G.STAFF_ORDER.filter(function (r) { return !(c.staff && c.staff[r]); }).length, lf = lockedFeat('acc');
+    return subBar('bsub', cur, [['dir', 'Direção', '🎩', 0], ['tec', 'Equipa técnica', '👔', nvago], ['mkt', 'Contratar staff', '🔀', 0], ['fin', 'Finanças', lf ? '🔒' : '📒', 0]]);
+  }
+  function grpBar() { // abas do grupo Tática (Tática | Preparação | Balneário); a Direção tem a sua barra própria (bsub)
+    if (U.tab === 'acc') return dirBar('fin');
+    if (U.tor || tabPar(U.tab) !== 'tactics') return '';
+    var L = [['tactics', 'Tática', '📋'], ['prep', 'Preparação', '🎯'], ['dress', 'Balneário', '🛋️']].map(function (x) { var lf = lockedFeat(x[0]), bn = lf ? 0 : tabBadge(x[0]); return [x[0], x[1], lf ? '🔒' : x[2], bn || 0]; });
+    return subBar('tab', U.tab, L).replace(/data-s="/g, 'data-t="');
+  }
+  function secOf(tab) { tab = tabPar(tab); for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
+  function tabLabel(tab) { tab = tabPar(tab); var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
   function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
-    ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['acc', '📒', 'Contas'], ['board', '🏛️', 'Direção'], ['dress', '🛋️', 'Balneário'], ['prep', '🎯', 'Preparação']]],
+    ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['board', '🏛️', 'Direção']]],
     ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas']]],
     ['Mundo', [['browse', '🛡️', 'Clubes'], ['family', '🪪', 'Treinadores'], ['help', '❓', 'Ajuda'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
   function navBtn(t, cls) {
-    var lf = lockedFeat(t[0]), bn = lf ? 0 : tabBadge(t[0]);
-    return '<button class="' + cls + (U.tab === t[0] ? ' on' : '') + (lf ? ' locked' : '') + '" data-act="tab" data-t="' + t[0] + '" title="' + t[2] + (lf ? ' · abre no nível ' + lf.lv : '') + '"><span class="ni">' + (lf ? '🔒' : t[1]) + '</span><span class="nl">' + t[2] + '</span>' + (bn ? '<span class="badge">' + bn + '</span>' : '') + '</button>';
+    var lf = lockedFeat(t[0]), bn = lf ? 0 : tabBadge(t[0]) + (t[0] === 'tactics' && !lockedFeat('dress') ? tabBadge('dress') : 0);
+    return '<button class="' + cls + (tabPar(U.tab) === t[0] ? ' on' : '') + (lf ? ' locked' : '') + '" data-act="tab" data-t="' + t[0] + '" title="' + t[2] + (lf ? ' · abre no nível ' + lf.lv : '') + '"><span class="ni">' + (lf ? '🔒' : t[1]) + '</span><span class="nl">' + t[2] + '</span>' + (bn ? '<span class="badge">' + bn + '</span>' : '') + '</button>';
   }
   function vm(h) { var s = S(), k = s.season * 100 + s.week, d = U.day || 0; return G.msgSort((h.msgs || []).filter(function (m) { return !(m.k === k && m.d > d && s.humans.length === 1); })); }
   var DAYN = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], MATCHDAY = 5;
@@ -12680,7 +12702,7 @@ var EMB = (function () {
     if (lockedFeat(U.tab)) U.tab = 'home';
     if (U.mundo) { MD.visit(U.tab); if (!U.mundo.replay && MD.uiGet().tab !== U.tab) MD.uiPut(function (v) { v.tab = U.tab; }); }
     var all = []; NAV.forEach(function (g) { g[1].forEach(function (t) { all.push(t); }); });
-    var cur = all.filter(function (t) { return t[0] === U.tab; })[0] || all[0];
+    var curNav = all.filter(function (t) { return t[0] === tabPar(U.tab); })[0] || all[0], cur = TABSUB[U.tab] ? [U.tab, TABSUB[U.tab][0], TABSUB[U.tab][1]] : curNav;
     var cc = clubColors(c), pos = posIn(c.id), win = G.WINDOW(s.week), calOn = U.tab === 'fixtures';
     var top = '<header class="top2"><div class="t-id">' + crest(c, 26) + '<div><b class="t-club">' + esc(c.name) + '</b><div class="t-sub">' + esc(s.leagues[c.lg].name) + ' · ' + pos + 'º<span class="tsw"> · Sem ' + s.week + '</span><span class="lvsep"> · </span><a class="lvlink" data-act="lvinfo" title="Nível de treinador">⭐ Nv ' + G.coachLv(h) + '</a>' + (s.humans.length > 1 ? ' · <span style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</span>' : '') + '</div></div></div>' +
       '<div class="t-chips"><span class="chip3 tapc walchip" data-act="wallet" role="button" tabindex="0" title="Carteira: dinheiro e moedas Mister"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b>' + GCOIN + '<b class="mmn">' + G.mmOf(h) + '</b></span>' +
@@ -12688,15 +12710,16 @@ var EMB = (function () {
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
       '<div class="t-act">' + hqBtn('') + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
     var rail = '<nav class="rail2">' + NAV.map(function (g) { return '<div class="rgp"><span class="rcap">' + g[0] + '</span>' + g[1].map(function (t) { return navBtn(t, 'rb'); }).join('') + '</div>'; }).join('') + '<div class="ver">Mister 1.3</div></nav>';
-    var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === U.tab; });
-    var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? cur[2] : 'Mais') + '</span>' + (!lockedFeat('online') && tabBadge('online') ? '<span class="badge">' + tabBadge('online') + '</span>' : '') + '</button></nav>';
+    var more = all.filter(function (t) { return BNAV.indexOf(t[0]) < 0; }), moreOn = more.some(function (t) { return t[0] === tabPar(U.tab); });
+    var bnav = '<nav class="bnav">' + BNAV.map(function (k) { return navBtn(all.filter(function (t) { return t[0] === k; })[0], 'bb'); }).join('') + '<button class="bb' + (moreOn || U.more ? ' on' : '') + '" data-act="more"><span class="ni">☰</span><span class="nl">' + (moreOn ? curNav[2] : 'Mais') + '</span>' + (!lockedFeat('online') && tabBadge('online') ? '<span class="badge">' + tabBadge('online') + '</span>' : '') + '</button></nav>';
     if (G.featOpen(h, 'online')) onlWatch();
     var sheet = U.more ? '<div class="sheet2" data-act="more"><div class="sheet-in" data-stop="1">' + more.map(function (t) { return navBtn(t, 'sb2'); }).join('') + '</div></div>' : '';
-    app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + cur[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
+    app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + curNav[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     if (U.tor && U.tab !== 'tactics') torEnd();
-    var m = $('#main');
+    var m = $('#main'); U.lateBar = '';
     ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, family: tabFamily, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
+    var gb = grpBar(), hd = !gb && U.lateBar && m.querySelector('.nx-head'); if (hd) hd.insertAdjacentHTML('afterend', U.lateBar); else if (gb || U.lateBar) m.insertAdjacentHTML('afterbegin', gb || U.lateBar); // Torneios online: a faixa grande do título fica antes das abas
     try { var ron = document.querySelector('.rail2 .rb.on'), rl = ron && ron.parentNode.parentNode; if (rl && rl.scrollHeight > rl.clientHeight) { var rr = ron.getBoundingClientRect(), lr = rl.getBoundingClientRect(); if (rr.bottom > lr.bottom) rl.scrollTop += rr.bottom - lr.bottom + 6; else if (rr.top < lr.top) rl.scrollTop -= lr.top - rr.top + 6; } } catch (e) { } // v280: o separador ativo fica sempre à vista no menu lateral
     fitInbox(); requestAnimationFrame(fitInbox);
     thRestore(m); uiSave(); mmFx(h);
@@ -12867,7 +12890,7 @@ var EMB = (function () {
       dress: [['🧢', 'Capitão', 'acalma o grupo'], ['💬', 'Promessa', 'cumpre em 10 semanas']],
       prep: [['🕵️', 'Rival', 'lê o relatório'], ['💥', 'Bolas paradas', 'penáltis, livres, cantos']],
       club: [['🎟️', 'Bilhetes', 'preço alto = menos público'], ['🏗️', 'Obras', 'a barra mostra os dias'], ['✏️', 'Nome do clube', '1.ª grátis, depois ' + G.MM.club]],
-      acc: [['📒', 'Contas', 'receita e despesa por semana'], ['📤', 'Emprestados', 'o salário continua a ser teu']],
+      acc: [['📒', 'Finanças', 'receita e despesa por semana'], ['📤', 'Emprestados', 'o salário continua a ser teu']],
       board: [['🏛️', 'Confiança', 'resultados + objetivo'], ['👔', 'Contratar', 'vê o salário antes']],
       stats: [['🏅', 'Gala', 'prémios no fim da época']],
       trophies: [['🥇', 'Cada título', '+' + G.MM.title + ' moedas Mister']],
@@ -13134,7 +13157,7 @@ var EMB = (function () {
   }
   // v68: Mensagens com o estilo nx-* (lista + leitura; filtro Todas/Por ler; ícone pela secção a que a mensagem leva)
   var MSG_IC = { dress: '🛋️', transfers: '🔀', youth: '🎓', club: '🏟️', acc: '📒', board: '🏛️', squad: '👥' };
-  var MSG_TN = { dress: 'Balneário', transfers: 'Mercado', youth: 'Academia', club: 'Clube', acc: 'Contas', board: 'Direção', squad: 'Plantel' };
+  var MSG_TN = { dress: 'Balneário', transfers: 'Mercado', youth: 'Academia', club: 'Clube', acc: 'Finanças', board: 'Direção', squad: 'Plantel' };
   function msgIc(x) { var tg = msgTarget(x); return x.rv != null ? '🔍' : x.offer ? '🤝' : tg ? MSG_IC[tg[0]] || '📰' : '📰'; }
   function tabNews(m) {
     var h = H(), all = vm(h), flt = U.msgF || 'all';
@@ -13348,7 +13371,6 @@ var EMB = (function () {
       all.map(function (x) { var s = x.s, B = G.stfBuy(s, c), R = G.STAFF_ROLES[x.r]; return '<tr><td>' + R.ic + ' ' + R.n + '</td><td><b>' + esc(G.stfName(s)) + '</b></td><td class="n">' + s.age + '</td><td>' + flag(s.nat) + '</td><td><span class="stb"><i class="abar"><u class="' + acls(s.ab) + '" style="width:' + s.ab * 5 + '%"></u></i><b class="' + acls(s.ab) + '">' + s.ab + '</b></span></td><td>' + (s.from >= 0 ? esc(club(s.from).name) : '<span class="dim">Livre</span>') + '</td><td class="n">' + money(B.w) + '</td><td class="n">' + money(B.cost) + '</td><td><button class="pri sm" data-act="stfhire" data-r="' + x.r + '" data-i="' + s.id + '"' + (c.bal < B.cost ? ' disabled' : '') + '>Contratar</button></td></tr>'; }).join('') + '</table></div></div>';
     var bv = boardView(c, B);
     var sub = subTab('bSub', 'dir', [['dir'], ['tec'], ['mkt']]), nvago = G.STAFF_ORDER.filter(function (r) { return !(c.staff && c.staff[r]); }).length;
-    var tabs = [['dir', 'Direção', '🎩', 0], ['tec', 'Equipa técnica', '👔', nvago], ['mkt', 'Contratar staff', '🔀', 0]];
     var pres = '<div class="panel brd"><div class="row"><div class="pres">🎩</div><div class="grow"><h2>' + esc(G.stfName(P)) + '</h2><div class="dim">Presidente do ' + esc(c.name) + ' · ' + P.age + ' anos · ' + flag(P.nat) + '</div></div></div>' +
       '<div class="confb"><div class="row"><span>Confiança da direção</span><b class="' + cc + ' grow" style="text-align:right">' + conf + '% · ' + lbl + '</b></div><div class="bar"><i style="width:' + conf + '%"></i></div></div>' +
       '<div class="pgrid pgb">' + [['Ambição', P.amb], ['Paciência', P.pat], ['Rigor financeiro', P.fin]].map(function (x) { return '<div class="pq"><span>' + x[0] + '</span><b class="' + acls(x[1]) + '">' + x[1] + '</b></div>'; }).join('') + '</div>' +
@@ -13356,7 +13378,7 @@ var EMB = (function () {
       '<div class="row"><button class="pri" data-act="bask" data-k="cash"' + (askWhy ? ' disabled' : '') + '>Pedir verba para reforços (+' + money(amt) + ')</button></div>' + (askWhy ? '<p class="dim">' + askWhy + '.</p>' : '<p class="dim">Gasta 14% da confiança.</p>') +
       '</div>';
     var tec = '<div class="panel"><h3>Equipa técnica</h3><table class="stf">' + roles + '</table><p class="dim">Custo total da equipa técnica: <b>' + money(G.staffBill(c.id)) + '</b>/semana.</p></div>';
-    m.innerHTML = subBar('bsub', sub, tabs) + (sub === 'dir' ? '<div class="grid2">' + pres + bv + '</div>' : sub === 'tec' ? tec : cand);
+    m.innerHTML = dirBar(sub) + (sub === 'dir' ? '<div class="grid2">' + pres + bv + '</div>' : sub === 'tec' ? tec : cand);
     var sf = $('#stfflt'); if (sf) sf.onchange = function () { U.stfRole = sf.value || null; render(); };
   }
   function ytHist() {
@@ -13453,7 +13475,7 @@ var EMB = (function () {
     var tot = function (o) { var t = cats.reduce(function (z, x) { return z + (o[x[0]] || 0); }, 0); return '<td class="n ' + (t >= 0 ? 'win' : 'loss') + '"><b>' + money(t) + '</b></td>'; };
     var loans = G.loansOut(S().turn);
     var spark = L.hist.slice(0, 8).reverse().map(function (x) { return cats.reduce(function (z, k) { return z + (x.m[k[0]] || 0); }, 0); }), mx = Math.max.apply(null, spark.map(Math.abs).concat([1]));
-    m.innerHTML = '<div class="grid2"><div class="panel"><h3>📒 Contas do clube</h3><table><tr><th>Rubrica</th><th class="n">Mês atual</th><th class="n">Mês anterior</th><th class="n">Época</th></tr>' + tr + '<tr><td><b>Saldo</b></td>' + tot(L.m) + tot(last) + tot(L.s) + '</tr></table>' +
+    m.innerHTML = '<div class="grid2"><div class="panel"><h3>📒 Finanças do clube</h3><table><tr><th>Rubrica</th><th class="n">Mês atual</th><th class="n">Mês anterior</th><th class="n">Época</th></tr>' + tr + '<tr><td><b>Saldo</b></td>' + tot(L.m) + tot(last) + tot(L.s) + '</tr></table>' +
       (spark.length ? '<div class="spark">' + spark.map(function (v) { return '<i class="' + (v >= 0 ? 'up' : 'dn') + '" style="height:' + Math.max(4, Math.abs(v) / mx * 46) + 'px" title="' + money(v) + '"></i>'; }).join('') + '</div><p class="dim">Resultado dos últimos meses (4 semanas cada).</p>' : '<p class="dim">As contas mensais aparecem depois do primeiro mês.</p>') + '</div>' +
       '<div class="panel"><h3>🔄 Jogadores emprestados (' + loans.length + ')</h3>' + (loans.length ? '<div class="tbl-wrap"><table><tr><th>Jogador</th><th>Clube</th><th class="n">Jogos</th><th class="n">G/A</th><th class="n">Pontos</th><th class="n">Nota</th><th class="n">Qual.</th><th>Avaliação</th><th></th></tr>' + loans.map(function (p) { var x = G.loanLine(p); return '<tr><td>' + posTag(p.pos) + ' <a data-act="player" data-p="' + p.id + '">' + esc(G.pname(p)) + '</a> <span class="dim">' + p.age + ' a.</span></td><td>' + esc(club(p.club).name) + '<br><span class="dim">' + x.role + '</span></td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '/' + x.as + '</td><td class="n"><b class="acc">+' + x.pts.toFixed(1) + '</b></td><td class="n">' + (x.ap ? x.rt.toFixed(1) : '—') + '</td><td class="n ' + (x.dq > 0 ? 'win' : x.dq < 0 ? 'loss' : 'dim') + '">' + (x.dq > 0 ? '+' : '') + x.dq + '</td><td class="' + x.v[0] + '">' + x.v[1] + '</td><td><button class="sm" data-act="lrecall" data-p="' + p.id + '">Chamar</button></td></tr>'; }).join('') + '</table></div>' : '<p class="dim">Sem emprestados.</p>') + '</div></div>';
   }
@@ -14686,7 +14708,7 @@ var EMB = (function () {
   function nxEmpty(ic, t, txt, btn) { return '<div class="nx-empty"><i aria-hidden="true">' + ic + '</i><b>' + t + '</b><small>' + txt + '</small>' + (btn || '') + '</div>'; }
   // v313: barra de abas (estilo Treinador) com n colunas e aba guardada em U[key]; devolve a aba válida
   function subTab(key, def, L) { var v = U[key] || def; if (!L.some(function (x) { return x[0] === v; })) v = def; return v; }
-  function subBar(act, cur, L) { return '<div class="nx">' + nxTabs(act, cur, L).replace('class="nx-tabs"', 'class="nx-tabs t' + L.length + '"') + '</div>'; }
+  function subBar(act, cur, L) { return '<div class="nx">' + nxTabs(act, cur, L).replace('class="nx-tabs"', 'class="nx-tabs sb t' + L.length + '"') + '</div>'; }
   function nxTabs(act, cur, L) { return '<nav class="nx-tabs" aria-label="Secções">' + L.map(function (x, i) { return '<button class="' + (x[0] === cur ? 'on' : '') + '" data-act="' + act + '" data-s="' + x[0] + '" aria-current="' + (x[0] === cur ? 'page' : 'false') + '" style="--d:' + i + '"><i aria-hidden="true">' + x[2] + '</i><span>' + x[1] + '</span>' + (x[3] ? '<em>' + x[3] + '</em>' : '') + '</button>'; }).join('') + '</nav>'; }
   function nxHead(ic, t, sub, pills, kpis) { return '<div class="nx-head"><div class="nx-ht"><i aria-hidden="true">' + ic + '</i><div><h2>' + t + '</h2>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="grow"></span>' + (pills || '') + '</div>' + (kpis ? '<div class="nx-kpis">' + kpis + '</div>' : '') + '</div>'; }
   function nxTags(p) {
@@ -14907,7 +14929,7 @@ var EMB = (function () {
           '<div class="nx-kv">' +
           '<div><small>Receitas de TV e patrocínios</small><b>' + money(c.tv) + '/sem</b></div><div><small>Salários</small><b>' + money(G.wageBill(c.id)) + '/sem</b></div>' +
           '<div><small>Manutenção das instalações</small><b>' + money(G.upkeep(c)) + '/sem</b></div><div><small>Balanço semanal (sem dias de jogo)</small><b class="' + (wk < 0 ? 'loss' : '') + '">' + money(wk) + '</b></div></div>' +
-          '', { t: 'Finanças', ic: '💰', d: 2, r: G.featOpen(H(), 'acc') ? '<button class="sm" data-act="tab" data-t="acc">📒 Contas</button>' : '' }) + '</div>' +
+          '', { t: 'Finanças', ic: '💰', d: 2, r: G.featOpen(H(), 'acc') ? '<button class="sm" data-act="tab" data-t="acc">📒 Ver detalhe</button>' : '' }) + '</div>' +
         nxCard(c.hist.length ? '<div class="nx-lis">' + c.hist.slice().reverse().map(function (t) { return '<div class="nx-li nx-res"><i aria-hidden="true">🏆</i><span class="grow"><b>' + esc(t.t) + '</b></span><b>' + t.s + '/' + String(t.s + 1).slice(2) + '</b></div>'; }).join('') + '</div>' : nxEmpty('🏆', 'Ainda sem troféus', 'Os títulos do clube desde 2026 aparecem aqui.'), { t: 'Palmarés', ic: '🏆', n: c.hist.length || null, d: 3 });
     }
     m.innerHTML = html + '</div></div>';
@@ -15234,7 +15256,16 @@ var EMB = (function () {
     var bb, prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>📡 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
       '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
-      '<div class="grid2">' + cards.map(function (c) { return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p>' + (bb = btn(c[3], c[4]))[0] + '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + bb[1] + '</div></div>'; }).join('') + '</div>' + cards.map(function (c) { var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]]; return open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : ''; }).join('') + prem;
+      (function () { // v324: uma aba por torneio (Taça diária | Campeonato paralelo | Resultados) em vez de tudo empilhado
+        var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]);
+        var cur = subTab('onlSub', 'taca', tb);
+        var body = cur === 'res' ? prem : cards.filter(function (c) { return c[4] === cur; }).map(function (c) {
+          var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]];
+          return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p>' + (bb = btn(c[3], c[4]))[0] + '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + bb[1] + '</div></div>' +
+            (open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : '');
+        }).join('');
+        U.lateBar = subBar('onlsub', cur, tb); return body;
+      })();
   }
   function tabTrophies(m) {
     var h = H(), c = myClub(), tr = (h.trophies || []).slice().reverse(), onl = tr.filter(isTM).map(function (t) { return { t: t.t, c: t.club, s: t.s }; }).concat((h.otr || []).slice().reverse());
@@ -16951,7 +16982,8 @@ var EMB = (function () {
       case 'msgf': U.msgF = d.k; render(); break;
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
-      case 'bsub': U.bSub = d.s; render(); break;
+      case 'onlsub': U.onlSub = d.s; render(); break;
+      case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
       case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
       case 'hmsub': U.hmSub = d.s; render(); break;
@@ -17967,6 +17999,14 @@ var EMB = (function () {
     'Treinador|Manager|Entrenador|Entraîneur|Trainer',
     'Treinadores|Managers|Entrenadores|Entraîneurs|Trainer',
     'Contas|Accounts|Cuentas|Comptes|Finanzen',
+    'Finanças e empréstimos|Finances and loans|Finanzas y cesiones|Finances et prêts|Finanzen und Leihen',
+    'Clube e Estádio|Club and Stadium|Club y Estadio|Club et Stade|Verein und Stadion',
+    'Tática, Preparação e Balneário|Tactics, Match Prep and Dressing Room|Táctica, Preparación y Vestuario|Tactique, Préparation et Vestiaire|Taktik, Vorbereitung und Kabine',
+    'Direção, Equipa Técnica e Finanças|Board, Staff and Finances|Directiva, Cuerpo técnico y Finanzas|Direction, Staff et Finances|Vorstand, Stab und Finanzen',
+    'Ver detalhe|See details|Ver detalle|Voir le détail|Details ansehen',
+    'Finanças do clube|Club finances|Finanzas del club|Finances du club|Vereinsfinanzen',
+    'Contratar staff|Hire staff|Contratar personal|Recruter du staff|Personal verpflichten',
+    'Resultados|Results|Resultados|Résultats|Ergebnisse',
     'Contas e empréstimos|Accounts and loans|Cuentas y cesiones|Comptes et prêts|Finanzen und Leihen',
     'Contas e Empréstimos|Accounts and Loans|Cuentas y Cesiones|Comptes et Prêts|Finanzen und Leihen',
     'Contas do clube|Club accounts|Cuentas del club|Comptes du club|Vereinsfinanzen',
