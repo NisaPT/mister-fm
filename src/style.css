@@ -3009,3 +3009,5 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .nx .nx-tabs.sb.minor button { min-height: 28px !important; font-size: 12px; padding: 2px 10px; background: transparent !important; box-shadow: none !important; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 999px; color: var(--mut, #9fb0bd); }
 .nx .nx-tabs.sb.minor button.on { color: var(--acc, #f5c15a); border-color: var(--acc, #f5c15a); }
 .nx .nx-tabs.sb.minor button i { font-size: 13px; }
+/* v330: em horizontal, a aba Troféus do Clube esconde os 3 números do cabeçalho para ganhar altura */
+@media (orientation: landscape) and (max-height: 520px) { .nx-club.tro .nx-kpis { display: none; } }
