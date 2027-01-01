@@ -2994,3 +2994,8 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 
 /* v326: abas Mentalidade | Instruções | Sistema na Tática; o Sistema ocupa agora a coluna da direita */
 .nx-tacr > .nx { width: 100%; } .nx-tacr .nx-tabs.sb { margin-bottom: 0; max-width: none; }
+/* v326 (Diogo): em ecrãs pequenos as abas da Tática têm letra menor e os segmentos ficam sempre em 3 colunas */
+@media (max-width: 700px) {
+  .nx-tacr .nx-tabs.sb button { padding: 2px 3px; gap: 4px; font-size: 11px; } .nx-tacr .nx-tabs.sb button i { font-size: 13px; } .nx-tacr .nx-tabs.sb button span { white-space: nowrap; overflow: visible; text-overflow: clip; }
+  .nx-tac .nx-ins .nx-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nx-tac .nx-ins .nx-seg button { font-size: 11px; padding: 0 3px; white-space: nowrap; }
+}
