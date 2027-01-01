@@ -9795,7 +9795,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v329'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v330'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -10739,7 +10739,7 @@ var EMB = (function () {
   var TZ_ORDER = ['home', 'news', 'squad', 'tactics', 'fixtures', 'league', 'coach', 'transfers', 'youth', 'dress', 'prep', 'club', 'acc', 'board', 'stats', 'world', 'live'];
   var TZ_FEAT = { transfers: 'transfers', youth: 'youth', dress: 'dress', prep: 'prep', club: 'club', acc: 'acc', board: 'board', stats: 'stats', world: 'world' };
   function featK(k) { return G.FEAT.filter(function (f) { return f.k === k; })[0]; }
-  function lockedFeat(tab) { var s = S(), h = s && s.humans && H(); if (!h) return null; var f = G.featOf(tab); return f && !G.featOpen(h, f.k) ? f : null; }
+  function lockedFeat(tab) { var s = S(), h = s && s.humans && H(); if (!h) return null; if (tab === 'club') return null; /* v330: o Clube abre sempre (tem a aba Troféus, do nível 1); Resumo, Estádio e Instalações ficam com cadeado até ao nível 6 */ var f = G.featOf(tab); return f && !G.featOpen(h, f.k) ? f : null; }
   function tzOf(tab) { for (var i = 0; i < TZ_ORDER.length; i++) if (TZ[TZ_ORDER[i]].tabs.indexOf(tab) >= 0) return TZ_ORDER[i]; return null; }
   function tzOpen(h, z) { return !TZ_FEAT[z] || G.featOpen(h, TZ_FEAT[z]); }
   function tzSeen(h, z) { return !!(h.tzOld || (h.tz && h.tz[z])); }
@@ -12599,7 +12599,7 @@ var EMB = (function () {
   // ---------- ecrã principal ----------
   var SECS = [
     ['club', null, [['home', 'Painel'], ['coach', 'Treinador'], ['news', 'Mensagens'], ['squad', 'Plantel'], ['youth', 'Academia'], ['tactics', 'Tática, Preparação e Balneário'], ['club', 'Clube e Estádio'], ['board', 'Direção, Equipa Técnica e Finanças'], ['transfers', 'Mercado']]],
-    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['trophies', 'Sala de troféus'], ['stats', 'Estatísticas']]],
+    ['comp', 'Competições', [['fixtures', 'Calendário'], ['tables', 'Classificações'], ['cups', 'Taças e Torneios'], ['online', 'Torneios online'], ['stats', 'Estatísticas']]],
     ['world', 'Nações e Clubes', [['browse', 'Ver clubes']]],
     ['opts', 'Opções do Jogo', [['shop', 'Loja'], ['rewards', 'Recompensas'], ['menu', 'Opções e Ajuda']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
@@ -12621,10 +12621,10 @@ var EMB = (function () {
   }
   function secOf(tab) { tab = tabPar(tab); for (var i = 0; i < SECS.length; i++) for (var j = 0; j < SECS[i][2].length; j++) if (SECS[i][2][j][0] === tab) return SECS[i]; return SECS[0]; }
   function tabLabel(tab) { tab = tabPar(tab); var sc = secOf(tab); for (var j = 0; j < sc[2].length; j++) if (sc[2][j][0] === tab) return sc[2][j][1]; return ''; }
-  function gotoTab(t) { if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
+  function gotoTab(t) { if (t === 'trophies') { t = 'club'; U.clSub = 'tro'; } if ((t === 'shop' && !FEATURES.shop) || (t === 'rewards' && !FEATURES.ads)) return; var lf = lockedFeat(t); if (lf) { U.more = false; MD.telLk(lf.k); return showTz(tzOfFeat(lf.k), 'locked', t); } U.more = false; if (t === 'home' && U.tab !== 'home') U.hmSub = 'hj'; U.tab = t; if (t === 'news') U.msgSel = null; render(); }
   var NAV = [
     ['Clube', [['home', '🏠', 'Painel'], ['coach', '👔', 'Treinador'], ['news', '✉️', 'Mensagens'], ['squad', '👥', 'Plantel'], ['tactics', '📋', 'Tática'], ['youth', '🎓', 'Academia'], ['transfers', '🔀', 'Mercado'], ['club', '🏟️', 'Clube'], ['board', '🏛️', 'Direção']]],
-    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['trophies', '🎖️', 'Sala de troféus'], ['stats', '📈', 'Estatísticas']]],
+    ['Liga', [['fixtures', '📅', 'Calendário'], ['tables', '📊', 'Tabelas'], ['cups', '🏆', 'Taças'], ['online', '📡', 'Torneios online'], ['stats', '📈', 'Estatísticas']]],
     ['Mundo', [['browse', '🛡️', 'Clubes'], ['shop', '🪙', 'Loja'], ['rewards', '🎁', 'Recompensas'], ['menu', '⚙️', 'Opções']].filter(function (x) { return (FEATURES.shop || x[0] !== 'shop') && (FEATURES.ads || x[0] !== 'rewards'); })]
   ];
   var BNAV = ['home', 'news', 'squad', 'tactics', 'transfers'];
@@ -12739,6 +12739,7 @@ var EMB = (function () {
     if (!U.nav) { U.nav = []; U.ni = -1; }
     if (U.nav[U.ni] !== U.tab) { U.nav = U.nav.slice(0, U.ni + 1); U.nav.push(U.tab); if (U.nav.length > 60) U.nav.shift(); U.ni = U.nav.length - 1; }
     if (U.tab === 'awards') U.tab = 'stats'; else if (U.tab === 'history') U.tab = 'trophies'; // v320: menus antigos
+    if (U.tab === 'trophies') { U.tab = 'club'; U.clSub = 'tro'; } // v330: a Sala de troféus é a aba «Troféus» do Clube (saves, atalhos e histórico antigos)
     if (U.tab === 'family') U.tab = 'browse'; // v327: o ecrã «Treinadores» foi eliminado (saves e atalhos antigos vão para os Clubes)
     if (lockedFeat(U.tab)) U.tab = 'home';
     if (U.mundo) { MD.visit(U.tab); if (!U.mundo.replay && MD.uiGet().tab !== U.tab) MD.uiPut(function (v) { v.tab = U.tab; }); }
@@ -12758,7 +12759,7 @@ var EMB = (function () {
     app.innerHTML = '<div class="shell2" style="--c1:' + cc[0] + ';--c2:' + cc[1] + '">' + top + rail + '<main class="page2" id="page"><div class="pgh"><a class="lvlink pglv" data-act="lvinfo">⭐ Nível ' + G.coachLv(h) + '</a><b>' + curNav[1] + ' ' + tabLabel(U.tab) + '</b></div><div id="main"></div></main>' + bnav + sheet + '</div>';
     if (U.tor && U.tab !== 'tactics') torEnd();
     var m = $('#main'); U.lateBar = '';
-    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, trophies: tabTrophies, transfers: tabTransfers, club: tabClub, stats: tabStats, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
+    ({ home: tabHome, news: tabNews, squad: tabSquad, tactics: tabTactics, fixtures: tabFixtures, tables: tabTables, cups: tabCups, online: tabOnline, transfers: tabTransfers, club: tabClub, stats: tabStats, menu: tabMenu, browse: tabBrowse, youth: tabYouth, board: tabBoard, dress: tabDress, prep: tabPrep, acc: tabAcc, help: tabHelp, coach: tabCoach, shop: tabShop, rewards: tabRewards }[U.tab] || tabHome)(m);
     nxWrap(m, U.tab, cur);
     var gb = grpBar(), hd = !gb && U.lateBar && m.querySelector('.nx-head'); if (hd) hd.insertAdjacentHTML('afterend', U.lateBar); else if (gb || U.lateBar) m.insertAdjacentHTML('afterbegin', gb || U.lateBar); // Torneios online: a faixa grande do título fica antes das abas
     try { var ron = document.querySelector('.rail2 .rb.on'), rl = ron && ron.parentNode.parentNode; if (rl && rl.scrollHeight > rl.clientHeight) { var rr = ron.getBoundingClientRect(), lr = rl.getBoundingClientRect(); if (rr.bottom > lr.bottom) rl.scrollTop += rr.bottom - lr.bottom + 6; else if (rr.top < lr.top) rl.scrollTop -= lr.top - rr.top + 6; } } catch (e) { } // v280: o separador ativo fica sempre à vista no menu lateral
@@ -12954,7 +12955,7 @@ var EMB = (function () {
         ['🔁', 'Tática', 'Até às <b>20:30</b> de cada dia de jogo podes ajustar a <b>Tática</b> (formação, onze e suplentes), só com os <b>jogadores convocados</b>. Depois fecha até ao jogo. Se não abrires a app, joga com a equipa atual.'],
         ['🎚️', 'Escalão', 'O <b>escalão</b> vem da força do teu onze, não da divisão do clube.'],
         ['🕘', 'Os jogos', 'O jogo joga-se sozinho no servidor às 21:00, sem lesões, cartões nem dinheiro, e o resultado fica aqui.'],
-        ['🎖️', 'Troféus', 'Os troféus ficam aqui e na Sala de troféus.'],
+        ['🎖️', 'Troféus', 'Os troféus ficam aqui e na aba Troféus do Clube.'],
         ['🔐', 'Conta', 'Precisas da conta Google (ou email), só na inscrição.'],
         ['🏆', 'Prémios', 'Troféus e selos. <b>Sem Ouro, sem dinheiro de jogo, sem taxa.</b> O nível só dá acesso, não dá força.'],
         ['⚖️', 'Justiça', 'O servidor confere cada equipa (limites de qualidade, idade e plantel) e joga todos os jogos. O telemóvel nunca manda resultados.']
@@ -14943,13 +14944,14 @@ var EMB = (function () {
   // v69: Clube com o estilo nx-* (separadores Resumo / Estádio / Instalações; obras em curso sempre no topo)
   var FAC_IC = { sl: '💺', tr: '🏋️', ac: '🎓', md: '🩺', sc: '🕵️', mk: '🛍️' };
   function tabClub(m) {
-    var c = myClub(), obj = c._obj || G.objective(c), pos = posIn(c.id), sub = U.clSub || 'res'; G.ensureFac(c);
+    var c = myClub(), obj = c._obj || G.objective(c), pos = posIn(c.id), clOpen = G.featOpen(H(), 'club'), sub = !clOpen ? 'tro' : (U.clSub || 'res'); G.ensureFac(c);
     var proj = c.proj || [], busyK = function (k) { return proj.filter(function (p) { return p.k === k; })[0]; };
     var hype = c.hype, hl = hype > 1.1 ? 'Em êxtase' : hype > 1.02 ? 'Contentes' : hype > 0.93 ? 'Normais' : hype > 0.82 ? 'Descontentes' : 'Revoltados';
     var gp = G.gatePreview(c, c.tix), wk = c.tv - G.wageBill(c.id) - G.upkeep(c);
     var html = '<div class="nx nx-club">' + nxHead('🏟️', 'Clube', esc(c.name) + ' · ' + esc(S().leagues[c.lg].name) + (S().leagues[c.lg].groupNames ? ' · ' + S().leagues[c.lg].groupNames[c.grp] : '') + ' · ' + pos + 'º', proj.length ? nxPill('<i></i>🏗️ ' + proj.length + ' obra' + (proj.length > 1 ? 's' : '') + ' em curso', 'hot') : '',
       nxKpi('✨', 'Reputação', Math.round(c.rep) + '/100', 'gold') + nxKpi('💶', 'Saldo', money(c.bal), c.bal < 0 ? 'bad' : '') + nxKpi('🪑', 'Lotação', Math.round(gp.att / c.cap * 100) + '%')) +
-      nxTabs('clsub', sub, [['res', 'Resumo', '📋', 0], ['std', 'Estádio', '🏟️', 0], ['fac', 'Instalações', '🏗️', proj.filter(function (p) { return p.k !== 'cap' && p.k !== 'lic'; }).length]]).replace('class="nx-tabs"', 'class="nx-tabs t3"') + '<div class="nx-body">';
+      nxTabs('clsub', sub, [['res', 'Resumo', clOpen ? '📋' : '🔒', 0], ['std', 'Estádio', clOpen ? '🏟️' : '🔒', 0], ['fac', 'Instalações', clOpen ? '🏗️' : '🔒', clOpen ? proj.filter(function (p) { return p.k !== 'cap' && p.k !== 'lic'; }).length : 0], ['tro', 'Troféus', '🏆', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t4"') + '<div class="nx-body">';
+    if (sub === 'tro') { html += trophiesHTML(); m.innerHTML = html + '</div></div>'; m.querySelectorAll('.trs .panel').forEach(function (p, i) { p.classList.add('nx-card', 'nx-old'); p.style.setProperty('--d', Math.min(i, 10)); }); awBind(); return; }
     if (sub === 'res' && !U.mundo) html += '<button class="clren" data-act="clren">🔤 Mudar o nome do clube</button> <button class="clren" data-act="emblem">🛡️ Mudar o símbolo do clube</button>';
     if (proj.length) html += nxCard(proj.map(function (p) { return projBar(c, p.k, p.k === 'cap' ? 'Ampliação do estádio: +' + p.seats.toLocaleString('pt-PT') + ' lugares' : p.k === 'lic' ? 'Terreno e licenças' : G.FAC[p.k].n + ' → nível ' + p.to); }).join(''), { t: 'Obras em curso', ic: '🏗️', n: proj.length, cls: 'hot pjsum' });
     if (sub === 'std') {
@@ -15318,16 +15320,15 @@ var EMB = (function () {
         U.lateBar = subBar('onlsub', cur, tb); return body;
       })();
   }
-  function tabTrophies(m) {
+  function trophiesHTML() { // v330: conteúdo da aba «Troféus» do Clube (antiga Sala de troféus)
     var h = H(), c = myClub(), tr = (h.trophies || []).slice().reverse(), onl = tr.filter(isTM).map(function (t) { return { t: t.t, c: t.club, s: t.s }; }).concat((h.otr || []).slice().reverse());
     var solo = tr.filter(function (t) { return !isTM(t); });
     function row(x) { return '<div class="ln"><span>🏆</span><span class="grow"><b>' + esc(x.t) + '</b><br><small class="dim">' + esc(x.c || x.club || '') + (x.s != null ? ', ' + x.s + '/' + String(x.s + 1).slice(2) : '') + (x.ed ? ' · ' + esc(x.ed) : '') + '</small></span></div>'; }
     var club = (c.hist || []).slice().reverse().filter(function (x) { return x.t !== 'Taça do Mundo'; });
-    m.innerHTML = '<div class="trs"><div class="panel"><h3>📡 Torneios online</h3>' + (onl.length ? onl.map(row).join('') : '<p class="onl-t">Ainda sem troféus online. ' + (G.featOpen(h, 'online') ? 'Inscreve-te na aba <a data-act="tab" data-t="online">Torneios online</a>.' : 'Abrem no nível ' + ONL_LV + '.') + '</p>') + '</div>' +
+    return '<div class="trs"><div class="panel"><h3>📡 Torneios online</h3>' + (onl.length ? onl.map(row).join('') : '<p class="onl-t">Ainda sem troféus online. ' + (G.featOpen(h, 'online') ? 'Inscreve-te na aba <a data-act="tab" data-t="online">Torneios online</a>.' : 'Abrem no nível ' + ONL_LV + '.') + '</p>') + '</div>' +
       '<div class="panel"><h3>🏟️ Época individual</h3>' + (solo.length ? solo.map(row).join('') : '<p class="onl-t">Ainda sem troféus. Ganha uma liga ou uma taça.</p>') + '</div>' +
       '<div class="panel"><h3>🏛️ Palmarés do clube</h3>' + (club.length ? club.map(function (x) { return row({ t: x.t, c: c.name, s: x.s }); }).join('') : '<p class="onl-t">O clube ainda não tem títulos.</p>') + '</div>' +
       '<div class="panel"><h3>💎 Raros</h3>' + ONL_RARE.map(function (r) { return '<div class="ln trs-lk"><span>🔒</span><span class="grow"><b>' + r[0] + '</b><br><small class="dim">' + r[1] + '</small></span></div>'; }).join('') + '</div></div>' + awGalasHTML() + histHTML();
-    awBind();
   }
 
   // ---------- treinadores (família) ----------
@@ -17029,7 +17030,7 @@ var EMB = (function () {
       case 'tacsub': U.tacSub = d.s; render(); break;
       case 'cupsub': U.cupSub = d.s; U.cupSubSet = 1; render(); break;
       case 'hmsub': U.hmSub = d.s; render(); break;
-      case 'clsub': U.clSub = d.s; render(); break;
+      case 'clsub': if (d.s !== 'tro' && !G.featOpen(H(), 'club')) { var lfc = G.featOf('club'); MD.telLk(lfc.k); showTz(tzOfFeat(lfc.k), 'locked', 'club'); break; } U.clSub = d.s; render(); break;
       case 'sqchip': U.sqF = U.sqF || {}; U.sqF[d.k] = !U.sqF[d.k]; render(); break;
       case 'sqclear': U.sqF = {}; render(); break;
       case 'player': openPlayer(+d.p); break;
@@ -19572,6 +19573,7 @@ var EMB = (function () {
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
+  { v: 330, n: [['🏆', 'Sala de troféus no Clube', 'A Sala de troféus saiu do menu lateral e é agora a aba «Troféus» do Clube, ao lado de Resumo, Estádio e Instalações. Os troféus, as galas e as épocas passadas estão lá.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },
   { v: 321, n: [['🗄', 'Cofres por hat-trick', 'Cada hat-trick (ou 3 assistências) de um jogador teu dá 1 cofre do evento, mesmo que já tenhas ganho outros. Os torneios online também dão cofres: por hat-trick, 3 assistências ou vitória com 6 ou mais golos de diferença sobre uma equipa de IA (máximo 2 por dia). Só podes estar em 3 torneios online ao mesmo tempo.']] },
   { v: 320, n: [['🧹', 'Menos menus', 'Os menus «Prémios» e «Histórico» acabaram. A corrida aos prémios está em Estatísticas, e as épocas passadas e as galas estão na Sala de troféus. Os prémios de cada jogador estão na ficha dele, em Carreira.']] },
