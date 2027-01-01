@@ -1,4 +1,4 @@
-// v331: Competições = Classificações | Taças | Estatísticas (node tools/v331-competicoes.js)
+// v332: Competições = Classificações | Taças | Estatísticas (node tools/v332-competicoes.js)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     const menu = await p.$$eval('.rail2 .rb .nl', l => l.map(x => x.textContent));
     ok(menu.includes('Competições') && !menu.includes('Tabelas') && !menu.includes('Taças') && !menu.includes('Estatísticas'), `${w}: menu lateral ${menu.join(',')}`);
     await p.evaluate(() => document.querySelector('.rail2 [data-t=tables]').click()); await p.waitForTimeout(400); await clear();
-    const shot = n => p.screenshot({ path: `/tmp/v331-${n}-${w}.png` });
+    const shot = n => p.screenshot({ path: `/tmp/v332-${n}-${w}.png` });
     const names = async () => p.$$eval('.nx-tabs.sb', l => [...l[0].querySelectorAll('button span')].map(x => x.textContent));
     ok((await names()).join('|') === 'Classificações|Taças|Estatísticas', `${w}: abas ${(await names()).join(',')}`); await shot('tables');
     ok(await p.evaluate(() => document.querySelector('.rail2 .rb.on').dataset.t) === 'tables', 'menu Competições aceso');

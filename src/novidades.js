@@ -5,7 +5,11 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 331, n: [['🏆', 'Competições', 'O menu «Tabelas» passou a «Competições» e tem três abas: Classificações, Taças e Estatísticas. Os menus Taças e Estatísticas saíram do lado.']] },
+  { v: 332, n: [['🏆', 'Competições', 'O menu «Tabelas» passou a «Competições» e tem três abas: Classificações, Taças e Estatísticas. Os menus Taças e Estatísticas saíram do lado.']] },
+  { v: 331, n: [['🔔', 'Para fazer só no sino', 'A lista do que tens para fazer saiu do Painel: está no sino, lá em cima, ao lado do dinheiro.'], ['🔲', 'Inventário e loja em quadradinhos', 'Os itens do Inventário e da Loja aparecem agora em quadradinhos, como os dias do Calendário.']] },
+  { v: 329, n: [['📋', 'Tática em abas', 'Na Tática, Mentalidade, Instruções e Sistema estão agora em abas, à direita. Ficou tudo mais arrumado.']] },
+  { v: 328, n: [['❓', 'Ajuda nas Opções', 'A Ajuda passou a ser uma aba das Opções.'], ['🧹', 'Menu Treinadores eliminado', 'Tiraste um menu a menos: o que estava nos Treinadores está agora no Treinador.']] },
+  { v: 323, n: [['🛡️', 'Contorno do símbolo no topo', 'O contorno que escolheres para o símbolo do clube também aparece no cabeçalho.']] },
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
   { v: 330, n: [['🏆', 'Sala de troféus no Clube', 'A Sala de troféus saiu do menu lateral e é agora a aba «Troféus» do Clube, ao lado de Resumo, Estádio e Instalações. Os troféus, as galas e as épocas passadas estão lá.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },
