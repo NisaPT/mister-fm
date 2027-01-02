@@ -1,9 +1,27 @@
-var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v370'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
   var COLORS = ['#f2c94c', '#56ccf2', '#eb5757', '#6fcf97', '#bb6bd9', '#f2994a', '#2f80ed', '#ff8fab'];
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
+  // v370: registo mínimo de erros do jogo. Só mensagem, sítio no código, versão, ecrã e tamanho da janela; nada do save, do nome ou do email.
+  // No máximo 3 por sessão e 5 por conta e dia (as regras do Firestore também limitam); ignora ruído (rede, extensões, «Script error.»).
+  var ERR = { n: 0, vistos: {} };
+  function errLimpa(t, max) { return String(t == null ? '' : t).replace(/https?:\/\/[^\/\s]+/g, '').replace(/[?#][^\s)]*/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]').replace(/\s+/g, ' ').trim().slice(0, max); }
+  function errRegista(k, msg, onde, stack) {
+    try {
+      var A = window.MISTER_AUTH; if (!A || !A.logErro || !A.signedIn || !A.signedIn() || ERR.n >= 3) return;
+      var m = errLimpa(msg, 200); if (!m || /^script error\.?$/i.test(m) || /ResizeObserver|Failed to fetch|NetworkError|Load failed|network|offline|AbortError|firebase|gstatic|chrome-extension|moz-extension/i.test(m + ' ' + (onde || ''))) return;
+      if (ERR.vistos[m]) return; ERR.vistos[m] = 1;
+      var hoje = new Date().toISOString().slice(0, 10), st = {}; try { st = JSON.parse(localStorage.getItem('mfm_err') || '{}'); } catch (e) {}
+      if (st.d !== hoje) st = { d: hoje, n: 0 }; if (st.n >= 5) return;
+      var n = st.n; st.n++; try { localStorage.setItem('mfm_err', JSON.stringify(st)); } catch (e) {}
+      ERR.n++;
+      A.logErro({ k: k, m: m, o: errLimpa(onde, 120), s: errLimpa(stack, 600), v: APP_V, e: String(U.screen || ''), w: innerWidth + 'x' + innerHeight }, n);
+    } catch (e) {}
+  }
+  window.addEventListener('error', function (ev) { try { if (ev && ev.target && ev.target !== window) return; errRegista('erro', ev.message, (ev.filename ? String(ev.filename).split('/').pop() : '') + ':' + (ev.lineno || 0) + ':' + (ev.colno || 0), ev.error && ev.error.stack); } catch (e) {} });
+  window.addEventListener('unhandledrejection', function (ev) { try { var r = ev && ev.reason; errRegista('promessa', (r && r.message) || r, '', r && r.stack); } catch (e) {} });
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Modo Online ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
