@@ -86,6 +86,8 @@ async function apagarTudo(db, uid, salasConhecidas) {
   // 3. jogos gravados e carteira (com o histórico de movimentos; se houver compras reais, guardar o registo fiscal à parte antes de ligar a loja)
   await db.recursiveDelete(db.collection('data/users/' + uid)); // v167: tudo o que está sob o uid (antes só …/saves)
   await db.recursiveDelete(db.doc('wallets/' + uid));
+  // 3a. registo de erros do jogo (v370): os ids são «{uid}_{dia}_{n}»
+  try { const er = await db.collection('erros').where(require('firebase-admin/firestore').FieldPath.documentId(), '>=', uid + '_').where(require('firebase-admin/firestore').FieldPath.documentId(), '<', uid + '`').get(); await Promise.all(er.docs.map((d) => d.ref.delete())); } catch (e) { console.warn('erros da conta', String(e && e.message || e)); }
   // 3b. estado do bónus de boas-vindas (o aparelho só guarda o hash da conta, para o limite de 2 contas por instalação continuar a valer)
   await db.doc('bonus/' + uid).delete().catch(() => {}); await db.doc('bonus_revisao/' + uid).delete().catch(() => {});
   // 4. a conta de acesso

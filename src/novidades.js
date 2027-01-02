@@ -5,7 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 370, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
+  { v: 372, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
   { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
   { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
   { v: 367, n: [['🏅', 'Medalhas Rara e Épica', 'Na Loja há duas medalhas novas: a Rara (Comum → Raro) e a Épica (Raro → Épico). Pagas com moedas (75 ou 100) ou com os pontos de treino parados do próprio jogador (100 ou 200). Também servem jovens da academia. 1 de cada por época.'], ['✨', 'Animação nas compras', 'Ao usar uma medalha ou mudar o símbolo do clube passa a haver a animação de prémios.']] },

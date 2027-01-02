@@ -59,6 +59,16 @@
     user: function () { return info(auth.currentUser); },
     anon: function () { return !!(auth.currentUser && auth.currentUser.isAnonymous); },
     signedIn: function () { return !!(auth.currentUser && !auth.currentUser.isAnonymous); },
+    // v370: registo mínimo de erros (ver firestore.rules, «erros»): 1 documento por erro, no máximo 5 por conta e dia (o id leva o número). Falha em silêncio.
+    logErro: function (o, n) {
+      try {
+        var u = auth.currentUser; if (!u || u.isAnonymous || !db) return Promise.resolve(false);
+        var d = new Date(), dia = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+        var x = { dia: dia, n: n, m: o.m, v: o.v, t: firebase.firestore.FieldValue.serverTimestamp() };
+        ['k', 'o', 's', 'e', 'w'].forEach(function (k) { if (o[k]) x[k] = o[k]; });
+        return db.collection('erros').doc(u.uid + '_' + dia + '_' + n).set(x).then(function () { return true; }, function () { return false; });
+      } catch (e) { return Promise.resolve(false); }
+    },
     // Google: se havia sessão anónima (jogadores antigos), liga-a à conta Google para não perder os jogos na nuvem
     login: function () {
       var u = auth.currentUser;

@@ -61,3 +61,6 @@ Object.assign(exports, require('./torneio-vivo'));
 
 // v242: Torneios online abertos desde o nível 8 (ver torneio-online.js)
 Object.assign(exports, require('./torneio-online'));
+
+// v370: limpeza diária do registo de erros do jogo, 30 dias (ver erros.js)
+exports.errosLimpar = require('./erros').errosLimpar;
