@@ -3287,7 +3287,7 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .pc3[data-tab=bon] .s6 { display: block; }
 .pc3[data-tab=bon] .pbody .s1, .pc3[data-tab=bon] .pbody .s2, .pc3[data-tab=bon] .pbody .s3, .pc3[data-tab=bon] .pbody .s4 { display: none; }
 .pc3[data-tab=bon] .pbody .s6 { grid-column: 1 / -1; grid-row: 1; border-left: 0; }
-.pc3[data-tab=bon] .pch .chs { display: none !important; }
+.pc3[data-tab=bon] .pch .chs, .pc3[data-tab=bon] .pch .tals { display: none !important; }
 .bnt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: start; }
 .bcol { min-width: 0; } .bcol h5 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 800 13px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9be9ff; }
 .bperm { font: 700 10px "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; padding: 0 7px; border: 1px solid #3fb7dd; border-radius: 8px; color: #cfeffb; }
