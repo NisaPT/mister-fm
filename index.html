@@ -3101,6 +3101,23 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .nx-xi .pcard.tdrag-src { opacity: .35; }
 .nx-xi .pcard.tdrop { outline: 2px dashed var(--gold, #d9b865); box-shadow: 0 0 16px #d9b865cc !important; }
 .pcard.tdrag-g { position: fixed; z-index: 9999; pointer-events: none; transform: scale(1.1) rotate(-2deg); box-shadow: 0 10px 24px #000a !important; opacity: .95; margin: 0; }
+
+/* v339: calendário de eventos */
+.calm { width: min(560px, 94vw); max-height: min(84vh, 100% - 16px); overflow: auto; position: relative; }
+.calm h2 { margin: 0 0 8px; } .calm .x { position: absolute; top: 6px; right: 6px; }
+.calf { background: #0b0f17; border: 1px solid #263044; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+.cald-r { display: flex; gap: 5px; margin-top: 6px; }
+.cald { flex: 1; min-width: 0; text-align: center; border-radius: 8px; background: #151c2a; border: 1px solid #263044; padding: 3px 0; }
+.cald b { display: block; font-size: 13px; line-height: 18px; } .cald small { font-size: 9.5px; color: #8b97ad; }
+.cald.on { background: linear-gradient(180deg, #d9b865, #b8923a); border-color: #f0d98f; color: #1b1405; } .cald.on small { color: #3a2a06; }
+.cald.big { flex: 1.4; border-color: rgba(240, 181, 43, .6); }
+.calft { margin: 6px 0 0; font-size: 12px; }
+.calev { border: 1px solid; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #0b0f17; }
+.calg-h { margin: 6px 0 4px; } .calg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.calt { border: 1px solid #263044; border-left: 3px solid var(--c); border-radius: 8px; padding: 5px 7px; background: #0b0f17; position: relative; min-width: 0; }
+.calt b { display: block; font-size: 11.5px; color: var(--c); } .calt small { display: block; font-size: 10px; color: #8b97ad; }
+.calt.past { opacity: .5; } .calt.now { box-shadow: 0 0 0 1.5px #f0d98f; } .calt em { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 9px; color: #f0d98f; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .calg { grid-template-columns: repeat(3, 1fr); } .calft { font-size: 11px; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9887,7 +9904,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v338'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v339'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12683,6 +12700,29 @@ var EMB = (function () {
     var n = 0, hot = 0; try { var T = homeTodo(); n = T.todo.length; hot = T.hot; } catch (e) { }
     return '<button class="bellb' + (n ? ' has' : '') + (hot ? ' hot' : '') + '" data-act="bell" title="Para fazer" aria-label="Para fazer"><i aria-hidden="true">🔔</i>' + (n ? '<span class="badge' + (n > 9 ? ' b2' : '') + '">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</button>';
   }
+  // v339: calendário de eventos 🗓️ ao lado do sino: evento ativo, faixa de recompensas (login diário que já existe; sem Ouro novo) e os 12 temas do ano
+  function calBtn() {
+    var n = 0; try { n = G.evInfo(H()).v.length; } catch (e) { }
+    return '<button class="bellb calb' + (n ? ' has' : '') + '" data-act="calev" title="Calendário de eventos" aria-label="Calendário de eventos"><i aria-hidden="true">🗓️</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
+  }
+  function calFaixa() {
+    var r = OURO.st, seq = r && r.seq ? r.seq : 0, pos = seq > 0 ? ((seq - 1) % 7) + 1 : 0, px = r && r.proximo ? r.proximo : null, dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<span class="cald' + (i <= pos ? ' on' : '') + (i === 7 ? ' big' : '') + '"><b>' + (i <= pos ? '✔' : i) + '</b><small>' + (i === 7 ? '6 Ouro' : '1 Ouro') + '</small></span>';
+    var t = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receberes o login diário.'
+      : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber o login diário.'
+      : '🔥 Dia <b>' + seq + '</b> de 30' + (r.hoje ? ' · o de hoje já está recebido.' : ' · o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
+    return '<div class="calf"><div class="row"><b>🎁 Recompensas</b><span class="grow"></span><small class="dim">Login diário</small></div><div class="cald-r">' + dots + '</div><p class="dim calft">' + t + '</p></div>';
+  }
+  function openCal() {
+    closeOv();
+    var h = H(), Z = G.evInfo(h), T = Z.t, cur = new Date(T.ini).getUTCMonth(), mn = G.EV_MESES;
+    var card = '<div class="calev" style="border-color:' + T.cor + '"><div class="row"><b style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</b><span class="grow"></span><small class="dim">termina em ' + evTimeLeft(T.fim - Date.now()) + '</small></div>' +
+      '<p class="dim" style="margin:4px 0">Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · Jogos oficiais ' + Z.g + '/' + Z.gm + ' · Cofres ganhos ' + Z.n + '/' + Z.max + '</p>' +
+      '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
+    var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🗓️ Calendário de eventos</h2>' + calFaixa() + card +
+      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div></div></div>');
+  }
   function openBell() {
     closeOv();
     var T = homeTodo();
@@ -12882,7 +12922,7 @@ var EMB = (function () {
     var curNav = all.filter(function (t) { return t[0] === tabPar(U.tab); })[0] || all[0], cur = TABSUB[U.tab] ? [U.tab, TABSUB[U.tab][0], TABSUB[U.tab][1]] : curNav;
     var cc = clubColors(c), pos = posIn(c.id), win = G.WINDOW(s.week), calOn = U.tab === 'fixtures';
     var top = '<header class="top2"><div class="t-id">' + crest(c, 26) + '<div><b class="t-club">' + esc(c.name) + '</b><div class="t-sub">' + esc(s.leagues[c.lg].name) + ' · ' + pos + 'º<span class="tsw"> · Sem ' + s.week + '</span><span class="lvsep"> · </span><a class="lvlink" data-act="lvinfo" title="Nível de treinador">⭐ Nv ' + G.coachLv(h) + '</a>' + (s.humans.length > 1 ? ' · <span style="color:' + COLORS[h.color % 8] + '">' + esc(h.name) + '</span>' : '') + '</div></div></div>' +
-      bellBtn() + '<div class="t-chips"><span class="chip3 tapc walchip" data-act="wallet" role="button" tabindex="0" title="Carteira: dinheiro e moedas Mister"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b>' + GCOIN + '<b class="mmn">' + G.mmOf(h) + '</b></span>' +
+      bellBtn() + calBtn() + '<div class="t-chips"><span class="chip3 tapc walchip" data-act="wallet" role="button" tabindex="0" title="Carteira: dinheiro e moedas Mister"><i>💰</i><b class="' + (c.bal < 0 ? 'loss' : '') + '">' + money(c.bal) + '</b>' + GCOIN + '<b class="mmn">' + G.mmOf(h) + '</b></span>' +
       '<span class="chip3 tapc' + (calOn ? ' on' : '') + '" id="daychip" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Abrir o calendário') + '"><i>🕘</i><b>Sem ' + s.week + '</b><span class="dl"> ' + dayLabel() + '</span></span>' +
       '<span class="chip3" id="cldchip"></span><span class="chip3 tapc ' + (win ? 'ok' : '') + '" data-act="caltog" role="button" tabindex="0" aria-pressed="' + calOn + '" title="' + (calOn ? 'Fechar o calendário' : 'Ver as datas do mercado no calendário') + '">' + (win ? '🔓 Mercado aberto' : '🔒 Mercado fechado') + '</span></div>' +
       '<div class="t-act">' + hqBtn('') + shopBtn() + (U.mundo ? '' : '<button class="ib" data-act="navback" title="Ecrã anterior"' + (U.ni > 0 ? '' : ' disabled') + '>◀</button><button class="ib" data-act="navfwd" title="Ecrã seguinte"' + (U.ni < U.nav.length - 1 ? '' : ' disabled') + '>▶</button>') + (s.humans.length === 1 ? '<button class="sm" id="autobtn" data-act="autoday"></button>' : '') + '' + (U.mundo ? contBtn() + '<button class="go2 wchip" data-act="mdinfo" title="As jornadas do mundo são às 09:00 e às 20:00">⏳ Jornada às ' + MD.hh(MD.proxima().h) + '</button>' : ((s.humans.length > 1 || U.day >= MATCHDAY) ? '<button class="pri go2" data-act="endturn">' + btn + ' ▶</button>' : '')) + (U.wmode ? '<button class="go2 wchip" data-act="wback" title="Voltar ao ecrã de espera">⏳ Vez de ' + esc((s.humans[U.wReal] || {}).name || '') + '<span class="gx"> · em espera</span></button>' : '') + '</div></header>';
@@ -13250,7 +13290,7 @@ var EMB = (function () {
     if (G.WINDOW(s.week) && G.featOpen(h, 'transfers')) add('🔀', 'Mercado aberto até à semana ' + G.winEnd(s.week) + ' (' + G.dayDate(s.season, G.winEnd(s.week), 5) + ')', 'transfers');
     (function () { var L = G.cgList(h).filter(function (x) { return !x.done; })[0], Z = G.pzInfo(h); if (L) add('🏁', 'Meta de carreira: ' + esc(L.t) + ' <b>' + L.cur + '/' + L.n + '</b>' + (Z.streak ? '<small>🔥 ' + Z.streak + ' de ' + Z.streakMax + ' dias seguidos a jogar</small>' : ''), 'coach'); })();
     (function () { var Z = G.pzInfo(h); if (Z.goals.length) { var ok = Z.goals.filter(function (x) { return x.s === 'ok'; }).length; add('🧭', 'Objetivos da semana: <b>' + ok + '</b> de ' + Z.goals.length + ' cumpridos<small>' + Z.goals.map(function (x) { return (x.s === 'ok' ? '✅ ' : x.s === "bad" ? '❌ ' : '⬜ ') + esc(x.t); }).join('<br>') + '</small>', 'coach'); } })();
-    (function () { var Z = G.evInfo(h); if (Z.v.length) todo.push(nxLi('🗄', '<b>' + Z.v.length + '</b> cofre' + (Z.v.length === 1 ? '' : 's') + ' do evento por abrir<small>Grátis. Não se compra nem se troca.</small>', { act: ' data-act="evshow"' })); else if (Z.on) todo.push(nxLi('🗄', 'Evento «' + esc(Z.t.mes) + '»: <b>' + esc(Z.t.fn) + '</b><small>' + esc(Z.mt) + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · ' + Z.g + '/' + Z.gm + ' jogos · cofres ' + Z.n + '/' + Z.max + '</small>', { act: ' data-act="evshow"' })); })();
+    // v339: o cofre e a missão do evento vivem no calendário 🗓️ (topo, ao lado do sino)
     if (c.bal < 0) add('⚠️', 'Saldo negativo: ' + money(c.bal), 'club', 'bad');
     if (U.mundo) { // v162: 3 a 5 tarefas (a jornada primeiro, depois o urgente); se houver poucas, sugestões
       todo = todo.slice(0, 1).concat(hi, todo.slice(1));
@@ -15035,10 +15075,10 @@ var EMB = (function () {
       nxCard(nxEmpty('👁', 'Ainda não observas ninguém', 'Observa jogadores na ficha deles.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>'));
   }
   function trScout(m) {
-    var c = myClub(), h = H(), f = h.scout, cost = G.upgradeCost(c, 'sc'), lv = c.sc || 1;
+    var c = myClub(), h = H(), f = h.scout; G.ensureFac(c); var cost = G.facCost(c, 'sc'), lv = c.sc || 1, pjS = G.projOf(c, 'sc'); // v339: obra com tempo (semanas), como as outras instalações
     var sel = function (id, lab, opts, cur) { return '<label class="nx-fld"><span>' + lab + '</span><select id="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur || '') === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>'; };
     m.innerHTML = '<div class="nx-cols">' + nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/20</span><div class="nx-bar"><i style="width:' + lv / 20 * 100 + '%"></i></div></div>' +
-        '<div class="nx-acts"><button class="pri" data-act="upg" data-k="sc"' + (lv >= 20 ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + '</button><button data-act="scoutnow">📄 Pedir relatório já</button></div>', { t: 'Rede de olheiros', ic: '🕵️' }) +
+        (pjS ? projBar(c, 'sc') : '') + '<div class="nx-acts">' + (pjS ? '' : '<button class="pri" data-act="fup" data-k="sc"' + (lv >= 20 || c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + ' · ' + G.facWeeks(c, 'sc') + ' sem.</button>') + '<button data-act="scoutnow">📄 Pedir relatório já</button></div>', { t: 'Rede de olheiros', ic: '🕵️' }) +
       nxCard('<div class="nx-fgrid">' + sel('scn', '🌍 País', [['', 'Todo o mundo']].concat(Object.keys(DATA.countries).map(function (k) { return [k, DATA.countries[k].name]; })), f.cn) +
         sel('spos', '👟 Posição', [['', 'Qualquer']].concat(G.POS.map(function (p) { return [p, G.POS_PT[p]]; })), f.pos) +
         sel('sage', '🎂 Idade', [[0, 'Qualquer'], [18, 'Até 18 (promessas)'], [21, 'Até 21 (jovens)'], [25, 'Até 25'], [29, 'Até 29']], +f.maxAge || 0) + '</div>', { t: 'Foco dos olheiros', ic: '🎯', sub: 'Os relatórios chegam às Mensagens a cada duas semanas. Define onde procurar.', d: 1 }) + '</div>';
@@ -17289,6 +17329,7 @@ var EMB = (function () {
       case 'waltab': openWallet(d.k); break;
       case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
+      case 'calev': openCal(); break;
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
       case 'clren': openClubName(); break;

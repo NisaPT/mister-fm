@@ -3094,3 +3094,20 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .nx-xi .pcard.tdrag-src { opacity: .35; }
 .nx-xi .pcard.tdrop { outline: 2px dashed var(--gold, #d9b865); box-shadow: 0 0 16px #d9b865cc !important; }
 .pcard.tdrag-g { position: fixed; z-index: 9999; pointer-events: none; transform: scale(1.1) rotate(-2deg); box-shadow: 0 10px 24px #000a !important; opacity: .95; margin: 0; }
+
+/* v339: calendário de eventos */
+.calm { width: min(560px, 94vw); max-height: min(84vh, 100% - 16px); overflow: auto; position: relative; }
+.calm h2 { margin: 0 0 8px; } .calm .x { position: absolute; top: 6px; right: 6px; }
+.calf { background: #0b0f17; border: 1px solid #263044; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+.cald-r { display: flex; gap: 5px; margin-top: 6px; }
+.cald { flex: 1; min-width: 0; text-align: center; border-radius: 8px; background: #151c2a; border: 1px solid #263044; padding: 3px 0; }
+.cald b { display: block; font-size: 13px; line-height: 18px; } .cald small { font-size: 9.5px; color: #8b97ad; }
+.cald.on { background: linear-gradient(180deg, #d9b865, #b8923a); border-color: #f0d98f; color: #1b1405; } .cald.on small { color: #3a2a06; }
+.cald.big { flex: 1.4; border-color: rgba(240, 181, 43, .6); }
+.calft { margin: 6px 0 0; font-size: 12px; }
+.calev { border: 1px solid; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #0b0f17; }
+.calg-h { margin: 6px 0 4px; } .calg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.calt { border: 1px solid #263044; border-left: 3px solid var(--c); border-radius: 8px; padding: 5px 7px; background: #0b0f17; position: relative; min-width: 0; }
+.calt b { display: block; font-size: 11.5px; color: var(--c); } .calt small { display: block; font-size: 10px; color: #8b97ad; }
+.calt.past { opacity: .5; } .calt.now { box-shadow: 0 0 0 1.5px #f0d98f; } .calt em { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 9px; color: #f0d98f; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .calg { grid-template-columns: repeat(3, 1fr); } .calft { font-size: 11px; } }
