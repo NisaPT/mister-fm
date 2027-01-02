@@ -1,4 +1,4 @@
-var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1808,7 +1808,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
   // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
   // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
-  var LEGAL_V = '2026-12-22';
+  var LEGAL_V = '2027-01-02';
   function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
   function needConsent() {
     if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;

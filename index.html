@@ -10510,7 +10510,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12320,7 +12320,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
   // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
   // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
-  var LEGAL_V = '2026-12-22';
+  var LEGAL_V = '2027-01-02';
   function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
   function needConsent() {
     if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
@@ -20894,7 +20894,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 372, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
+  { v: 373, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
   { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
   { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
   { v: 367, n: [['🏅', 'Medalhas Rara e Épica', 'Na Loja há duas medalhas novas: a Rara (Comum → Raro) e a Épica (Raro → Épico). Pagas com moedas (75 ou 100) ou com os pontos de treino parados do próprio jogador (100 ou 200). Também servem jovens da academia. 1 de cada por época.'], ['✨', 'Animação nas compras', 'Ao usar uma medalha ou mudar o símbolo do clube passa a haver a animação de prémios.']] },
