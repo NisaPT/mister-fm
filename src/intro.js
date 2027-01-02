@@ -1,9 +1,9 @@
 /* Mister – introdução animada (v182, v186). 6 s: campo de futebol em estilo HUD (radar, círculos de jogadores, moldura) desenhado em canvas (sem imagens, vídeo nem fontes)
-   e o nome «Mister» com «by Nisarts» por baixo em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: toque/clique em qualquer ponto do ecrã, Esc/Enter/Espaço (sem botão, v212). Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
+   e o nome «Mister» (sem «by Nisarts» desde a v380) em letras finas (serifa) que saltam de cima, balançam e têm uma bola a rolar por baixo (v194). Saltar: toque/clique em qualquer ponto do ecrã, Esc/Enter/Espaço (sem botão, v212). Corre sempre ao abrir (também em vertical). v185: em telemóvel fora de ecrã inteiro mostra primeiro «Tocar para jogar»: esse toque pede ecrã inteiro + horizontal (os browsers só o permitem num toque).
    v194: som da intro (gerado por código, volume baixo, respeita Opções → Sons): toca no «Tocar para jogar» ou, se o browser já permitir áudio, ao abrir; nunca atrasa nem parte a animação.
    Não corre em testes automáticos (navigator.webdriver) nem com ?nointro; ?intro=1 força. window.misterIntro.seek(t) mostra o instante t (testes). */
 (function () {
-  var D = 6.8, FADE0 = 6.2, NAME = 'MISTER', SERIF = '"Palatino Linotype",Palatino,"Book Antiqua","Iowan Old Style",Georgia,"Noto Serif",serif';
+  var D = 4.3, FADE0 = 3.63, NAME = 'MISTER', SERIF = '"Palatino Linotype",Palatino,"Book Antiqua","Iowan Old Style",Georgia,"Noto Serif",serif';
   var q = location.search, force = /[?&]intro=1/.test(q);
   if (!force && (/[?&]nointro/.test(q) || navigator.webdriver)) return;
   var LG = { pt: ['Saltar', 'um jogo de', 'Tocar para jogar'], en: ['Skip', 'a game by', 'Tap to play'], es: ['Saltar', 'un juego de', 'Toca para jugar'], fr: ['Passer', 'un jeu de', 'Touchez pour jouer'], de: ['Überspringen', 'ein Spiel von', 'Zum Spielen tippen'] }, lg = 'pt';
@@ -28,10 +28,10 @@
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
   function ease(x) { x = cl(x, 0, 1); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   function hs(a, b) { var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
-  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 6, REAL = 6;
+  var lite = false, SB = function (v) { return lite ? 0 : v; }, SPEED = 6.8 / 6, REAL = 3.8; // v380: o ecrã «Mister» dura 3,8 s (antes 6 s)
   // jogadores: [x, y, equipa] normalizados no relvado
   var PL = [[.12, .5, 0], [.27, .22, 0], [.3, .75, 0], [.42, .38, 0], [.58, .62, 0], [.7, .25, 1], [.78, .72, 1], [.88, .5, 1], [.5, .85, 1], [.36, .12, 1], [.64, .9, 0], [.93, .2, 1]];
-  var GEND = 4.4; // instante (tempo da animação) do clarão final
+  var GEND = 3.1; // instante (tempo da animação) do clarão final
   function pitch(t) {
     var p = pr, g = ctx, i, a = ease(t / .8);
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(14,70,45,.35)'; g.fillRect(p.x, p.y, p.w, p.h);
@@ -105,19 +105,16 @@
     var g = ctx, r = t / SPEED, fs = Math.min(W * (W < H ? .52 : .34) / 6.6, H * .16), cx = W / 2, n = NAME.length, i, adv = [], tot = 0, em = fs * 1.39;
     g.save(); g.font = '400 ' + em + 'px ' + SERIF;
     for (i = 0; i < n; i++) { adv[i] = g.measureText(NAME[i]).width + em * .1; tot += adv[i]; } tot -= em * .1; g.restore();
-    var x = cx - tot / 2, base = H * .46 + fs * .5, lx = [];
+    var x = cx - tot / 2, base = H * .5 + fs * .5, lx = [];
     for (i = 0; i < n; i++) { lx[i] = x; x += adv[i]; }
     var dk = ease((t - .4) / 1); // v194: escurece suavemente o fundo atrás do nome (jogadores/círculos não ficam por baixo do texto)
     if (dk > 0) { var dcy = base + fs * .1, dg = g.createRadialGradient(cx, dcy, 0, cx, dcy, tot * .75); dg.addColorStop(0, 'rgba(2,10,14,' + (.78 * dk).toFixed(3) + ')'); dg.addColorStop(.6, 'rgba(2,10,14,' + (.55 * dk).toFixed(3) + ')'); dg.addColorStop(1, 'rgba(2,10,14,0)'); g.save(); g.translate(cx, dcy); g.scale(1, Math.max(.3, fs * 1.9 / (tot * .75))); g.translate(-cx, -dcy); g.fillStyle = dg; g.beginPath(); g.arc(cx, dcy, tot * .75, 0, 7); g.fill(); g.restore(); }
     frame(t, fs, base, tot);
-    var up = ease((t - 2.4) / .6); // «by Nisarts» por baixo do título
-    g.save(); g.globalAlpha = up; g.fillStyle = '#eef6fc'; g.shadowColor = 'rgba(2,10,16,.9)'; g.shadowBlur = SB(fs * .12); g.font = 'italic 400 ' + Math.max(15, fs * .48) + 'px ' + SERIF; g.textAlign = 'center';
-    g.fillText('by Nisarts', cx, base + fs * .3 + fs * .62 - (1 - up) * 8); g.restore();
     // v194: halo suave atrás do nome (cresce com as letras que aterram)
-    var landed = cl((r - .6) / 2.4, 0, 1), cyT = base - fs * .5;
+    var landed = cl((r - .4) / 1.6, 0, 1), cyT = base - fs * .5;
     if (landed > 0) { g.save(); g.globalCompositeOperation = 'lighter'; var hr = tot * .62, hg = g.createRadialGradient(cx, cyT, 0, cx, cyT, hr); var pul = .85 + .15 * Math.sin(r * 2.2); hg.addColorStop(0, 'rgba(170,215,245,' + (.2 * landed * pul).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(170,215,245,0)'); g.fillStyle = hg; g.save(); g.translate(cx, cyT); g.scale(1, .5); g.translate(-cx, -cyT); g.beginPath(); g.arc(cx, cyT, hr, 0, 7); g.fill(); g.restore(); g.restore(); }
     // bola a rolar da esquerda para a direita por baixo do nome (r = .5 .. 3.5 s)
-    var bu = cl((r - .5) / 3, 0, 1);
+    var bu = cl((r - .3) / 2.2, 0, 1);
     if (bu > 0 && bu < 1) {
       var br = Math.max(7, fs * .17), bx = -W * .1 + bu * W * 1.2, by = base + fs * 1.15 + br * .2;
       g.save(); g.translate(bx, by); g.rotate(bu * 6.2832 * 3); g.shadowColor = 'rgba(200,235,255,.7)'; g.shadowBlur = SB(br);
@@ -126,8 +123,8 @@
     }
     g.save(); g.font = '400 ' + em + 'px ' + SERIF; g.textBaseline = 'alphabetic'; g.fillStyle = '#f4f9fd'; g.shadowColor = 'rgba(190,225,250,.6)'; g.shadowBlur = SB(fs * .2);
     for (i = 0; i < n; i++) {
-      var u = (r - (.6 + i * .4)) / .7; if (u <= 0) continue; u = cl(u, 0, 1);
-      var p = 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2), bob = 0, ph = (r - 3.2 - i * .15) / 2;
+      var u = (r - (.4 + i * .25)) / .55; if (u <= 0) continue; u = cl(u, 0, 1);
+      var p = 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2), bob = 0, ph = (r - 1.9 - i * .1) / 1.6;
       if (ph > 0) bob = -em * .08 * (.5 - .5 * Math.cos(6.2832 * ph));
       g.save(); g.globalAlpha = Math.min(1, u * 3); g.translate(lx[i] + adv[i] / 2, base - fs * .5 + bob - (1 - p) * em * 1.2); g.rotate(-.35 * (1 - p)); g.scale(.4 + .6 * p, .4 + .6 * p);
       g.textAlign = 'center'; g.fillText(NAME[i], 0, fs * .5); g.restore();
@@ -136,10 +133,10 @@
     function star(x, y, sz, a) { g.fillStyle = 'rgba(235,246,255,' + a.toFixed(3) + ')'; g.beginPath(); g.moveTo(x, y - sz); g.quadraticCurveTo(x, y, x + sz * .28, y); g.quadraticCurveTo(x, y, x, y + sz); g.quadraticCurveTo(x, y, x - sz * .28, y); g.quadraticCurveTo(x, y, x, y - sz); g.fill(); g.beginPath(); g.moveTo(x - sz * .7, y); g.quadraticCurveTo(x, y, x, y + sz * .2); g.quadraticCurveTo(x, y, x + sz * .7, y); g.quadraticCurveTo(x, y, x, y - sz * .2); g.quadraticCurveTo(x, y, x - sz * .7, y); g.fill(); }
     g.save(); g.globalCompositeOperation = 'lighter';
     for (i = 0; i < n; i++) { // faíscas de luz quando cada letra aterra
-      var ag = r - (.6 + i * .4 + .45); if (ag <= 0 || ag > .9) continue;
+      var ag = r - (.4 + i * .25 + .35); if (ag <= 0 || ag > .9) continue;
       for (var k = 0; k < 6; k++) { var an = hs(i, k) * 6.2832 - 1.5, dd = fs * (.25 + hs(k, i) * .6) * ag / .9; star(lx[i] + adv[i] / 2 + Math.cos(an) * dd, base - fs * .5 + Math.sin(an) * dd * .8, fs * (.05 + .08 * hs(i, k + 9)), (1 - ag / .9) * .9); }
     }
-    var mo = ease((r - 2.2) / .8); // luzinhas a orbitar suavemente à volta do nome
+    var mo = ease((r - 1.4) / .6); // luzinhas a orbitar suavemente à volta do nome
     if (mo > 0) for (i = 0; i < (lite ? 8 : 20); i++) {
       var ph2 = i / 20 * 6.2832 + r * (.35 + hs(i, 5) * .25) * (i % 2 ? 1 : -1), tw2 = .4 + .6 * Math.abs(Math.sin(r * 2.6 + i * 1.7));
       star(cx + Math.cos(ph2) * tot * (.56 + hs(i, 2) * .08), cyT + Math.sin(ph2) * fs * (.85 + hs(i, 3) * .3), fs * (.04 + .07 * hs(i, 7)), mo * tw2 * .8);
@@ -169,7 +166,7 @@
     root.style.opacity = 0; root.style.pointerEvents = 'none'; setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
   }
   function onk(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (vid && !vdone) vend(); else end(); } }
-  function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(5.6); }
+  function onr() { size(); if (done) return; if (gate) draw(0); else if (reduced) draw(3.3); }
   // v185: «Tocar para jogar» (só em telemóvel/tablet de toque, fora de ecrã inteiro, da app instalada e da app Android): o toque pede ecrã inteiro + horizontal e só então começa a animação
   var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true,
     native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
@@ -183,7 +180,7 @@
   root.addEventListener('click', press);
   addEventListener('resize', onr); addEventListener('keydown', onk, true);
   window.misterIntro = { seek: function (t) { cancelAnimationFrame(raf); draw(t); }, skip: end, D: D };
-  if (reduced) { draw(5.6); setTimeout(end, 1800); return; }
+  if (reduced) { draw(3.3); setTimeout(end, 1800); return; }
   var lastN = 0, slow = 0;
   function tick(now) {
     if (done) return; if (!t0) t0 = now;

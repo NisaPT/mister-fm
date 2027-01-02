@@ -720,6 +720,8 @@
     'Lugares|Seats|Aforo|Places|Plätze',
     'sem clube|no club|sin club|sans club|ohne Verein',
     'Começar de novo|Start over|Empezar de nuevo|Recommencer|Neu anfangen',
+    'Créditos|Credits|Créditos|Crédits|Mitwirkende',
+    'As imagens, os botões, a introdução e o código do Mister foram criados com inteligência artificial: Claude (da Anthropic) e Gemini Pro (da Google). Jogo de Nisarts.|The images, buttons, intro and code of Mister were created with artificial intelligence: Claude (by Anthropic) and Gemini Pro (by Google). A game by Nisarts.|Las imágenes, los botones, la introducción y el código de Mister se crearon con inteligencia artificial: Claude (de Anthropic) y Gemini Pro (de Google). Un juego de Nisarts.|Les images, les boutons, l\'introduction et le code de Mister ont été créés avec de l\'intelligence artificielle : Claude (d\'Anthropic) et Gemini Pro (de Google). Un jeu de Nisarts.|Die Bilder, Schaltflächen, das Intro und der Code von Mister wurden mit künstlicher Intelligenz erstellt: Claude (von Anthropic) und Gemini Pro (von Google). Ein Spiel von Nisarts.',
     'Ajuda o jogo a melhorar|Help improve the game|Ayuda a mejorar el juego|Aide à améliorer le jeu|Hilf mit, das Spiel zu verbessern',
     'Reportar um bug|Report a bug|Informar de un error|Signaler un bug|Fehler melden',
     'Sugerir uma melhoria|Suggest an improvement|Sugerir una mejora|Suggérer une amélioration|Verbesserung vorschlagen',
