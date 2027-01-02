@@ -3135,6 +3135,16 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .lgd.cur { box-shadow: 0 0 0 2px #f0d98f; }
 .lgr { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; }
 @media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .lgg { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } .lgr { font-size: 11px; } }
+/* v346: aba Rank dos torneios online (Diogo): faixa «a minha posição», cabeçalho fixo, larguras fixas, medalhas, regras em lista */
+.rk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .rk-top h3 { margin: 0; } .rk-top .onl-sec { margin: 0; }
+.rk-me { display: flex; align-items: baseline; gap: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(217, 184, 101, .55); background: rgba(217, 184, 101, .14); }
+.rk-me .rk-pos { font: 800 24px/1 var(--fd, inherit); color: #f0d98f; } .rk-me.out .rk-pos { font-size: 16px; } .rk-mt { color: var(--dim, #8b97ab); font-size: 13px; } .rk-mt b { color: #fff; }
+.rk-w { max-height: 60vh; overflow-y: auto; max-width: 900px; margin: 0 auto; } .rk-min { min-height: 60px; }
+table.rk { width: 100%; table-layout: fixed; } table.rk th { position: sticky; top: 0; z-index: 2; background: #2a3550; }
+table.rk th:nth-child(1), table.rk td:nth-child(1) { width: 44px; text-align: center; } table.rk th:nth-child(3), table.rk td:nth-child(3) { width: 56px; } table.rk th:nth-child(4), table.rk td:nth-child(4) { width: 44px; }
+table.rk th:nth-child(5), table.rk td:nth-child(5) { width: 86px; } table.rk th:nth-child(6), table.rk td:nth-child(6) { width: 64px; }
+table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } table.rk tr.me td { background: rgba(217, 184, 101, .26); font-weight: 800; color: #f8e7b0; }
+.rk-reg ul { margin: 6px 0 0 18px; padding: 0; } .rk-reg li { margin: 2px 0; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -15543,13 +15553,15 @@ var EMB = (function () {
   }
   function onlRankHTML() {
     var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; onlRank(false); var c = (ONL.rk || {})[L], r = c && c.r;
-    var bar = '<div class="onl-sec">' + [['sempre', '🏅 Sempre'], ['mes', '📅 Este mês']].map(function (x) { return '<button class="sm' + (L === x[0] ? ' pri' : '') + '" data-act="onlrk" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    var regras = '<details class="onl-t"><summary>Como se ganham pontos</summary>Vitória 3, empate 1, derrota 0. Hat-trick 2 e 3 assistências de um jogador 2. Taça: campeão 50, finalista vencido 20. Campeonato: 1.º 100, 2.º 50, 3.º 25. Melhor marcador, melhor assistente e mais vezes homem do jogo: 10 cada (mínimo 2 na taça e 4 no campeonato). Limites por dia e por adversário evitam abusos; os prémios do fim só contam com 5 treinadores reais na taça e 8 no campeonato (já no rank; no campeonato com metade das rondas jogadas), com teto de 300 pontos de prémios por mês. Só aparece na lista com 5 jogos e 24 h de rank.</details>';
-    if (!c || c.busy && !r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">A carregar…</p></div>';
-    if (!r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">📡 Sem ligação ao servidor. ' + esc(c.err || '') + '</p><button class="pri" data-act="onlrk" data-s="' + L + '">🔄 Tentar de novo</button></div>';
-    var eu = r.eu, h = '<div class="panel"><h3>📈 Rank de pontos</h3>' + bar;
-    h += eu ? '<p class="onl-t">A tua posição: <b>' + (eu.pos ? '#' + eu.pos : 'ainda fora da lista') + '</b> · <b>' + eu.pts + '</b> pts · ' + eu.v + 'V ' + eu.e + 'E ' + eu.d + 'D' + (eu.pos ? '' : eu.faltam ? ' · faltam ' + eu.faltam + ' jogos para apareceres' : ' · apareces 24 h depois do primeiro ponto') + '</p>' : '<p class="onl-t">Ainda não tens pontos. Joga um torneio online.</p>';
-    h += r.top.length ? '<div class="tbl-wrap"><table><tr><th>#</th><th>Clube</th><th class="n">Pts</th><th class="n">J</th><th class="n">V-E-D</th><th class="n">🏆</th></tr>' + r.top.map(function (x) { return '<tr' + (x.eu ? ' class="me"' : '') + '><td>' + x.pos + '</td><td>' + esc(x.clube) + '</td><td class="n"><b>' + x.pts + '</b></td><td class="n">' + x.j + '</td><td class="n">' + x.v + '-' + x.e + '-' + x.d + '</td><td class="n">' + (x.tit || '') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="onl-t">Ainda ninguém tem jogos suficientes. Sê o primeiro!</p>';
+    var bar = '<div class="rk-top"><h3>📈 Rank de pontos</h3><div class="onl-sec">' + [['sempre', '🏅 Sempre'], ['mes', '📅 Este mês']].map(function (x) { return '<button class="sm' + (L === x[0] ? ' pri' : '') + '" data-act="onlrk" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    var regras = '<details class="onl-t rk-reg"><summary>Como se ganham pontos</summary><ul><li><b>Jogos:</b> vitória 3, empate 1, derrota 0.</li><li><b>Hat-tricks:</b> 2 por hat-trick e 2 por 3 assistências de um jogador.</li><li><b>Títulos:</b> taça 50 (finalista vencido 20); campeonato 100, 50 e 25 até ao 3.º lugar.</li><li><b>Melhores do torneio:</b> marcador, assistente e mais vezes homem do jogo, 10 cada (mínimo 2 na taça e 4 no campeonato).</li><li><b>Limites:</b> máximo por dia e por adversário; os prémios do fim precisam de 5 treinadores reais na taça e 8 no campeonato, com teto de 300 pontos por mês.</li><li>Entras na lista com 5 jogos e 24 h de rank.</li></ul></details>';
+    if (!c || c.busy && !r) return '<div class="panel rk-p">' + bar + '<p class="onl-t rk-min">A carregar…</p></div>';
+    if (!r) return '<div class="panel rk-p">' + bar + '<p class="onl-t rk-min">📡 Sem ligação ao servidor. ' + esc(c.err || '') + '</p><button class="pri" data-act="onlrk" data-s="' + L + '">🔄 Tentar de novo</button></div>';
+    var eu = r.eu, h = '<div class="panel rk-p">' + bar;
+    if (eu) h += '<div class="rk-me' + (eu.pos ? '' : ' out') + '"><span class="rk-pos">' + (eu.pos ? '#' + eu.pos : 'Fora da lista') + '</span><span class="rk-mt">' + (eu.pos ? '' : (eu.faltam ? 'faltam ' + eu.faltam + ' jogos · ' : 'aparece 24 h depois do 1.º ponto · ')) + '<b>' + eu.pts + '</b> pts · ' + eu.v + 'V ' + eu.e + 'E ' + eu.d + 'D</span></div>';
+    if (!r.top.length) return h + '<p class="onl-t rk-min">' + (eu ? 'Ainda ninguém tem jogos suficientes para aparecer.' : 'Ainda não há pontos. Joga um torneio online para abrires o rank.') + '</p>' + (eu ? '' : '<button class="pri" data-act="onlsub" data-s="taca">🏆 Ir para a Taça diária</button>') + regras + '</div>';
+    var medal = ['🥇', '🥈', '🥉'];
+    h += '<div class="tbl-wrap rk-w"><table class="rk"><thead><tr><th>#</th><th>Clube</th><th class="n">Pts</th><th class="n">J</th><th class="n">V-E-D</th><th class="n" title="Torneios ganhos">Títulos</th></tr></thead><tbody>' + r.top.map(function (x) { return '<tr' + (x.eu ? ' class="me"' : '') + '><td>' + (medal[x.pos - 1] || x.pos) + '</td><td class="rk-n">' + esc(x.clube) + (x.eu ? ' <small>(tu)</small>' : '') + '</td><td class="n"><b>' + x.pts + '</b></td><td class="n">' + x.j + '</td><td class="n">' + x.v + '-' + x.e + '-' + x.d + '</td><td class="n">' + (x.tit || '–') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     return h + regras + '</div>';
   }
   function onlJogos(r) {
@@ -15656,7 +15668,7 @@ var EMB = (function () {
     var cards = [['🏆', 'Taça diária', '<span class="chip">32 equipas</span> <span class="chip">5 dias</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '<span class="chip">8 equipas</span> <span class="chip">14 jogos</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever no campeonato', 'camp']];
     var bb, prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>📡 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
-      '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
+      (open && U.onlSub === 'rank' ? '' : '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>') +
       (function () { // v324: uma aba por torneio (Taça diária | Campeonato paralelo | Resultados) em vez de tudo empilhado
         var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]); if (open) tb.push(['rank', 'Rank', '📈', 0]);
         var cur = subTab('onlSub', 'taca', tb);
