@@ -1,4 +1,4 @@
-var APP_V='v355'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v356'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7549,10 +7549,10 @@ var APP_V='v355'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'evcxpick': showCxPick(d.ym); break;
       case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); if (!xr.ok) toast(xr.txt, true); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
       case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); if (!ur.ok || !d.close) toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) showCx(d.ym); } break; }
-      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var V0 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === evid; })[0], er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); render(); showEv(); } else { rwSave(); closeOv(); evFxOpen(er2, V0, function () { render(); showEv(); }); } }, bt ? 250 : 0); break; }
+      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var V0 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === evid; })[0], er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); render(); showEv(); } else { rwSave(); U.evRes = er2.txt; U.evCid = er2.cid; closeOv(); evFxOpen(er2, V0, function () { render(); showEv(); }); } }, bt ? 250 : 0); break; }
       case 'evwinv': closeOv(); rwSave(); toast('🎒 Cofre guardado no Inventário. Abre-o quando quiseres.'); render(); break;
       case 'evclose': closeOv(); break;
-      case 'evopen': { var V1 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === d.id; })[0], er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); render(); showEv(); } else { rwSave(); closeOv(); evFxOpen(er, V1, function () { render(); showEv(); }); } break; }
+      case 'evopen': { var V1 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === d.id; })[0], er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); render(); showEv(); } else { rwSave(); U.evRes = er.txt; U.evCid = er.cid; closeOv(); evFxOpen(er, V1, function () { render(); showEv(); }); } break; }
       case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
