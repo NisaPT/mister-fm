@@ -3236,6 +3236,24 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .trb { color: #3a2a06; } .trb b { font-weight: 800; } .trb small { font-weight: 700; opacity: 1; color: #4a3508; }
 .trb:hover:not([disabled]) { background: linear-gradient(#fbecb0, #d4a63e); } .trb:active:not([disabled]) { background: linear-gradient(#c79a32, #e9cd7a); transform: translateY(1px); }
 .trb[disabled], .trb[disabled] b, .trb[disabled] small { color: #ffffffa6; }
+/* v360 (pedido do Nelson): barra do topo do Calendário limpa no telemóvel deitado. O título nunca encolhe; os cartões ficam numa só linha,
+   sem a 3.ª linha («fecha…», «abre na próxima época») e com reticências em vez de texto cortado ou sobreposto. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-head .nx-ht { flex: 0 0 auto; }
+  .nx-head .nx-ht h2 { flex: none; }
+  .nx-cal .nx-head .nx-ht .nx-pill { display: none; }
+  .nx-head .nx-kpis { overflow: hidden; }
+  .nx-head .nx-kpi, .nx-head .nx-kpi.tapc { padding: 0 8px; min-height: 22px; max-width: none; min-width: 0; flex: 0 1 auto; }
+  .nx-head .nx-kpi em { display: none; }
+  .nx-head .nx-kpi span { flex-wrap: nowrap; overflow: hidden; }
+  .nx-head .nx-kpi small, .nx-head .nx-kpi b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; line-height: 22px; }
+  .nx-head .nx-kpi small { flex: none; }
+  .nx-head .nx-kpi b { flex: 0 1 auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-cal .nx-head .nx-kpi { flex: none; } .nx-cal .nx-head .nx-kpi:first-child { flex: 0 1 auto; min-width: 0; }
+  .nx-cal .nx-head .nx-kpi:first-child b { flex: 0 1 auto; }
+}
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -10273,7 +10291,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v360'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
