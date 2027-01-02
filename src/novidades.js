@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 374, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
   { v: 373, n: [['⤒', 'Exportar cópia de segurança', 'Em «Mais» há um botão novo para guardares o teu jogo num ficheiro e o levares para outro telemóvel. Quem entra com a conta Google já tem o jogo guardado na conta.']] },
   { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
   { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
