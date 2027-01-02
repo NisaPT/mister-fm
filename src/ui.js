@@ -1,4 +1,4 @@
-var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5515,9 +5515,39 @@ var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!x) { if (e) e.remove(); } else { if (!e) { e = document.createElement('span'); e.className = 'badge'; b.appendChild(e); } e.textContent = x; }
     });
   }
+  // v345: o Painel mostra os jogos dos torneios online em que estás inscrito: hoje, o último resultado e (campeonato) os próximos dias. Toca numa linha para abrir o torneio.
+  function onlDiaRot(ms) { var a = new Date(ms), b = new Date(), f = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); }, n = Math.round((f(a) - f(b)) / 86400000), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][a.getDay()] + ' ' + p(a.getDate()) + '/' + p(a.getMonth() + 1)) + ' ' + onlHora(ms); }
+  function onlMeuUlt(r, nome) { // último jogo meu já jogado: { t: 'V'|'E'|'D'|'', s: 'Eu 2–1 Adv' }
+    var u = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j) { if (j.meu) u = { j: j, i: i }; }); }); if (!u) return null;
+    var j = u.j, eu = j.c === nome ? 0 : j.f === nome ? 1 : -1, t = '';
+    if (eu >= 0) { var a = j.g[eu], b = j.g[1 - eu]; t = a > b ? 'V' : a < b ? 'D' : j.pen ? 'E' : 'E'; }
+    return { t: t, s: esc(j.c) + ' <b>' + j.g[0] + '–' + j.g[1] + '</b> ' + esc(j.f) + (j.pen ? ' (pen.)' : ''), ronda: u.i };
+  }
   function onlHomeCard(d) {
-    var nv = onlNovos(), ks = Object.keys(nv); if (!ks.length || U.tab === 'online') return '';
-    return nxCard('<div class="nx-lis">' + ks.map(function (k) { var m = ONL_MOT[nv[k]]; return nxLi(m[0], '<b>' + (k === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b><small>' + m[1] + '</small>', { act: ' data-act="tab" data-t="online"', r: 'Ver' }); }).join('') + '</div>', { t: 'Torneios online', ic: '📡', n: ks.length, d: d, cls: 'h-onl' });
+    var T = ONL.st && ONL.st.tipos; if (!T || U.tab === 'online') return ''; var h = H(); if (!h || !G.featOpen(h, 'online')) return '';
+    var nv = onlNovos(), nomes = { taca: ['🏆', 'Taça diária'], camp: ['🥇', 'Campeonato paralelo'] }, lis = [];
+    ['taca', 'camp'].forEach(function (k) {
+      var r = T[k]; if (!r || (r.estado !== 'espera' && r.estado !== 'a-decorrer')) return;
+      var nm = nomes[k], eu = myClub().name, tb = r.tabela && r.tabela.filter(function (x) { return x.eu; })[0]; if (tb) eu = tb.nome;
+      var ln = [], pill = nv[k] ? '🆕 ' + ONL_MOT[nv[k]][1] : '';
+      if (r.estado === 'espera') ln.push('✅ Inscrito · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') · ' + r.reais + ' de ' + r.n + ' reais');
+      else {
+        var ul = onlMeuUlt(r, eu), px = r.proxima;
+        if (r.fim) ln.push('🏁 <b>Terminou</b>'); else if (r.eliminado) ln.push('❌ <b>Eliminado</b>');
+        else if (px) ln.push('⏰ <b>' + onlDiaRot(px.em) + '</b>' + (px.adversario ? ' · vs <b>' + esc(px.adversario) + '</b>' + (px.casa === true ? ' (casa)' : px.casa === false ? ' (fora)' : '') : ' · descansas'));
+        if (ul) ln.push((ul.t === 'V' ? '✅ ' : ul.t === 'D' ? '❌ ' : ul.t === 'E' ? '➖ ' : '') + ul.s);
+        if (k === 'camp' && !r.fim && r.sorteio && r.primeiraEm) { // próximos dias do campeonato (depois do que já está em cima)
+          var nx = [], ja = (r.jogadas || []).length;
+          for (var i = ja + 1; i < r.sorteio.length && nx.length < 3; i++) r.sorteio[i].forEach(function (j) { if (j.meu) nx.push(onlDiaRot(r.primeiraEm + i * 86400000).replace(/ \d\d:\d\d$/, '') + ' vs ' + esc(j.c === eu ? j.f : j.c)); });
+          if (nx.length) ln.push('📅 Depois: ' + nx.join(' · '));
+        }
+        if (r.tabela && tb) ln.push('📊 ' + (r.tabela.indexOf(tb) + 1) + '.º lugar · ' + tb.pts + ' pts'); else if (!r.fim && !r.eliminado) ln.push('Ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas);
+      }
+      lis.push(nxLi(nm[0], '<b>' + nm[1] + '</b>' + (pill ? ' <span class="chip win">' + pill + '</span>' : '') + ln.map(function (x) { return '<small>' + x + '</small>'; }).join(''), { act: ' data-act="onlgo" data-k="' + k + '"', r: 'Ver', cls: 'wrap' + (nv[k] ? ' hot' : '') }));
+    });
+    if (!lis.length) return '';
+    return nxCard('<div class="nx-lis">' + lis.join('') + '</div>', { t: 'Torneios online', ic: '📡', n: lis.length, d: d, cls: 'h-onl' });
   }
   function onlBg() { // chega estado novo e o separador está fechado
     var antes = Object.keys(ONL.nv || {}).length; ONL.fresh = {}; ONL.nv = onlSync(false); onlBadgeDom(); if (U.tab === 'home' && !U.live && !document.querySelector('.ov')) render();
@@ -7307,6 +7337,7 @@ var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlsec': onlVer(d.k).sec = d.v; render(); break;
       case 'onlrd': var V1 = onlVer(d.k); V1.sec = 'res'; V1.rd = +d.v; V1.jg = -1; render(); break;
       case 'onljogo': var V2 = onlVer(d.k), r2 = +d.r, j2 = +d.j; if (d.open) { V2.sec = 'res'; V2.rd = r2; V2.jg = j2; } else { V2.jg = V2.rd === r2 && V2.jg === j2 ? -1 : j2; V2.rd = r2; } render(); if (d.open) setTimeout(function () { var el = document.getElementById('onl-det-' + d.k); if (el) el.scrollIntoView({ block: 'start' }); }, 50); break;
+      case 'onlgo': U.onlSub = d.k; gotoTab('online'); break; // v345: do Painel para o torneio certo
       case 'onlver': { var el = document.getElementById('onl-det-' + d.k); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'onlretry': ONL.err = ''; ONL.errT = 0; onlLoad(true); render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
