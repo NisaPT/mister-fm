@@ -3455,6 +3455,43 @@ var G = (function () {
   }
   function cgList(h) { var Z = pzEnsure(h); return CG.map(function (g) { var v = cgVal(h, g.k); return { id: g.id, ic: g.ic, t: g.t, cur: Math.min(v, g.n), n: g.n, done: v >= g.n, paid: !!Z.ms['cg_' + g.id] }; }); }
   function cgCheck(h) { cgList(h).forEach(function (g) { if (g.done && !g.paid) pzMilestone(h, 'cg_' + g.id, '🏁 Meta de carreira: ' + g.t, 'Cumpriste a meta "' + g.t + '". Ganhas 1 caixa de prémios!'); }); }
+  // v349: trilhos de carreira (pedido do Nelson; Rui, números do Pedro): 3 trilhos (vitórias, golos, assistências). Cada jogo oficial sobe o trilho com o que a equipa faz e baixa-o com o que sofre:
+  //  · Vitórias: +3 por vitória, −1 por derrota (empate 0; nas taças conta o desempate por penáltis);
+  //  · Golos: +3 por golo marcado, −1 por golo sofrido;
+  //  · Assistências: +3 por assistência da equipa, −1 por assistência do adversário. Números (Pedro; simulação de 3 épocas no piloto automático com um clube do meio da tabela, rep 44): ~17 (vitórias), ~65 (golos) e ~45 (assistências) pontos por época, por isso o 2.º degrau (1.ª caixa) chega em 2 a 3 épocas; um treinador que jogue bem sobe mais depressa e um clube fraco fica perto de 0 mas sobe se marcar mais de 1/3 do que sofre.
+  // O valor nunca desce de 0. Cada degrau paga UMA só vez (h.tr.X.p = degraus já pagos, por isso descer e voltar a subir não paga outra vez; só se avança para o degrau seguinte depois de o alcançar).
+  // Degraus 2, 4 e 6 dão 1 caixa de prémios (máx. 9 na vida do save, sem Ouro novo); os outros dão XP de treinador. Só jogos oficiais: sem treino (TR), sem escalões jovens (YT) e sem jogos contra outro treinador (combinável entre amigos, regra do cofre da v321; Sofia).
+  // Saves antigos começam a zero (h.tr nasce no 1.º jogo).
+  var TR_DEF = {
+    w: { ic: '🏅', t: 'Vitórias', un: 'vitórias', st: [15, 40, 80, 150, 250, 400] },
+    g: { ic: '⚽', t: 'Golos', un: 'golos', st: [60, 180, 400, 800, 1400, 2200] },
+    a: { ic: '👟', t: 'Assistências', un: 'assistências', st: [45, 135, 300, 600, 1050, 1650] }
+  };
+  var TR_UP = 3, TR_DN = 1, TR_XP = [5, 0, 10, 0, 20, 30]; // pontos por cada ponto positivo/negativo; XP por degrau (0 = o degrau dá caixa)
+  function trEnsure(h) { var T = h.tr = h.tr || {}; Object.keys(TR_DEF).forEach(function (k) { if (!T[k]) T[k] = { v: 0, p: 0 }; }); return T; }
+  function trList(h) {
+    var T = trEnsure(h);
+    return Object.keys(TR_DEF).map(function (k) {
+      var D = TR_DEF[k], x = T[k], nxt = x.p < D.st.length ? D.st[x.p] : null, prev = x.p > 0 ? D.st[x.p - 1] : 0;
+      return { k: k, ic: D.ic, t: D.t, un: D.un, v: x.v, p: x.p, n: D.st.length, st: D.st, next: nxt, prev: prev, box: nxt != null && TR_XP[x.p] === 0, pct: nxt == null ? 1 : clamp((x.v - prev) / (nxt - prev), 0, 1), hi: x.hi || 0, d: x.d || 0 };
+    });
+  }
+  function trMatch(h, f, r, s) {
+    if (!h || !f || f.comp === 'YT' || f.comp === 'TR') return;
+    var opp = S.clubs[s ? f.h : f.a]; if (!opp || opp.human >= 0) return;
+    var cid = s ? f.a : f.h, gf = s ? f.ag : f.hg, ga = s ? f.hg : f.ag, ev = r.ev || [];
+    var w = f.ko && gf === ga ? (f.pw === cid ? 1 : -1) : gf > ga ? 1 : gf < ga ? -1 : 0;
+    var af = 0, aa = 0; ev.forEach(function (e) { if (e.t === 'g' && e.as != null) { if (e.side === s) af++; else aa++; } });
+    var T = trEnsure(h), d = { w: w > 0 ? TR_UP : w < 0 ? -TR_DN : 0, g: gf * TR_UP - ga * TR_DN, a: af * TR_UP - aa * TR_DN };
+    Object.keys(TR_DEF).forEach(function (k) {
+      var D = TR_DEF[k], x = T[k]; x.v = Math.max(0, x.v + d[k]); x.hi = Math.max(x.hi || 0, x.v); x.d = d[k];
+      while (x.p < D.st.length && x.v >= D.st[x.p]) {
+        var i = x.p, n = D.st[i]; x.p++;
+        if (TR_XP[i] === 0) pzMilestone(h, 'tr_' + k + '_' + i, D.ic + ' Trilho de ' + D.t.toLowerCase() + ': ' + n, 'Chegaste aos ' + n + ' do trilho de ' + D.un + '. Ganhas 1 caixa de prémios!');
+        else { coachXp(h, TR_XP[i], 'Trilho de ' + D.t.toLowerCase()); msg(h, D.ic + ' Trilho de ' + D.t.toLowerCase() + ': ' + n, 'Chegaste aos ' + n + ' do trilho de ' + D.un + '. Ganhas ' + TR_XP[i] + ' XP de treinador.'); }
+      }
+    });
+  }
   function pzSeasonEnd(h, c, pos, ok) {
     cgCheck(h);
     var Z = pzEnsure(h), n = (ok ? 1 : 0) + (pos === 1 ? 1 : 0);
@@ -3502,7 +3539,7 @@ var G = (function () {
     if (!f || f.comp === 'YT') return;
     [f.h, f.a].forEach(function (cid, s) {
       var c = S.clubs[cid]; if (!c || c.human < 0) return;
-      var h = S.humans[c.human], g = pzGoals(h), st = g.st, ev = r.ev || []; cgCheck(h);
+      var h = S.humans[c.human], g = pzGoals(h), st = g.st, ev = r.ev || []; cgCheck(h); trMatch(h, f, r, s);
       var gf = s ? f.ag : f.hg, ga = s ? f.hg : f.ag, w = f.ko && gf === ga ? (f.pw === cid ? 1 : -1) : gf > ga ? 1 : gf < ga ? -1 : 0;
       st.n++; st.gf += gf; st.mg = Math.max(st.mg, gf);
       if (w > 0) { st.w++; h.mm = mmOf(h) + MM.win; } else if (w < 0) st.l++;
@@ -5258,7 +5295,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trMatch: trMatch, TR_DEF: TR_DEF, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
