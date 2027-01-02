@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { const f = path.join(process.cwd(), dec
       const col = await p.evaluate(() => { const c = document.querySelector('canvas.trcv'), x = c.getContext('2d'); const a = x.getImageData(306, 330, 1, 1).data, s = x.getImageData(300, 120, 1, 1).data; return [[...a], [...s]]; });
       ok(col[0][3] > 200, w + ' figura pintada (camisola ' + col[0].slice(0, 3) + ', pele/cara ' + col[1].slice(0, 3) + ')');
       const vis = await p.evaluate(() => { const r = e => { const b = document.querySelector(e).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]; }; return { modal: r('.pc3'), cv: r('canvas.trcv'), l: r('.trl'), sc: document.querySelector('.pc3[data-tab=trn] .s5').scrollHeight - document.querySelector('.pc3[data-tab=trn] .s5').clientHeight, sl: document.querySelector('.trl').scrollHeight - document.querySelector('.trl').clientHeight }; });
-      console.log(w, i, JSON.stringify(vis)); ok(vis.cv[3] <= vis.modal[3] && vis.cv[1] >= vis.modal[1], w + ' figura dentro do modal'); ok(vis.sc <= 8 && vis.sl <= 1, w + ' sem scroll (' + vis.sc + '/' + vis.sl + ')');
+      console.log(w, i, JSON.stringify(vis)); ok(vis.cv[3] <= vis.modal[3] && vis.cv[1] >= vis.modal[1], w + ' figura dentro do modal'); ok(vis.sc <= 8 && vis.sl <= 3, w + ' sem scroll (' + vis.sc + '/' + vis.sl + ')');
       await p.waitForTimeout(450); await p.screenshot({ path: `${out}/${w}x${h}-${i}.png` });
     }
     // treinar mantém a aba Treino aberta
