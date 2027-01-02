@@ -1,4 +1,4 @@
-// Mister – Rank de pontos dos Torneios online (v346), parte pura: sem Firestore nem motor. Testada em tests/torneio/rank.test.js.
+// Mister – Rank de pontos dos Torneios online (v347), parte pura: sem Firestore nem motor. Testada em tests/torneio/rank.test.js.
 // Só contas reais ('u:<uid>') pontuam. Valores do Nelson: V3 E1 D0, hat-trick 2, 3 assistências 2, taça 50/20, campeonato 100/50/25, melhor marcador/MVP/assistente 10.
 // Anti-abuso (Sofia + Pedro): prémios de fim só com MIN_HUMANOS contas reais distintas; teto diário (jogos contra IA e total); teto por adversário e mês;
 // melhor X só com mínimo MIN_MELHOR; só aparece no rank com MIN_JOGOS jogos e 24 h de conta no rank.

@@ -3128,7 +3128,7 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .lgd.cur { box-shadow: 0 0 0 2px #f0d98f; }
 .lgr { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; }
 @media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .lgg { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } .lgr { font-size: 11px; } }
-/* v346: aba Rank dos torneios online (Diogo): faixa «a minha posição», cabeçalho fixo, larguras fixas, medalhas, regras em lista */
+/* v347: aba Rank dos torneios online (Diogo): faixa «a minha posição», cabeçalho fixo, larguras fixas, medalhas, regras em lista */
 .rk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .rk-top h3 { margin: 0; } .rk-top .onl-sec { margin: 0; }
 .rk-me { display: flex; align-items: baseline; gap: 12px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(217, 184, 101, .55); background: rgba(217, 184, 101, .14); }
 .rk-me .rk-pos { font: 800 24px/1 var(--fd, inherit); color: #f0d98f; } .rk-me.out .rk-pos { font-size: 16px; } .rk-mt { color: var(--dim, #8b97ab); font-size: 13px; } .rk-mt b { color: #fff; }
@@ -3138,3 +3138,9 @@ table.rk th:nth-child(1), table.rk td:nth-child(1) { width: 44px; text-align: ce
 table.rk th:nth-child(5), table.rk td:nth-child(5) { width: 86px; } table.rk th:nth-child(6), table.rk td:nth-child(6) { width: 64px; }
 table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } table.rk tr.me td { background: rgba(217, 184, 101, .26); font-weight: 800; color: #f8e7b0; }
 .rk-reg ul { margin: 6px 0 0 18px; padding: 0; } .rk-reg li { margin: 2px 0; }
+
+
+/* v346: Painel, jogos dos torneios online: linha de hoje e último resultado em destaque */
+.h-onl .nx-li small.tdy, .h-onl .nx-li .tdy { font-size: 13px; font-weight: 700; color: var(--text); }
+.h-onl .nx-li small { white-space: normal; }
+.h-onl .nx-li .chip { font-size: 11px; margin-left: 4px; vertical-align: middle; }

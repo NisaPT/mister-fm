@@ -1,4 +1,4 @@
-// Testes do rank de pontos dos torneios online (v346). Correr: node --test tests/torneio/rank.test.js
+// Testes do rank de pontos dos torneios online (v347). Correr: node --test tests/torneio/rank.test.js
 const test = require('node:test'), assert = require('node:assert');
 const R = require('../../functions/torneio-rank-core.js');
 const C = require('../../functions/torneio-online-core.js');

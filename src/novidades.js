@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 346, n: [['📡', 'Torneios online no Painel', 'Se estás inscrito na Taça diária ou no Campeonato paralelo, o Painel mostra o jogo de hoje, o último resultado e os próximos dias. Toca numa linha para abrir o torneio.']] },
   { v: 345, n: [['🛡️', 'Símbolos dos clubes redesenhados', 'Os 80 símbolos têm um desenho novo: leões, águia, coroas e louros mais bonitos e escudos com brilho. O teu símbolo continua o mesmo, só ficou mais bem feito.']] },
   { v: 343, n: [['🔥', 'Aba Login diário', 'No botão 🎁 dos eventos há uma aba nova, «Login diário»: vês os 30 dias, os prémios (1 Ouro por dia, 6 ao 7.º e 21 ao 30.º) e a tua sequência. Fica sempre visível; o Ouro só é pago quando a loja abrir.']] },
   { v: 338, n: [['🧩', 'Tática sem caixas sobrepostas', 'Os jogadores no campo já não se tapam uns aos outros. E podes trocar dois jogadores arrastando um para cima do outro (também do banco para o campo).']] },
@@ -18,7 +19,7 @@ window.MISTER_NEWS = [
   { v: 329, n: [['📋', 'Tática em abas', 'Na Tática, Mentalidade, Instruções e Sistema estão agora em abas, à direita. Ficou tudo mais arrumado.']] },
   { v: 328, n: [['❓', 'Ajuda nas Opções', 'A Ajuda passou a ser uma aba das Opções.'], ['🧹', 'Menu Treinadores eliminado', 'Tiraste um menu a menos: o que estava nos Treinadores está agora no Treinador.']] },
   { v: 323, n: [['🛡️', 'Contorno do símbolo no topo', 'O contorno que escolheres para o símbolo do clube também aparece no cabeçalho.']] },
-  { v: 346, n: [['📈', 'Rank dos torneios online', 'Nova aba «Rank» nos torneios online: pontos por vitória, empate, hat-trick, assistências, títulos e melhores do torneio, somados para sempre (e por mês). O servidor conta tudo; aparece na lista quem tem 5 jogos.']] },
+  { v: 347, n: [['📈', 'Rank dos torneios online', 'Nova aba «Rank» nos torneios online: pontos por vitória, empate, hat-trick, assistências, títulos e melhores do torneio, somados para sempre (e por mês). O servidor conta tudo; aparece na lista quem tem 5 jogos.']] },
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
   { v: 330, n: [['🏆', 'Sala de troféus no Clube', 'A Sala de troféus saiu do menu lateral e é agora a aba «Troféus» do Clube, ao lado de Resumo, Estádio e Instalações. Os troféus, as galas e as épocas passadas estão lá.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },

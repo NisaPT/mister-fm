@@ -169,7 +169,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   return out;
 });
 
-// v346: Rank de pontos (só leitura). lista = 'sempre' | 'mes'. Devolve top 50 e a minha posição; nunca devolve uids. Cache de 60 s por lista.
+// v347: Rank de pontos (só leitura). lista = 'sempre' | 'mes'. Devolve top 50 e a minha posição; nunca devolve uids. Cache de 60 s por lista.
 const RK_CACHE = {}, RK_BAN = { t: 0, l: [] };
 exports.tojRank = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), agora = Date.now(), lista = req.data && req.data.lista === 'mes' ? 'mes' : 'sempre', mes = RK.mesDe(agora);
@@ -272,7 +272,7 @@ async function jogarEdicao(G, jogo, id, agora) {
         escritas.push((tx) => tx.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true }));
       }
     }
-    // v346: no fim, quais das contas reais já tinham mais de 24 h quando o torneio arrancou (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
+    // v347: no fim, quais das contas reais já tinham mais de 24 h quando o torneio arrancou (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
     let antigas = {};
     if (fimDados) {
       try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { if ((E.arrancouEm || emRonda) - Date.parse(u.metadata.creationTime) >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; }); }
@@ -282,12 +282,12 @@ async function jogarEdicao(G, jogo, id, agora) {
     const gravou = await getFirestore().runTransaction(async (tx) => {
       const atual = await tx.get(eRef);
       if (!atual.exists || atual.data().fim || atual.data().ronda !== r) return false;
-      // v346: rank de pontos. Marcador «rk» no documento do torneio (última ronda pontuada): uma ronda nunca pontua duas vezes. As contas lêem-se todas antes de escrever.
+      // v347: rank de pontos. Marcador «rk» no documento do torneio (última ronda pontuada): uma ronda nunca pontua duas vezes. As contas lêem-se todas antes de escrever.
       const rkUids = Array.from(new Set((rank || []).map((x) => x.uid).concat(fimDados ? E.reais.map((m) => m.uid) : []))), rkDocs = {};
       for (const u of rkUids) { const s = await tx.get(col('tjorank').doc(u)); rkDocs[u] = s.exists ? s.data() : {}; }
       let premios = {};
       if (fimDados && (atual.data().rk | 0) < r + 1) { // prémios de fim: só contam como «humanos» as contas já visíveis no rank (5 jogos e 24 h), que jogaram metade das rondas
-        const visiveis = antigas; // v346: conta com mais de 24 h (1 ronda na taça, metade no campeonato); a visibilidade no rank já não é exigida
+        const visiveis = antigas; // v347: conta com mais de 24 h (1 ronda na taça, metade no campeonato); a visibilidade no rank já não é exigida
         premios = RK.premiosFim(E, fimDados.campeao, fimDados.lugar, fimDados.elim, fimDados.jogadas, visiveis, fimDados.nRondas);
       }
       const nomeDe = (u) => (E.nomes && E.nomes[chaveU(u)]) || null;
@@ -301,7 +301,7 @@ async function jogarEdicao(G, jogo, id, agora) {
         for (const c of ent[u]) { if (pend.some((x) => x.id === c.id)) continue; if (n >= C.CF_DIA_MAX) { perd++; continue; } pend.push({ id: c.id, why: c.why, em: emRonda }); n++; } // v321: o que passa o teto diário perde-se, mas o treinador é avisado (perd)
         cof.push([u, { pend, dia, n, perd }]);
       }
-      if ((atual.data().rk | 0) < r + 1) { // v346: marcador ainda não gravado → pontua
+      if ((atual.data().rk | 0) < r + 1) { // v347: marcador ainda não gravado → pontua
         (rank || []).filter((x) => !rkDocs[x.uid].apagada).forEach((x) => { const o = RK.aplicar(rkDocs[x.uid], x, emRonda); rkDocs[x.uid] = o.D; });
         Object.keys(premios || {}).filter((u) => !rkDocs[u].apagada).forEach((u) => { const P = premios[u]; let D = RK.premio(rkDocs[u], emRonda, P.pts); P.campos.forEach((c) => { D[c] = (D[c] | 0) + 1; }); rkDocs[u] = D; });
         rkUids.filter((u) => !rkDocs[u].apagada).forEach((u) => { const D = rkDocs[u], n = nomeDe(u); if (n && !badName(n)) D.clube = n; else if (!D.clube) D.clube = 'Treinador'; D.emb = emRonda; D.vis = RK.visivel(D, emRonda); tx.set(col('tjorank').doc(u), D); });
