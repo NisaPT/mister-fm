@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 352, n: [['🏋️', 'Nova aba Treino', 'Na ficha de cada jogador há uma aba «Treino»: à esquerda as melhorias (qualidade e potencial) com os teus pontos, à direita a figura do jogador com as cores do clube, o número da camisola, a pele e o cabelo do retrato dele.']] },
   { v: 351, n: [['🏟️', 'Trilhos no calendário', 'Os trilhos de vitórias, golos e assistências mudaram para o calendário de eventos (botão 🎁, aba Trilhos): um relvado em curva com os marcos e uma barra de progresso. Vês quando sobes e quando desces.']] },
   { v: 350, n: [['🏅', 'Trilhos de carreira', 'Há 3 trilhos novos (Treinador → Inventário): vitórias, golos e assistências. Sobem com o que a tua equipa faz e baixam com derrotas, golos e assistências sofridos. Cada degrau dá XP ou (os degraus 2 e 4) uma caixa de prémios, uma só vez.']] },
   { v: 349, n: [['🟢', 'Torneios online com logotipos', 'No Painel, os torneios online mostram os logotipos dos clubes. O fundo fica verde enquanto ainda estás em jogo e vermelho se já foste eliminado.']] },
