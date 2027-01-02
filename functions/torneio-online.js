@@ -7,6 +7,7 @@
 //   mundo/w1/tjo/{id}/equipas/{chave}    retrato congelado de cada equipa ('u:<uid>' real, 'i:<n>' IA): {retrato, base}
 //   mundo/w1/tjoinsc/{uid}               inscrições de cada conta: {taca|camp: {lobby|ed, desde}} (máx. 1 de cada tipo)
 //   mundo/w1/tjocofres/{uid}             v321: cofres de evento por entregar ao solo: {pend: [{id, why, em}], dia, n} (máx. CF_DIA_MAX por dia)
+//   mundo/w1/tjocofretj/{uid}            v360: cofre do 1.º e 2.º lugar (dinheiro, moedas e Bola do tempo sorteada no servidor) por entregar: {pend: [{id, ed, lugar, bola, sem, moe, em}], dia, nd, ym, nm, moe, ed, perd} (ver torneio-cofre-core.js)
 //   mundo/w1/tjopremios/{uid}            troféus ganhos: lista [{ed, tipo, esc, lugar, titulo, em}] (sem Ouro nem dinheiro)
 // O cliente chama: tojEstado (ver), tojInscrever, tojSair (só antes de arrancar), tojEquipa (trocas até 30 min antes do jogo).
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
@@ -17,6 +18,8 @@ const { getAuth } = require('firebase-admin/auth');
 if (!getApps().length) initializeApp();
 const C = require('./torneio-online-core');
 const RK = require('./torneio-rank-core');
+const CT = require('./torneio-cofre-core');
+const { randomInt } = require('crypto');
 const { badName } = require('./palavras');
 const ENF = require('./appcheck').ENF;
 const MUNDO = 'w1', REGION = 'europe-west1', LIVRE_APOS_MS = 40 * 86400e3; // uma edição esquecida liberta a inscrição ao fim de 40 dias
@@ -138,6 +141,7 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   const mine = iS.exists ? iS.data() : {};
   out.premios = ((pS.exists && pS.data().lista) || []).slice(-20).reverse();
   { const cS = await col('tjocofres').doc(uid).get(), lim = agora - C.CF_VALE_DIAS * 86400e3; out.cofres = ((cS.exists && cS.data().pend) || []).filter((x) => x.em >= lim).slice(0, 20).map((x) => ({ id: x.id, why: x.why })); out.perd = (cS.exists && cS.data().perd) | 0; } // v321: cofres de evento por entregar
+  { const tS = await col('tjocofretj').doc(uid).get(); out.cofresTj = CT.paraCliente(tS.exists ? tS.data() : null, agora); out.perdTj = (tS.exists && tS.data().perd) | 0; } // v360: cofre do 1.º e 2.º lugar
   for (const tipo of Object.keys(C.TIPOS)) {
     const T = C.TIPOS[tipo], r = { n: T.n, espera: T.espera, rondas: T.rondas, estado: 'livre', reais: 0 }, ja = mine[tipo];
     const lobbyDoc = ja && ja.lobby ? await col('tjolobby').doc(ja.lobby).get() : null;
@@ -203,9 +207,14 @@ exports.tojRank = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
 exports.tojCofresOk = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), ids = req.data && Array.isArray(req.data.ids) ? req.data.ids.filter((x) => typeof x === 'string').slice(0, 50) : [];
   const perd = Math.max(0, (req.data && req.data.perd) | 0);
-  if (!ids.length && !perd) return { ok: true };
-  const ref = col('tjocofres').doc(uid);
-  await getFirestore().runTransaction(async (tx) => { const s = await tx.get(ref); if (!s.exists) return; const D = s.data(); tx.update(ref, { pend: (D.pend || []).filter((x) => ids.indexOf(x.id) < 0), perd: Math.max(0, (D.perd | 0) - perd) }); });
+  const tj = req.data && Array.isArray(req.data.tj) ? req.data.tj.filter((x) => typeof x === 'string').slice(0, 20) : [], perdTj = Math.min(50, Math.max(0, (req.data && req.data.perdTj) | 0)); // v360: cofre do 1.º e 2.º lugar
+  if (!ids.length && !perd && !tj.length && !perdTj) return { ok: true };
+  const ref = col('tjocofres').doc(uid), refTj = col('tjocofretj').doc(uid);
+  await getFirestore().runTransaction(async (tx) => {
+    const s = await tx.get(ref), sT = (tj.length || perdTj) ? await tx.get(refTj) : null;
+    if (s.exists && (ids.length || perd)) { const D = s.data(); tx.update(ref, { pend: (D.pend || []).filter((x) => ids.indexOf(x.id) < 0), perd: Math.max(0, (D.perd | 0) - perd) }); }
+    if (sT && sT.exists) { const D = sT.data(); tx.update(refTj, { pend: (D.pend || []).filter((x) => tj.indexOf(x.id) < 0), perd: Math.max(0, (D.perd | 0) - perdTj) }); }
+  });
   return { ok: true };
 });
 
@@ -301,13 +310,19 @@ async function jogarEdicao(G, jogo, id, agora) {
         for (const c of ent[u]) { if (pend.some((x) => x.id === c.id)) continue; if (n >= C.CF_DIA_MAX) { perd++; continue; } pend.push({ id: c.id, why: c.why, em: emRonda }); n++; } // v321: o que passa o teto diário perde-se, mas o treinador é avisado (perd)
         cof.push([u, { pend, dia, n, perd }]);
       }
+      const cofTj = []; // v360: cofre do 1.º e 2.º lugar (só quando o prémio de fim conta: premios só tem contas que passaram as regras). Lê-se antes de escrever.
+      for (const u of Object.keys(premios || {})) {
+        const lg = CT.lugarDe(premios[u].campos); if (!lg || (rkDocs[u] && rkDocs[u].apagada)) continue;
+        const ts = await tx.get(col('tjocofretj').doc(u)), o = CT.dar(ts.exists ? ts.data() : null, id, lg, emRonda, randomInt(0, 1e6) / 1e6);
+        cofTj.push([u, o.D]); if (o.perdido) console.log('TJO cofre do torneio perdido (' + o.perdido + ')', u.slice(0, 6), id);
+      }
       if ((atual.data().rk | 0) < r + 1) { // v347: marcador ainda não gravado → pontua
         (rank || []).filter((x) => !rkDocs[x.uid].apagada).forEach((x) => { const o = RK.aplicar(rkDocs[x.uid], x, emRonda); rkDocs[x.uid] = o.D; });
         Object.keys(premios || {}).filter((u) => !rkDocs[u].apagada).forEach((u) => { const P = premios[u]; let D = RK.premio(rkDocs[u], emRonda, P.pts); P.campos.forEach((c) => { D[c] = (D[c] | 0) + 1; }); rkDocs[u] = D; });
         rkUids.filter((u) => !rkDocs[u].apagada).forEach((u) => { const D = rkDocs[u], n = nomeDe(u); if (n && !badName(n)) D.clube = n; else if (!D.clube) D.clube = 'Treinador'; D.emb = emRonda; D.vis = RK.visivel(D, emRonda); tx.set(col('tjorank').doc(u), D); });
         tx.update(eRef, { rk: r + 1 });
       }
-      escritas.forEach((w) => w(tx)); cof.forEach(([u, d]) => tx.set(col('tjocofres').doc(u), d)); return true;
+      escritas.forEach((w) => w(tx)); cof.forEach(([u, d]) => tx.set(col('tjocofres').doc(u), d)); cofTj.forEach(([u, d]) => tx.set(col('tjocofretj').doc(u), d)); return true;
     });
     if (!gravou) { console.log('TJO ronda já jogada por outra execução', id, r + 1); continue; }
     console.log('TJO jogou', id, 'ronda', r + 1, fim ? 'FIM' : '');

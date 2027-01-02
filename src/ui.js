@@ -1,4 +1,4 @@
-var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v360'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1617,7 +1617,7 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function evPrizeTxt(k, Z) {
     if (k === 'din') return Z.din.map(function (a) { return a[0]; }).join(' / ') + ' % de uma semana de TV · mín. ' + Z.piso + ' €';
     if (k === 'pts') return Z.pts.map(function (a) { return a[0]; }).join(' / ') + ' pontos (60/30/10 %)';
-    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'selo com bónus, ou cor/moldura só estética'; if (k === 'cx') return '100 contornos e molduras, cada um com um bónus (não conta nos torneios online). Raridade: ' + G.CX_RAR.map(function (r) { return r.n + ' ' + r.p + ' % (' + r.pi + ' % cada)'; }).join(', ');
+    if (k === 'rel') return '1 dia de obras'; if (k === 'cos') return 'selo com bónus, ou cor/moldura só estética'; if (k === 'cx') return '100 contornos e molduras, cada um com um bónus (não conta nos torneios online) e duração de 12 meses de jogo; depois ficam adormecidos até usares uma Bola do tempo. Raridade: ' + G.CX_RAR.map(function (r) { return r.n + ' ' + r.p + ' % (' + r.pi + ' % cada)'; }).join(', ');
     return Z.moe + ' moedas';
   }
   function pzPickUI(i) {
@@ -1657,18 +1657,49 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var inv = G.invOf(h), R = h.rwq ? h.rwq.length : 0;
     var it = function (k, n, extra) { var I = G.RW_IT[k]; return '<button class="invt' + (n ? '' : ' none') + '" data-act="invuse" data-k="' + k + '"><span class="rwic">' + I.ic + '</span><span class="grow"><b>' + esc(k === 'pts' ? 'Pontos de evolução' : I.n) + '</b><small>' + (extra || esc(I.d)) + '</small></span><b class="invn">' + n + '</b></button>'; };
     var EVn = (h.ev && h.ev.v) ? h.ev.v.length : 0, evRow = EVn ? '<div class="row" style="margin:4px 0;align-items:center"><span class="evmini">' + evVault('i', '') + '</span><span class="grow"><b>' + EVn + '</b> cofre' + (EVn === 1 ? '' : 's') + ' do evento por abrir <small class="dim">(grátis; expira 3 dias depois do fim do evento)</small></span><button class="pri sm" data-act="evshow">🔓 Abrir cofre' + (EVn === 1 ? '' : 's') + '</button></div>' : '';
-    return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' + evRow +
+    return '<div class="panel"><div class="row"><h3 class="grow" style="margin:0">🎒 Inventário</h3>' + (R ? '<button class="pri sm" data-act="rwopen">🃏 Abrir recompensas (' + R + ')</button>' : '') + '</div>' + evRow + tjRows(h) +
       '<div class="invg">' +
-      cosRows(h) + it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
+      btRow(h) + cosRows(h) + it('pts', inv.pts) + it('lvl', inv.lvl) + it('gold', inv.gold, 'No ecrã do contrato: aceita de certeza, por metade do salário. Até ' + G.goldMax(myClub()) + ' de qualidade (+20% da média da equipa).') + it('dbl', inv.dbl, h.dblOn ? '<b class="win">Ativo: o próximo jogo dá prémios a dobrar.</b>' : esc(G.RW_IT.dbl.d)) + it('cd', inv.cd) + it('c5', inv.c5) + it('cw', inv.cw) + it('cm', inv.cm) + '</div></div>';
   }
   // v303: cosméticos ganhos nos cofres: ficam aqui; carregar veste-os (selo/moldura no emblema, cor no equipamento)
   function cosRows(h) {
     var L = G.evCosList(h), t = '', g = '';
     L.forEach(function (x) {
-      if (x.cx) { g += '<button class="cosx' + (x.nw ? ' cosnew' : '') + (x.on ? ' on' : '') + '" style="--rc:' + x.cor + '" data-act="evcx" data-ym="' + esc(x.ym) + '" title="' + esc(x.b) + '" aria-label="' + esc(x.n + ', ' + x.rn + (x.on ? ', em uso' : '') + '. ' + x.b) + '"><span class="cosxi"><img src="cosmeticos/' + x.id + '.webp" alt="" loading="lazy" width="56" height="56"></span><small>' + (x.nw ? '★ Novo' : x.on ? '✔ Em uso' : esc(x.rn)) + '</small></button>'; return; }
+      if (x.cx) { g += '<button class="cosx' + (x.nw ? ' cosnew' : '') + (x.on ? ' on' : '') + (x.dorm ? ' dorm' : '') + '" style="--rc:' + x.cor + '" data-act="evcx" data-ym="' + esc(x.ym) + '" title="' + esc(x.b + ' ' + cxDur(x)) + '" aria-label="' + esc(x.n + ', ' + x.rn + (x.on ? ', em uso' : '') + '. ' + cxDur(x) + ' ' + x.b) + '"><span class="cosxi"><img src="cosmeticos/' + x.id + '.webp" alt="" loading="lazy" width="56" height="56"></span><small>' + (x.dorm ? '💤 Adormecido' : x.nw ? '★ Novo' : x.on ? '✔ Em uso' : esc(x.rn)) + '</small>' + (x.dias != null && !x.dorm ? '<small class="cosd' + (x.dias <= 30 ? ' soon' : '') + '">⏳ ' + esc(cxMeses(x.dias)) + '</small>' : '') + '</button>'; return; }
       t += '<button class="invt cosit' + (x.nw ? ' cosnew' : '') + '" data-act="evcos" data-ym="' + esc(x.ym) + '" title="' + esc(x.b || 'Só estética.') + '"><span class="rwic" style="color:' + x.cor + '">🎨</span><span class="grow"><b>' + esc(x.n) + '</b><small>' + (x.on ? 'Em uso. ' : x.nw ? 'Novo! ' : '') + (x.slot === 'kit' ? 'Cor do equipamento do teu clube.' : 'Enfeite do emblema do teu clube.') + (x.b ? ' ' + esc(x.b) : '') + (x.on ? '' : ' Carrega para usar.') + '</small></span><b class="invn">' + (x.on ? '✔' : x.nw ? '★' : '') + '</b></button>';
     });
     return t + (g ? '<div class="cosg" style="grid-column:1/-1"><b>🛡️ Contornos e molduras</b> <small class="dim">Carrega para ver, aplicar ou retirar.</small><div class="cosgg">' + g + '</div></div>' : '');
+  }
+  // v360: duração em tempo de jogo (1 mês = 25 dias de jogo) e Bolas do tempo
+  function cxMeses(d) { return d < 25 ? d + (d === 1 ? ' dia' : ' dias') : String(Math.round(d / 25 * 10) / 10).replace('.', ',') + ' meses'; }
+  function cxDur(x) { return x.dorm ? 'Adormecido: sem bónus e sem aparecer. Uma Bola do tempo acorda-o.' : x.dias != null ? 'Restam ' + cxMeses(x.dias) + ' de jogo.' : ''; }
+  function btImg(b, w) { return '<img class="btimg" src="' + b.img + '" alt="' + esc('Bola ' + b.n) + '" width="' + w + '" height="' + w + '" loading="lazy">'; }
+  function btOdds() { return G.BT.map(function (b) { return b.n + ' +' + b.m + ' meses (' + b.p + ' %)'; }).join(', '); }
+  function btRow(h) {
+    var L = G.btInfo(h), tot = 0; L.forEach(function (b) { tot += b.q; }); if (!tot && !(h.ev && h.ev.cx && Object.keys(h.ev.cx).length)) return '';
+    return '<div class="btrow" style="grid-column:1/-1"><b>⏳ Bolas do tempo</b> <small class="dim">Guardam-se sem prazo. Abre um contorno ou moldura e carrega em «Usar Bola do tempo». Não se compram nem se trocam.</small><div class="btg">' +
+      L.map(function (b) { return '<div class="btb' + (b.q ? '' : ' none') + '" style="--rc:' + b.cor + '" title="' + esc('Bola ' + b.n + ': +' + b.m + ' meses de jogo') + '">' + btImg(b, 44) + '<b>×' + b.q + '</b><small>' + esc(b.n) + ' +' + b.m + ' m</small></div>'; }).join('') + '</div>' +
+      '<small class="dim">Onde saem: cofre do 1.º e 2.º lugar dos torneios online. Sorteio (feito no servidor): ' + esc(btOdds()) + '.</small></div>';
+  }
+  function tjRows(h) {
+    var P = (h.ev && h.ev.tp) || []; return P.map(function (x) { return '<div class="row" style="margin:4px 0;align-items:center"><span class="evmini">' + evVault('t' + esc(x.id).replace(/\W/g, ''), '') + '</span><span class="grow"><b>Cofre do torneio online</b> · ' + x.lugar + '.º lugar <small class="dim">(dinheiro, moedas Mister e uma Bola do tempo; grátis)</small></span><button class="pri sm" data-act="tjopen" data-id="' + esc(x.id) + '">🔓 Abrir cofre</button></div>'; }).join('');
+  }
+  function showBola(ym) {
+    var h = H(), x = null; G.evCosList(h).forEach(function (y) { if (y.ym === ym && y.cx) x = y; }); if (!x) return;
+    var L = G.btInfo(h);
+    closeOv(); cxToastOff();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm btm" data-stop="1"><div class="grow"><h3 style="margin:0">⏳ Bola do tempo</h3><p class="dim" style="margin:2px 0 8px">' + cxName(x) + ' · ' + esc(cxDur(x) || 'sem prazo') + ' Teto: ' + G.BT_TETO + ' meses. A Bola gasta-se ao usar.</p>' +
+      '<div class="btl">' + L.map(function (b) {
+        var pv = G.btPrev(h, b.k, x.id), ok = b.q > 0 && pv && !pv.teto, txt = !pv ? '' : pv.teto ? 'Já tem o máximo' : pv.ativo ? 'De ' + cxMeses(pv.de) + ' para ' + cxMeses(pv.para) + (pv.perde ? ' (máximo)' : '') : 'Acorda com ' + cxMeses(pv.para);
+        return '<div class="btl1" style="--rc:' + b.cor + '">' + btImg(b, 48) + '<span class="grow"><b>' + esc('Bola ' + b.n) + '</b> <small class="dim">+' + b.m + ' meses · ×' + b.q + '</small><br><small>' + esc(txt) + '</small></span><button class="btn pri sm" data-act="btuse" data-k="' + b.k + '" data-ym="' + esc(x.ym) + '"' + (ok ? '' : ' disabled') + '>Usar</button></div>';
+      }).join('') + '</div><div class="row"><button class="btn" data-act="evcx" data-ym="' + esc(x.ym) + '">← Voltar</button><span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div></div>');
+  }
+  function tjOpenFx(r) {
+    var B = G.BT_ID[r.bola], it = [];
+    if (r.din) it.push({ ic: '💶', val: '+' + money(r.din), nome: 'Entrou no saldo do clube', rar: 1 });
+    if (r.moe) it.push({ ic: '🪙', val: '+' + r.moe, nome: 'moedas Mister na Carteira', rar: 1 });
+    it.push({ img: B.img, val: '+' + B.m + ' meses', nome: 'Bola do tempo ' + B.n, rar: r.bola === 'd' ? 3 : r.bola === 'o' ? 2 : r.bola === 'p' ? 1 : 0 });
+    PremioFx.show({ kind: 'cofre', titulo: 'Cofre do torneio aberto!', sub: r.lugar + '.º lugar no torneio online', itens: it, cofre: evVault('tj' + Date.now() % 1e5, ''), onend: function () { render(); } });
   }
   function cxName(x) { return '<b style="color:' + x.cor + '">' + esc(x.n) + '</b>'; }
   // v317: ecrã de um contorno/moldura: aplicar (moldura: escolher o jogador) ou retirar
@@ -1680,8 +1711,9 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var pv = x.slot === 'sy' ? '<div class="cxpv">' + crest(myClub(), 88, x.id) + '</div>' : P ? '<div class="cxpv">' + avFor(P, 88, x.id) + '</div>' : '<img src="cosmeticos/' + x.id + '.webp" alt="" width="128" height="128">';
     closeOv(); cxToastOff();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov"><div class="modal cxm" data-stop="1"><div class="cxbig" style="--rc:' + x.cor + '">' + pv + '</div><div class="cxinfo"><h3 style="margin:0">' + cxName(x) + '</h3><p class="dim" style="margin:2px 0 8px">' + esc(x.rn) + ' · ' + (x.slot === 'sy' ? 'contorno do símbolo do clube' : 'moldura para a foto de um jogador') + '</p>' +
-      (x.on ? '<p><b class="win">Em uso' + (who ? ' em ' + who : ' no símbolo do teu clube') + '.</b></p>' : '<p class="dim">' + (x.slot === 'fr' && P ? 'Pré-visualização em ' + esc(G.pname(P)) + '. ' : '') + 'Podes retirar quando quiseres: fica sempre no Inventário.</p>') + '<p class="cxb"><b class="win">🎖️ Bónus: ' + esc(x.b) + '</b><br><small class="dim">' + esc(G.bonNota(x)) + ' Não conta nos torneios online. Limites: até +' + G.BON_CAP.z + '% por zona da equipa, +' + G.BON_CAP.rev + '% nas receitas e −' + G.BON_CAP.cost + '% nos custos.</small></p>' +
-      '<div class="row">' + (x.slot === 'fr' ? '<button class="btn pri" data-act="evcxpick" data-ym="' + esc(x.ym) + '">' + (x.on ? '🔁 Mudar de jogador' : '✅ Aplicar') + '</button>' : (x.on ? '' : '<button class="btn pri" data-act="evcxuse" data-ym="' + esc(x.ym) + '">✅ Aplicar</button>')) + (x.on ? '<button class="btn" data-act="evuncos" data-ym="' + esc(x.ym) + '" data-close="1">↩ Retirar</button>' : '') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div></div>');
+      (x.dorm ? '<p><b style="color:#f2c94c">💤 Adormecido.</b> <span class="dim">Sem bónus e sem aparecer até usares uma Bola do tempo. Fica sempre na coleção.</span></p>' : x.dias != null ? '<p class="' + (x.dias <= 30 ? '' : 'dim') + '">⏳ <b>Restam ' + esc(cxMeses(x.dias)) + ' de jogo.</b></p>' : '') +
+      (x.on ? '<p><b class="win">Em uso' + (who ? ' em ' + who : ' no símbolo do teu clube') + '.</b></p>' : x.dorm ? '' : '<p class="dim">' + (x.slot === 'fr' && P ? 'Pré-visualização em ' + esc(G.pname(P)) + '. ' : '') + 'Podes retirar quando quiseres: fica sempre no Inventário.</p>') + '<p class="cxb"><b class="win">🎖️ Bónus: ' + esc(x.b) + '</b><br><small class="dim">' + esc(G.bonNota(x)) + ' Não conta nos torneios online. Limites: até +' + G.BON_CAP.z + '% por zona da equipa, +' + G.BON_CAP.rev + '% nas receitas e −' + G.BON_CAP.cost + '% nos custos.</small></p>' +
+      '<div class="row">' + (x.dorm ? '' : x.slot === 'fr' ? '<button class="btn pri" data-act="evcxpick" data-ym="' + esc(x.ym) + '">' + (x.on ? '🔁 Mudar de jogador' : '✅ Aplicar') + '</button>' : (x.on ? '' : '<button class="btn pri" data-act="evcxuse" data-ym="' + esc(x.ym) + '">✅ Aplicar</button>')) + '<button class="btn' + (x.dorm ? ' pri' : '') + '" data-act="btpick" data-ym="' + esc(x.ym) + '">⏳ Usar Bola do tempo</button>' + (x.on ? '<button class="btn" data-act="evuncos" data-ym="' + esc(x.ym) + '" data-close="1">↩ Retirar</button>' : '') + '<span class="grow"></span><button class="btn" data-act="evclose">Fechar</button></div></div></div></div>');
   }
   // v357: ecrã de um selo ou cor do mês: descrição do bónus, aplicar ou retirar
   function showCos(ym) {
@@ -5626,12 +5658,14 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v321: cofres de evento ganhos nos torneios online (hat-trick, 3 assistências ou vitória com 6+ golos de diferença). O servidor guarda-os; aqui entram no solo (G.evOnline) e só depois se pede ao servidor para os apagar (se falhar, repete sem duplicar: o id fica no save).
   function onlCofres(r) {
     try { var h = H(), api = onlApi(); if (!r || !h || !api || !api.tojCofresOk || U.mundo || S().mundo) return; // no Mundo Livre o cofre entraria só no aparelho: fica no servidor até jogares a solo
-      var perd = r.perd | 0; if (!(r.cofres && r.cofres.length) && !perd) return;
-      var R = r.cofres && r.cofres.length ? G.evOnline(S().humans.indexOf(h), r.cofres) : { nv: 0, ack: [] };
+      var perd = r.perd | 0, pt = r.perdTj | 0, hasTj = r.cofresTj && r.cofresTj.length; if (!(r.cofres && r.cofres.length) && !perd && !hasTj && !pt) return;
+      var hi = S().humans.indexOf(h), R = r.cofres && r.cofres.length ? G.evOnline(hi, r.cofres) : { nv: 0, ack: [] }, RT = hasTj ? G.evTorneioNovo(hi, r.cofresTj) : { nv: 0, ack: [] }; // v360: RT = cofre do 1.º e 2.º lugar
       if (perd) toast('🗄 ' + perd + (perd > 1 ? ' cofres dos torneios online perderam-se' : ' cofre dos torneios online perdeu-se') + ': máximo de 2 por dia.', true);
-      if (R.nv || R.ack.length) rwSave(); // só avisa pelos cofres realmente novos (se a confirmação falhar, repete sem avisar outra vez)
-      if (R.ack.length || perd) api.tojCofresOk(R.ack, perd).then(function () { }, function () { });
+      if (pt) toast('🏆 ' + (pt > 1 ? pt + ' cofres do 1.º/2.º lugar perderam-se' : 'Um cofre do 1.º/2.º lugar perdeu-se') + ': máximo de 1 por dia e 4 por mês.', true);
+      if (R.nv || R.ack.length || RT.ack.length) rwSave(); // só avisa pelos cofres realmente novos (se a confirmação falhar, repete sem avisar outra vez)
+      if (R.ack.length || perd || RT.ack.length || pt) api.tojCofresOk(R.ack, perd, RT.ack, pt).then(function () { }, function () { });
       if (R.nv) toast('🗄 ' + (R.nv > 1 ? R.nv + ' cofres do evento ganhos' : 'Cofre do evento ganho') + ' nos torneios online. Abre-' + (R.nv > 1 ? 'os' : 'o') + ' no Painel.');
+      if (RT.nv) toast('🏆 ' + (RT.nv > 1 ? RT.nv + ' cofres dos torneios online ganhos' : 'Cofre dos torneios online ganho') + '! Abre-' + (RT.nv > 1 ? 'os' : 'o') + ' no Inventário (Treinador).');
     } catch (e) { }
   }
   function onlLoad(force) {
@@ -7563,6 +7597,9 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'evcosuse': { var cr = G.evEquip(S().turn, d.ym); toast(cr.txt, !cr.ok); if (cr.ok) { rwSave(); closeOv(); render(); showCos(d.ym); } break; }
       case 'evcx': showCx(d.ym); break;
       case 'evcxpick': showCxPick(d.ym); break;
+      case 'btpick': showBola(d.ym); break;
+      case 'btuse': { var br = G.evBola(S().turn, d.k, d.ym); toast(br.txt, !br.ok); if (br.ok) { rwSave(); render(); showCx(d.ym); } break; }
+      case 'tjopen': { var tr = G.evTorneioOpen(S().turn, d.id); if (!tr.ok) { toast(tr.txt, true); render(); } else { rwSave(); closeOv(); tjOpenFx(tr); } break; }
       case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); if (!xr.ok) toast(xr.txt, true); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
       case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); if (!ur.ok || !d.close) toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) { if (/^\d{4}-/.test(d.ym)) showCos(d.ym); else showCx(d.ym); } } break; }
       case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var V0 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === evid; })[0], er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); render(); showEv(); } else { rwSave(); U.evRes = er2.txt; U.evCid = er2.cid; closeOv(); evFxOpen(er2, V0, function () { render(); showEv(); }); } }, bt ? 250 : 0); break; }
