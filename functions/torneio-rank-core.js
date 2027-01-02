@@ -5,7 +5,7 @@
 const PTS = { v: 3, e: 1, d: 0, ht: 2, ha: 2, tacaCamp: 50, tacaFin: 20, camp: [100, 50, 25], melhor: 10 };
 const MIN_HUMANOS = { taca: 5, camp: 8 }; // prémios de fim: mínimo de contas reais que contam (já visíveis no rank e com metade das rondas jogadas)
 const PREMIOS_MES = 300;        // teto de pontos de prémios de fim por conta e por mês (Sofia)
-const FRAC_RONDAS = 0.5;        // uma conta só conta para o mínimo se jogou pelo menos esta fração das rondas (Pedro)
+const MIN_RONDAS = { taca: 1, camp: 0.5 }; // uma conta só conta para o mínimo se jogou pelo menos 1 ronda (taça) ou metade das rondas (campeonato) (Pedro)
 const TETO_DIA_IA = 30;         // pontos por dia (UTC) vindos de jogos contra IA (resultado + hat-tricks)
 const TETO_DIA = 60;            // pontos por dia (UTC), todos os jogos (não conta os prémios de fim)
 const TETO_PAR_MES = 4;         // jogos por mês que pontuam contra o mesmo adversário real
@@ -65,7 +65,7 @@ function premio(D, agora, pts, campo) {
 function premiosFim(E, campeao, lugar, elim, jogadas, visiveis, nRondas) {
   const out = {}; if (!E || !E.reais) return out;
   const jog = {}; (jogadas || []).forEach((R) => R.j.forEach((x) => [x.c, x.f].forEach((k) => { if (real(k)) jog[k.slice(2)] = (jog[k.slice(2)] || 0) + 1; })));
-  const contam = E.reais.filter((m) => visiveis && visiveis[m.uid] && (jog[m.uid] || 0) >= Math.ceil((nRondas || 1) * FRAC_RONDAS)).length;
+  const contam = E.reais.filter((m) => visiveis && visiveis[m.uid] && (jog[m.uid] || 0) >= (E.tipo === 'taca' ? MIN_RONDAS.taca : Math.ceil((nRondas || 1) * MIN_RONDAS.camp))).length;
   if (contam < (MIN_HUMANOS[E.tipo] || 99)) return out;
   const da = (uid, pts, campo) => { const o = out[uid] || (out[uid] = { pts: 0, campos: [] }); o.pts += pts; if (campo) o.campos.push(campo); };
   if (E.tipo === 'taca') {
