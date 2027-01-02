@@ -1,4 +1,4 @@
-var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v360'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3987,14 +3987,14 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v360: bónus da moldura na ficha (só mostra; o cálculo do jogo não muda). f = fração do bónus da moldura no papel em que o jogador joga (0,03 = +3%); a parte do bónus aparece a azul-ciano no fim da barra
   function bnNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
   function attrBar(l, v, f) {
-    var ex = f > 0 ? v * f : 0, hb = f > 0, sh = ex >= 0.05, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
+    var ex = f > 0 ? v * f : 0, hb = f > 0, sh = ex >= 0.1, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
     return '<div class="ab' + (hb ? ' hb' : '') + '"' + (sh ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (sh ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (hb ? '<em class="bnx">' + (sh ? '+' + bnNum(ex) : '') + '</em>' : '') + '</b></div>';
   }
   function bonF(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? b.fr.f : 0; }
   function bonLegend(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? '<p class="bnl"><i class="bnk"></i> Parte que vem da moldura «' + esc(b.fr.n.replace(/^Moldura\s*/, '').replace(/^«|»$/g, '')) + '» (+' + bnNum(b.fr.f * 100) + '% como ' + esc(G.POS_PT[b.slot] || b.slot) + ')</p>' : ''; }
   function bonChips(p) { // etiquetas junto ao nome
     var b = G.plBon(p); if (!b) return '';
-    return (b.fr ? '<span class="st bnc' + (b.fr.on ? '' : ' off') + '" title="' + esc(b.fr.on ? b.fr.txt : 'Só contam as 5 molduras mais raras da equipa: esta não conta agora.') + '">🖼️ ' + esc(b.fr.n) + ' · ' + b.fr.rn + (b.fr.on ? (b.fr.tr ? '' : ' +' + bnNum(b.fr.f * 100) + '%') : ' (não conta)') + '</span>' : '') +
+    return (b.fr ? '<span class="st bnc' + (b.fr.on ? '' : ' off') + '" title="' + esc(b.fr.on ? b.fr.txt : b.fr.jov ? 'Não conta nos escalões jovens.' : 'Só contam as 5 molduras mais raras da equipa: esta não conta agora.') + '">🖼️ ' + esc(b.fr.n) + ' · ' + b.fr.rn + (b.fr.on ? (b.fr.tr ? '' : ' +' + bnNum(b.fr.f * 100) + '%') : ' (não conta)') + '</span>' : '') +
       b.eq.filter(function (e) { return e.on; }).map(function (e) { return '<span class="st bnc" title="' + esc(e.txt) + '">' + e.ic + ' ' + esc(e.n) + '</span>'; }).join('');
   }
   function bonSummary(p) { // resumo do bónus ativo nesta ficha
@@ -4002,7 +4002,7 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var L = [];
     if (b.fr) {
       var r = b.fr, ex = r.f * 100;
-      L.push('<li><b>🖼️ ' + esc(r.n) + ' (' + r.rn + ')</b> ' + (!r.on ? '<span class="bno">Não conta: só contam as 5 molduras mais raras da equipa.</span>' : r.tr ? esc(r.txt) : 'Este jogador vale <b>+' + bnNum(ex) + '%</b> no jogo como ' + esc(G.POS_PT[b.slot] || b.slot) + (b.xi ? ' (no onze)' : ' (posição dele, fora do onze)') + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes (inclui médio ofensivo e alas)') + ', metade nas outras posições.') + ' Só conta se jogar.') + '</li>');
+      L.push('<li><b>🖼️ ' + esc(r.n) + ' (' + r.rn + ')</b> ' + (r.jov ? '<span class="bno">Não conta nos escalões jovens.</span>' : !r.on ? '<span class="bno">Não conta: só contam as 5 molduras mais raras da equipa.</span>' : r.tr ? esc(r.txt) : 'Este jogador vale <b>+' + bnNum(ex) + '%</b> no jogo como ' + esc(G.POS_PT[b.slot] || b.slot) + (b.xi ? ' (no onze)' : ' (posição dele, fora do onze)') + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes (inclui médio ofensivo e alas)') + ', metade nas outras posições.') + ' Só conta se jogar.') + '</li>');
     }
     b.eq.forEach(function (e) { L.push('<li><b>' + e.ic + ' ' + esc(e.n) + '</b> ' + esc(e.txt) + (e.z ? (e.on ? ' <span class="bnz">Conta para este jogador.</span>' : ' <span class="bno">Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ').</span>') : ' <span class="bnz">Bónus do clube.</span>') + '</li>'); });
     return '<div class="bns"><h4>Bónus ativos</h4><ul>' + L.join('') + '</ul><small>Tetos: +5% por zona, +8% por receita, −5% nos custos. Não conta nos torneios online, jovens nem treino.</small></div>';
