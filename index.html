@@ -9921,7 +9921,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -15497,6 +15497,24 @@ var EMB = (function () {
     try { localStorage.setItem(ontKey(T.tipo), JSON.stringify({ form: c.tac.form, ment: c.tac.ment, ins: c.tac.ins, xi: c.tac.xi, subs: c.tac.subs })); } catch (e) { }
     var tipo = T.tipo; torEnd(); U.tab = 'online'; onlAct(tipo, 'team', null, r);
   }
+  // v345: Rank de pontos dos torneios online (aba «Rank»): top 50 + a minha posição, listas «Mês» e «Sempre». Tudo vem do servidor (tojRank); o telemóvel só lê.
+  function onlRank(force) {
+    var api = onlApi(); if (!api || !api.tojRank) return; var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; ONL.rk = ONL.rk || {};
+    var c = ONL.rk[L]; if (c && c.busy) return; if (!force && c && (Date.now() - c.t < 60000 || (c.err && Date.now() - c.t < 20000))) return;
+    c = ONL.rk[L] = Object.assign({}, c || {}, { busy: true, t: Date.now() });
+    api.tojRank(L).then(function (r) { ONL.rk[L] = { t: Date.now(), r: r }; if (U.tab === 'online') render(); }, function (e) { ONL.rk[L] = { t: Date.now(), err: (e && e.message) || 'Não deu para ligar ao servidor.' }; if (U.tab === 'online') render(); });
+  }
+  function onlRankHTML() {
+    var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; onlRank(false); var c = (ONL.rk || {})[L], r = c && c.r;
+    var bar = '<div class="onl-sec">' + [['sempre', '🏅 Sempre'], ['mes', '📅 Este mês']].map(function (x) { return '<button class="sm' + (L === x[0] ? ' pri' : '') + '" data-act="onlrk" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var regras = '<details class="onl-t"><summary>Como se ganham pontos</summary>Vitória 3, empate 1, derrota 0. Hat-trick 2 e 3 assistências de um jogador 2. Taça: campeão 50, finalista vencido 20. Campeonato: 1.º 100, 2.º 50, 3.º 25. Melhor marcador, melhor assistente e mais vezes homem do jogo: 10 cada. Limites por dia e por adversário evitam abusos; os prémios do fim só contam com pelo menos 5 treinadores reais. Só aparece na lista com 5 jogos e 24 h de rank.</details>';
+    if (!c || c.busy && !r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">A carregar…</p></div>';
+    if (!r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">📡 Sem ligação ao servidor. ' + esc(c.err || '') + '</p><button class="pri" data-act="onlrk" data-s="' + L + '">🔄 Tentar de novo</button></div>';
+    var eu = r.eu, h = '<div class="panel"><h3>📈 Rank de pontos</h3>' + bar;
+    h += eu ? '<p class="onl-t">A tua posição: <b>' + (eu.pos ? '#' + eu.pos : 'ainda fora da lista') + '</b> · <b>' + eu.pts + '</b> pts · ' + eu.v + 'V ' + eu.e + 'E ' + eu.d + 'D' + (eu.pos ? '' : eu.faltam ? ' · faltam ' + eu.faltam + ' jogos para apareceres' : ' · apareces 24 h depois do primeiro ponto') + '</p>' : '<p class="onl-t">Ainda não tens pontos. Joga um torneio online.</p>';
+    h += r.top.length ? '<div class="tbl-wrap"><table><tr><th>#</th><th>Clube</th><th class="n">Pts</th><th class="n">J</th><th class="n">V-E-D</th><th class="n">🏆</th></tr>' + r.top.map(function (x) { return '<tr' + (x.eu ? ' class="me"' : '') + '><td>' + x.pos + '</td><td>' + esc(x.clube) + '</td><td class="n"><b>' + x.pts + '</b></td><td class="n">' + x.j + '</td><td class="n">' + x.v + '-' + x.e + '-' + x.d + '</td><td class="n">' + (x.tit || '') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="onl-t">Ainda ninguém tem jogos suficientes. Sê o primeiro!</p>';
+    return h + regras + '</div>';
+  }
   function onlJogos(r) {
     var rows = [];
     (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j) { if (j.meu) rows.push('<div class="ln"><span class="chip">R' + (i + 1) + '</span><span class="grow">' + esc(j.c) + ' <b>' + j.g[0] + '–' + j.g[1] + '</b> ' + esc(j.f) + (j.pen ? ' <small class="dim">(pen.)</small>' : '') + '</span></div>'); }); });
@@ -15603,9 +15621,9 @@ var EMB = (function () {
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
       '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
       (function () { // v324: uma aba por torneio (Taça diária | Campeonato paralelo | Resultados) em vez de tudo empilhado
-        var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]);
+        var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]); if (open) tb.push(['rank', 'Rank', '📈', 0]);
         var cur = subTab('onlSub', 'taca', tb);
-        var body = cur === 'res' ? prem : cards.filter(function (c) { return c[4] === cur; }).map(function (c) {
+        var body = cur === 'rank' ? onlRankHTML() : cur === 'res' ? prem : cards.filter(function (c) { return c[4] === cur; }).map(function (c) {
           var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]];
           return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p>' + (bb = btn(c[3], c[4]))[0] + '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + bb[1] + '</div></div>' +
             (open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : '');
@@ -17343,6 +17361,7 @@ var EMB = (function () {
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
       case 'onlsub': U.onlSub = d.s; render(); break;
+      case 'onlrk': U.onlRk = d.s; onlRank(true); render(); break; // v345
       case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
       case 'tacsub': U.tacSub = d.s; render(); break;
@@ -19907,6 +19926,7 @@ window.MISTER_NEWS = [
   { v: 329, n: [['📋', 'Tática em abas', 'Na Tática, Mentalidade, Instruções e Sistema estão agora em abas, à direita. Ficou tudo mais arrumado.']] },
   { v: 328, n: [['❓', 'Ajuda nas Opções', 'A Ajuda passou a ser uma aba das Opções.'], ['🧹', 'Menu Treinadores eliminado', 'Tiraste um menu a menos: o que estava nos Treinadores está agora no Treinador.']] },
   { v: 323, n: [['🛡️', 'Contorno do símbolo no topo', 'O contorno que escolheres para o símbolo do clube também aparece no cabeçalho.']] },
+  { v: 345, n: [['📈', 'Rank dos torneios online', 'Nova aba «Rank» nos torneios online: pontos por vitória, empate, hat-trick, assistências, títulos e melhores do torneio, somados para sempre (e por mês). O servidor conta tudo; aparece na lista quem tem 5 jogos.']] },
   { v: 325, n: [['🔔', 'Sino de tarefas', 'No topo, ao lado do dinheiro, há um sino com o que tens para fazer. Carrega para abrir a lista e escolhe uma linha para ires direto ao assunto.'], ['🧭', 'Ícones do menu maiores', 'Os símbolos do menu lateral ficaram maiores e mais fáceis de ver.']] },
   { v: 330, n: [['🏆', 'Sala de troféus no Clube', 'A Sala de troféus saiu do menu lateral e é agora a aba «Troféus» do Clube, ao lado de Resumo, Estádio e Instalações. Os troféus, as galas e as épocas passadas estão lá.']] },
   { v: 322, n: [['📊', 'Estatísticas no jogo em direto', 'Há um novo separador «Estatísticas» durante o jogo: golos esperados, posse, remates, defesas, cartões e, por jogador, remates, golos, assistências e nota. Atualiza ao longo do jogo.']] },
