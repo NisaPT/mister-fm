@@ -3231,6 +3231,11 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .trb { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; letter-spacing: 0; min-width: clamp(72px, 8.4vw, 92px); min-height: clamp(32px, 3.8vw, 40px); padding: 2px 6px; border-radius: 10px; line-height: 1.15; }
 .trb b { font-family: inherit; font-size: clamp(12px, 1.35vw, 14px); font-weight: 800; letter-spacing: 0; white-space: nowrap; } .trb small { font-family: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 @media (max-height: 460px) { .trl { gap: 3px; } .trc { padding: 3px 8px; } .trhd h3 { font-size: 14px; } .trag .ab { height: 16px; } }
+/* v354 (pedido do Nelson): botões Treinar com a letra limpa, igual ao «Pontos» (o botão global tinha sombra escura no texto) */
+.trb, .trb b, .trb small { text-shadow: none !important; font-family: inherit; -webkit-font-smoothing: antialiased; }
+.trb { color: #3a2a06; } .trb b { font-weight: 800; } .trb small { font-weight: 700; opacity: 1; color: #4a3508; }
+.trb:hover:not([disabled]) { background: linear-gradient(#fbecb0, #d4a63e); } .trb:active:not([disabled]) { background: linear-gradient(#c79a32, #e9cd7a); transform: translateY(1px); }
+.trb[disabled], .trb[disabled] b, .trb[disabled] small { color: #ffffffa6; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -10091,7 +10096,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v353'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v354'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
