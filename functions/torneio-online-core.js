@@ -168,7 +168,7 @@ const cofresDaRonda = (pares, res, id, r) => { const out = [];
     if (g[s] - g[1 - s] >= GOLEADA && String(p[1 - s]).startsWith('i:')) out.push({ uid: k.slice(2), id: n + '|g', why: 'Vitória por ' + (g[s] - g[1 - s]) + ' golos de diferença no torneio online.' });
   }));
   return out; };
-const deJogada = (pares, res) => ({ j: pares.map((p, i) => Object.assign({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null }, res[i].ev ? { ev: res[i].ev } : {})) });
+const deJogada = (pares, res) => ({ j: pares.map((p, i) => Object.assign({ c: p[0], f: p[1], g: res[i].g, pen: res[i].pen || null }, res[i].ev ? { ev: res[i].ev } : {}, res[i].mv ? { mv: res[i].mv } : {})) });
 const aJogada = (R) => ({ jogos: R.j.map((x) => [x.c, x.f]), res: R.j.map((x) => ({ g: x.g, pen: x.pen, ev: x.ev })) });
 
 // teto do escalão: depois de arrancar, a equipa nunca pode ficar mais forte do que o escalão da edição (E1 é o mais forte)

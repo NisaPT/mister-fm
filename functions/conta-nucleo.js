@@ -54,6 +54,8 @@ async function apagarTudo(db, uid, salasConhecidas) {
     await Promise.all([m.collection('treinadores').doc(uid).delete(), m.collection('acoes').doc(uid).delete(), m.collection('tok').doc(uid).delete(), m.collection('videos').doc(uid).delete()]);
     // v280: Torneios online: inscrição, equipa guardada, fila de revisão e troféus da conta; sai também dos lobbies ainda abertos (as edições em curso ficam: o clube aparece só como nome de equipa)
     await Promise.all(['tjoequipa', 'tjoinsc', 'tjorevisao', 'tjopremios'].map((c) => m.collection(c).doc(uid).delete().catch(() => {})));
+    // v345: rank dos torneios online: apaga a conta do rank (e os marcadores) e deixa uma marca sem dados pessoais para as edições em curso não a recriarem
+    try { const rk = m.collection('tjorank').doc(uid); const evs = await rk.collection('ev').listDocuments(); await Promise.all(evs.map((d) => d.delete())); await rk.set({ apagada: true }); } catch (e) { console.error('MUNDO_ALERTA apagar rank de ' + uid, e && e.message); }
     try { // uma transação por lobby (quem se inscreve ao mesmo tempo não se perde); lobby sem membros apaga-se, como o tojSair
       const lobs = await m.collection('tjolobby').get();
       for (const d of lobs.docs) {
