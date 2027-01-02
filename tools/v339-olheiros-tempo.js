@@ -26,3 +26,14 @@ const { chromium } = require('playwright');
   }
   await b.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
+// v339: motor — obra dos olheiros conclui e sobe o nível; preço igual no Mercado e nas Instalações; nível 20
+(function () {
+  const G = require('../src/engine.js'); G.newGame([{ name: 'T', club: 40, color: 0 }]);
+  const S = G.S, c = S.clubs[S.humans[0].club]; c.sc = 5; c.bal = 1e9; let bad = 0; const ok = (q, m) => { console.log((q ? 'OK  ' : 'FALHA ') + m); if (!q) bad++; };
+  ok(G.facCost(c, 'sc') === G.upgradeCost(c, 'sc'), 'preço Instalações = preço Mercado (' + G.facCost(c, 'sc') + ')');
+  const w = G.facWeeks(c, 'sc'), b0 = c.bal, r = G.facUpgrade(0, 'sc'); ok(r.ok && c.bal === b0 - r.cost && r.wk === w && w >= 4 && w <= 12, 'obra começa: ' + w + ' sem.');
+  let g = 0; while (G.projOf(c, 'sc') && g++ < 40) G.endWeek();
+  ok(c.sc === 6 && !G.projOf(c, 'sc'), 'obra conclui e sobe para o nível 6 (nível ' + c.sc + ', ' + g + ' semanas)');
+  c.sc = 20; ok(!!G.facUpgrade(0, 'sc').err, 'nível 20 recusa');
+  if (bad) process.exit(1);
+})();
