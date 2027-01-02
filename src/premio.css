@@ -34,3 +34,5 @@
 .pfx.shk { animation: pfxshk .35s; } @keyframes pfxshk { 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(2px, 2px); } }
 @media (max-height: 520px) { .pfx { gap: 2px; } .pfx-hero { width: min(30vmin, 150px); } .pfx-it { width: clamp(84px, 20vmin, 120px); } }
 @media (prefers-reduced-motion: reduce) { .pfx, .pfx * { animation: none !important; } .pfx-rays, .pfx-sp, .pfx-cf, .pfx-ring, .pfx-flash { display: none; } .pfx-glow, .pfx-t, .pfx-s, .pfx-it { opacity: 1; transform: none; } .pfx-go { opacity: 1; pointer-events: auto; } .pfx-hero { transform: none; } }
+/* v360: cartões mais largos e letra menor em ecrãs baixos (o valor «+250 mil €» não sai do cartão) */
+@media (max-height: 520px) { .pfx-it { width: clamp(100px, 24vmin, 130px); } .pfx-it b { font-size: 13px; } }
