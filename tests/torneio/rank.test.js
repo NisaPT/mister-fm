@@ -1,4 +1,4 @@
-// Testes do rank de pontos dos torneios online (v345). Correr: node --test tests/torneio/rank.test.js
+// Testes do rank de pontos dos torneios online (v346). Correr: node --test tests/torneio/rank.test.js
 const test = require('node:test'), assert = require('node:assert');
 const R = require('../../functions/torneio-rank-core.js');
 const C = require('../../functions/torneio-online-core.js');
@@ -33,22 +33,35 @@ test('teto por adversário real e mês', () => {
   assert.equal(D.pts, 12); assert.equal(R.aplicar(D, r, T0).dado, 0); assert.equal(D.j, 4);
 });
 const jog = (ev, mv) => ({ j: [{ c: 'u:a', f: 'u:b', ev, mv }] });
-const E = (tipo, n) => ({ tipo, reais: Array.from({ length: n }, (_, i) => ({ uid: 'x' + i })) });
-test('prémios de fim: taça 50/20; campeonato 100/50/25; só com humanos suficientes', () => {
-  const t = R.premiosFim(E('taca', 6), 'u:a', {}, { 'u:b': 4, 'u:c': 3, 'i:1': 4 }, []);
+const E = (tipo, n) => ({ tipo, reais: Array.from({ length: n }, (_, i) => ({ uid: i ? 'x' + i : 'a' })) });
+const vis = (n) => { const o = {}; for (let i = 0; i < n; i++) o[i ? 'x' + i : 'a'] = 1; return o; };
+const muitos = (tipo) => Array.from({ length: 5 }, () => ({ j: [{ c: 'u:a', f: 'i:1' }].concat(['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7'].map((u) => ({ c: 'u:' + u, f: 'i:2' }))) }));
+test('prémios de fim: taça 50/20; campeonato 100/50/25', () => {
+  const jg = muitos('taca'), t = R.premiosFim(E('taca', 6), 'u:a', {}, { 'u:b': 4, 'u:c': 3, 'i:1': 4 }, jg, vis(6), 5);
   assert.equal(t.a.pts, 50); assert.equal(t.b.pts, 20); assert.ok(!t.c);
-  const c = R.premiosFim(E('camp', 6), 'u:a', { 'u:a': 1, 'u:b': 2, 'u:c': 3, 'u:d': 4 }, {}, []);
+  const c = R.premiosFim(E('camp', 8), 'u:a', { 'u:a': 1, 'u:b': 2, 'u:c': 3, 'u:d': 4 }, {}, jg, vis(8), 5);
   assert.deepEqual([c.a.pts, c.b.pts, c.c.pts, c.d], [100, 50, 25, undefined]);
-  assert.deepEqual(R.premiosFim(E('taca', 4), 'u:a', {}, { 'u:b': 4 }, []), {});
 });
-test('melhor marcador / assistente / homem do jogo: 10, mínimo 2, empates levam todos, IA não', () => {
+test('mínimos: taça 5 contas, campeonato 8, só visíveis e com metade das rondas', () => {
+  const jg = muitos('taca');
+  assert.deepEqual(R.premiosFim(E('taca', 6), 'u:a', {}, {}, jg, vis(4), 5), {}, 'só 4 visíveis');
+  assert.deepEqual(R.premiosFim(E('camp', 8), 'u:a', {}, {}, jg, vis(7), 5), {}, 'camp precisa de 8');
+  assert.deepEqual(R.premiosFim(E('taca', 6), 'u:a', {}, {}, jg, vis(6), 14), {}, 'metade de 14 rondas = 7, só jogaram 5');
+});
+test('melhor marcador / assistente / homem do jogo: 10; mínimo 2 na taça e 4 no campeonato; empates levam todos; IA não', () => {
   const ev = [{ t: 'g', s: 0, n: 'A', a: 'B' }, { t: 'g', s: 0, n: 'A', a: 'B' }, { t: 'g', s: 1, n: 'Z', a: 'Y' }, { t: 'g', s: 1, n: 'Z' }];
-  const p = R.premiosFim(E('camp', 6), null, {}, {}, [jog(ev, { s: 0, n: 'A' }), jog([], { s: 0, n: 'A' })]);
+  const jg = [jog(ev, { s: 0, n: 'A' }), jog([], { s: 0, n: 'A' })].concat(muitos('taca'));
+  const p = R.premiosFim(E('taca', 6), null, {}, {}, jg, vis(6), 5);
   assert.deepEqual(p.a.campos.sort(), ['ass', 'mar', 'mvp']); assert.equal(p.a.pts, 30);
-  assert.deepEqual(p.b.campos, ['mar']); assert.equal(p.b.pts, 10); // b e a empatados a 2 golos
-  const i = R.premiosFim(E('camp', 6), null, {}, {}, [{ j: [{ c: 'i:1', f: 'u:b', ev: [{ t: 'g', s: 0, n: 'K' }, { t: 'g', s: 0, n: 'K' }] }] }]);
+  assert.deepEqual(p.b.campos, ['mar']); assert.equal(p.b.pts, 10); // empate a 2 golos: ambos levam, sem desempate
+  assert.ok(!R.premiosFim(E('camp', 8), null, {}, {}, jg, vis(8), 5).a, 'campeonato exige 4');
+  const i = R.premiosFim(E('taca', 6), null, {}, {}, muitos('taca').concat([{ j: [{ c: 'i:1', f: 'u:b', ev: [{ t: 'g', s: 0, n: 'K' }, { t: 'g', s: 0, n: 'K' }] }] }]), vis(6), 5);
   assert.deepEqual(i, {});
-  assert.deepEqual(R.premiosFim(E('camp', 6), null, {}, {}, [jog([{ t: 'g', s: 0, n: 'A' }])]), {});
+});
+test('teto mensal de prémios: 300 pontos; o troféu conta na mesma', () => {
+  let D = R.premio({}, T0, 100, 'tit'); D = R.premio(D, T0, 100, 'tit'); D = R.premio(D, T0, 100, 'tit'); D = R.premio(D, T0, 100, 'tit');
+  assert.equal(D.pts, 300); assert.equal(D.tit, 4);
+  assert.equal(R.premio(D, T0 + 40 * 86400e3, 50).pts, 350);
 });
 test('visível só com 5 jogos e 24 h', () => {
   assert.ok(!R.visivel({ j: 4, desde: T0 - 99 * 3600e3 }, T0)); assert.ok(!R.visivel({ j: 9, desde: T0 - 3600e3 }, T0)); assert.ok(R.visivel({ j: 5, desde: T0 - 25 * 3600e3 }, T0));

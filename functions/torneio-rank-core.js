@@ -1,13 +1,15 @@
-// Mister – Rank de pontos dos Torneios online (v345), parte pura: sem Firestore nem motor. Testada em tests/torneio/rank.test.js.
+// Mister – Rank de pontos dos Torneios online (v346), parte pura: sem Firestore nem motor. Testada em tests/torneio/rank.test.js.
 // Só contas reais ('u:<uid>') pontuam. Valores do Nelson: V3 E1 D0, hat-trick 2, 3 assistências 2, taça 50/20, campeonato 100/50/25, melhor marcador/MVP/assistente 10.
 // Anti-abuso (Sofia + Pedro): prémios de fim só com MIN_HUMANOS contas reais distintas; teto diário (jogos contra IA e total); teto por adversário e mês;
 // melhor X só com mínimo MIN_MELHOR; só aparece no rank com MIN_JOGOS jogos e 24 h de conta no rank.
 const PTS = { v: 3, e: 1, d: 0, ht: 2, ha: 2, tacaCamp: 50, tacaFin: 20, camp: [100, 50, 25], melhor: 10 };
-const MIN_HUMANOS = 5;          // prémios de fim (campeão, finalista, 1.º-3.º, melhor X): mínimo de contas reais distintas na edição
+const MIN_HUMANOS = { taca: 5, camp: 8 }; // prémios de fim: mínimo de contas reais que contam (já visíveis no rank e com metade das rondas jogadas)
+const PREMIOS_MES = 300;        // teto de pontos de prémios de fim por conta e por mês (Sofia)
+const FRAC_RONDAS = 0.5;        // uma conta só conta para o mínimo se jogou pelo menos esta fração das rondas (Pedro)
 const TETO_DIA_IA = 30;         // pontos por dia (UTC) vindos de jogos contra IA (resultado + hat-tricks)
 const TETO_DIA = 60;            // pontos por dia (UTC), todos os jogos (não conta os prémios de fim)
 const TETO_PAR_MES = 4;         // jogos por mês que pontuam contra o mesmo adversário real
-const MIN_MELHOR = 2;           // golos / assistências / «homem do jogo» mínimos para o prémio de melhor do torneio
+const MIN_MELHOR = { taca: 2, camp: 4 }; // golos / assistências / «homem do jogo» mínimos para o prémio de melhor do torneio
 const MIN_JOGOS = 5, MIN_IDADE_MS = 24 * 3600e3;
 const TOP_N = 50;
 
@@ -37,7 +39,7 @@ function aplicar(D, r, agora) {
   D = Object.assign({ pts: 0, j: 0, v: 0, e: 0, d: 0, ht: 0, ha: 0, tit: 0, fin: 0, mar: 0, mvp: 0, ass: 0, ptsM: 0, mes: '', dia: '', dIA: 0, dTot: 0, par: {}, desde: agora }, D);
   const dia = diaDe(agora), mes = mesDe(agora);
   if (D.dia !== dia) { D.dia = dia; D.dIA = 0; D.dTot = 0; }
-  if (D.mes !== mes) { D.mes = mes; D.ptsM = 0; D.par = {}; }
+  if (D.mes !== mes) { D.mes = mes; D.ptsM = 0; D.par = {}; D.prM = 0; }
   D.par = Object.assign({}, D.par);
   D.j++; D.v += r.v; D.e += r.e; D.d += r.d; D.ht += r.ht; D.ha += r.ha;
   let quer = r.pts + r.ptsHat;
@@ -51,16 +53,20 @@ function aplicar(D, r, agora) {
 }
 // prémio de fim (sem tetos diários): pts ganhos e contadores
 function premio(D, agora, pts, campo) {
-  D = Object.assign({ pts: 0, ptsM: 0, mes: '', par: {}, desde: agora }, D);
-  const mes = mesDe(agora); if (D.mes !== mes) { D.mes = mes; D.ptsM = 0; D.par = {}; }
-  D.pts += pts; D.ptsM += pts; if (campo) D[campo] = (D[campo] | 0) + 1;
+  D = Object.assign({ pts: 0, ptsM: 0, mes: '', par: {}, desde: agora, prM: 0 }, D);
+  const mes = mesDe(agora); if (D.mes !== mes) { D.mes = mes; D.ptsM = 0; D.par = {}; D.prM = 0; }
+  const dado = Math.max(0, Math.min(pts, PREMIOS_MES - (D.prM | 0)));
+  D.pts += dado; D.ptsM += dado; D.prM = (D.prM | 0) + dado; if (campo) D[campo] = (D[campo] | 0) + 1; // o troféu conta mesmo que o teto mensal corte os pontos
   return D;
 }
 
 // Premiação do fim de uma edição. E = { tipo, reais: [{uid}] , equipas, nomes? }, lugar = { chave: posição } (campeonato), campeao (chave), elim = { chave: ronda eliminada } (taça),
 // jogadas = [{ j: [{c, f, ev, mv}] }]. Devolve { uid: { pts, campos: [campo...] } }; vazio se não há MIN_HUMANOS contas reais.
-function premiosFim(E, campeao, lugar, elim, jogadas) {
-  const out = {}; if (!E || !E.reais || E.reais.length < MIN_HUMANOS) return out;
+function premiosFim(E, campeao, lugar, elim, jogadas, visiveis, nRondas) {
+  const out = {}; if (!E || !E.reais) return out;
+  const jog = {}; (jogadas || []).forEach((R) => R.j.forEach((x) => [x.c, x.f].forEach((k) => { if (real(k)) jog[k.slice(2)] = (jog[k.slice(2)] || 0) + 1; })));
+  const contam = E.reais.filter((m) => visiveis && visiveis[m.uid] && (jog[m.uid] || 0) >= Math.ceil((nRondas || 1) * FRAC_RONDAS)).length;
+  if (contam < (MIN_HUMANOS[E.tipo] || 99)) return out;
   const da = (uid, pts, campo) => { const o = out[uid] || (out[uid] = { pts: 0, campos: [] }); o.pts += pts; if (campo) o.campos.push(campo); };
   if (E.tipo === 'taca') {
     const ult = Math.max.apply(null, Object.keys(elim || {}).map((k) => elim[k]).concat([-1]));
@@ -75,13 +81,13 @@ function premiosFim(E, campeao, lugar, elim, jogadas) {
     (x.ev || []).forEach((v) => { if (v.t !== 'g' || !v.n) return; const eq = v.s ? x.f : x.c; inc(G, eq + '|' + v.n); if (v.a) inc(A, eq + '|' + v.a); });
     if (x.mv && x.mv.n) inc(M, (x.mv.s ? x.f : x.c) + '|' + x.mv.n);
   }));
-  const melhor = (T, campo, desempate) => {
-    const ks = Object.keys(T).filter((k) => T[k] >= MIN_MELHOR); if (!ks.length) return;
-    const val = (k) => T[k] * 1000 + (desempate ? desempate(k) : 0), max = Math.max.apply(null, ks.map(val)), gan = {};
+  const melhor = (T, campo) => {
+    const ks = Object.keys(T).filter((k) => T[k] >= (MIN_MELHOR[E.tipo] || 99)); if (!ks.length) return;
+    const val = (k) => T[k], max = Math.max.apply(null, ks.map(val)), gan = {};
     ks.filter((k) => val(k) === max).forEach((k) => { const eq = k.split('|')[0]; if (real(eq)) gan[eq.slice(2)] = 1; }); // vários jogadores da mesma conta = 1 só prémio
     Object.keys(gan).forEach((u) => da(u, PTS.melhor, campo));
   };
-  melhor(G, 'mar', (k) => Math.min(999, A[k] || 0)); melhor(A, 'ass'); melhor(M, 'mvp');
+  melhor(G, 'mar'); melhor(A, 'ass'); melhor(M, 'mvp');
   return out;
 }
 

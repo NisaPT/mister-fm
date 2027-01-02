@@ -1,4 +1,4 @@
-var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5574,7 +5574,7 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     try { localStorage.setItem(ontKey(T.tipo), JSON.stringify({ form: c.tac.form, ment: c.tac.ment, ins: c.tac.ins, xi: c.tac.xi, subs: c.tac.subs })); } catch (e) { }
     var tipo = T.tipo; torEnd(); U.tab = 'online'; onlAct(tipo, 'team', null, r);
   }
-  // v345: Rank de pontos dos torneios online (aba «Rank»): top 50 + a minha posição, listas «Mês» e «Sempre». Tudo vem do servidor (tojRank); o telemóvel só lê.
+  // v346: Rank de pontos dos torneios online (aba «Rank»): top 50 + a minha posição, listas «Mês» e «Sempre». Tudo vem do servidor (tojRank); o telemóvel só lê.
   function onlRank(force) {
     var api = onlApi(); if (!api || !api.tojRank) return; var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; ONL.rk = ONL.rk || {};
     var c = ONL.rk[L]; if (c && c.busy) return; if (!force && c && (Date.now() - c.t < 60000 || (c.err && Date.now() - c.t < 20000))) return;
@@ -5584,7 +5584,7 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function onlRankHTML() {
     var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; onlRank(false); var c = (ONL.rk || {})[L], r = c && c.r;
     var bar = '<div class="onl-sec">' + [['sempre', '🏅 Sempre'], ['mes', '📅 Este mês']].map(function (x) { return '<button class="sm' + (L === x[0] ? ' pri' : '') + '" data-act="onlrk" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    var regras = '<details class="onl-t"><summary>Como se ganham pontos</summary>Vitória 3, empate 1, derrota 0. Hat-trick 2 e 3 assistências de um jogador 2. Taça: campeão 50, finalista vencido 20. Campeonato: 1.º 100, 2.º 50, 3.º 25. Melhor marcador, melhor assistente e mais vezes homem do jogo: 10 cada. Limites por dia e por adversário evitam abusos; os prémios do fim só contam com pelo menos 5 treinadores reais. Só aparece na lista com 5 jogos e 24 h de rank.</details>';
+    var regras = '<details class="onl-t"><summary>Como se ganham pontos</summary>Vitória 3, empate 1, derrota 0. Hat-trick 2 e 3 assistências de um jogador 2. Taça: campeão 50, finalista vencido 20. Campeonato: 1.º 100, 2.º 50, 3.º 25. Melhor marcador, melhor assistente e mais vezes homem do jogo: 10 cada (mínimo 2 na taça e 4 no campeonato). Limites por dia e por adversário evitam abusos; os prémios do fim só contam com 5 treinadores reais na taça e 8 no campeonato (que já estejam no rank e tenham jogado metade das rondas), com teto de 300 pontos de prémios por mês. Só aparece na lista com 5 jogos e 24 h de rank.</details>';
     if (!c || c.busy && !r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">A carregar…</p></div>';
     if (!r) return '<div class="panel"><h3>📈 Rank</h3>' + bar + '<p class="onl-t">📡 Sem ligação ao servidor. ' + esc(c.err || '') + '</p><button class="pri" data-act="onlrk" data-s="' + L + '">🔄 Tentar de novo</button></div>';
     var eu = r.eu, h = '<div class="panel"><h3>📈 Rank de pontos</h3>' + bar;
@@ -7438,7 +7438,7 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
       case 'onlsub': U.onlSub = d.s; render(); break;
-      case 'onlrk': U.onlRk = d.s; onlRank(true); render(); break; // v345
+      case 'onlrk': U.onlRk = d.s; onlRank(true); render(); break; // v346
       case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
       case 'tacsub': U.tacSub = d.s; render(); break;

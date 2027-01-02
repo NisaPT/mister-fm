@@ -168,8 +168,8 @@ exports.tojEstado = onCall({ region: REGION, enforceAppCheck: ENF }, async (req)
   return out;
 });
 
-// v345: Rank de pontos (só leitura). lista = 'sempre' | 'mes'. Devolve top 50 e a minha posição; nunca devolve uids. Cache de 60 s por lista.
-const RK_CACHE = {};
+// v346: Rank de pontos (só leitura). lista = 'sempre' | 'mes'. Devolve top 50 e a minha posição; nunca devolve uids. Cache de 60 s por lista.
+const RK_CACHE = {}, RK_BAN = { t: 0, l: [] };
 exports.tojRank = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) => {
   const uid = uidDe(req), agora = Date.now(), lista = req.data && req.data.lista === 'mes' ? 'mes' : 'sempre', mes = RK.mesDe(agora);
   const campo = lista === 'mes' ? 'ptsM' : 'pts', base = () => { let q = col('tjorank').where('vis', '==', true); if (lista === 'mes') q = q.where('mes', '==', mes); return q; };
@@ -187,7 +187,13 @@ exports.tojRank = onCall({ region: REGION, enforceAppCheck: ENF }, async (req) =
   let eu = null;
   if (M) {
     eu = Object.assign({ pos: null, visivel: !!M.vis, faltam: Math.max(0, RK.MIN_JOGOS - (M.j | 0)) }, fmt(M));
-    if (M.vis && (lista === 'sempre' || M.mes === mes)) { const n = await base().where(campo, '>', M[campo] | 0).count().get(); eu.pos = n.data().count + 1; }
+    if (M.vis && (lista === 'sempre' || M.mes === mes)) {
+      const n = await base().where(campo, '>', M[campo] | 0).count().get(); let acima = n.data().count;
+      // banidos não contam para a posição: tira os banidos visíveis com mais pontos (lista curta, em cache 5 min)
+      if (!RK_BAN.t || agora - RK_BAN.t > 300e3) { const b = await col('treinadores').where('banido', '==', true).limit(200).get(); const ds = b.docs.length ? await getFirestore().getAll(...b.docs.map((d) => col('tjorank').doc(d.id))) : []; RK_BAN.t = agora; RK_BAN.l = ds.filter((d) => d.exists && d.data().vis).map((d) => d.data()); }
+      acima -= RK_BAN.l.filter((D) => (lista === 'sempre' || D.mes === mes) && (D[campo] | 0) > (M[campo] | 0)).length;
+      eu.pos = Math.max(0, acima) + 1;
+    }
   }
   return { ok: true, lista, top: lista_, eu, minJogos: RK.MIN_JOGOS };
 });
@@ -251,7 +257,7 @@ async function jogarEdicao(G, jogo, id, agora) {
     const eRef = col('tjo').doc(id), eS = await eRef.get(); if (!eS.exists) return;
     const E = eS.data(); if (E.fim || agora < C.rondaEm(E.primeiraEm, E.ronda)) return;
     const qs = await eRef.collection('equipas').get(), eq = {}; qs.forEach((d) => { eq[d.id] = d.data(); });
-    const { up, fim, campeao, lugar, elim, cofres, rank, premios } = jogo.resolverRonda(G, id, E, eq);
+    const { up, fim, campeao, lugar, elim, cofres, rank, fimDados } = jogo.resolverRonda(G, id, E, eq);
     const r = E.ronda, ko = E.tipo === 'taca', emRonda = C.rondaEm(E.primeiraEm, r); // v280 (M3): hora da ronda, igual em qualquer execução (o arrayUnion deduplica o troféu)
     const escritas = [];
     escritas.push((tx) => tx.update(eRef, up));
@@ -269,9 +275,14 @@ async function jogarEdicao(G, jogo, id, agora) {
     const gravou = await getFirestore().runTransaction(async (tx) => {
       const atual = await tx.get(eRef);
       if (!atual.exists || atual.data().fim || atual.data().ronda !== r) return false;
-      // v345: rank de pontos. Marcador «rk» no documento do torneio (última ronda pontuada): uma ronda nunca pontua duas vezes. As contas lêem-se todas antes de escrever.
-      const rkUids = Array.from(new Set((rank || []).map((x) => x.uid).concat(Object.keys(premios || {})))), rkDocs = {};
+      // v346: rank de pontos. Marcador «rk» no documento do torneio (última ronda pontuada): uma ronda nunca pontua duas vezes. As contas lêem-se todas antes de escrever.
+      const rkUids = Array.from(new Set((rank || []).map((x) => x.uid).concat(fimDados ? E.reais.map((m) => m.uid) : []))), rkDocs = {};
       for (const u of rkUids) { const s = await tx.get(col('tjorank').doc(u)); rkDocs[u] = s.exists ? s.data() : {}; }
+      let premios = {};
+      if (fimDados && (atual.data().rk | 0) < r + 1) { // prémios de fim: só contam como «humanos» as contas já visíveis no rank (5 jogos e 24 h), que jogaram metade das rondas
+        const visiveis = {}; E.reais.forEach((m) => { if (rkDocs[m.uid] && !rkDocs[m.uid].apagada && RK.visivel(rkDocs[m.uid], emRonda)) visiveis[m.uid] = 1; });
+        premios = RK.premiosFim(E, fimDados.campeao, fimDados.lugar, fimDados.elim, fimDados.jogadas, visiveis, fimDados.nRondas);
+      }
       const nomeDe = (u) => (E.nomes && E.nomes[chaveU(u)]) || null;
       const dia = new Date(emRonda).toISOString().slice(0, 10), ent = {}; // v321: cofres de evento (teto CF_DIA_MAX por conta e por dia; o resto perde-se)
       for (const c of (cofres || [])) (ent[c.uid] = ent[c.uid] || []).push(c);
@@ -283,7 +294,7 @@ async function jogarEdicao(G, jogo, id, agora) {
         for (const c of ent[u]) { if (pend.some((x) => x.id === c.id)) continue; if (n >= C.CF_DIA_MAX) { perd++; continue; } pend.push({ id: c.id, why: c.why, em: emRonda }); n++; } // v321: o que passa o teto diário perde-se, mas o treinador é avisado (perd)
         cof.push([u, { pend, dia, n, perd }]);
       }
-      if ((atual.data().rk | 0) < r + 1) { // v345: marcador ainda não gravado → pontua
+      if ((atual.data().rk | 0) < r + 1) { // v346: marcador ainda não gravado → pontua
         (rank || []).filter((x) => !rkDocs[x.uid].apagada).forEach((x) => { const o = RK.aplicar(rkDocs[x.uid], x, emRonda); rkDocs[x.uid] = o.D; });
         Object.keys(premios || {}).filter((u) => !rkDocs[u].apagada).forEach((u) => { const P = premios[u]; let D = RK.premio(rkDocs[u], emRonda, P.pts); P.campos.forEach((c) => { D[c] = (D[c] | 0) + 1; }); rkDocs[u] = D; });
         rkUids.filter((u) => !rkDocs[u].apagada).forEach((u) => { const D = rkDocs[u], n = nomeDe(u); if (n && !badName(n)) D.clube = n; else if (!D.clube) D.clube = 'Treinador'; D.emb = emRonda; D.vis = RK.visivel(D, emRonda); tx.set(col('tjorank').doc(u), D); });

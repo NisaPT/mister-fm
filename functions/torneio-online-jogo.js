@@ -73,7 +73,7 @@ function jogar(G, A, B, semente, ko) {
     ev.sort((x, y) => x.m - y.m); if (ev.length) r.ev = ev;
     // v321: cofres de evento: hat-tricks e jogadores com 3 assistências de cada lado (por id, antes de apagar os jogadores de bancada)
     const gN = [{}, {}], aN = [{}, {}]; (M.ev || []).forEach((e) => { if (e.t !== 'g') return; const sd = e.side ? 1 : 0; gN[sd][e.p] = (gN[sd][e.p] || 0) + 1; if (e.as != null) aN[sd][e.as] = (aN[sd][e.as] || 0) + 1; });
-    // v345: rank de pontos: hat-tricks e 3 assistências por lado (separados) e «homem do jogo» (mesma fórmula do motor: nota + 0,15 se o lado venceu; nome lido já)
+    // v346: rank de pontos: hat-tricks e 3 assistências por lado (separados) e «homem do jogo» (mesma fórmula do motor: nota + 0,15 se o lado venceu; nome lido já)
     r.ht = [0, 1].map((sd) => Object.values(gN[sd]).filter((n) => n >= 3).length); r.ha = [0, 1].map((sd) => Object.values(aN[sd]).filter((n) => n >= 3).length);
     { let bm = null; [0, 1].forEach((sd) => { Object.keys(M.played[sd] || {}).forEach((id) => { const v = (M.rt[id] == null ? 6 : M.rt[id]) + (M.score[sd] > M.score[1 - sd] ? 0.15 : 0); if (!bm || v > bm.v) bm = { id: +id, v, s: sd }; }); }); if (bm && nm(bm.id)) r.mv = { s: bm.s, n: nm(bm.id) }; }
     r.cf = [0, 1].map((sd) => Object.values(gN[sd]).filter((n) => n >= 3).length + Object.values(aN[sd]).filter((n) => n >= 3).length);
@@ -103,9 +103,10 @@ function resolverRonda(G, id, E, eq) {
     fim = true; const t = C.tabela(E.equipas, jogadas.map(C.aJogada)); campeao = t[0].e; t.forEach((x, i) => { lugar[x.e] = i + 1; });
   }
   up.elim = elim; up.fim = fim; if (fim) up.campeao = campeao;
-  // v345: rank de pontos: resultado e hat-tricks desta ronda por conta real; no fim, os prémios do torneio (só com humanos suficientes)
-  const rank = RK.pontosRonda(pares, res, ko, C.vencedor), premios = fim ? RK.premiosFim(E, campeao, lugar, elim, jogadas) : {};
-  return { up, fim, campeao, lugar, elim, cofres: C.cofresDaRonda(pares, res, id, r), rank, premios };
+  // v346: rank de pontos: resultado e hat-tricks desta ronda por conta real; no fim, os prémios do torneio (só com humanos suficientes)
+  const rank = RK.pontosRonda(pares, res, ko, C.vencedor); // os prémios de fim calculam-se na transação (precisam de saber quem já está visível no rank)
+  const fimDados = fim ? { campeao, lugar, elim, jogadas, nRondas: ko ? C.TIPOS.taca.rondas : C.TIPOS.camp.rondas } : null;
+  return { up, fim, campeao, lugar, elim, cofres: C.cofresDaRonda(pares, res, id, r), rank, fimDados };
 }
 
 module.exports = { resolverRonda, bancada, opcoes, retratoIA, poolIA, jogar };
