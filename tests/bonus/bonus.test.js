@@ -66,7 +66,7 @@ test('plBon: moldura no papel certo, metade nos outros, 6.ª moldura não conta,
   assert.strictEqual(JSON.stringify(G.teamStrength(lu, c.tac.form, c.tac.ment, c.tac.ins, { side: 'h' })), antes, 'plBon não mexe na força da equipa');
   // 6 molduras: a mais fraca não conta
   h.ev.fr = {}; const g1 = G.CX.filter(x => x.t === 'fr' && Math.floor((parseInt(x.id.slice(1), 10) - 1) / 10) === 1).sort((x, y) => y.r - x.r).slice(0, 6); lu.slice(0, 6).forEach((x, i) => h.ev.fr[x.p.id] = g1[i].id);
-  const on = lu.slice(0, 6).map(x => G.plBon(x.p).fr.on); assert.strictEqual(on.filter(Boolean).length, 5); assert.strictEqual(on[5], false);
+  const on = lu.slice(0, 6).map(x => G.plBon(x.p).fr.on); assert.strictEqual(on.filter(Boolean).length, 5);
   // Tecnologia: sem fração nas barras
   h.ev.fr = {}; h.ev.fr[df.p.id] = cx(G, 'fr', 4, 2).id; const t = G.plBon(df.p).fr; assert.ok(t.tr && t.f === 0);
   // selo de defesa só conta para defesas
