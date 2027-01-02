@@ -77,13 +77,15 @@ jobs:
           MISTER_KEY_PASSWORD: ${{ secrets.MISTER_KEY_PASSWORD }}
         run: |
           set -e
-          KS="$RUNNER_TEMP/mister-upload.keystore"; trap 'rm -f "$KS"' EXIT
+          KS="$RUNNER_TEMP/mister-upload.keystore"; KSP="$RUNNER_TEMP/ks-pass.txt"; KYP="$RUNNER_TEMP/key-pass.txt"
+          trap 'rm -f "$KS" "$KSP" "$KYP"' EXIT
+          umask 077; printf %s "$MISTER_KEYSTORE_PASSWORD" > "$KSP"; printf %s "$MISTER_KEY_PASSWORD" > "$KYP"
           echo "$MISTER_KEYSTORE_BASE64" | base64 -d > "$KS"
           AAB=$(ls app/android/app/build/outputs/bundle/release/*.aab)
           VER=$(grep -o "APP_V='v[0-9]*'" src/ui.js | head -1 | grep -o "v[0-9]*")
           [ -n "$VER" ] || { echo "::error::Não consegui ler APP_V em src/ui.js"; exit 1; }
           java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$AAB" --mode=universal --output="$RUNNER_TEMP/mister.apks" \
-            --ks="$KS" --ks-key-alias="$MISTER_KEY_ALIAS" --ks-pass=env:MISTER_KEYSTORE_PASSWORD --key-pass=env:MISTER_KEY_PASSWORD
+            --ks="$KS" --ks-key-alias="$MISTER_KEY_ALIAS" --ks-pass=file:"$KSP" --key-pass=file:"$KYP"
           mkdir -p out && unzip -p "$RUNNER_TEMP/mister.apks" universal.apk > "out/mister-universal-$VER.apk"
           ls -l out
           unzip -tq "out/mister-universal-$VER.apk"
