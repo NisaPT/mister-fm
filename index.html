@@ -3330,6 +3330,9 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .medpay{width:min(460px,94vw)}.medpays{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.medpays button{flex:1 1 150px;display:grid;justify-items:center;gap:2px;padding:8px 10px}.medpays button small{font-size:11px;opacity:.8}
 .trmed{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d}
 .trmed .trmi .medal-img{width:44px;height:44px}.trmed .trmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trmed .trmt small{font-size:11px;opacity:.8;line-height:1.25}
+/* v369: Bola do tempo de cobre na Loja */
+.medc.mBt{border-color:#c98a5588;background:linear-gradient(135deg,#c98a5518,#ffffff08)}.medc.mBt .mc-p{border-color:#c98a55aa}.medc.mBt.dis{border-color:#ffffff22;background:#ffffff08}
+.wal .shop-it.sqt.mBt{border-color:#c98a5588;background:linear-gradient(135deg,#c98a5518,#ffffff08)}.wal .shop-it.sqt.mBt.dis{border-color:#ffffff22;background:#ffffff08}
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -7744,6 +7747,7 @@ var G = (function () {
     { k: 'medale', d: 'out', v: 100, t: 'Medalha Épica: passa um jogador Raro a Épico por <b>{v}</b> moedas ou por 200 pontos de treino do próprio jogador (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
     { k: 'medal', d: 'out', v: 150, t: 'Medalha Lendária: passa um jogador Épico a Lendário por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
     { k: 'medalm', d: 'out', v: 500, t: 'Medalha Mítica: passa um Lendário com a qualidade máxima a Mítico por <b>{v}</b> (no máximo 1 por época e por clube; só a solo e com amigos, não no Modo Online). Não se vende nem se troca.' },
+    { k: 'btc', d: 'out', v: 30, t: 'Bola do tempo de cobre (+2 meses de jogo num contorno ou moldura; teto de 36 meses por item): <b>{v}</b> cada, no máximo 6 por época e por clube (só a solo e com amigos, não no Modo Online). Não se vende nem se troca. As outras Bolas só se ganham como prémio.' },
     { k: 'emb', d: 'out', v: 100, t: 'Mudar o símbolo do clube (um dos 80 escudos e as 3 cores: linhas, logo e fundo): <b>{v}</b> de cada vez (só a solo e com amigos, não no Modo Online).' },
     { k: 'cut', d: 'out', v: 40, t: 'Baixar 10% ao salário de um jogador: <b>{v}</b> (1 vez por contrato, no máximo 3 por época; não no Modo Online).' }
   ];
@@ -8429,6 +8433,17 @@ var G = (function () {
     var E = h && h.ev, T = BT_ID[tier]; if (!E || !T || !E.cx || !E.cx[id] || !CX_ID[id]) return null;
     var t = today(), e = cxEx(E, id), ativo = e != null && e > t, base = ativo ? e : t, novo = Math.min(base + T.m * BT_MES, t + BT_TETO * BT_MES), teto = ativo && e >= t + BT_TETO * BT_MES;
     return { de: ativo ? e - t : 0, para: novo - t, ativo: ativo, teto: teto, perde: base + T.m * BT_MES > t + BT_TETO * BT_MES };
+  }
+  // v369: a Bola do tempo de COBRE (a única) compra-se na Loja por MM.btc moedas Mister (ganhas a jogar, nunca dinheiro real), no máximo BT_LOJA_MAX por época e por clube (h.btL = [época, n]). Só a solo e com amigos. As outras Bolas continuam só como prémio.
+  var BT_LOJA_MAX = 6;
+  function btLojaQ(h) { return h.btL && h.btL[0] === S.season ? h.btL[1] : 0; }
+  function btCompra(hIdx) {
+    var h = S.humans[hIdx]; if (!h) return { ok: false, txt: 'Treinador inválido.' };
+    if (btOff()) return { ok: false, txt: 'As Bolas do tempo só se compram a solo e com amigos.' };
+    if (btLojaQ(h) >= BT_LOJA_MAX) return { ok: false, txt: 'Já compraste ' + BT_LOJA_MAX + ' Bolas de cobre nesta época. Volta na próxima.' };
+    if (mmOf(h) < MM.btc) return { ok: false, txt: 'Precisas de ' + MM.btc + ' moedas Mister (tens ' + mmOf(h) + ').' };
+    h.mm = mmOf(h) - MM.btc; h.btL = [S.season, btLojaQ(h) + 1]; invOf(h).bt.c++;
+    return { ok: true, cost: MM.btc, q: invOf(h).bt.c, left: BT_LOJA_MAX - h.btL[1], txt: 'Bola do tempo de cobre comprada (+2 meses). Tens ' + invOf(h).bt.c + '.' };
   }
   function evBola(hIdx, tier, id) { // usar 1 Bola do tempo num contorno ou moldura que já tens
     var h = S.humans[hIdx], E = h && h.ev, T = BT_ID[tier]; if (!E || !T) return { ok: false, txt: 'Bola inválida.' };
@@ -10089,7 +10104,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, MEDAIS: MEDAIS, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evBola: evBola, evTorneioNovo: evTorneioNovo, evTorneioOpen: evTorneioOpen, evTorneioValor: evTorneioValor, btInfo: btInfo, btPrev: btPrev, btPick: btPick, BT: BT, BT_ID: BT_ID, BT_MES: BT_MES, BT_TETO: BT_TETO, BT_EPOCA: BT_EPOCA, TJ_SEM: TJ_SEM, TJ_MIN: TJ_MIN, TJ_MAX: TJ_MAX, cxMigra: cxMigra, cxAvisos: cxAvisos, loginDia: loginDia, LOGIN_PREM: LOGIN_PREM, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, evBon: evBon, plBon: plBon, bonTxt: bonTxt, bonNota: bonNota, BON_CAP: BON_CAP, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trClaim: trClaim, trMatch: trMatch, TR_DEF: TR_DEF, TR_BOX: TR_XP.map(function (q) { return q === 0; }), TR_XP: TR_XP, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evBola: evBola, btCompra: btCompra, btLojaQ: btLojaQ, BT_LOJA_MAX: BT_LOJA_MAX, evTorneioNovo: evTorneioNovo, evTorneioOpen: evTorneioOpen, evTorneioValor: evTorneioValor, btInfo: btInfo, btPrev: btPrev, btPick: btPick, BT: BT, BT_ID: BT_ID, BT_MES: BT_MES, BT_TETO: BT_TETO, BT_EPOCA: BT_EPOCA, TJ_SEM: TJ_SEM, TJ_MIN: TJ_MIN, TJ_MAX: TJ_MAX, cxMigra: cxMigra, cxAvisos: cxAvisos, loginDia: loginDia, LOGIN_PREM: LOGIN_PREM, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, evBon: evBon, plBon: plBon, bonTxt: bonTxt, bonNota: bonNota, BON_CAP: BON_CAP, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trClaim: trClaim, trMatch: trMatch, TR_DEF: TR_DEF, TR_BOX: TR_XP.map(function (q) { return q === 0; }), TR_XP: TR_XP, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
@@ -10481,7 +10496,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -13276,6 +13291,8 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. ' + (o.pts ? 'Paga-se com ' + price + ' moedas ou com ' + o.pts + ' pontos de treino do próprio jogador. Serve também jovens da academia com a raridade descoberta. ' : '') + '1 por época e por clube. Não se vende nem se troca.',
         off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price && !ptsOk, btn: 'Escolher jogador' });
     });
+    var bq = G.btLojaQ(h), bd = 'Prolonga a duração de uma moldura ou de um contorno: <b>+2 meses de jogo</b> (1 mês = 25 dias de jogo). Acorda um item adormecido e soma ao que resta num item ativo. O máximo é 36 meses por item. Fica guardada no Inventário e usas quando quiseres. Máximo de ' + G.BT_LOJA_MAX + ' por época e por clube (já compraste ' + bq + '). Não se vende nem se troca. As outras Bolas só se ganham nos cofres dos torneios online.';
+    out.push({ id: 'btc', n: 'Bola do tempo de cobre', img: '<img class="medal-img" alt="" src="bolas/bola-cobre.webp">', cls: 'mBt', price: G.MM.btc, d: bd, off: bq >= G.BT_LOJA_MAX ? 'Limite desta época (' + G.BT_LOJA_MAX + ')' : '', act: 'btbuy', poor: n < G.MM.btc, btn: 'Comprar' });
     var c = myClub();
     out.push({ id: 'emb', n: 'Símbolo do clube', img: '<span class="mc-ic">' + crest(c, 46) + '</span>', cls: 'mE', price: G.MM.emb,
       d: '80 escudos à escolha e 3 cores: linhas, logo e fundo. Só moedas do jogo.', off: '', act: 'emblem', poor: n < G.MM.emb, btn: 'Mudar símbolo' });
@@ -13295,7 +13312,7 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row"><button data-act="wallet">‹ Loja</button><span class="grow"></span><button class="pri" data-act="' + it.act + '"' + (it.k ? ' data-k="' + it.k + '"' : '') + (it.off || it.poor ? ' disabled' : '') + '>' + it.btn + '</button></div></div></div>');
   }
   function medalBlock(h) {
-    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
+    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas, Bolas do tempo e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
     return '<div class="wal-shop"><div class="ws-h"><b>Gasta as tuas moedas</b><span class="dim">Toca num quadrado para ver o detalhe</span></div><div class="shop-items">' + shopItems(h).map(shopTile).join('') + '</div></div>';
   }
   // v333: aba «Moedas»: como ganhar, como gastar e limites, a partir da tabela única MM_USOS (os números são sempre os reais)
@@ -13358,6 +13375,14 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ask('Usar a ' + O.n + ' em <b>' + esc(G.fullName(p)) + '</b>? Passa a ' + G.RAR[O.to].n + ' e custa <b>' + G.MM[O.mm] + ' moedas Mister</b>. Só podes usar 1 por época.', 'Usar medalha', function () {
       var r = G.medalUse(hi, pid, kind); if (!r.ok) return toast(r.txt, true);
       closeOv(); medalDone(kind, r, pid);
+    });
+  }
+  function btBuy() { // v369: comprar a Bola do tempo de cobre (moedas Mister, só a solo e com amigos)
+    var c0 = G.MM.btc; if (S().mundo || S().online) return toast('As Bolas do tempo só se compram a solo e com amigos.', true);
+    ask('Comprar 1 <b>Bola do tempo de cobre</b> por <b>' + c0 + ' moedas Mister</b>? Dá +2 meses de jogo a uma moldura ou contorno. Fica no Inventário.', 'Comprar', function () {
+      var r = G.btCompra(S().turn); if (!r.ok) return toast(r.txt, true);
+      closeOv(); rwSave(); autosaveSoon();
+      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Cobre: +2 meses de jogo', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp');
     });
   }
   function medalPay(pid, kind, pay) {
@@ -18327,6 +18352,7 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'medalpay': medalPay(+d.p, d.k, d.pay); break;
       case 'clren': openClubName(); break;
       case 'emblem': openEmblem(); break;
+      case 'btbuy': btBuy(); break;
       case 'embpick': U.emd.s = +d.i; document.querySelectorAll('#emg .emb-i').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === U.emd.s); }); embRefresh(); break;
       case 'embcol': U.emd[d.k] = d.v; embRefresh(); break;
       case 'embsave': (function () { var r = G.clubEmblem(S().turn, U.emd); if (!r.ok) { $('#emerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast(r.txt); shopFx('Símbolo novo!', 'O clube tem um novo símbolo', 'Símbolo do clube', '', '🛡️', 2); })(); break;
@@ -20836,6 +20862,7 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
   { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
   { v: 367, n: [['🏅', 'Medalhas Rara e Épica', 'Na Loja há duas medalhas novas: a Rara (Comum → Raro) e a Épica (Raro → Épico). Pagas com moedas (75 ou 100) ou com os pontos de treino parados do próprio jogador (100 ou 200). Também servem jovens da academia. 1 de cada por época.'], ['✨', 'Animação nas compras', 'Ao usar uma medalha ou mudar o símbolo do clube passa a haver a animação de prémios.']] },
   { v: 366, n: [['🖼️', 'Bónus visível na ficha', 'Na ficha do jogador vês agora se ele tem moldura ou outros bónus ativos. Nos atributos, a parte que vem da moldura aparece a azul-claro no fim da barra, e há um resumo do bónus na aba Perfil.']] },
