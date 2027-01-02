@@ -3236,3 +3236,30 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .btb.none { opacity: .45; filter: grayscale(.6); } .btb small { font-size: 10px; color: var(--rc, #aab4c8); } .btb b { font-size: 12px; } .btimg { display: block; object-fit: contain; }
 .btm { max-width: 460px; } .btl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; } .btl1 { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--rc, #aab4c8) 55%, #0000); border-radius: 10px; background: #101a24; } .btl1 small { font-size: 11px; }
 .btl1 button[disabled] { opacity: .4; }
+
+/* v360: marco do trilho por receber (clicável) */
+.trnode.cl { opacity: 1; filter: drop-shadow(0 0 12px #ffe082) drop-shadow(0 0 4px var(--c)); animation: trcl 1s ease-in-out infinite; }
+@keyframes trcl { 50% { transform: translateY(-4px) scale(1.06); } }
+.trseal.cl { fill: #f4c20d; stroke: #fff3b0; stroke-width: 1.2; } .trpr.cl { fill: #3a2a00; font-size: 12px; }
+.trhit { fill: transparent; cursor: pointer; pointer-events: all; } .trhit:focus-visible { stroke: #fff; stroke-width: 2; outline: none; }
+.trtabs em.cl { font-style: normal; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #f4c20d; color: #3a2a00; font-size: 11px; font-weight: 800; }
+.trcl { color: #ffe082; }
+@media (prefers-reduced-motion: reduce) { .trnode.cl { animation: none; } }
+/* v360 (pedido do Nelson): barra do topo do Calendário limpa no telemóvel deitado. O título nunca encolhe; os cartões ficam numa só linha,
+   sem a 3.ª linha («fecha…», «abre na próxima época») e com reticências em vez de texto cortado ou sobreposto. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-head .nx-ht { flex: 0 0 auto; }
+  .nx-head .nx-ht h2 { flex: none; }
+  .nx-cal .nx-head .nx-ht .nx-pill { display: none; }
+  .nx-head .nx-kpis { overflow: hidden; }
+  .nx-head .nx-kpi, .nx-head .nx-kpi.tapc { padding: 0 8px; min-height: 22px; max-width: none; min-width: 0; flex: 0 1 auto; }
+  .nx-head .nx-kpi em { display: none; }
+  .nx-head .nx-kpi span { flex-wrap: nowrap; overflow: hidden; }
+  .nx-head .nx-kpi small, .nx-head .nx-kpi b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; min-width: 0; line-height: 22px; }
+  .nx-head .nx-kpi small { flex: none; }
+  .nx-head .nx-kpi b { flex: 0 1 auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .nx-cal .nx-head .nx-kpi { flex: none; } .nx-cal .nx-head .nx-kpi:first-child { flex: 0 1 auto; min-width: 0; }
+  .nx-cal .nx-head .nx-kpi:first-child b { flex: 0 1 auto; }
+}
