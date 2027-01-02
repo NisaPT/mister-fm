@@ -27,7 +27,7 @@
 @keyframes pfxit { 0% { opacity: 0; transform: scale(.2) translateY(30px) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.18) rotate(2deg); } 100% { opacity: 1; transform: none; } }
 @keyframes pfxglint { 50% { box-shadow: 0 0 26px var(--r2), 0 0 6px var(--r1); } }
 .pfx-it .ii { display: block; margin: 0 auto; width: clamp(40px, 11vmin, 64px); height: clamp(40px, 11vmin, 64px); font-size: clamp(32px, 9vmin, 54px); line-height: 1.2; } .pfx-it .ii img { width: 100%; height: 100%; object-fit: contain; }
-.pfx-it b { display: block; font-size: clamp(16px, 4.6vmin, 24px); color: var(--r1); margin-top: 2px; } .pfx-it span { display: block; font-size: clamp(10px, 2.8vmin, 13px); color: #dfe8ef; line-height: 1.15; }
+.pfx-it b { display: block; white-space: nowrap; font-size: clamp(16px, 4.6vmin, 24px); color: var(--r1); margin-top: 2px; } .pfx-it span { display: block; font-size: clamp(10px, 2.8vmin, 13px); color: #dfe8ef; line-height: 1.15; }
 .pfx-it i { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 10px; line-height: 1; text-transform: uppercase; letter-spacing: 1px; padding: 3px 7px; border-radius: 9px; background: var(--r2); color: #fff; font-style: normal; }
 .pfx-go { opacity: 0; pointer-events: none; min-width: 180px; } .pfx.done .pfx-go { opacity: 1; pointer-events: auto; animation: pfxfade2 .4s both; } @keyframes pfxfade2 { from { opacity: 0; transform: translateY(12px); } }
 .pfx-skip { position: absolute; right: 12px; top: 10px; background: none; border: 0; color: #fff9; font-size: 13px; text-decoration: underline; padding: 6px; } .pfx.done .pfx-skip { display: none; }
