@@ -3987,8 +3987,8 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v360: bónus da moldura na ficha (só mostra; o cálculo do jogo não muda). f = fração do bónus da moldura no papel em que o jogador joga (0,03 = +3%); a parte do bónus aparece a azul-ciano no fim da barra
   function bnNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
   function attrBar(l, v, f) {
-    var ex = f > 0 ? v * f : 0, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
-    return '<div class="ab' + (ex > 0 ? ' hb' : '') + '"' + (ex > 0 ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (ex > 0 ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (ex >= 0.05 ? '<em class="bnx">+' + bnNum(ex) + '</em>' : '') + '</b></div>';
+    var ex = f > 0 ? v * f : 0, hb = f > 0, sh = ex >= 0.05, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
+    return '<div class="ab' + (hb ? ' hb' : '') + '"' + (sh ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (sh ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (hb ? '<em class="bnx">' + (sh ? '+' + bnNum(ex) : '') + '</em>' : '') + '</b></div>';
   }
   function bonF(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? b.fr.f : 0; }
   function bonLegend(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? '<p class="bnl"><i class="bnk"></i> Parte que vem da moldura «' + esc(b.fr.n.replace(/^Moldura\s*/, '').replace(/^«|»$/g, '')) + '» (+' + bnNum(b.fr.f * 100) + '% como ' + esc(G.POS_PT[b.slot] || b.slot) + ')</p>' : ''; }

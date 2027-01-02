@@ -3245,6 +3245,12 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .st.bnc { border-color: #3fb7dd; color: #9be9ff; background: #0e2a38; } .st.bnc.off { border-color: #3a4560; color: #8d97ad; background: transparent; text-decoration: line-through; }
 .bns { margin: 2px 0 8px; padding: 7px 9px; border: 1px solid #2c6a84; border-radius: 8px; background: #0d2533; } .bns h4 { margin: 0 0 3px; color: #9be9ff; } .bns ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.35; color: #d5e6ee; } .bns li { margin: 0 0 3px; } .bns small { display: block; margin-top: 3px; color: #8fa6b3; font-size: 10.5px; line-height: 1.3; } .bnz { color: #7fe39a; } .bno { color: #e0903a; }
 @media (max-height: 460px) { .bns { padding: 5px 7px; } .bns ul { font-size: 11px; } .bns small { display: none; } .bnl { font-size: 10.5px; margin-bottom: 2px; } }
+
+/* v360 (revisão do Diogo): coluna fixa do bónus, etiqueta com reticências, segmento de 5 px */
+.abar u.bx { min-width: 5px; border-left: 1px solid #06202b; box-shadow: 0 0 6px #5ad8ff66; }
+.ab.hb { grid-template-columns: minmax(0, 1fr) 42px 40px; } .ab.hb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.ab.hb b { display: flex; justify-content: flex-end; align-items: baseline; gap: 3px; } .ab b .bnx { display: inline-block; width: 28px; text-align: right; margin-left: 0; font-size: 11px; font-weight: 800; }
+.trag .ab.hb { grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 46px; } .trag .ab b .bnx { font-size: 10.5px; width: 28px; }
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -14284,8 +14290,8 @@ var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v360: bónus da moldura na ficha (só mostra; o cálculo do jogo não muda). f = fração do bónus da moldura no papel em que o jogador joga (0,03 = +3%); a parte do bónus aparece a azul-ciano no fim da barra
   function bnNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
   function attrBar(l, v, f) {
-    var ex = f > 0 ? v * f : 0, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
-    return '<div class="ab' + (ex > 0 ? ' hb' : '') + '"' + (ex > 0 ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (ex > 0 ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (ex >= 0.05 ? '<em class="bnx">+' + bnNum(ex) + '</em>' : '') + '</b></div>';
+    var ex = f > 0 ? v * f : 0, hb = f > 0, sh = ex >= 0.05, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
+    return '<div class="ab' + (hb ? ' hb' : '') + '"' + (sh ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (sh ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (hb ? '<em class="bnx">' + (sh ? '+' + bnNum(ex) : '') + '</em>' : '') + '</b></div>';
   }
   function bonF(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? b.fr.f : 0; }
   function bonLegend(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? '<p class="bnl"><i class="bnk"></i> Parte que vem da moldura «' + esc(b.fr.n.replace(/^Moldura\s*/, '').replace(/^«|»$/g, '')) + '» (+' + bnNum(b.fr.f * 100) + '% como ' + esc(G.POS_PT[b.slot] || b.slot) + ')</p>' : ''; }
