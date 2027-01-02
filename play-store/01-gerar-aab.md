@@ -1,67 +1,64 @@
-# 1. Gerar o ficheiro .aab assinado (Trusted Web Activity)
+# 1. Gerar o ficheiro .aab assinado (Capacitor)
 
-**Ideia:** a app Android é uma casca mínima que abre `https://nisapt.github.io/mister-fm/` em ecrã inteiro, com o motor do Chrome. Não há código do jogo dentro do `.aab`. Por isso não há duplicação: alteras o jogo como sempre, fazes deploy como sempre, e a app Android mostra a versão nova.
+**Ideia:** a app Android é feita com o **Capacitor** (pasta `app/`). O jogo vai **dentro do pacote** (`app/scripts/prepare-www.js` copia `index.html`, o Firebase JS e os recursos para `www/`). Por isso, **cada alteração ao jogo só chega aos jogadores Android com um novo `.aab` carregado na Play** (ao contrário do site, que atualiza logo). Nada aqui custa dinheiro; o único custo da Play é a conta de programador (25 US$, uma vez).
 
-Nada aqui custa dinheiro (as ferramentas são gratuitas). O único custo da Play Store é a conta de programador (25 US$, uma vez), no passo 2.
+> Este documento substitui a versão antiga (TWA/Bubblewrap/assetlinks), que já não se aplica: não há `assetlinks.json` nem `twa-manifest.json` a usar.
 
-## 0. O que precisas no computador
-- Node.js 18+ e JDK 17 (o Bubblewrap oferece-se para descarregar o JDK e o Android SDK na primeira vez; basta aceitar).
-- Um sítio **fora do repositório** para a pasta Android (por exemplo `~/mister-android`). A chave de assinatura nunca pode estar dentro do repositório.
+## 1. Caminho recomendado: GitHub Actions (não depende do teu computador)
+Workflow **«App Android (AAB assinado para a Play)»** (`.github/workflows/app-android-aab.yml`), só se corre à mão: GitHub → Actions → o workflow → *Run workflow*. Não publica nada na Play: gera o `.aab` como artefacto (3 dias) e o `mapping.txt`.
 
-## 1. Escolher a ferramenta
-| | PWABuilder (pwabuilder.com) | Bubblewrap (linha de comandos) |
-|---|---|---|
-| Esforço | Mais fácil: cola o endereço, descarrega um zip | Poucos comandos |
-| Chave | Gera a chave por ti (guarda-a!) | Tu geras com `keytool` |
-| Configuração guardada no repo | Não | Sim (`twa-manifest.json` desta pasta) |
+> **Repositório público:** qualquer conta GitHub pode descarregar os artefactos do Actions. Descarrega o `.aab`, carrega-o na Play e **apaga o artefacto** (Actions → a execução → Artifacts → apagar).
 
-**Recomendação:** Bubblewrap com o `twa-manifest.json` desta pasta, porque fica reprodutível. Se algo correr mal, o PWABuilder é um bom plano B.
+### Segredos a criar (Settings → Secrets and variables → Actions → New repository secret)
+| Segredo | O que é |
+|---|---|
+| `GOOGLE_SERVICES_JSON` | Conteúdo inteiro do `google-services.json` da app Android no Firebase (pacote `io.github.nisapt.mister`) |
+| `MISTER_KEYSTORE_BASE64` | A keystore de envio em base64 (ver abaixo) |
+| `MISTER_KEYSTORE_PASSWORD` | Palavra-passe da keystore |
+| `MISTER_KEY_ALIAS` | Alias da chave (ex.: `mister-upload`) |
+| `MISTER_KEY_PASSWORD` | Palavra-passe da chave |
 
-## 2. Passos com Bubblewrap
+Se faltar algum, o workflow pára logo a dizer qual. Nada disto vai para o repositório.
+
+### Criar a keystore (uma vez, no teu computador, fora do repositório)
 ```bash
-npm install -g @bubblewrap/cli
-mkdir ~/mister-android && cd ~/mister-android
-cp /caminho/para/mister-fm/play-store/twa-manifest.json .
-
-# criar a chave de upload (uma vez; guarda palavras-passe no gestor de palavras-passe)
-keytool -genkeypair -v -keystore ~/mister-android/mister-upload.keystore \
-  -alias mister-upload -keyalg RSA -keysize 2048 -validity 10000
-
-# editar twa-manifest.json: "signingKey.path" = caminho completo da keystore
-bubblewrap init --manifest=https://nisapt.github.io/mister-fm/manifest.webmanifest   # só se preferires começar do zero
-bubblewrap build
+keytool -genkeypair -v -keystore mister-upload.keystore -alias mister-upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 mister-upload.keystore      # Linux; no Mac: base64 -i mister-upload.keystore
 ```
-O resultado é `app-release-bundle.aab` (é este que se carrega na Play Console) e `app-release-signed.apk` (para instalar no telemóvel e testar).
+Copia o resultado do `base64` para o segredo `MISTER_KEYSTORE_BASE64`. Guarda a keystore e as palavras-passe (ver secção 4).
 
-**Antes de carregar, testa o APK:** `adb install app-release-signed.apk` (ou envia o APK para o telemóvel e abre). Confirma: abre em ecrã inteiro, o login Google funciona, o jogo grava e carrega (ver [07](07-login-google-e-firebase-na-twa.md)).
+## 2. O que o workflow faz
+1. Confirma que os 5 segredos existem.
+2. `npm run android:init`: gera `app/android` (não vai para o git), copia o jogo e aplica `app/scripts/patch-android.js`.
+3. `./gradlew bundleRelease` com a keystore (o ficheiro é apagado no fim).
+4. Verifica o AAB: assinatura, `versionCode`/`versionName`, `targetSdk`, sem `AD_ID`, `allowBackup=false`, e alinhamento de 16 KB das bibliotecas nativas de 64 bits.
 
-### Pontos a confirmar no dia (mudam com o tempo)
-- **API alvo:** a Google exige API 36 ou superior desde 31/08/2026 (ver [02](02-checklist-play-console.md)). Confirma que a versão do Bubblewrap/PWABuilder que usares gera `targetSdkVersion` 36. Se não, atualiza o Bubblewrap (`npm update -g @bubblewrap/cli`) antes de carregar.
-- **`packageId`** (`io.github.nisapt.mister`): fica **para sempre** depois de carregares. Muda-o agora se quiseres outro (ex.: um domínio teu).
-- **Cada nova versão na loja** precisa de `appVersionCode` maior (1, 2, 3...). Normalmente só é preciso se mudares a própria casca (ícone, nome, API alvo), não por mudanças no jogo.
+### Versão
+`versionCode` = número de `APP_V` em `src/ui.js` (`v371` → `371`), `versionName` = `1.0.371`. Só sobe quando sobe o `APP_V`, por isso **a Play recusa um 2.º envio com o mesmo `APP_V`**. Podem ser forçados com as variáveis `MISTER_VERSION_CODE` / `MISTER_VERSION_NAME`.
 
-## 3. Digital Asset Links (assetlinks.json): o ponto mais importante
-Para a app abrir **sem barra do Chrome** a Google verifica que o site "autoriza" a app. O site tem de servir, na **raiz do domínio**:
+## 3. Alternativa: no teu computador
+Precisa de Node 24, JDK 21 e Android SDK.
+```bash
+cd app
+npm ci --legacy-peer-deps
+npm run android:init
+# criar app/android/keystore.properties (ignorado pelo git) com:
+#   storeFile=/caminho/absoluto/mister-upload.keystore
+#   storePassword=...
+#   keyAlias=mister-upload
+#   keyPassword=...
+npm run android:bundle
+```
+O `.aab` fica em `app/android/app/build/outputs/bundle/release/`. Sem chave, o `bundleRelease` pára com erro (um AAB sem assinatura não serve na Play). Para um APK de teste: `npm run android:debug`, ou o workflow «App Android (APK de teste)».
 
-`https://<domínio>/.well-known/assetlinks.json`
+## 4. Play App Signing e guardar a chave
+- Ao carregar o `.aab`, a Play Console ativa o **Play App Signing**: a Google volta a assinar a app com a chave dela; a tua é só a chave de **envio**. Com o Play App Signing, se perderes a chave de envio podes pedir à Google que a reponha (demorado mas possível).
+- **Só depois do 1.º envio** (pode ser em Teste interno) se sabe o SHA-256 da chave da Google: Play Console → Integridade da app → Assinatura de apps. Regista-o no Firebase (app Android) e no App Check (ver [09](09-app-check.md)). Regista também o SHA-1/SHA-256 da chave de envio e da de depuração para testar APKs assinados por ti.
+- A keystore e as palavras-passe **nunca** vão para o GitHub (só como segredos), nem para o Drive partilhado, nem para conversas. Guarda **duas cópias** da keystore e as palavras-passe num gestor de palavras-passe.
 
-(modelo em `assetlinks.exemplo.json`). Atenção ao problema do teu endereço: o jogo está em `nisapt.github.io/mister-fm/` (página de **projeto**), e a raiz `nisapt.github.io/` pertence a outro repositório. Opções, da mais barata para a mais cara:
-
-1. **Grátis:** criar um repositório público chamado exatamente `nisapt.github.io` (página de **utilizador**) com `.well-known/assetlinks.json` e um ficheiro vazio `.nojekyll` (sem ele o GitHub Pages ignora pastas que começam por ponto). O jogo continua em `/mister-fm/` sem mudar nada. Não vi se esse repositório já existe.
-2. **Domínio próprio** (~10 €/ano) ligado ao GitHub Pages: o ficheiro vai neste repositório, em `.well-known/assetlinks.json` (o `.nojekyll` já existe). Obriga a adicionar o domínio aos "Domínios autorizados" do Firebase e a mudar `host`/`startUrl` no `twa-manifest.json`.
-
-Sem assetlinks válido, a app **funciona na mesma**, mas com a barra de endereço do Chrome visível (modo "Custom Tab"). Serve para testes; para a loja convém ter sem barra.
-
-### Que impressão digital (SHA-256) pôr
-Ao carregar o `.aab`, a Play Console ativa o **Play App Signing**: a Google volta a assinar a app com **a chave dela**. O assetlinks tem de ter o SHA-256 dessa chave:
-- Play Console → a tua app → **Testar e lançar → Configuração → Integridade da app → Assinatura de apps** → copiar "Impressão digital do certificado SHA-256" da *chave de assinatura de apps*.
-- Podes pôr também o SHA-256 da chave de upload (`keytool -list -v -keystore mister-upload.keystore`) para testar APKs assinados por ti.
-- Só se sabe este valor **depois** do primeiro carregamento (pode ser numa faixa de teste interno).
-
-Verificar: abrir `https://<domínio>/.well-known/assetlinks.json` no browser (tem de mostrar o JSON) e usar a ferramenta "Digital Asset Links API" da Google ou o relatório do PWABuilder.
-
-## 4. Guardar a chave de assinatura em segurança
-- A keystore (`.keystore`/`.jks`) e as palavras-passe **nunca** vão para o GitHub, nem para o Google Drive partilhado, nem para conversas. O `.gitignore` desta pasta bloqueia os tipos de ficheiro mais comuns, mas só protege se a keystore estiver dentro do repositório, por isso mantém-na fora dele.
-- Guarda **duas cópias** da keystore (por exemplo, pen USB + gestor de palavras-passe com anexos) e as palavras-passe num gestor de palavras-passe.
-- Com o Play App Signing, se perderes a chave de **upload** podes pedir à Google que a reponha (processo demorado, mas possível). A chave que os jogadores veem é a da Google. Por isso não ativar o Play App Signing seria pior; é o predefinido para `.aab`.
-- Nunca partilhes a keystore nem as palavras-passe com ninguém, incluindo comigo.
+## 5. Pontos a confirmar no dia (mudam com o tempo)
+- **API alvo:** a Google exige API 36 ou superior (ver [02](02-checklist-play-console.md)). O Capacitor 9 traz `targetSdk` 37; o workflow mostra-o no manifesto.
+- **`applicationId`** (`io.github.nisapt.mister`, em `app/capacitor.config.json`): fica **para sempre** depois do 1.º envio.
+- **16 KB:** o workflow verifica as bibliotecas nativas de 64 bits; confirma também no relatório da Play Console depois do envio.
+- **Tamanho:** verifica o tamanho do `.aab` (limite de 200 MB na base; o jogo leva sons, imagens e `intro.mp4`).

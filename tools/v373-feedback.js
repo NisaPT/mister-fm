@@ -1,5 +1,5 @@
-// v372: Reportar um bug / Sugerir uma melhoria nas Opções. Uso: node tools/v372-feedback.js [pasta]  (844x390, 667x375 e 1280x720)
-const { chromium } = require('playwright'), fs = require('fs'), out = process.argv[2] || '/tmp/v372'; fs.mkdirSync(out, { recursive: true });
+// v373: Reportar um bug / Sugerir uma melhoria nas Opções. Uso: node tools/v373-feedback.js [pasta]  (844x390, 667x375 e 1280x720)
+const { chromium } = require('playwright'), fs = require('fs'), out = process.argv[2] || '/tmp/v373'; fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FALHA ') + m); if (!c) bad++; };
   for (const [w, h] of [[844, 390], [667, 375], [1280, 720]]) {

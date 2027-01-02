@@ -1,4 +1,4 @@
-var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1808,7 +1808,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
   // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
   // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
-  var LEGAL_V = '2026-12-22';
+  var LEGAL_V = '2027-01-02';
   function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
   function needConsent() {
     if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
@@ -6124,11 +6124,11 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
     m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + fbPanel() + '</div>';
   }
-  // v372: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
+  // v373: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
   function fbPanel() {
     var A = AUTH(), u = A && A.user && A.user(), ok = !!(u && !u.anon && A.logFeedback);
     return '<div class="panel"><h3>💬 Ajuda o jogo a melhorar</h3>' +
-      (ok ? '<div class="dim" style="margin:0 0 8px">Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.</p><div class="row"><button data-act="fbopen" data-k="bug">🐞 Reportar um bug</button><button data-act="fbopen" data-k="sugestao">💡 Sugerir uma melhoria</button></div>'
+      (ok ? '<div class="dim" style="margin:0 0 8px">Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.</div><div class="row"><button data-act="fbopen" data-k="bug">🐞 Reportar um bug</button><button data-act="fbopen" data-k="sugestao">💡 Sugerir uma melhoria</button></div>'
         : '<div class="dim" style="margin:0">Para enviar um bug ou uma sugestão entra com a conta Google (o botão «Entrar» no início). Assim evitamos abusos.</div>') +
       '<div class="dim" style="margin:8px 0 0;font-size:11.5px"><a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></div></div>';
   }
@@ -6136,7 +6136,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var bug = k !== 'sugestao'; closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal wide fbm" data-stop="1" data-k="' + (bug ? 'bug' : 'sugestao') + '"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button>' +
       '<h2>' + (bug ? '🐞 Reportar um bug' : '💡 Sugerir uma melhoria') + '</h2>' +
-      '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="4" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
+      '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
       '<div class="row" style="margin-top:4px"><label class="dim" style="font-size:12px"><input type="checkbox" id="fbauto" checked> Juntar a versão do jogo e o ecrã</label><span class="grow"></span><span class="dim" id="fbn" style="font-size:12px">0/500</span></div>' +
       '<p class="dim" style="font-size:11.5px;margin:6px 0">Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
       '<p class="loss" id="fberr" style="display:none;margin:4px 0"></p>' +
@@ -6158,7 +6158,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     (function tenta(n) {
       if (n > 2) { st.n = 3; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} return falha('Já enviaste 3 relatos hoje. Volta amanhã, obrigado!'); }
       A.logFeedback(o, n).then(function (ok) {
-        if (ok) { st.n = n + 1; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} closeOv(); toast('Obrigado! Recebemos o teu ' + (k === 'bug' ? 'relato do bug' : 'sugestão') + '.'); }
+        if (ok) { st.n = n + 1; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} closeOv(); toast((k === 'bug' ? 'Obrigado! Recebemos o teu relato do bug.' : 'Obrigado! Recebemos a tua sugestão.')); }
         else if (navigator.onLine === false) falha('Sem internet. Tenta outra vez quando estiveres ligado.');
         else tenta(n + 1);
       });

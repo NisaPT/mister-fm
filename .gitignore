@@ -1,2 +1,7 @@
 node_modules/
 *-debug.log
+*.jks
+*.p12
+*.pem
+*.keystore
+keystore.properties

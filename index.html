@@ -3336,6 +3336,10 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 
 .medc .btd1,.medc .btd2,.medc .btd3{display:block}.medc .btd1{font-size:14px;font-weight:700;color:#f0c79c;opacity:1;margin-bottom:3px}.medc .btd2{font-size:13px;color:#dfe6ee;opacity:1;line-height:1.3}.medc .btd3{font-size:11.5px;color:#b9c4d0;opacity:1;margin-top:4px}
 .modal.shopd .medc.mBt .medal-img{width:86px;height:86px}
+
+/* v373: formulário de bugs e sugestões */
+.fbm textarea { font-family: inherit; font-size: 14px; }
+.fbm .row button { min-height: 36px; }
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -10502,7 +10506,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12312,7 +12316,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // ---------- v200: idade (13+) no 1.º arranque e aceitação dos Termos e da Privacidade (versão e data ficam gravadas neste aparelho) ----------
   // Não se pede data de nascimento: só uma faixa («13–17» ou «18+»), que fica em mfm_consent.age (serve mais tarde para anúncios não personalizados a menores). Menos de 13: não se joga (mfm_consent.u13).
   // Quem já tinha jogos gravados também passa por aqui uma vez; os saves não são tocados. Mudar LEGAL_V quando os textos legais mudarem: volta a pedir. Não corre em testes automáticos (navigator.webdriver) salvo ?gate=1.
-  var LEGAL_V = '2026-12-22';
+  var LEGAL_V = '2027-01-02';
   function consentGet() { try { return JSON.parse(localStorage.getItem('mfm_consent') || 'null') || {}; } catch (e) { return {}; } }
   function needConsent() {
     if (!/[?&]gate=1/.test(location.search) && navigator.webdriver) return false;
@@ -16628,11 +16632,11 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
     m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + fbPanel() + '</div>';
   }
-  // v372: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
+  // v373: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
   function fbPanel() {
     var A = AUTH(), u = A && A.user && A.user(), ok = !!(u && !u.anon && A.logFeedback);
     return '<div class="panel"><h3>💬 Ajuda o jogo a melhorar</h3>' +
-      (ok ? '<div class="dim" style="margin:0 0 8px">Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.</p><div class="row"><button data-act="fbopen" data-k="bug">🐞 Reportar um bug</button><button data-act="fbopen" data-k="sugestao">💡 Sugerir uma melhoria</button></div>'
+      (ok ? '<div class="dim" style="margin:0 0 8px">Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.</div><div class="row"><button data-act="fbopen" data-k="bug">🐞 Reportar um bug</button><button data-act="fbopen" data-k="sugestao">💡 Sugerir uma melhoria</button></div>'
         : '<div class="dim" style="margin:0">Para enviar um bug ou uma sugestão entra com a conta Google (o botão «Entrar» no início). Assim evitamos abusos.</div>') +
       '<div class="dim" style="margin:8px 0 0;font-size:11.5px"><a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></div></div>';
   }
@@ -16640,7 +16644,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var bug = k !== 'sugestao'; closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal wide fbm" data-stop="1" data-k="' + (bug ? 'bug' : 'sugestao') + '"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button>' +
       '<h2>' + (bug ? '🐞 Reportar um bug' : '💡 Sugerir uma melhoria') + '</h2>' +
-      '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="4" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
+      '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
       '<div class="row" style="margin-top:4px"><label class="dim" style="font-size:12px"><input type="checkbox" id="fbauto" checked> Juntar a versão do jogo e o ecrã</label><span class="grow"></span><span class="dim" id="fbn" style="font-size:12px">0/500</span></div>' +
       '<p class="dim" style="font-size:11.5px;margin:6px 0">Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
       '<p class="loss" id="fberr" style="display:none;margin:4px 0"></p>' +
@@ -16662,7 +16666,7 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     (function tenta(n) {
       if (n > 2) { st.n = 3; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} return falha('Já enviaste 3 relatos hoje. Volta amanhã, obrigado!'); }
       A.logFeedback(o, n).then(function (ok) {
-        if (ok) { st.n = n + 1; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} closeOv(); toast('Obrigado! Recebemos o teu ' + (k === 'bug' ? 'relato do bug' : 'sugestão') + '.'); }
+        if (ok) { st.n = n + 1; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} closeOv(); toast((k === 'bug' ? 'Obrigado! Recebemos o teu relato do bug.' : 'Obrigado! Recebemos a tua sugestão.')); }
         else if (navigator.onLine === false) falha('Sem internet. Tenta outra vez quando estiveres ligado.');
         else tenta(n + 1);
       });
@@ -19366,6 +19370,24 @@ var APP_V='v372'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     'Lugares|Seats|Aforo|Places|Plätze',
     'sem clube|no club|sin club|sans club|ohne Verein',
     'Começar de novo|Start over|Empezar de nuevo|Recommencer|Neu anfangen',
+    'Ajuda o jogo a melhorar|Help improve the game|Ayuda a mejorar el juego|Aide à améliorer le jeu|Hilf mit, das Spiel zu verbessern',
+    'Reportar um bug|Report a bug|Informar de un error|Signaler un bug|Fehler melden',
+    'Sugerir uma melhoria|Suggest an improvement|Sugerir una mejora|Suggérer une amélioration|Verbesserung vorschlagen',
+    'Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.|Found a bug or have an idea? Write to us in a few lines.|¿Has encontrado un error o tienes una idea? Escríbenos en pocas líneas.|Un bug ou une idée ? Écris-nous en quelques lignes.|Fehler gefunden oder eine Idee? Schreib uns in wenigen Zeilen.',
+    'Para enviar um bug ou uma sugestão entra com a conta Google (o botão «Entrar» no início). Assim evitamos abusos.|To send a bug or suggestion, sign in with your Google account (the “Sign in” button on the start screen). This helps us avoid abuse.|Para enviar un error o una sugerencia, entra con tu cuenta de Google (el botón «Entrar» al inicio). Así evitamos abusos.|Pour envoyer un bug ou une suggestion, connecte-toi avec ton compte Google (bouton « Entrer » au début). Cela évite les abus.|Um einen Fehler oder Vorschlag zu senden, melde dich mit deinem Google-Konto an (Schaltfläche „Anmelden“ am Anfang). So vermeiden wir Missbrauch.',
+    'Termos de utilização|Terms of use|Términos de uso|Conditions d’utilisation|Nutzungsbedingungen',
+    'Política de privacidade|Privacy policy|Política de privacidad|Politique de confidentialité|Datenschutzerklärung',
+    'O que aconteceu? Em que ecrã? O que esperavas?|What happened? On which screen? What did you expect?|¿Qué ha pasado? ¿En qué pantalla? ¿Qué esperabas?|Que s’est-il passé ? Sur quel écran ? Qu’attendais-tu ?|Was ist passiert? Auf welchem Bildschirm? Was hast du erwartet?',
+    'Qual é a tua ideia?|What is your idea?|¿Cuál es tu idea?|Quelle est ton idée ?|Was ist deine Idee?',
+    'Juntar a versão do jogo e o ecrã|Attach the game version and screen|Adjuntar la versión del juego y la pantalla|Joindre la version du jeu et l’écran|Spielversion und Bildschirm anhängen',
+    'Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais.|We keep the text and your account id for 90 days, only to read and improve the game. Do not write personal data.|Guardamos el texto y el id de tu cuenta durante 90 días, solo para leer y mejorar el juego. No escribas datos personales.|Nous gardons le texte et l’id de ton compte pendant 90 jours, uniquement pour lire et améliorer le jeu. N’écris pas de données personnelles.|Wir speichern den Text und die ID deines Kontos 90 Tage lang, nur um das Spiel zu lesen und zu verbessern. Schreib keine persönlichen Daten.',
+    'Privacidade|Privacy|Privacidad|Confidentialité|Datenschutz',
+    'Enviar|Send|Enviar|Envoyer|Senden',
+    'A enviar…|Sending…|Enviando…|Envoi…|Wird gesendet…',
+    'Obrigado! Recebemos o teu relato do bug.|Thank you! We received your bug report.|¡Gracias! Hemos recibido tu informe del error.|Merci ! Nous avons reçu ton signalement.|Danke! Wir haben deine Fehlermeldung erhalten.',
+    'Obrigado! Recebemos a tua sugestão.|Thank you! We received your suggestion.|¡Gracias! Hemos recibido tu sugerencia.|Merci ! Nous avons reçu ta suggestion.|Danke! Wir haben deinen Vorschlag erhalten.',
+    'Já enviaste 3 relatos hoje. Volta amanhã, obrigado!|You have sent 3 reports today. Come back tomorrow, thank you!|Hoy ya has enviado 3 informes. ¡Vuelve mañana, gracias!|Tu as déjà envoyé 3 signalements aujourd’hui. Reviens demain, merci !|Du hast heute schon 3 Meldungen gesendet. Komm morgen wieder, danke!',
+    'Sem internet. Tenta outra vez quando estiveres ligado.|No internet. Try again when you are online.|Sin internet. Vuelve a intentarlo cuando estés conectado.|Pas d’internet. Réessaie quand tu seras connecté.|Kein Internet. Versuche es erneut, wenn du online bist.',
     'Apagar equipa|Delete team|Eliminar equipo|Supprimer l’équipe|Team löschen',
     'Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.|Deletes this team and its saved game, and takes you back to choosing a club. This cannot be undone.|Elimina este equipo y la partida guardada y vuelve a la elección de club. No se puede deshacer.|Supprime cette équipe et la partie sauvegardée, puis revient au choix du club. Action irréversible.|Löscht dieses Team und den Spielstand und führt zurück zur Vereinswahl. Nicht rückgängig zu machen.',
     'Editor do mundo|World editor|Editor del mundo|Éditeur du monde|Welt-Editor',

@@ -69,7 +69,7 @@
         return db.collection('erros').doc(u.uid + '_' + dia + '_' + n).set(x).then(function () { return true; }, function () { return false; });
       } catch (e) { return Promise.resolve(false); }
     },
-    // v372: relato do jogador (bug ou sugestão), coleção «feedback»; 1 documento por relato, no máximo 3 por conta e dia (o id leva o número). Devolve uma promessa com true/false.
+    // v373: relato do jogador (bug ou sugestão), coleção «feedback»; 1 documento por relato, no máximo 3 por conta e dia (o id leva o número). Devolve uma promessa com true/false.
     logFeedback: function (o, n) {
       try {
         var u = auth.currentUser; if (!u || u.isAnonymous || !db) return Promise.resolve(false);
