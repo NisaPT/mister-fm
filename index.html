@@ -3120,6 +3120,21 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 @media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .calg { grid-template-columns: repeat(3, 1fr); } .calft { font-size: 11px; } }
 @media (orientation: landscape) and (max-height: 520px) { .calm { width: min(760px, 96vw); } .calt2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; } .calt2 .calf, .calt2 .calev { margin-bottom: 8px; } .calt small, .cald small { font-size: 11px; } .calg { grid-template-columns: repeat(4, 1fr); } }
 .calm small { font-size: 11px; } .calt2.un { display: block !important; }
+
+/* v343: aba Login diário no calendário de eventos */
+.waltabs.caltabs { margin: 0 0 8px; }
+.calbody { min-height: 0; }
+.lgn { margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; background: #0b0f17; border: 1px solid #263044; border-radius: 10px; padding: 7px 10px; }
+.lgn.un { border-color: #6b5520; color: #e6cf8c; }
+.lgg { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.lgd { text-align: center; border-radius: 8px; background: #151c2a; border: 1px solid #263044; padding: 2px 0; min-width: 0; }
+.lgd i { display: block; font-style: normal; font-size: 10.5px; color: #8b97ad; line-height: 13px; }
+.lgd b { display: block; font-size: 12px; line-height: 15px; } .lgd small { font-size: 11px; color: #8b97ad; }
+.lgd.big { border-color: rgba(240, 181, 43, .6); } .lgd.big small { color: #f0d98f; font-weight: 700; }
+.lgd.on { background: linear-gradient(180deg, #d9b865, #b8923a); border-color: #f0d98f; color: #1b1405; } .lgd.on i, .lgd.on small { color: #3a2a06; }
+.lgd.cur { box-shadow: 0 0 0 2px #f0d98f; }
+.lgr { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .lgg { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } .lgd i { font-size: 10px; } .lgr { font-size: 11px; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9906,7 +9921,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v342'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v343'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12707,8 +12722,8 @@ var EMB = (function () {
     var n = 0; try { n = G.evInfo(H()).v.length; } catch (e) { }
     return '<button class="bellb calb' + (n ? ' has' : '') + '" data-act="calev" title="Calendário de eventos" aria-label="Calendário de eventos"><i aria-hidden="true">🎁</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
   }
+  // v343: o calendário tem 2 abas: «Eventos» (evento ativo + 12 temas) e «Login diário» (30 dias com prémios, sequência e nota de estado). Sem loja ou sem conta mostra tudo na mesma, com uma nota: nunca promete pagamento que não acontece.
   function calFaixa() {
-    if (!LOJA) return ''; // v342: sem loja o login diário não paga Ouro: a faixa não promete nada
     var r = OURO.st, seq = r && r.seq ? r.seq : 0, pos = seq > 0 ? ((seq - 1) % 7) + 1 : 0, px = r && r.proximo ? r.proximo : null, dots = '';
     for (var i = 1; i <= 7; i++) dots += '<span class="cald' + (i <= pos ? ' on' : '') + (i === 7 ? ' big' : '') + '"><b>' + (i <= pos ? '✔' : i) + '</b><small>' + (i === 7 ? '6 Ouro' : '1 Ouro') + '</small></span>';
     var t = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receberes o login diário.'
@@ -12716,15 +12731,47 @@ var EMB = (function () {
       : '🔥 Dia <b>' + seq + '</b> de 30' + (r.hoje ? ' · o de hoje já está recebido.' : ' · o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
     return '<div class="calf"><div class="row"><b>🎁 Recompensas</b><span class="grow"></span><small class="dim">Login diário</small></div><div class="cald-r">' + dots + '</div><p class="dim calft">' + t + '</p></div>';
   }
-  function openCal() {
-    closeOv();
+  // prémio de cada dia da sequência (igual a premioDia em functions/ouro-diario.js)
+  function loginPremio(d) { return d === 30 ? 21 : d % 7 === 0 ? 6 : 1; }
+  function calLogin() {
+    var r = OURO.st, ok = !!(LOJA && shopRemote() && r && r.estado !== 'sem-a'), seq = ok && r.seq ? r.seq : 0, hoje = ok && !!r.hoje;
+    var nota = !LOJA ? '🔒 Disponível quando a loja abrir. Ainda não paga Ouro: estes serão os prémios.'
+      : !shopRemote() ? '🔑 Entra com a conta Google (menu → Conta) para começares a receber o login diário.'
+      : !r ? '⏳ A ver o teu login diário…'
+      : r.estado === 'sem-a' ? '📘 Acaba o tutorial com a tua conta para começares a receber o login diário.'
+      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + ' · ' + (r.estado === 'sem-ouro' ? 'o limite de 40 Ouro por semana está cheio: hoje não pagou Ouro, mas o dia conta.' : r.estado === 'aparelho' ? 'este aparelho já recebeu o login de 2 contas hoje.' : hoje ? 'o Ouro de hoje já está na tua conta.' : 'o prémio de hoje espera por ti.');
+    var hojeN = ok ? (hoje ? seq : Math.min(30, seq + 1)) : 0, g = '';
+    for (var d = 1; d <= 30; d++) {
+      var on = d <= seq && ok, cur = ok && d === hojeN && !hoje, sp = d % 7 === 0 || d === 30, pr = loginPremio(d);
+      g += '<span class="lgd' + (on ? ' on' : '') + (cur ? ' cur' : '') + (sp ? ' big' : '') + '"><i>' + d + '</i><b>' + (on ? '✔' : '🪙') + '</b><small>' + pr + '</small></span>';
+    }
+    return '<p class="dim lgn' + (ok ? '' : ' un') + '">' + nota + '</p><div class="lgg">' + g + '</div>' +
+      '<p class="dim lgr">1 Ouro por dia · <b>6</b> nos dias 7, 14, 21 e 28 · <b>21</b> no dia 30. Falhar um dia recomeça no dia 1. Máximo de 40 Ouro por semana.</p>';
+  }
+  function calEventos() {
     var h = H(), Z = G.evInfo(h), T = Z.t, cur = new Date(T.ini).getUTCMonth(), mn = G.EV_MESES;
     var card = '<div class="calev" style="border-color:' + T.cor + '"><div class="row"><b style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</b><span class="grow"></span><small class="dim">termina em ' + evTimeLeft(T.fim - Date.now()) + '</small></div>' +
       '<p class="dim" style="margin:4px 0">Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · Jogos oficiais ' + Z.g + '/' + Z.gm + ' · Cofres ganhos ' + Z.n + '/' + Z.max + '</p>' +
       '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
     var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🎁 Calendário de eventos</h2><div class="calt2' + (LOJA ? '' : ' un') + '">' + calFaixa() + card + '</div>' +
-      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div></div></div>');
+    return '<div class="calt2' + (LOJA ? '' : ' un') + '">' + (LOJA ? calFaixa() : '') + card + '</div>' +
+      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div>';
+  }
+  function calBody() {
+    var t = U.calTab === 'login' ? 'login' : 'ev';
+    return '<div class="waltabs caltabs"><button data-act="caltab" data-k="ev" class="' + (t === 'ev' ? 'on' : '') + '">🎁 Eventos</button><button data-act="caltab" data-k="login" class="' + (t === 'login' ? 'on' : '') + '">🔥 Login diário</button></div>' +
+      '<div class="calbody">' + (t === 'login' ? calLogin() : calEventos()) + '</div>';
+  }
+  function calLoginVer() { // consulta o estado (não credita) quando se abre a aba com conta e loja ligadas
+    var A = AUTH(); if (!LOJA || !shopRemote() || !A || !A.bonus || !A.bonus.login || OURO.busy || OURO.st) return;
+    OURO.busy = true;
+    A.bonus.login(true).then(function (r) { OURO.st = r; if (r.gold != null) SHOP.bal = r.gold; }, function () { }).then(function () { OURO.busy = false; calRefresh(); });
+  }
+  function calRefresh() { var m = document.querySelector('.calm'); if (!m) return; var b = m.querySelector('.calw'); if (b) b.innerHTML = calBody(); }
+  function openCal(tab) {
+    closeOv(); U.calTab = tab === 'login' ? 'login' : 'ev';
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🎁 Calendário de eventos</h2><div class="calw">' + calBody() + '</div></div></div>');
+    if (U.calTab === 'login') calLoginVer();
   }
   function openBell() {
     closeOv();
@@ -17333,6 +17380,7 @@ var EMB = (function () {
       case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
       case 'calev': openCal(); break;
+      case 'caltab': U.calTab = d.k === 'login' ? 'login' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
       case 'clren': openClubName(); break;
@@ -19846,6 +19894,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 343, n: [['🔥', 'Aba Login diário', 'No botão 🎁 dos eventos há uma aba nova, «Login diário»: vês os 30 dias, os prémios (1 Ouro por dia, 6 ao 7.º e 21 ao 30.º) e a tua sequência. Fica sempre visível; o Ouro só é pago quando a loja abrir.']] },
   { v: 338, n: [['🧩', 'Tática sem caixas sobrepostas', 'Os jogadores no campo já não se tapam uns aos outros. E podes trocar dois jogadores arrastando um para cima do outro (também do banco para o campo).']] },
   { v: 337, n: [['🗄', 'Cofre por hat-trick sempre garantido', 'Hat-tricks e 3 assistências dão sempre cofre, mesmo que o evento já tenha muitos cofres extra. Já não se perde nenhum.']] },
   { v: 336, n: [['🔥', 'GOLO! igual à maqueta', 'O «GOLO!» agora aparece com as letras de metal, faíscas e a placa do marcador, como no desenho.']] },
