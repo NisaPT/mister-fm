@@ -1,4 +1,4 @@
-// Depois de "cap add android": põe o ID da app AdMob no AndroidManifest e a versão da app. Os IDs reais estão em app/admob.json.
+// Depois de "cap add android": põe o ID da app AdMob no AndroidManifest, a versão da app (versionCode/versionName), a assinatura de release e retira do manifesto o que a v1 não usa. Os IDs reais estão em app/admob.json.
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'android', 'app', 'src', 'main');
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'admob.json'), 'utf8'));
@@ -19,6 +19,15 @@ x = x.replace(/\s+android:screenOrientation="[^"]*"/g, '').replace(/<activity\b/
 if (!/xmlns:tools=/.test(x)) x = x.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
 if (!/SCHEDULE_EXACT_ALARM/.test(x)) x = x.replace('<application', '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"/>\n    <application');
 console.log('AndroidManifest: SCHEDULE_EXACT_ALARM retirada (avisos inexatos, sem declaração de alarmes exatos)');
+// v372: sem anúncios na v1: retira do manifesto final o ID de publicidade (AD_ID) se alguma dependência o trouxer (a declaração da Play diz «sem anúncios»). Com loja:true (AdMob) mantém-se.
+if (vr.loja === false) {
+  if (!/AD_ID/.test(x)) x = x.replace('<application', '<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>\n    <application');
+  console.log('AndroidManifest: AD_ID retirada (sem anúncios)');
+}
+// v372: sem cópia de segurança automática da Google (saves locais e dados da app não vão para o Drive do utilizador; o progresso está na conta/nuvem). Ver play-store/10.
+x = x.replace(/android:allowBackup="[^"]*"/, 'android:allowBackup="false"');
+if (!/android:allowBackup=/.test(x)) x = x.replace('<application', '<application android:allowBackup="false"');
+console.log('AndroidManifest: allowBackup=false');
 fs.writeFileSync(mf, x);
 console.log('AndroidManifest: screenOrientation=sensorLandscape');
 if (vr.loja !== false) console.log('AndroidManifest: AdMob appId', cfg.appId);
@@ -63,3 +72,45 @@ if (!fs.existsSync(gs)) {
   const msg = 'FALTA app/android/app/google-services.json: sem ele a entrada Google nativa NÃO funciona (erro «FirebaseAuthentication plugin is not implemented on android»). Descarrega-o na consola Firebase (app Android io.github.nisapt.mister).';
   if (process.env.MISTER_SEM_GOOGLE_SERVICES === '1') console.warn('AVISO: ' + msg); else throw new Error(msg);
 }
+
+// v372: versão da app. versionCode = número de APP_V em src/ui.js (v371 -> 371; só sobe, como a Play exige); versionName = 1.0.<número>.
+// Podem ser forçados com MISTER_VERSION_CODE / MISTER_VERSION_NAME (ex.: no workflow).
+const av = /var APP_V\s*=\s*'v(\d+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'ui.js'), 'utf8'));
+const vcode = parseInt(process.env.MISTER_VERSION_CODE || (av && av[1]), 10);
+if (!Number.isInteger(vcode) || vcode < 1 || vcode > 2100000000) throw new Error('Não consegui ler a versão (APP_V em src/ui.js) nem MISTER_VERSION_CODE');
+const vname = process.env.MISTER_VERSION_NAME || ('1.0.' + vcode);
+const bg = path.join(__dirname, '..', 'android', 'app', 'build.gradle'); let b = fs.readFileSync(bg, 'utf8');
+if (!/versionCode \d+/.test(b) || !/versionName "[^"]*"/.test(b)) throw new Error('build.gradle: não encontrei versionCode/versionName (modelo do Capacitor mudou?)');
+b = b.replace(/versionCode \d+/, 'versionCode ' + vcode).replace(/versionName "[^"]*"/, 'versionName "' + vname + '"');
+console.log('build.gradle: versionCode ' + vcode + ', versionName ' + vname);
+// v372: assinatura de release. A chave NUNCA está no repositório: vem de variáveis de ambiente (workflow, segredos do GitHub) ou de app/android/keystore.properties (local, ignorado pelo git).
+// Campos: storeFile, storePassword, keyAlias, keyPassword (ou MISTER_KEYSTORE_FILE, MISTER_KEYSTORE_PASSWORD, MISTER_KEY_ALIAS, MISTER_KEY_PASSWORD).
+if (!/MISTER_ASSINATURA/.test(b)) {
+  const sign = `// MISTER_ASSINATURA
+def misterProps = new Properties()
+def misterPropsFile = rootProject.file('keystore.properties')
+if (misterPropsFile.exists()) misterPropsFile.withInputStream { misterProps.load(it) }
+def misterStore = System.getenv('MISTER_KEYSTORE_FILE') ?: misterProps['storeFile']
+def misterStorePw = System.getenv('MISTER_KEYSTORE_PASSWORD') ?: misterProps['storePassword']
+def misterAlias = System.getenv('MISTER_KEY_ALIAS') ?: misterProps['keyAlias']
+def misterKeyPw = System.getenv('MISTER_KEY_PASSWORD') ?: misterProps['keyPassword']
+def misterAssina = misterStore && misterStorePw && misterAlias && misterKeyPw && file(misterStore).exists()
+gradle.taskGraph.whenReady { graph ->
+    if (!misterAssina && graph.allTasks.any { it.name == 'bundleRelease' || it.name == 'assembleRelease' }) {
+        throw new GradleException('Falta a chave de assinatura (MISTER_KEYSTORE_FILE/_PASSWORD, MISTER_KEY_ALIAS/_PASSWORD ou android/keystore.properties). Um AAB sem assinatura não serve na Play.')
+    }
+}
+`;
+  b = b.replace(/\nandroid \{/, '\n' + sign + 'android {');
+  b = b.replace(/\n    buildTypes \{/, `
+    signingConfigs {
+        release {
+            if (misterAssina) { storeFile file(misterStore); storePassword misterStorePw; keyAlias misterAlias; keyPassword misterKeyPw }
+        }
+    }
+    buildTypes {`);
+  b = b.replace(/(buildTypes \{\s*\n\s*release \{\s*\n)/, '$1            if (misterAssina) signingConfig signingConfigs.release\n');
+  if (!/\n\s*if \(misterAssina\) signingConfig signingConfigs\.release/.test(b) || !/MISTER_ASSINATURA/.test(b)) throw new Error('build.gradle: não consegui ligar a assinatura (modelo do Capacitor mudou?)');
+}
+fs.writeFileSync(bg, b);
+console.log('build.gradle: assinatura de release ligada (chave por variáveis de ambiente ou keystore.properties)');

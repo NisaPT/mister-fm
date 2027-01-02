@@ -13,7 +13,7 @@
 
 ## B. Criar a app
 - [ ] Nome: ver [04](04-textos-da-loja.md). Idioma predefinido: Português (Portugal). Tipo: **Jogo**, categoria *Desporto* ou *Simulação* (ver 04). Gratuita.
-- [ ] Carregar o `.aab` primeiro numa faixa de **Teste interno** (sem revisão longa) para obteres o SHA-256 do Play App Signing e fechares o assetlinks (ver [01](01-gerar-aab.md)).
+- [ ] Carregar o `.aab` primeiro numa faixa de **Teste interno** (sem revisão longa) para obteres o SHA-256 do Play App Signing e o registares no Firebase e no App Check (ver [01](01-gerar-aab.md)).
 - [ ] Depois: **Teste fechado**, adicionar testadores, lançar, esperar 14 dias, candidatar-se à produção.
 
 ## C. Declarações obrigatórias (Política → Conteúdo da app)
@@ -58,11 +58,11 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 ## E. Requisitos técnicos atuais (conferidos)
 - **API alvo mínima:** novas apps e atualizações têm de ter como alvo **Android 16 (API 36) ou superior desde 31/08/2026** ([Google](https://support.google.com/googleplay/android-developer/answer/11926878)). Há possibilidade de prorrogação até 01/11/2026 (já passou); hoje, qualquer app nova tem de ser API 36+.
 - Formato: **Android App Bundle (.aab)**, não APK.
-- Tamanho mínimo da app: a TWA é minúscula (alguns MB).
+- Tamanho mínimo da app: a app Capacitor leva o jogo dentro (sons, imagens, `intro.mp4`): medir o `.aab` (limite de 200 MB na base).
 - Faixa de teste fechado: pode demorar a aparecer disponível para testadores (primeira revisão da app).
 
 ## F. Antes de submeter, rever a política da Google
 - [ ] Propriedade intelectual / marcas: ver [06](06-marcas-registadas.md).
-- [ ] "Funcionalidade mínima" para TWA: o jogo é uma app completa e funciona offline (service worker), por isso cumpre. Mas o login Google tem de funcionar dentro da app (ver [07](07-login-google-e-firebase-na-twa.md)).
+- [ ] "Funcionalidade mínima": a app é Capacitor com o jogo dentro do pacote (não é só um site numa casca), por isso cumpre. Mas o login Google tem de funcionar dentro da app (ver [07](07-login-google-e-firebase-na-twa.md)).
 - [ ] **Política de privacidade publicada** (`privacidade.html`) e igual à v1: sem «contém anúncios» nem «compras na app», com login opcional, nuvem, hash do aparelho e eliminação de conta. O URL tem de abrir sem login.
 - [ ] Capturas e textos sem referências a "grátis"/"nº 1" sem prova, sem logótipos de terceiros (ver 05 e 06).
