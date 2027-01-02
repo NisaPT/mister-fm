@@ -12959,6 +12959,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v373: exportar cópia de segurança (o AAB tem allowBackup=false: quem joga sem conta Google só leva o jogo para outro aparelho por ficheiro).
   // Só sai o que o jogador já tem no aparelho, para um ficheiro que ele escolhe onde guardar; nada vai para servidores. Web: descarrega; app Android: partilha (Filesystem + Share).
   function exportSave() {
+    if (U.mundo || (S() && (S().mundo || S().online) && U.screen !== 'title')) { toast('Não dá para exportar no Modo Online; o jogo já está na tua conta.', true); return; } // Sofia: em Modo Online o estado em memória é o mundo partilhado
     var emJogo = U.screen !== 'title' && S() && S().humans && S().humans.length;
     var d = new Date(), nome = 'mister-copia-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
     var obter = emJogo ? Promise.resolve(G.serialize()) : allSaves().then(function (l) {
@@ -12970,9 +12971,10 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       var nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
       var FS = nat ? ADS.pl('Filesystem') : null, SH = nat ? ADS.pl('Share') : null;
       if (nat && FS && SH) {
+        var apaga = function () { return FS.deleteFile({ path: nome, directory: 'CACHE' }).catch(function () {}); }; // Sofia: o save não fica esquecido na cache da app
         return FS.writeFile({ path: nome, data: txt, directory: 'CACHE', encoding: 'utf8' }).then(function (r) {
-          return SH.share({ title: 'Mister: cópia de segurança', url: r.uri, dialogTitle: 'Guardar cópia de segurança' });
-        }).then(function () { toast('Cópia pronta. Para a abrir noutro aparelho usa «Importar cópia de segurança».'); });
+          return SH.share({ title: 'Mister: cópia de segurança', url: r.uri, dialogTitle: 'Guardar cópia de segurança' }).then(apaga, function (e) { return apaga().then(function () { throw e; }); });
+        }, function (e) { return apaga().then(function () { throw e; }); }).then(function () { toast('Cópia pronta. Para a abrir noutro aparelho usa «Importar cópia de segurança».'); });
       }
       var a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
       a.href = u; a.download = nome; document.body.appendChild(a); a.click();
