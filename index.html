@@ -3251,6 +3251,8 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .ab.hb { grid-template-columns: minmax(0, 1fr) 42px 40px; } .ab.hb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
 .ab.hb b { display: flex; justify-content: flex-end; align-items: baseline; gap: 3px; } .ab b .bnx { display: inline-block; width: 28px; text-align: right; margin-left: 0; font-size: 11px; font-weight: 800; }
 .trag .ab.hb { grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 46px; } .trag .ab b .bnx { font-size: 10.5px; width: 28px; }
+/* v360 (Diogo, PC): mais largura ao nome; nomes longos podem partir em 2 linhas */
+.ab.hb { grid-template-columns: minmax(0, 1fr) 34px 36px; } .ab.hb span { white-space: normal; overflow: visible; text-overflow: clip; font-size: 11.5px; } .ab b .bnx { width: 26px; }
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
