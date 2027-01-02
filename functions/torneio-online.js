@@ -272,10 +272,10 @@ async function jogarEdicao(G, jogo, id, agora) {
         escritas.push((tx) => tx.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true }));
       }
     }
-    // v346: no fim, quais das contas reais têm mais de 24 h (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
+    // v346: no fim, quais das contas reais já tinham mais de 24 h quando o torneio arrancou (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
     let antigas = {};
     if (fimDados) {
-      try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { if (emRonda - Date.parse(u.metadata.creationTime) >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; }); }
+      try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { if ((E.arrancouEm || emRonda) - Date.parse(u.metadata.creationTime) >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; }); }
       catch (e) { console.error('TJO_ALERTA rank: idade das contas', e && e.message); antigas = {}; } // sem saber a idade, ninguém conta: não há prémios de fim, mas nada se perde nem duplica (o marcador rk grava-se na mesma)
     }
     // v280 (M3): só grava se a edição continua na mesma ronda (duas execuções sobrepostas já não jogam nem gravam a mesma ronda duas vezes)
