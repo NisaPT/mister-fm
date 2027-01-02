@@ -4038,7 +4038,7 @@ var APP_V='v352'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var why = function (atMax, txtMax, cost) { return !can ? 'Só podes treinar jogadores do teu plantel.' : atMax ? txtMax : pts < cost ? 'Faltam ' + (cost - pts) + ' pontos.' : ''; };
     var card = function (ic, t, val, lim, barHtml, note, k, gain, cost, dis, tip, on) {
       return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small></div>' +
-        '<button class="trb" data-act="ytrain" data-k="' + k + '" data-p="' + p.id + '" data-tab="trn"' + (dis ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><b>' + gain + '</b><small>' + cost + ' pts</small></button></div>';
+        '<button class="trb" data-act="ytrain" data-k="' + k + '" data-p="' + p.id + '" data-tab="trn"' + (dis ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><b>' + (dis ? '🔒 Treinar' : '▲ Treinar') + '</b><small>' + gain + ' · ' + cost + ' pts</small></button></div>';
     };
     var qBar = '<div class="trbr"><u class="tq" style="width:' + pc(qv) + '"></u><u class="tp" style="left:' + pc(qv) + ';width:' + pc(Math.max(0, pv - qv)) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
     var pBar = '<div class="trbr"><u class="tp2" style="width:' + pc(pv) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
@@ -4049,7 +4049,7 @@ var APP_V='v352'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       card('🚀', 'Potencial', pv, known ? ' / ' + cv : '', pBar, yng ? 'Abre espaço para a qualidade crescer mais' + (known ? ' (teto ' + G.RAR[r].n + ' ' + cv + ').' : '.') : 'Só até aos 23 anos.', 'p', '+2,5', cp, !can || atP || !yng || pts < cp, tp, can && !atP && yng && pts >= cp) +
       '<div class="trat"><h4>Atributos</h4><div class="trag">' + (shy ? '<p class="dim">Escondidos até contratares o jovem.</p>' : labels.map(function (l, i) { return attrBar(l, at[i]); }).join('')) + '</div></div>' +
       '</div><div class="trr"><div class="trglow"></div><div class="trfw"><canvas class="trcv" data-p="' + p.id + '" width="613" height="805" role="img" aria-label="Figura de ' + esc(G.fullName(p)) + '"></canvas></div>' +
-      '<div class="trtag"><b>' + esc(G.fullName(p)) + '</b><small>' + (p.club >= 0 ? esc(club(p.club).name) + ' · ' : '') + esc(G.POS_PT[p.pos] || p.pos) + ' · ' + p.age + ' anos</small></div></div></div></section>';
+      '<div class="trtag"><span>Treinos feitos <b>' + (p.ytr || 0) + '</b></span><span>Próximo: <b>' + cq + '</b> pts (qualidade) · <b>' + cp + '</b> pts (potencial)</span></div></div></div></section>';
     return h;
   }
   function openPlayer(pid, tab) {
