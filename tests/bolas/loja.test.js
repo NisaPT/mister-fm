@@ -20,3 +20,4 @@ test('Modo Online e Mundo Livre recusam', () => {
 });
 test('entrada inválida não rebenta', () => { const { G } = mk(); assert.ok(!G.btCompra(5).ok); });
 test('servidor recusa btCompra (o saldo vive no aparelho)', () => { assert.ok(/'btCompra'/.test(fs.readFileSync(path.join(__dirname, '../../functions/mundo-sim.js'), 'utf8'))); });
+test('o texto das moedas usa o mesmo limite que BT_LOJA_MAX', () => { const { G } = mk(); const u = G.MM_USOS.find(x => x.k === 'btc'); assert.ok(u.t.includes('no máximo ' + G.BT_LOJA_MAX + ' por época')); });

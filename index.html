@@ -3333,6 +3333,9 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 /* v369: Bola do tempo de cobre na Loja */
 .medc.mBt{border-color:#c98a5588;background:linear-gradient(135deg,#c98a5518,#ffffff08)}.medc.mBt .mc-p{border-color:#c98a55aa}.medc.mBt.dis{border-color:#ffffff22;background:#ffffff08}
 .wal .shop-it.sqt.mBt{border-color:#c98a5588;background:linear-gradient(135deg,#c98a5518,#ffffff08)}.wal .shop-it.sqt.mBt.dis{border-color:#ffffff22;background:#ffffff08}
+
+.medc .btd1,.medc .btd2,.medc .btd3{display:block}.medc .btd1{font-size:14px;font-weight:700;color:#f0c79c;opacity:1;margin-bottom:3px}.medc .btd2{font-size:13px;color:#dfe6ee;opacity:1;line-height:1.3}.medc .btd3{font-size:11.5px;color:#b9c4d0;opacity:1;margin-top:4px}
+.modal.shopd .medc.mBt .medal-img{width:86px;height:86px}
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -13291,7 +13294,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. ' + (o.pts ? 'Paga-se com ' + price + ' moedas ou com ' + o.pts + ' pontos de treino do próprio jogador. Serve também jovens da academia com a raridade descoberta. ' : '') + '1 por época e por clube. Não se vende nem se troca.',
         off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price && !ptsOk, btn: 'Escolher jogador' });
     });
-    var bq = G.btLojaQ(h), bd = 'Prolonga a duração de uma moldura ou de um contorno: <b>+2 meses de jogo</b> (1 mês = 25 dias de jogo). Acorda um item adormecido e soma ao que resta num item ativo. O máximo é 36 meses por item. Fica guardada no Inventário e usas quando quiseres. Máximo de ' + G.BT_LOJA_MAX + ' por época e por clube (já compraste ' + bq + '). Não se vende nem se troca. As outras Bolas só se ganham nos cofres dos torneios online.';
+    var bq = G.btLojaQ(h), bd = '<span class="btd1">+2 meses de jogo numa moldura ou contorno</span><span class="btd2">Guarda no Inventário e usa quando quiseres. Soma ao que resta num item ativo ou acorda um adormecido.</span><span class="btd3">Limite: ' + bq + '/' + G.BT_LOJA_MAX + ' esta época · 36 meses por item · não se vende nem troca</span>';
     out.push({ id: 'btc', n: 'Bola do tempo de cobre', img: '<img class="medal-img" alt="" src="bolas/bola-cobre.webp">', cls: 'mBt', price: G.MM.btc, d: bd, off: bq >= G.BT_LOJA_MAX ? 'Limite desta época (' + G.BT_LOJA_MAX + ')' : '', act: 'btbuy', poor: n < G.MM.btc, btn: 'Comprar' });
     var c = myClub();
     out.push({ id: 'emb', n: 'Símbolo do clube', img: '<span class="mc-ic">' + crest(c, 46) + '</span>', cls: 'mE', price: G.MM.emb,
