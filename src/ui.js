@@ -1,4 +1,4 @@
-var APP_V='v352'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v353'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4011,7 +4011,8 @@ var APP_V='v352'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       for (var j = 0; j < 7; j++) {
         var k = ks[j], a = FIG.D[k[1]][q + k[2]] / 255; if (a < .004) continue;
         var t = T[k[0]], ry = Y / FIG.REF[k[0]];
-        for (var ch = 0; ch < 3; ch++) { var nv = ry <= 1 ? t[ch] * Math.max(0, ry) : t[ch] + (1 - t[ch]) * Math.min(1, (ry - 1) * .85); col[ch] = col[ch] * (1 - a) + nv * a; }
+        var soft = k[0] === 'hair' ? .4 : k[0] === 'skin' ? .5 : 0, f = Math.max(.4, Math.min(1.45, 1 + (ry - 1) * soft)); // pele e cabelo: contraste suave, para a cor média ficar igual à do retrato
+        for (var ch = 0; ch < 3; ch++) { var nv = soft ? Math.min(1, t[ch] * f) : ry <= 1 ? t[ch] * Math.max(0, ry) : t[ch] + (1 - t[ch]) * Math.min(1, (ry - 1) * .85); col[ch] = col[ch] * (1 - a) + nv * a; }
       }
       od[q] = col[0] * 255; od[q + 1] = col[1] * 255; od[q + 2] = col[2] * 255; od[q + 3] = b[q + 3];
     }
