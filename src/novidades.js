@@ -5,7 +5,8 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 345, n: [['📡', 'Torneios online no Painel', 'Se estás inscrito na Taça diária ou no Campeonato paralelo, o Painel mostra o jogo de hoje, o último resultado e os próximos dias. Toca numa linha para abrir o torneio.']] },
+  { v: 346, n: [['📡', 'Torneios online no Painel', 'Se estás inscrito na Taça diária ou no Campeonato paralelo, o Painel mostra o jogo de hoje, o último resultado e os próximos dias. Toca numa linha para abrir o torneio.']] },
+  { v: 345, n: [['🛡️', 'Símbolos dos clubes redesenhados', 'Os 80 símbolos têm um desenho novo: leões, águia, coroas e louros mais bonitos e escudos com brilho. O teu símbolo continua o mesmo, só ficou mais bem feito.']] },
   { v: 343, n: [['🔥', 'Aba Login diário', 'No botão 🎁 dos eventos há uma aba nova, «Login diário»: vês os 30 dias, os prémios (1 Ouro por dia, 6 ao 7.º e 21 ao 30.º) e a tua sequência. Fica sempre visível; o Ouro só é pago quando a loja abrir.']] },
   { v: 338, n: [['🧩', 'Tática sem caixas sobrepostas', 'Os jogadores no campo já não se tapam uns aos outros. E podes trocar dois jogadores arrastando um para cima do outro (também do banco para o campo).']] },
   { v: 337, n: [['🗄', 'Cofre por hat-trick sempre garantido', 'Hat-tricks e 3 assistências dão sempre cofre, mesmo que o evento já tenha muitos cofres extra. Já não se perde nenhum.']] },
