@@ -1,4 +1,4 @@
-var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6990,8 +6990,12 @@ var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function endMatch() {
     var L = U.live, M = L.m, box = document.getElementById('pzbox'); if (box) box.remove();
     if (L.yt) return wtEnd();
-    if (M.f.done) return; // v65: um segundo toque em Continuar não volta a aplicar o resultado
-    G.applyResult(M.f, M.result());
+    // v345: se o resultado já foi aplicado mas o ecrã do resumo não está aberto (falha a meio, toque fora, gravação antiga), «Ver resumo» volta a abrir o resumo em vez de ficar mudo
+    if (M.f.done) { if (document.querySelector('.res-ov, #fin2')) return; } // v65: um segundo toque em Continuar não volta a aplicar o resultado
+    else {
+      try { G.applyResult(M.f, M.result()); }
+      catch (err) { console.error('applyResult', err); M.f.done = true; } // v345: uma falha nos extras (eventos, prémios) já não bloqueia o fim do jogo
+    }
     if (!Object.keys(M.f.fin || {}).length) return financeModal(M.f, nextLive); // sem contas (ex.: jogos sem treinador humano a pagar): segue como antes
     resultScreen(M, function () { financeModal(M.f, nextLive); });
   }
