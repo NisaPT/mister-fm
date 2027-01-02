@@ -1,4 +1,4 @@
-var APP_V='v338'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v339'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5146,10 +5146,10 @@ var APP_V='v338'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       nxCard(nxEmpty('👁', 'Ainda não observas ninguém', 'Observa jogadores na ficha deles.', '<button class="pri" data-act="trsub" data-s="search">🔎 Procurar jogadores</button>'));
   }
   function trScout(m) {
-    var c = myClub(), h = H(), f = h.scout, cost = G.upgradeCost(c, 'sc'), lv = c.sc || 1;
+    var c = myClub(), h = H(), f = h.scout, cost = G.facCost(c, 'sc'), lv = c.sc || 1, pr = G.projOf(c, 'sc'); // v339: a melhoria dos olheiros passa a ser uma obra com prazo, como nas Instalações, e o botão mostra o tempo
     var sel = function (id, lab, opts, cur) { return '<label class="nx-fld"><span>' + lab + '</span><select id="' + id + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (String(cur || '') === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>'; };
     m.innerHTML = '<div class="nx-cols">' + nxCard('<div class="nx-lvl"><b>' + lv + '</b><span>/20</span><div class="nx-bar"><i style="width:' + lv / 20 * 100 + '%"></i></div></div>' +
-        '<div class="nx-acts"><button class="pri" data-act="upg" data-k="sc"' + (lv >= 20 ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + '</button><button data-act="scoutnow">📄 Pedir relatório já</button></div>', { t: 'Rede de olheiros', ic: '🕵️' }) +
+        (pr ? projBar(c, 'sc') : '') + '<div class="nx-acts">' + (pr ? '' : '<button class="pri" data-act="fup" data-k="sc"' + (lv >= 20 || c.bal < cost ? ' disabled' : '') + '>⬆ Melhorar · ' + money(cost) + ' · ' + G.facWeeks(c, 'sc') + ' sem.</button>') + '<button data-act="scoutnow">📄 Pedir relatório já</button></div>', { t: 'Rede de olheiros', ic: '🕵️' }) +
       nxCard('<div class="nx-fgrid">' + sel('scn', '🌍 País', [['', 'Todo o mundo']].concat(Object.keys(DATA.countries).map(function (k) { return [k, DATA.countries[k].name]; })), f.cn) +
         sel('spos', '👟 Posição', [['', 'Qualquer']].concat(G.POS.map(function (p) { return [p, G.POS_PT[p]]; })), f.pos) +
         sel('sage', '🎂 Idade', [[0, 'Qualquer'], [18, 'Até 18 (promessas)'], [21, 'Até 21 (jovens)'], [25, 'Até 25'], [29, 'Até 29']], +f.maxAge || 0) + '</div>', { t: 'Foco dos olheiros', ic: '🎯', sub: 'Os relatórios chegam às Mensagens a cada duas semanas. Define onde procurar.', d: 1 }) + '</div>';
