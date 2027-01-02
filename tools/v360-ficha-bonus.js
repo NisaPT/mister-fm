@@ -23,7 +23,7 @@ const { chromium } = require('playwright'), fs = require('fs'); const out = proc
     const t2 = await p.evaluate(() => ({ chip: document.querySelectorAll('.pc3 .st.bnc').length, sum: !!document.querySelector('.pc3 .bns'), txt: (document.querySelector('.pc3 .bns') || {}).innerText }));
     ok(t2.chip >= 1 && t2.sum, nome + ': etiqueta e resumo na ficha'); console.log(t2.txt);
     await OP(p, pid, 'att');
-    ok(await p.evaluate(() => document.querySelectorAll('.pc3 .abar u.bx').length > 5), nome + ': barras com parte do bónus');
+    ok(await p.evaluate(() => document.querySelectorAll('.pc3 .ab.hb').length > 5), nome + ': barras com parte do bónus');
     const oid = await p.evaluate(() => Object.values(G.S.players).filter(x => x.club >= 0 && x.club !== G.S.humans[0].club)[0].id); await OP(p, oid, 'att'); const out2 = await p.evaluate(() => document.querySelectorAll('.pc3 .bx,.pc3 .bns,.pc3 .bnc').length);
     ok(out2 === 0, nome + ': jogador de outro clube sem bónus'); ok(!errs.length, nome + ': sem erros ' + errs.join(';'));
     await ctx.close();
