@@ -3229,3 +3229,12 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .trb { color: #3a2a06; } .trb b { font-weight: 800; } .trb small { font-weight: 700; opacity: 1; color: #4a3508; }
 .trb:hover:not([disabled]) { background: linear-gradient(#fbecb0, #d4a63e); } .trb:active:not([disabled]) { background: linear-gradient(#c79a32, #e9cd7a); transform: translateY(1px); }
 .trb[disabled], .trb[disabled] b, .trb[disabled] small { color: #ffffffa6; }
+
+/* v360: marco do trilho por receber (clicável) */
+.trnode.cl { opacity: 1; filter: drop-shadow(0 0 12px #ffe082) drop-shadow(0 0 4px var(--c)); animation: trcl 1s ease-in-out infinite; }
+@keyframes trcl { 50% { transform: translateY(-4px) scale(1.06); } }
+.trseal.cl { fill: #f4c20d; stroke: #fff3b0; stroke-width: 1.2; } .trpr.cl { fill: #3a2a00; font-size: 12px; }
+.trhit { fill: transparent; cursor: pointer; pointer-events: all; } .trhit:focus-visible { stroke: #fff; stroke-width: 2; outline: none; }
+.trtabs em.cl { font-style: normal; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #f4c20d; color: #3a2a00; font-size: 11px; font-weight: 800; }
+.trcl { color: #ffe082; }
+@media (prefers-reduced-motion: reduce) { .trnode.cl { animation: none; } }
