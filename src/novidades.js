@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 358, n: [['🎖️', 'Bónus nos contornos, selos e molduras', 'Os contornos do símbolo, os selos do mês e as molduras de jogador passam a dar bónus no jogo: mais bilheteira e prémios, menos custos, mais ataque em casa e defesa fora, e jogadores que valem mais. Cada item mostra o seu bónus. Não conta nos torneios online.'], ['↩', 'Retirar selos', 'Os selos e cores do mês já têm o botão «Retirar» no Inventário.']] },
   { v: 352, n: [['🏋️', 'Nova aba Treino', 'Na ficha de cada jogador há uma aba «Treino»: à esquerda as melhorias (qualidade e potencial) com os teus pontos, à direita a figura do jogador com as cores do clube, o número da camisola, a pele e o cabelo do retrato dele.']] },
   { v: 351, n: [['🏟️', 'Trilhos no calendário', 'Os trilhos de vitórias, golos e assistências mudaram para o calendário de eventos (botão 🎁, aba Trilhos): um relvado em curva com os marcos e uma barra de progresso. Vês quando sobes e quando desces.']] },
   { v: 350, n: [['🏅', 'Trilhos de carreira', 'Há 3 trilhos novos (Treinador → Inventário): vitórias, golos e assistências. Sobem com o que a tua equipa faz e baixam com derrotas, golos e assistências sofridos. Cada degrau dá XP ou (os degraus 2 e 4) uma caixa de prémios, uma só vez.']] },
