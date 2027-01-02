@@ -1,4 +1,4 @@
-var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2793,6 +2793,8 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. ' + (o.pts ? 'Paga-se com ' + price + ' moedas ou com ' + o.pts + ' pontos de treino do próprio jogador. Serve também jovens da academia com a raridade descoberta. ' : '') + '1 por época e por clube. Não se vende nem se troca.',
         off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price && !ptsOk, btn: 'Escolher jogador' });
     });
+    var bq = G.btLojaQ(h), bd = '<span class="btd1">+2 meses de jogo numa moldura ou contorno</span><span class="btd2">Guarda no Inventário e usa quando quiseres. Soma ao que resta num item ativo ou acorda um adormecido.</span><span class="btd3">Limite: ' + bq + '/' + G.BT_LOJA_MAX + ' esta época · 36 meses por item · não se vende nem troca</span>';
+    out.push({ id: 'btc', n: 'Bola do tempo de cobre', img: '<img class="medal-img" alt="" src="bolas/bola-cobre.webp">', cls: 'mBt', price: G.MM.btc, d: bd, off: bq >= G.BT_LOJA_MAX ? 'Limite desta época (' + G.BT_LOJA_MAX + ')' : '', act: 'btbuy', poor: n < G.MM.btc, btn: 'Comprar' });
     var c = myClub();
     out.push({ id: 'emb', n: 'Símbolo do clube', img: '<span class="mc-ic">' + crest(c, 46) + '</span>', cls: 'mE', price: G.MM.emb,
       d: '80 escudos à escolha e 3 cores: linhas, logo e fundo. Só moedas do jogo.', off: '', act: 'emblem', poor: n < G.MM.emb, btn: 'Mudar símbolo' });
@@ -2812,7 +2814,7 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row"><button data-act="wallet">‹ Loja</button><span class="grow"></span><button class="pri" data-act="' + it.act + '"' + (it.k ? ' data-k="' + it.k + '"' : '') + (it.off || it.poor ? ' disabled' : '') + '>' + it.btn + '</button></div></div></div>');
   }
   function medalBlock(h) {
-    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
+    if (U.mundo || S().mundo || S().online) return '<div class="wal-shop"><p class="dim">A Loja de medalhas, Bolas do tempo e símbolos só está disponível a solo e com amigos. No Modo Online não se usa.</p></div>';
     return '<div class="wal-shop"><div class="ws-h"><b>Gasta as tuas moedas</b><span class="dim">Toca num quadrado para ver o detalhe</span></div><div class="shop-items">' + shopItems(h).map(shopTile).join('') + '</div></div>';
   }
   // v333: aba «Moedas»: como ganhar, como gastar e limites, a partir da tabela única MM_USOS (os números são sempre os reais)
@@ -2846,9 +2848,9 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       : '<p class="dim">' + (kind === 'M' ? 'Não tens nenhum Lendário com a qualidade máxima no plantel principal.' : O.pts ? 'Não tens nenhum jogador ' + G.RAR[O.from].n + ' (com a raridade descoberta) no plantel nem na academia.' : 'Não tens nenhum jogador Épico no plantel principal.') + '</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
   }
   // v367: animação de prémios ao comprar na Loja (medalhas e símbolo do clube)
-  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero) {
+  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero, cls, val) {
     if (typeof PremioFx === 'undefined') return onend && onend();
-    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, rar: rar | 0 }], heroImg: hero || '', onend: onend });
+    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, val: val || '', rar: rar | 0 }], heroImg: hero || '', cls: cls || '', onend: onend });
   }
   function medalFx(kind, r, onend) {
     var O = MEDAL_O[kind], p = S().players[r.pid], src = O.ic ? 'medalhas/' + O.ic + '.webp' : kind === 'M' ? 'medalhas/mitica.png' : 'medalhas/lendaria.png';
@@ -2875,6 +2877,14 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ask('Usar a ' + O.n + ' em <b>' + esc(G.fullName(p)) + '</b>? Passa a ' + G.RAR[O.to].n + ' e custa <b>' + G.MM[O.mm] + ' moedas Mister</b>. Só podes usar 1 por época.', 'Usar medalha', function () {
       var r = G.medalUse(hi, pid, kind); if (!r.ok) return toast(r.txt, true);
       closeOv(); medalDone(kind, r, pid);
+    });
+  }
+  function btBuy() { // v369: comprar a Bola do tempo de cobre (moedas Mister, só a solo e com amigos)
+    var c0 = G.MM.btc; if (S().mundo || S().online) return toast('As Bolas do tempo só se compram a solo e com amigos.', true);
+    ask('Comprar 1 <b>Bola do tempo de cobre</b> por <b>' + c0 + ' moedas Mister</b>? Dá +2 meses de jogo a uma moldura ou contorno. Fica no Inventário.', 'Comprar', function () {
+      var r = G.btCompra(S().turn); if (!r.ok) return toast(r.txt, true);
+      closeOv(); rwSave(); autosaveSoon();
+      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Bola de cobre', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp', 'cobre', '+2 meses');
     });
   }
   function medalPay(pid, kind, pay) {
@@ -7844,6 +7854,7 @@ var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'medalpay': medalPay(+d.p, d.k, d.pay); break;
       case 'clren': openClubName(); break;
       case 'emblem': openEmblem(); break;
+      case 'btbuy': btBuy(); break;
       case 'embpick': U.emd.s = +d.i; document.querySelectorAll('#emg .emb-i').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === U.emd.s); }); embRefresh(); break;
       case 'embcol': U.emd[d.k] = d.v; embRefresh(); break;
       case 'embsave': (function () { var r = G.clubEmblem(S().turn, U.emd); if (!r.ok) { $('#emerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast(r.txt); shopFx('Símbolo novo!', 'O clube tem um novo símbolo', 'Símbolo do clube', '', '🛡️', 2); })(); break;
