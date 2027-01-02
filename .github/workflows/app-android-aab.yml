@@ -55,6 +55,7 @@ jobs:
           M=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB")
           echo "$M" | grep -E "versionCode|versionName|targetSdk|allowBackup|uses-permission|screenOrientation"
           if echo "$M" | grep -q "AD_ID"; then echo "::error::O manifesto final ainda tem AD_ID"; exit 1; fi
+          if echo "$M" | grep -E "READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE"; then echo "::error::O manifesto final tem permissões de armazenamento (declaração na Play): retirar com tools:node=remove"; exit 1; fi
           if ! echo "$M" | grep -q 'allowBackup.*false'; then echo "::error::allowBackup não está a false"; exit 1; fi
           # 16 KB: cada biblioteca nativa de 64 bits (.so) tem de ter alinhamento ELF >= 0x4000 (16 KB) e estar alinhada no zip
           mkdir "$RUNNER_TEMP/aab" && unzip -q "$AAB" -d "$RUNNER_TEMP/aab"
