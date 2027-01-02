@@ -4074,28 +4074,29 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function bonCard(ic, nm, tag, txt, st, ok, dur, cls) {
     return '<div class="bcd' + (ok ? '' : ' off') + (cls ? ' ' + cls : '') + '"><i class="bci" aria-hidden="true">' + ic + '</i><div class="bcm"><div class="bch"><b>' + nm + '</b>' + (tag ? '<span class="bct">' + tag + '</span>' : '') + '</div><p>' + txt + '</p><div class="bcf">' + (st ? '<span class="bcs ' + (ok ? 'on' : 'no') + '">' + (ok ? '✔ ' : '✖ ') + st + '</span>' : '') + (dur || '') + '</div></div></div>';
   }
+  function bonB(t) { return esc(t).replace(/([+−-]?\d+(?:,\d+)?%)/g, '<b class="bcv">$1</b>'); }
   function bonDur(d) { return d == null ? '<span class="bcd2 inf">⏳ Sem prazo</span>' : d <= 0 ? '<span class="bcd2 zz">💤 Adormecido</span>' : '<span class="bcd2' + (d <= 30 ? ' low' : '') + '">⏳ Restam ' + cxMeses(d) + '</span>'; }
   function bonTab(p, mine) {
     var b = G.plBon(p), cl = [], jg = [], tl_ = [], sl = G.POS_PT[b && b.slot] || '';
     if (b) {
       b.eq.forEach(function (e) {
         var tg = e.t === 'selo' ? 'Selo do mês' : 'Contorno';
-        cl.push(bonCard(e.ic, esc(e.n), tg, esc(e.txt), e.z ? (e.on ? 'Conta para este jogador' : 'Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ')') : 'Conta para o clube todo', e.on, e.t === 'sy' ? bonDur(e.dias) : ''));
+        cl.push(bonCard(e.ic, esc(e.n), tg, bonB(e.txt), e.z ? (e.on ? 'Conta para este jogador' : 'Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ')') : 'Conta para o clube todo', e.on, e.t === 'sy' ? bonDur(e.dias) : ''));
       });
       if (b.fr) {
         var r = b.fr, ok = r.on, st = r.jov ? 'Não conta nos escalões jovens' : !r.on ? 'Não conta: só contam as 5 molduras mais raras' : r.tr ? 'Conta nos pontos de treino' : (b.xi ? 'Conta: está no onze' : 'Conta quando jogar');
-        jg.push(bonCard('🖼️', esc(r.n), r.rn, r.jov || !r.on ? esc(r.txt) : r.tr ? esc(r.txt) : 'Vale <b>+' + bnNum(r.f * 100) + '%</b> no jogo como ' + esc(sl) + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes') + ', metade nas outras posições.'), st, ok && !r.jov, bonDur(r.dias)));
+        jg.push(bonCard('🖼️', esc(r.n), r.rn, r.jov || !r.on ? bonB(r.txt) : r.tr ? bonB(r.txt) : 'Vale <b>+' + bnNum(r.f * 100) + '%</b> no jogo como ' + esc(sl) + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes') + ', metade nas outras posições.'), st, ok && !r.jov, bonDur(r.dias)));
       }
     }
     talList(p).forEach(function (k) {
       var T = G.TAL[k], lv = p.tal[k], pips = '<span class="bpip" aria-label="Nível ' + ROM[lv] + ' de 3">' + [1, 2, 3].map(function (i) { return '<u class="' + (i <= lv ? 'on' : '') + '"></u>'; }).join('') + '</span>', nx = '';
-      if (mine && lv < 3) { var need = [0, 0, 30, 80][lv + 1], have = Math.min(need, Math.floor((p.txp && p.txp[k]) || 0)); nx = '<span class="bcd2 nx" title="Evolui ao jogar: jogos, golos e assistências dão pontos">▲ Nível ' + ROM[lv + 1] + ': ' + have + '/' + need + '</span>'; } else if (lv >= 3) nx = '<span class="bcd2 inf">★ Nível máximo</span>';
-      tl_.push(bonCard(T.i, esc(T.n) + ' <b class="bcl">' + ROM[lv] + '</b> ' + pips, T.r ? 'Raro' : '', talEf(k, lv), 'Conta sempre que joga', true, nx, T.r ? 'rare' : ''));
+      if (mine && lv < 3) { var need = [0, 0, 30, 80][lv + 1], have = Math.min(need, Math.floor((p.txp && p.txp[k]) || 0)); nx = '<div class="bnx2" title="Evolui ao jogar: jogos, golos e assistências dão pontos"><span>Próximo nível: ' + have + '/' + need + ' pontos</span><i><u style="width:' + Math.round(have / need * 100) + '%"></u></i></div>'; } else if (lv >= 3) nx = '<span class="bcd2 inf">★ Nível máximo</span>';
+      tl_.push(bonCard(T.i, esc(T.n) + ' <b class="bcl">' + ROM[lv] + '</b>', T.r ? 'Raro' : '', talEf(k, lv), '', true, nx, T.r ? 'rare' : ''));
     });
     if (mine && p.thid && p.thid.length) tl_.push(bonCard('💎', 'Talento raro por descobrir', '', 'Joga mais para o revelar.', '', true, '', 'rare'));
-    var col = function (t, ic, a, vz) { return '<div class="bcol"><h5><span aria-hidden="true">' + ic + '</span> ' + t + '</h5>' + (a.length ? a.join('') : '<p class="bvz">' + vz + '</p>') + '</div>'; };
+    var col = function (t, ic, a, vz, ex) { return '<div class="bcol"><h5><span aria-hidden="true">' + ic + '</span> ' + t + (ex || '') + '</h5>' + (a.length ? a.join('') : '<p class="bvz">' + vz + '</p>') + '</div>'; };
     var foot = b ? 'Tetos: +5% por zona, +8% por receita, −5% nos custos. Contorno, selo e moldura não contam nos torneios online, jovens nem treino.' : (mine ? '' : 'Contorno, selo e moldura só aparecem nos jogadores do teu clube.');
-    return '<div class="bnt">' + col('Do clube', '🏟️', cl, mine ? 'Sem contorno nem selo em uso.' : 'Só nos jogadores do teu clube.') + col('Deste jogador', '🖼️', jg, mine ? 'Sem moldura neste jogador.' : 'Só nos jogadores do teu clube.') + col('Talentos', '⭐', tl_, 'Sem talentos por agora.') + '</div>' + (foot ? '<p class="bnfoot">' + foot + '</p>' : '');
+    return '<div class="bnt">' + col('Do clube', '🏟️', cl, mine ? 'Sem contorno nem selo em uso.' : 'Só nos jogadores do teu clube.') + col('Deste jogador', '🖼️', jg, mine ? 'Sem moldura neste jogador.' : 'Só nos jogadores do teu clube.') + col('Talentos', '⭐', tl_, 'Sem talentos por agora.', '<span class="bperm" title="Valem sempre que ele joga">Permanente</span>') + '</div>' + (foot ? '<p class="bnfoot">' + foot + '</p>' : '');
   }
   function attrGroups(p) {
     var D = G.detail(p), bf = bonF(p);

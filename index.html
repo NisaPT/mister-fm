@@ -3294,24 +3294,33 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .pc3[data-tab=bon] .s6 { display: block; }
 .pc3[data-tab=bon] .pbody .s1, .pc3[data-tab=bon] .pbody .s2, .pc3[data-tab=bon] .pbody .s3, .pc3[data-tab=bon] .pbody .s4 { display: none; }
 .pc3[data-tab=bon] .pbody .s6 { grid-column: 1 / -1; grid-row: 1; border-left: 0; }
-.bnt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
-.bcol { min-width: 0; } .bcol h5 { margin: 0 0 5px; font: 700 11.5px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9be9ff; }
-.bvz { margin: 0; padding: 8px 10px; border: 1px dashed #2b3550; border-radius: 8px; color: #8d97ad; font-size: 12px; }
+.pc3[data-tab=bon] .pch .chs { display: none !important; }
+.bnt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: start; }
+.bcol { min-width: 0; } .bcol h5 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 800 13px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9be9ff; }
+.bperm { font: 700 10px "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; padding: 0 7px; border: 1px solid #3fb7dd; border-radius: 8px; color: #cfeffb; }
+.bvz { margin: 0; padding: 8px 10px; border: 1px dashed #2b3550; border-radius: 8px; color: #a9b4c6; font-size: 12px; }
 .bcd { display: flex; gap: 8px; margin: 0 0 6px; padding: 7px 9px; border: 1px solid #2c6a84; border-radius: 9px; background: #0d2533; }
-.bcd.rare { border-color: #9b6bd6; background: #1c1530; } .bcd.off { border-color: #3a4560; background: #121826; }
-.bcd.off .bci, .bcd.off .bch b { opacity: .6; }
+.bcd.rare { border-color: #9b6bd6; background: #1c1530; } .bcd.off { border: 1px dashed #e0903a; background: #241a12; }
+.bcd.off .bci, .bcd.off .bch b { opacity: .75; }
 .bci { flex: 0 0 auto; font-style: normal; font-size: 20px; line-height: 1.1; } .bcm { min-width: 0; flex: 1; }
 .bch { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; } .bch b { font-size: 13px; color: #eef3fa; }
-.bcl { color: #f0d98f !important; } .bpip { display: inline-flex; gap: 2px; } .bpip u { width: 9px; height: 5px; border-radius: 2px; background: #2b3550; } .bpip u.on { background: #f0d98f; }
+.bcl { color: #f0d98f !important; }
 .bct { font-size: 10px; padding: 0 6px; border: 1px solid #3fb7dd; border-radius: 8px; color: #9be9ff; } .bcd.rare .bct { border-color: #b68cf0; color: #d8bfff; }
-.bcm p { margin: 2px 0 3px; font-size: 12px; line-height: 1.3; color: #d5e6ee; }
-.bcf { display: flex; justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: 3px 8px; font-size: 11px; } .bcs.on { color: #7fe39a; } .bcs.no { color: #e0903a; }
-.bcd2 { color: #9fb3c2; } .bcd2.low { color: #f2c94c; font-weight: 700; } .bcd2.zz { color: #f2c94c; } .bcd2.nx { color: #9be9ff; }
-.bnfoot { margin: 6px 0 0; font-size: 10.5px; line-height: 1.3; color: #8fa6b3; }
+.bcm p { margin: 2px 0 3px; font-size: 12px; line-height: 1.3; color: #d5e6ee; } .bcm .bcv { color: #fff; font-weight: 800; }
+.bcf { display: flex; flex-wrap: wrap; justify-content: flex-start; text-align: left; gap: 3px 8px; font-size: 11px; } .bcf:empty { display: none; }
+.bcs.on { color: #7fe39a; } .bcs.no { color: #ffb066; font-weight: 700; }
+.bcd2 { color: #b4c4d0; } .bcd2.low { color: #ffd45a; font-weight: 800; } .bcd2.zz { color: #ffd45a; } .bcd2.nx { color: #9be9ff; }
+.bnx2 { width: 100%; font-size: 11px; color: #9be9ff; } .bnx2 i { display: block; height: 3px; margin-top: 3px; border-radius: 2px; background: #1a2a3a; overflow: hidden; } .bnx2 u { display: block; height: 100%; background: #3fb7dd; }
+.bnfoot { margin: 8px 0 0; font-size: 12px; line-height: 1.35; color: #b4c4d0; }
 .ptbb { display: none; }
 @media (min-width: 900px) { .ptbb { display: inline-block; margin-right: 6px; color: #9be9ff; background: #0d2533; border-color: #3fb7dd99; box-shadow: none; } .ptbb.on { color: #f7e39a; background: #ffffff12; } }
-@media (max-width: 600px) { .bnt { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 899px) and (max-height: 460px) { .bcd { padding: 4px 7px; margin-bottom: 4px; } .bcm p { font-size: 11px; margin: 1px 0 2px; } .bch b { font-size: 12px; } .bci { font-size: 17px; } .bcf { font-size: 10.5px; } .bnfoot { display: none; } .bvz { font-size: 11px; padding: 5px 8px; } }
+@media (max-width: 899px) {
+  .bnt { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .bcol:nth-child(1) { grid-column: 1; grid-row: 1; } .bcol:nth-child(2) { grid-column: 1; grid-row: 2; } .bcol:nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
+  .pc3[data-tab=bon] .s6::after { content: ""; position: sticky; bottom: 0; display: block; height: 26px; margin-top: -26px; background: linear-gradient(rgba(10, 18, 24, 0), rgba(10, 18, 24, .96)); pointer-events: none; }
+}
+@media (max-width: 600px) { .bnt { grid-template-columns: minmax(0, 1fr); } .bcol:nth-child(n) { grid-column: 1; grid-row: auto; } }
+@media (max-width: 899px) and (max-height: 460px) { .bcd { padding: 4px 7px; margin-bottom: 4px; } .bcm p { font-size: 11px; margin: 1px 0 2px; } .bch b { font-size: 12px; } .bci { font-size: 17px; } .bcf { font-size: 10.5px; } .bnfoot { font-size: 11px; margin-top: 4px; } .bvz { font-size: 11px; padding: 5px 8px; } .bcol h5 { font-size: 12px; margin-bottom: 4px; } }
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -14520,28 +14529,29 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function bonCard(ic, nm, tag, txt, st, ok, dur, cls) {
     return '<div class="bcd' + (ok ? '' : ' off') + (cls ? ' ' + cls : '') + '"><i class="bci" aria-hidden="true">' + ic + '</i><div class="bcm"><div class="bch"><b>' + nm + '</b>' + (tag ? '<span class="bct">' + tag + '</span>' : '') + '</div><p>' + txt + '</p><div class="bcf">' + (st ? '<span class="bcs ' + (ok ? 'on' : 'no') + '">' + (ok ? '✔ ' : '✖ ') + st + '</span>' : '') + (dur || '') + '</div></div></div>';
   }
+  function bonB(t) { return esc(t).replace(/([+−-]?\d+(?:,\d+)?%)/g, '<b class="bcv">$1</b>'); }
   function bonDur(d) { return d == null ? '<span class="bcd2 inf">⏳ Sem prazo</span>' : d <= 0 ? '<span class="bcd2 zz">💤 Adormecido</span>' : '<span class="bcd2' + (d <= 30 ? ' low' : '') + '">⏳ Restam ' + cxMeses(d) + '</span>'; }
   function bonTab(p, mine) {
     var b = G.plBon(p), cl = [], jg = [], tl_ = [], sl = G.POS_PT[b && b.slot] || '';
     if (b) {
       b.eq.forEach(function (e) {
         var tg = e.t === 'selo' ? 'Selo do mês' : 'Contorno';
-        cl.push(bonCard(e.ic, esc(e.n), tg, esc(e.txt), e.z ? (e.on ? 'Conta para este jogador' : 'Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ')') : 'Conta para o clube todo', e.on, e.t === 'sy' ? bonDur(e.dias) : ''));
+        cl.push(bonCard(e.ic, esc(e.n), tg, bonB(e.txt), e.z ? (e.on ? 'Conta para este jogador' : 'Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ')') : 'Conta para o clube todo', e.on, e.t === 'sy' ? bonDur(e.dias) : ''));
       });
       if (b.fr) {
         var r = b.fr, ok = r.on, st = r.jov ? 'Não conta nos escalões jovens' : !r.on ? 'Não conta: só contam as 5 molduras mais raras' : r.tr ? 'Conta nos pontos de treino' : (b.xi ? 'Conta: está no onze' : 'Conta quando jogar');
-        jg.push(bonCard('🖼️', esc(r.n), r.rn, r.jov || !r.on ? esc(r.txt) : r.tr ? esc(r.txt) : 'Vale <b>+' + bnNum(r.f * 100) + '%</b> no jogo como ' + esc(sl) + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes') + ', metade nas outras posições.'), st, ok && !r.jov, bonDur(r.dias)));
+        jg.push(bonCard('🖼️', esc(r.n), r.rn, r.jov || !r.on ? bonB(r.txt) : r.tr ? bonB(r.txt) : 'Vale <b>+' + bnNum(r.f * 100) + '%</b> no jogo como ' + esc(sl) + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes') + ', metade nas outras posições.'), st, ok && !r.jov, bonDur(r.dias)));
       }
     }
     talList(p).forEach(function (k) {
       var T = G.TAL[k], lv = p.tal[k], pips = '<span class="bpip" aria-label="Nível ' + ROM[lv] + ' de 3">' + [1, 2, 3].map(function (i) { return '<u class="' + (i <= lv ? 'on' : '') + '"></u>'; }).join('') + '</span>', nx = '';
-      if (mine && lv < 3) { var need = [0, 0, 30, 80][lv + 1], have = Math.min(need, Math.floor((p.txp && p.txp[k]) || 0)); nx = '<span class="bcd2 nx" title="Evolui ao jogar: jogos, golos e assistências dão pontos">▲ Nível ' + ROM[lv + 1] + ': ' + have + '/' + need + '</span>'; } else if (lv >= 3) nx = '<span class="bcd2 inf">★ Nível máximo</span>';
-      tl_.push(bonCard(T.i, esc(T.n) + ' <b class="bcl">' + ROM[lv] + '</b> ' + pips, T.r ? 'Raro' : '', talEf(k, lv), 'Conta sempre que joga', true, nx, T.r ? 'rare' : ''));
+      if (mine && lv < 3) { var need = [0, 0, 30, 80][lv + 1], have = Math.min(need, Math.floor((p.txp && p.txp[k]) || 0)); nx = '<div class="bnx2" title="Evolui ao jogar: jogos, golos e assistências dão pontos"><span>Próximo nível: ' + have + '/' + need + ' pontos</span><i><u style="width:' + Math.round(have / need * 100) + '%"></u></i></div>'; } else if (lv >= 3) nx = '<span class="bcd2 inf">★ Nível máximo</span>';
+      tl_.push(bonCard(T.i, esc(T.n) + ' <b class="bcl">' + ROM[lv] + '</b>', T.r ? 'Raro' : '', talEf(k, lv), '', true, nx, T.r ? 'rare' : ''));
     });
     if (mine && p.thid && p.thid.length) tl_.push(bonCard('💎', 'Talento raro por descobrir', '', 'Joga mais para o revelar.', '', true, '', 'rare'));
-    var col = function (t, ic, a, vz) { return '<div class="bcol"><h5><span aria-hidden="true">' + ic + '</span> ' + t + '</h5>' + (a.length ? a.join('') : '<p class="bvz">' + vz + '</p>') + '</div>'; };
+    var col = function (t, ic, a, vz, ex) { return '<div class="bcol"><h5><span aria-hidden="true">' + ic + '</span> ' + t + (ex || '') + '</h5>' + (a.length ? a.join('') : '<p class="bvz">' + vz + '</p>') + '</div>'; };
     var foot = b ? 'Tetos: +5% por zona, +8% por receita, −5% nos custos. Contorno, selo e moldura não contam nos torneios online, jovens nem treino.' : (mine ? '' : 'Contorno, selo e moldura só aparecem nos jogadores do teu clube.');
-    return '<div class="bnt">' + col('Do clube', '🏟️', cl, mine ? 'Sem contorno nem selo em uso.' : 'Só nos jogadores do teu clube.') + col('Deste jogador', '🖼️', jg, mine ? 'Sem moldura neste jogador.' : 'Só nos jogadores do teu clube.') + col('Talentos', '⭐', tl_, 'Sem talentos por agora.') + '</div>' + (foot ? '<p class="bnfoot">' + foot + '</p>' : '');
+    return '<div class="bnt">' + col('Do clube', '🏟️', cl, mine ? 'Sem contorno nem selo em uso.' : 'Só nos jogadores do teu clube.') + col('Deste jogador', '🖼️', jg, mine ? 'Sem moldura neste jogador.' : 'Só nos jogadores do teu clube.') + col('Talentos', '⭐', tl_, 'Sem talentos por agora.', '<span class="bperm" title="Valem sempre que ele joga">Permanente</span>') + '</div>' + (foot ? '<p class="bnfoot">' + foot + '</p>' : '');
   }
   function attrGroups(p) {
     var D = G.detail(p), bf = bonF(p);
