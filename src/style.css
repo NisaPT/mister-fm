@@ -3175,3 +3175,48 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 @media (prefers-reduced-motion: reduce) { .trbar1, .trnode, .trnode.on, .trnode.nx, .trhalo, .trsp circle { animation: none; } }
 @media (orientation: landscape) and (max-height: 520px) { .trsv { max-height: 168px; } .calm h2 { font-size: 15px; margin-bottom: 4px; } .trn { margin-top: 3px; } .trtabs button { padding: 3px 4px; } .trn2 { display: none; } }
 @media (min-width: 900px) and (min-height: 521px) { .calm { width: min(720px, 94vw); } }
+
+/* v352: aba «Treino» da ficha do jogador: melhorias com pontos à esquerda, figura do jogador à direita. Só horizontal e PC. */
+.pc3 .s5 { display: none; }
+.pc3[data-tab=trn] .s5 { display: block; padding: 0 !important; border: 0 !important; min-height: 0; overflow: hidden; background: radial-gradient(120% 95% at 76% 42%, var(--ka, #14213a) 0, rgba(11, 18, 32, 0) 66%); }
+.pc3[data-tab=trn] .pbody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.pc3[data-tab=trn] .pbody .s1, .pc3[data-tab=trn] .pbody .s2, .pc3[data-tab=trn] .pbody .s3, .pc3[data-tab=trn] .pbody .s4 { display: none; }
+.pc3[data-tab=trn] .pbody .s5 { grid-column: 1; grid-row: 1; }
+.pc3[data-tab=trn] .pact { display: none; }
+.ptrb { display: none; }
+@media (min-width: 900px) { .ptrb { display: inline-block; align-self: center; border: 1px solid #f3d36a99; border-radius: 999px; padding: 6px 14px; font-weight: 800; color: #3a2a06; background: linear-gradient(#f7e39a, #c79a32); box-shadow: 0 0 14px #f3d36a44; cursor: pointer; } .pc3[data-tab=trn] .ptrb { color: #f7e39a; background: #ffffff12; box-shadow: none; } }
+.trn { height: 100%; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(8px, 2vw, 26px); padding: clamp(8px, 1.4vw, 18px) clamp(10px, 1.8vw, 22px); min-height: 0; }
+.trl { display: flex; flex-direction: column; gap: clamp(5px, .9vw, 10px); min-height: 0; min-width: 0; }
+.trhd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trhd h3 { margin: 0; font: 800 clamp(15px, 2.1vw, 24px) var(--fd, inherit); letter-spacing: .02em; }
+.trpts { display: flex; align-items: center; gap: 6px; padding: 3px clamp(9px, 1.3vw, 14px); border-radius: 999px; background: linear-gradient(#f7e39a, #c79a32); color: #3a2a06; font-weight: 800; font-size: clamp(11px, 1.4vw, 15px); box-shadow: 0 0 18px #f3d36a66; }
+.trpts b { font-size: clamp(15px, 2.1vw, 23px); }
+.trc { display: grid; grid-template-columns: clamp(28px, 3.6vw, 44px) minmax(0, 1fr) auto; gap: clamp(7px, 1.1vw, 13px); align-items: center; padding: clamp(5px, .9vw, 11px) clamp(7px, 1.1vw, 13px); border-radius: 13px; background: linear-gradient(90deg, #ffffff14, #ffffff05); border: 1px solid #ffffff22; position: relative; overflow: hidden; }
+.trc.up { border-color: #f3d36aaa; box-shadow: 0 0 0 1px #f3d36a33, 0 0 18px #f3d36a33 inset, 0 0 16px #f3d36a22; }
+.trc.up::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, #ffffff1f 50%, transparent 60%); transform: translateX(-100%); animation: trsh 3.6s ease-in-out infinite; pointer-events: none; }
+@keyframes trsh { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .trc.up::after { animation: none; display: none; } }
+.trci { width: clamp(28px, 3.6vw, 44px); height: clamp(28px, 3.6vw, 44px); border-radius: 11px; display: grid; place-items: center; font-size: clamp(15px, 2vw, 23px); background: linear-gradient(#ffffff2a, #ffffff0a); border: 1px solid #ffffff2a; }
+.trch { display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(12px, 1.5vw, 16px); } .trch b { font-weight: 800; } .trch span { font-weight: 800; color: #f7e39a; font-size: 1.15em; } .trch i { font-style: normal; font-weight: 600; font-size: .75em; color: #b8c2d8; }
+.trbr { position: relative; height: clamp(7px, 1vw, 11px); margin: 4px 0 3px; border-radius: 99px; background: #0007; overflow: visible; }
+.trbr u { position: absolute; top: 0; height: 100%; text-decoration: none; } .trbr .tq { left: 0; border-radius: 99px 0 0 99px; background: linear-gradient(90deg, var(--kb, #2f9e5a), #f7e39a); } .trbr .tp { background: repeating-linear-gradient(45deg, rgba(180, 108, 255, .75) 0 4px, rgba(180, 108, 255, .35) 4px 8px); border-radius: 0 99px 99px 0; } .trbr .tp2 { left: 0; border-radius: 99px; background: linear-gradient(90deg, #8a55d6, #d2a6ff); }
+.trbr .tc { position: absolute; top: -3px; width: 3px; height: calc(100% + 6px); background: #fff; border-radius: 2px; box-shadow: 0 0 6px #fff; }
+.trcm small { display: block; font-size: clamp(11px, 1.15vw, 12.5px); color: #b8c2d8; line-height: 1.25; }
+.trb { border: 0; cursor: pointer; min-width: clamp(52px, 6vw, 72px); min-height: clamp(38px, 4.6vw, 50px); border-radius: 11px; color: #3a2a06; background: linear-gradient(#f7e39a, #c79a32); box-shadow: 0 2px 0 #7d5a18; padding: 2px 8px; } .trb b { display: block; font-size: clamp(13px, 1.7vw, 17px); font-weight: 900; } .trb small { display: block; font-size: 11px; font-weight: 700; opacity: .85; }
+.trb[disabled] { background: #ffffff1c; color: #ffffff88; box-shadow: none; cursor: not-allowed; }
+.trat { min-height: 0; } .trat h4 { margin: 2px 0 3px; } .trag { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .trag .ab { height: clamp(16px, 2.3vw, 21px); }
+.trr { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; min-width: 0; }
+.trglow { position: absolute; inset: 6% 4% 8%; background: radial-gradient(closest-side, var(--kb, #2f9e5a) 0, transparent 75%); opacity: .38; filter: blur(10px); pointer-events: none; }
+.trfw { position: relative; flex: 1; width: 100%; min-height: 0; }
+.trcv { position: absolute; inset: 0; margin: auto; height: 100%; width: auto; max-width: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; filter: drop-shadow(0 10px 16px #000a); } .trcv.on { opacity: 1; }
+.trtag { position: relative; margin-top: 5px; text-align: center; background: #000a; border: 1px solid #f3d36a77; border-radius: 12px; padding: 3px 14px; max-width: 100%; } .trtag b { display: block; font-size: clamp(12px, 1.6vw, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .trtag small { font-size: 11.5px; color: #f7e39a; }
+@media (max-height: 460px) { .trn { padding-top: 6px; padding-bottom: 6px; } .trl { gap: 4px; } .trhd h3 { font-size: 15px; } .trc { padding: 4px 7px; } .trcm small { display: none; } .trat h4 { display: none; } .trag .ab { height: 15px; font-size: 11px; } }
+@media (max-height: 460px) { .pc3[data-tab=trn] .pch .chs { display: none; } .pc3[data-tab=trn] .pch { padding-top: 6px; padding-bottom: 4px; } }
+/* v352 (revisão do Diogo): botões Treinar, atributos legíveis, figura maior, brilho do clube dos dois lados */
+.pc3[data-tab=trn] .s5 { background: radial-gradient(70% 90% at 14% 38%, color-mix(in srgb, var(--kb, #2f9e5a) 26%, transparent) 0, transparent 70%), radial-gradient(120% 95% at 76% 42%, var(--ka, #14213a) 0, rgba(11, 18, 32, 0) 66%); }
+.trb { min-width: clamp(84px, 10vw, 112px); border: 2px solid #fff3b8; box-shadow: 0 2px 0 #7d5a18, 0 0 12px #f3d36a66; } .trb b { font-size: clamp(13px, 1.5vw, 16px); } .trb small { font-size: 11.5px; }
+.trb[disabled] { border: 2px dashed #ffffff44; background: #ffffff10; color: #ffffffa6; box-shadow: none; }
+.trat { margin-top: auto; } .trag { gap: 2px 18px; } .trag .ab { grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 24px; gap: 8px; font-size: 12.5px; height: clamp(18px, 2.4vw, 22px); } .trag .ab b, .trag .ab b.a1, .trag .ab b.a2, .trag .ab b.a3, .trag .ab b.a4 { color: #f7e39a; font-size: 13px; text-align: right; } .trag .abar { height: 7px; }
+.trtag { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 12px; color: #dfe6f5; padding: 4px 12px; } .trtag b { display: inline; font-size: 13px; color: #f7e39a; white-space: normal; }
+@media (max-height: 460px) { .trag .ab { height: 17px; font-size: 12px; } .trag .ab b { font-size: 12.5px; } .trc { padding: 5px 8px; } .trcm small { display: none; } .trtag { font-size: 11.5px; padding: 2px 10px; margin-top: 3px; } .trat h4 { display: block; margin: 0 0 2px; } }
+.trb small { font-size: 12px; } @media (max-height: 460px) { .trtag { margin-top: 2px; padding: 1px 10px; } }

@@ -1,4 +1,4 @@
-var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v352'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -123,7 +123,7 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return (CRC[key] = svg);
   }
   // ---------- avatares (retratos semi-realistas gerados por código) ----------
-  var AVC = {};
+  var AVC = {}, AVP = {}; // AVP: tom de pele e cabelo de cada retrato (v352: a figura do Treino usa os mesmos)
   var DARK = ' NGA GHA SEN CIV MLI CMR COD GUI GNB CPV ANG MOZ GAM SLE LBR BFA TOG BEN GAB CGO ZAM ZIM KEN TAN UGA ETH SSD ',
     MED = ' BRA COL URU ARG ESP POR ITA GRE TUR MAR ALG TUN EGY MEX CHI PER ECU VEN PAR BOL CRC PAN HON JAM HAI DOM CUB USA ISR GEO ARM ALB MKD BIH SRB MNE KOS ROU BUL CRO CYP MLT FRA LBY ',
     ASIA = ' JPN KOR CHN THA PHI IDN VIE ';
@@ -149,7 +149,7 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var hairCols = dkc ? ['#0b0807', '#120d0b', '#1a1310', '#241a14'] : ['#100c0a', '#1c1410', '#2a1b12', '#3d2918', '#4f3320', '#6a4526', '#8a6034', '#a7794a', '#c9a45f', '#d9bb7a', '#8a3b22', '#a8502a', '#d7d0c4'];
     var hc = hairCols[r(hairCols.length)];
     if (age > 33 && r(100) < 40) hc = r(2) ? '#9a9690' : '#bdb8b0';
-    var hl = shade(hc, 0.2), hd = shade(hc, -0.3);
+    var hl = shade(hc, 0.2), hd = shade(hc, -0.3); AVP[p.id] = { t: tone, h: hc };
     // proporções
     var fw = 0.9 + r(21) / 100, jaw = r(4), fh = r(3);        // largura, tipo de maxilar, altura da testa
     var eyeD = r(5) - 2, eyeS = 0.85 + r(5) / 20, eyeT = r(3), brow = 1.4 + r(5) * .45, browA = r(5) - 1, browY = r(3) - 1;
@@ -3979,16 +3979,89 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<svg class="ovr" viewBox="0 0 70 70"><circle cx="35" cy="35" r="27" class="ov0"/><circle cx="35" cy="35" r="27" class="ov1" style="stroke:' + col + ';stroke-dasharray:' + d.toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="35" y="35" dy=".35em" text-anchor="middle" class="ovt">' + v + '</text></svg>';
   }
   function gauge(l, v, tone) { return '<div class="gg"><span>' + l + '</span><i class="gbar"><u class="' + tone + '" style="width:' + Math.max(2, Math.min(100, Math.round(v))) + '%"></u></i><b>' + Math.round(v) + '</b></div>'; }
+  // v352: aba «Treino» da ficha do jogador: melhorias com pontos à esquerda e, à direita, a figura do jogador (recorte do Diogo, recolorido no ecrã: camisola/calções/meias do clube, tom de pele e cabelo do retrato do jogador). Nada se grava: a figura é desenhada no aparelho a cada abertura.
+  var FIG = { P: null, cache: {}, REF: { shirt: .2941, shorts: .243, socks: .2348, base: .4112, trim: .4896, skin: .589, hair: .1481 } };
+  function figLoad() {
+    if (FIG.P) return FIG.P;
+    var P = Promise.all(['base', 'm1', 'm2', 'm3'].map(function (n) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = 'figura/' + n + '.webp'; }); })).then(function (a) {
+      var W = a[0].naturalWidth, H = a[0].naturalHeight;
+      FIG.W = W; FIG.H = H; FIG.D = a.map(function (im) { var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, W, H).data; }); return FIG;
+    });
+    P.catch(function () { FIG.P = null; }); return (FIG.P = P);
+  }
+  function figHex(x) { var n = parseInt(String(x).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { return v / 255; }); }
+  function figLum(x) { var c = figHex(x); return .299 * c[0] + .587 * c[1] + .114 * c[2]; }
+  function figBall(x, cx, cy, r) { // bola nossa (clássica, sem estrelas), por cima da original
+    x.save(); x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(cx + 6, cy + r * .92, r * .98, r * .26, 0, 0, 7); x.fill();
+    var g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#e9edf2'); g.addColorStop(1, '#aeb6c2');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.clip();
+    x.fillStyle = '#1b2230'; var pent = function (px, py, pr, rot) { x.beginPath(); for (var i = 0; i < 5; i++) { var a = rot + i * 2 * Math.PI / 5; x[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * pr, py + Math.sin(a) * pr); } x.closePath(); x.fill(); };
+    pent(cx - r * .05, cy + r * .02, r * .32, -Math.PI / 2);
+    for (var i = 0; i < 5; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / 5; pent(cx + Math.cos(a) * r * .86 - r * .05 * 0, cy + Math.sin(a) * r * .86, r * .3, a + Math.PI); }
+    x.strokeStyle = 'rgba(27,34,48,.55)'; x.lineWidth = r * .04; for (i = 0; i < 5; i++) { a = -Math.PI / 2 + i * 2 * Math.PI / 5; x.beginPath(); x.moveTo(cx - r * .05 + Math.cos(a) * r * .3, cy + r * .02 + Math.sin(a) * r * .3); x.lineTo(cx + Math.cos(a) * r * .62, cy + Math.sin(a) * r * .62); x.stroke(); }
+    var h = x.createRadialGradient(cx - r * .4, cy - r * .45, 0, cx - r * .4, cy - r * .45, r * .5); h.addColorStop(0, 'rgba(255,255,255,.7)'); h.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = h; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    x.restore();
+  }
+  function figBuild(o) { // o: cores (shirt, shorts, socks, base, trim, skin, hair) + num
+    var key = [o.shirt, o.shorts, o.socks, o.base, o.trim, o.skin, o.hair, o.num, o.tc].join(); if (FIG.cache[key]) return FIG.cache[key];
+    var W = FIG.W, H = FIG.H, n = W * H, b = FIG.D[0], out = new ImageData(W, H), od = out.data, T = {}, ks = [['shirt', 1, 0], ['shorts', 1, 1], ['socks', 1, 2], ['base', 2, 0], ['trim', 2, 1], ['skin', 2, 2], ['hair', 3, 0]];
+    ks.forEach(function (k) { T[k[0]] = figHex(o[k[0]]); });
+    for (var i = 0; i < n; i++) {
+      var q = i * 4, c0 = b[q] / 255, c1 = b[q + 1] / 255, c2 = b[q + 2] / 255, Y = .299 * c0 + .587 * c1 + .114 * c2, col = [c0, c1, c2];
+      for (var j = 0; j < 7; j++) {
+        var k = ks[j], a = FIG.D[k[1]][q + k[2]] / 255; if (a < .004) continue;
+        var t = T[k[0]], ry = Y / FIG.REF[k[0]];
+        for (var ch = 0; ch < 3; ch++) { var nv = ry <= 1 ? t[ch] * Math.max(0, ry) : t[ch] + (1 - t[ch]) * Math.min(1, (ry - 1) * .85); col[ch] = col[ch] * (1 - a) + nv * a; }
+      }
+      od[q] = col[0] * 255; od[q + 1] = col[1] * 255; od[q + 2] = col[2] * 255; od[q + 3] = b[q + 3];
+    }
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d'); x.putImageData(out, 0, 0);
+    figBall(x, 122, 635, 66);
+    var s = String(o.num); x.fillStyle = o.tc; x.globalAlpha = .95; x.textAlign = 'center'; x.font = '900 ' + (s.length > 1 ? 78 : 92) + 'px Georgia,serif'; x.fillText(s, 306, 318); x.globalAlpha = 1;
+    var ks2 = Object.keys(FIG.cache); if (ks2.length > 12) delete FIG.cache[ks2[0]];
+    return (FIG.cache[key] = cv);
+  }
+  function figOpts(p) {
+    var cl = p.club >= 0 ? S().clubs[p.club] : null, k = cl ? clubColors(cl) : ['#3a4560', '#d9b865'];
+    if (!AVP[p.id]) avatar(p, 40, null, -1);
+    var v = AVP[p.id] || { t: '#e3b896', h: '#2a1b12' }, k1 = k[0], k2 = k[1], tc = Math.abs(figLum(k2) - figLum(k1)) > .35 ? k2 : (figLum(k1) > .55 ? '#141a26' : '#ffffff');
+    return { shirt: k1, shorts: k1, socks: k1, base: k1, trim: k2, skin: v.t, hair: v.h, num: (SHIRT[p.pos] || [10])[0], tc: tc, k1: k1 };
+  }
+  function figPaint(p) {
+    var cv = document.querySelector('.pc3 canvas.trcv'); if (!cv || +cv.dataset.p !== p.id) return;
+    figLoad().then(function () { var cv2 = document.querySelector('.pc3 canvas.trcv'); if (!cv2 || +cv2.dataset.p !== p.id) return; cv2.width = FIG.W; cv2.height = FIG.H; var x = cv2.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(figBuild(figOpts(p)), 0, 0); cv2.classList.add('on'); }, function () { cv.remove(); });
+  }
+  function trainSection(p, mine) {
+    var c = myClub(), shy = !!(p.pros && p.club < 0), can = mine && !shy && G.canTrain(p, c.id), at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, pts = Math.floor(p.ypt || 0), o = figOpts(p);
+    var cap = G.rarCap(p), r = G.rarOf(p), known = rarI(p) >= 0, atQ = p.ca >= Math.min(p.pa, cap, G.escCap(p)), atP = p.pa >= cap, qv = Math.round(p.ca / 2), pv = Math.round(p.pa / 2), cv = Math.round(cap / 2), pc = function (v) { return Math.max(0, Math.min(100, v)) + '%'; };
+    var cq = G.ytrainCost(p, 'q'), cp = G.ytrainCost(p, 'p'), yng = p.age <= 23;
+    var why = function (atMax, txtMax, cost) { return !can ? 'Só podes treinar jogadores do teu plantel.' : atMax ? txtMax : pts < cost ? 'Faltam ' + (cost - pts) + ' pontos.' : ''; };
+    var card = function (ic, t, val, lim, barHtml, note, k, gain, cost, dis, tip, on) {
+      return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small></div>' +
+        '<button class="trb" data-act="ytrain" data-k="' + k + '" data-p="' + p.id + '" data-tab="trn"' + (dis ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><b>' + (dis ? '🔒 Treinar' : '▲ Treinar') + '</b><small>' + gain + ' · ' + cost + ' pts</small></button></div>';
+    };
+    var qBar = '<div class="trbr"><u class="tq" style="width:' + pc(qv) + '"></u><u class="tp" style="left:' + pc(qv) + ';width:' + pc(Math.max(0, pv - qv)) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
+    var pBar = '<div class="trbr"><u class="tp2" style="width:' + pc(pv) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
+    var tq = why(atQ, atQ && p.ca >= cap ? 'Chegou ao teto da raridade.' : 'Já chegou ao potencial: faz primeiro o treino de potencial.', cq), tp = why(atP || !yng, !yng ? 'O treino de potencial só funciona até aos 23 anos.' : 'O potencial já está no teto da raridade.', cp);
+    var h = '<section class="s5" style="--ka:' + shade(o.k1, -.55) + ';--kb:' + o.k1 + ';--kd:' + shade(o.k1, -.35) + '"><div class="trn"><div class="trl">' +
+      '<div class="trhd"><h3>🏋️ Treino</h3><div class="trpts" title="Pontos de evolução deste jogador">Pontos <b>' + pts + '</b></div></div>' +
+      card('💪', 'Qualidade', qv, ' / ' + (atQ ? qv : Math.min(pv, known ? cv : pv)), qBar, 'O treino intensivo sobe a qualidade, até ao potencial (' + pv + ').', 'q', '+1,5', cq, !can || atQ || pts < cq, tq, can && !atQ && pts >= cq) +
+      card('🚀', 'Potencial', pv, known ? ' / ' + cv : '', pBar, yng ? 'Abre espaço para a qualidade crescer mais' + (known ? ' (teto ' + G.RAR[r].n + ' ' + cv + ').' : '.') : 'Só até aos 23 anos.', 'p', '+2,5', cp, !can || atP || !yng || pts < cp, tp, can && !atP && yng && pts >= cp) +
+      '<div class="trat"><h4>Atributos</h4><div class="trag">' + (shy ? '<p class="dim">Escondidos até contratares o jovem.</p>' : labels.map(function (l, i) { return attrBar(l, at[i]); }).join('')) + '</div></div>' +
+      '</div><div class="trr"><div class="trglow"></div><div class="trfw"><canvas class="trcv" data-p="' + p.id + '" width="613" height="805" role="img" aria-label="Figura de ' + esc(G.fullName(p)) + '"></canvas></div>' +
+      '<div class="trtag"><span>Treinos feitos <b>' + (p.ytr || 0) + '</b></span><span>Cada treino custa mais 20%</span></div></div></section>';
+    return h;
+  }
   function openPlayer(pid, tab) {
     var p = S().players[pid]; if (!p) { toast('Este jogador já não existe.', 1); return; } tab = tab || 'sum'; // v163: a poda de livres apaga jogadores; links antigos avisam em vez de não fazer nada
     var h = H(), c = myClub(), mine = p.club === c.id, lout = p.own === c.id && p.club >= 0 && p.club !== c.id, at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, D = G.detail(p), cl = p.club >= 0 ? club(p.club) : null;
     var shy = !!(p.pros && p.club < 0), ql = q(p), ringCol = shy ? '#8a96a0' : ql >= 75 ? '#7fe39a' : ql >= 55 ? '#d9b865' : ql >= 40 ? '#e0903a' : '#e8705a';
-    var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Carreira'], ['mgt', 'Gestão']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Carreira'], ['mgt', 'Gestão'], ['trn', 'Treino']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var chips = (p.sus > 0 ? '<span class="st bad">🟥 ' + esc(p.susWhy || 'Suspenso') + ' · ainda falha ' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + '</span>' : '') + (p.inj ? '<span class="st bad">🚑 ' + esc(p.injT || 'Lesionado') + ' · ' + p.inj + ' sem.</span>' : '') + (p.rust > 0 ? '<span class="st">🐢 Sem ritmo ' + p.rust + ' sem.</span>' : '') + (p.call === S().week ? '<span class="st">✈️ Seleção</span>' : '') + (p.unrest ? '<span class="st bad">😠 Descontente</span>' : '') + (function () { var ag = G.agentOf(p); return '<span class="st" title="Agente">🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível') + '</span>'; })() + (p.sus ? '<span class="st bad">🟥 Castigado</span>' : '') + (p.trial ? '<span class="st">🧪 À experiência</span>' : '') + (p.listed ? '<span class="st">✱ Na lista</span>' : '') + (p.club === c.id && G.sellLock(p) ? '<span class="st" title="Contratado há menos de um ano: ainda não pode ser vendido">🔒 Venda bloqueada ' + G.sellLock(p) + ' sem.</span>' : '') + (p.yth && p.club >= 0 ? '<span class="st" title="' + G.escFmt(G.escOf(p)).t + '">' + G.ESC[G.escOf(p)].n + ' · F' + G.escFmt(G.escOf(p)).n + '</span>' : '') + (p.own >= 0 && p.own !== p.club ? '<span class="st">Emprestado</span>' : '');
     var hist = (p.hist || []).slice(-5).reverse();
     var html = '<div class="ov" data-act="closeov"><div class="modal pc3 rr' + rarI(p) + (p.ca >= 189 && !shy ? ' fire' : '') + '" data-tab="' + tab + '" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
       '<header class="pch"><span class="avw">' + avFor(p, 72) + '</span>' + ovrRing(shy ? '?' : ql, ringCol) + '<div class="pid"><div class="pnm"><span class="pnt">' + esc(G.fullName(p)) + '</span>' + (mine || lout ? '<button class="pen" data-act="pname" data-p="' + p.id + '" title="Mudar o nome" aria-label="Mudar o nome de ' + esc(G.fullName(p)) + '">✏️</button>' : '') + '</div><div class="psub">' + posTag(p.pos) + (rarI(p) < 0 ? (p.rq && p.club === H().club && !U.wtRO ? '<button class="rarb rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 Descobrir raridade</button>' : (rvWait(p) && !U.wtRO ? '<button class="rarb rq rvw" data-act="rvwhy" data-p="' + p.id + '" title="' + esc(rvNeed(p).txt) + '">🔒 Raridade · ' + rvNeed(p).short + '</button>' : '<span class="rarb rq" title="Joga, observa ou espera que cresça para descobrir">Raridade por descobrir</span>')) : '<span class="rarb r' + rarI(p) + '">' + G.RAR[rarI(p)].n + '</span>') + ' <span title="' + esc(G.dobStr(p) ? 'Nasceu a ' + G.dobStr(p) : '') + '">' + p.age + ' anos</span><span>' + flag(p.nat) + '</span>' + (cl ? '<span class="pcl">' + cnC(cl, 16) + '</span>' : '<span class="st">Sem clube</span>') + '</div>' + talHtml(p, mine) + '<div class="chs">' + chips + '</div></div>' +
-      '<div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + (shy ? '?' : money(p.val)) + '</b></div></div></div></header>' + tabs +
+      '<button class="ptrb" data-act="ptab" data-p="' + pid + '" data-tab="' + (tab === 'trn' ? 'sum' : 'trn') + '">' + (tab === 'trn' ? '← Ficha' : '🏋️ Treino') + '</button><div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + (shy ? '?' : money(p.val)) + '</b></div></div></div></header>' + tabs +
       '<div class="pbody">' +
       '<section class="s1"><h4>Perfil de jogo</h4>' + (shy ? '<p class="dim">A qualidade e os atributos só se veem depois de contratar o jovem.</p>' : radarSVG(at, labels)) +
         '<div class="kv3"><div class="wide2 kvn"><small>Nacionalidade</small><b>' + flagH(p.nat) + ' ' + esc((G.NAT_PT && G.NAT_PT[p.nat]) || p.nat) + '</b></div>' + bdayCell(p) + '<div><small>Salário</small><b>' + (shy ? '?' : money(p.wage) + '/sem') + '</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
@@ -3999,9 +4072,9 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<section class="s3"><h4>Esta época</h4><div class="tiles"><div><b>' + p.ap + '</b><small>Jogos</small></div><div><b>' + p.g + '</b><small>Golos</small></div><div><b>' + p.as + '</b><small>Assist.</small></div><div><b>' + (p.ap ? (p.rt / p.ap).toFixed(2) : '—') + '</b><small>Nota</small></div></div>' +
         '<div class="tiles t2"><div><b>' + (p.mv || 0) + '</b><small>Homem do jogo</small></div><div><b>' + (p.yc || 0) + '/' + (p.rd || 0) + '</b><small>🟨/🟥</small></div><div><b>' + (p.tg || 0) + '</b><small>Golos carreira</small></div></div>' +
         ((p.aw || []).length ? '<h4 style="margin-top:10px">Prémios</h4><div class="trs">' + p.aw.slice().reverse().map(function (a) { return '<span class="trait">🏆 ' + esc(a.t) + ' ' + a.s + '/' + String(a.s + 1).slice(2) + '</span>'; }).join('') + '</div>' : '') +
-        '<h4 style="margin-top:10px">Carreira</h4>' + (hist.length ? '<table class="hs"><tr><th>Época</th><th>Clube</th><th class="n">J</th><th class="n">G</th></tr>' + hist.map(function (x) { return '<tr><td>' + x.s + '/' + String(x.s + 1).slice(2) + '</td><td>' + esc(x.c) + '</td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ainda sem histórico de épocas.</p>') + loanSheet(p, lout) + ((mine || lout) && ((p.ypl || []).length || p.ypt) ? '<h4 style="margin-top:10px">Pontos de evolução · <span class="acc">' + Math.floor(p.ypt || 0) + '</span> disponíveis</h4>' + ((p.ypl || []).length ? '<table class="hs ypl"><tr><th>Quando</th><th>Origem</th><th class="n">Pontos</th></tr>' + p.ypl.slice(0, 12).map(function (x) { return '<tr><td>' + G.weekDate(x.s, x.w) + '</td><td>' + yplSrc(x.t) + '</td><td class="n"><b class="win">+' + x.v.toFixed(1) + '</b></td></tr>'; }).join('') + '</table>' : '') : '') + '</section>' + mgtSection(p, mine, lout) + '</div>' +
+        '<h4 style="margin-top:10px">Carreira</h4>' + (hist.length ? '<table class="hs"><tr><th>Época</th><th>Clube</th><th class="n">J</th><th class="n">G</th></tr>' + hist.map(function (x) { return '<tr><td>' + x.s + '/' + String(x.s + 1).slice(2) + '</td><td>' + esc(x.c) + '</td><td class="n">' + x.ap + '</td><td class="n">' + x.g + '</td></tr>'; }).join('') + '</table>' : '<p class="dim">Ainda sem histórico de épocas.</p>') + loanSheet(p, lout) + ((mine || lout) && ((p.ypl || []).length || p.ypt) ? '<h4 style="margin-top:10px">Pontos de evolução · <span class="acc">' + Math.floor(p.ypt || 0) + '</span> disponíveis</h4>' + ((p.ypl || []).length ? '<table class="hs ypl"><tr><th>Quando</th><th>Origem</th><th class="n">Pontos</th></tr>' + p.ypl.slice(0, 12).map(function (x) { return '<tr><td>' + G.weekDate(x.s, x.w) + '</td><td>' + yplSrc(x.t) + '</td><td class="n"><b class="win">+' + x.v.toFixed(1) + '</b></td></tr>'; }).join('') + '</table>' : '') : '') + '</section>' + mgtSection(p, mine, lout) + trainSection(p, mine) + '</div>' +
       '<footer class="pact" id="pact">' + playerActions(p) + '</footer></div></div>';
-    closeOv(); document.body.insertAdjacentHTML('beforeend', html);
+    closeOv(); document.body.insertAdjacentHTML('beforeend', html); figPaint(p);
     if (U.wtRO) document.querySelectorAll('.ov .pc3 [data-act]').forEach(function (e) { if (!/^(closeov|ptab)$/.test(e.dataset.act)) { if (e.tagName === 'BUTTON') e.remove(); else e.removeAttribute('data-act'); } }); // v57: ficha só de consulta no torneio de espera (não é a tua vez)
   }
   // v73: empréstimo na ficha: jogos, G/A, nota e pontos de evolução ganhos no clube onde está, últimos jogos e empréstimos anteriores
@@ -7668,7 +7741,7 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'stfhire': (function () { var r = G.stfHire(S().turn, d.r, +d.i); toast(r.txt, !r.ok); if (r.ok) { U.stfRole = null; autosaveSoon(); } render(); })(); break;
       case 'stffire': ask('Despedir o ' + G.STAFF_ROLES[d.r].n.toLowerCase() + '? Pagas 10 semanas de salário.', 'Despedir', function () { toast(G.stfFire(S().turn, d.r).txt); autosaveSoon(); render(); }); break;
       case 'bask': (function () { var r = G.boardAsk(S().turn, d.k); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
-      case 'ytrain': (function () { var r = G.youthTrain(S().turn, +d.p, d.k); toast(r.txt, !r.ok); autosaveSoon(); if (r.ok) { var p = S().players[+d.p]; closeOv(); openPlayer(p.id); render(); } })(); break;
+      case 'ytrain': (function () { var r = G.youthTrain(S().turn, +d.p, d.k); toast(r.txt, !r.ok); autosaveSoon(); if (r.ok) { var p = S().players[+d.p]; closeOv(); openPlayer(p.id, d.tab); render(); } })(); break;
       case 'scsend': (function () { var i = +d.i, r = G.scoutSend(S().turn, i, $('#scc' + i).value, $('#scf' + i).value); if (!$('#scc' + i).value) return toast('Escolhe uma cidade.', true); toast(r.txt, !r.ok); autosaveSoon(); render(); })(); break;
       case 'screcall': (function () { toast(G.scoutRecall(S().turn, +d.i).txt); autosaveSoon(); render(); })(); break;
       case 'prosign': (function () {

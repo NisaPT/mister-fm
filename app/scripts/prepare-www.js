@@ -14,6 +14,9 @@ fs.readdirSync(path.join(root, 'golo')).filter((f) => /\.webp$/.test(f)).forEach
 // v317: cosméticos dos cofres (contornos de símbolo e molduras de jogador) em cosmeticos/*.webp
 fs.mkdirSync(path.join(www, 'cosmeticos'), { recursive: true });
 fs.readdirSync(path.join(root, 'cosmeticos')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'cosmeticos', f), path.join(www, 'cosmeticos', f)));
+// v352: figura da aba Treino em figura/*.webp
+fs.mkdirSync(path.join(www, 'figura'), { recursive: true });
+fs.readdirSync(path.join(root, 'figura')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'figura', f), path.join(www, 'figura', f)));
 // v182: variante «v1 sem loja nem anúncios» (app/variante.json). O firebase-config.js do pacote recebe loja:false; o do site fica como está.
 const vr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'variante.json'), 'utf8'));
 fs.appendFileSync(path.join(www, 'firebase-config.js'), '\nwindow.MISTER_FIREBASE.loja = ' + (vr.loja === true) + '; // app/variante.json (v203: omitido ou false = sem loja nem anúncios)\n'); console.log('variante: ' + (vr.loja === true ? 'COM loja' : 'SEM loja nem anúncios'));
