@@ -42,6 +42,8 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 | Fotografia de perfil | Lida da conta Google para o avatar | Funcionalidade | Não | Sim |
 | **Identificadores de dispositivo ou outros** (Firebase installation ID, guardado só como hash 12 meses) | Sim, com conta, no bónus de boas-vindas (v161) | Prevenção de fraude e abuso | Não (prestador de serviços: Firebase) | Sim (só com conta) |
 | Conteúdo gerado pelo utilizador / dados do jogo (jogos gravados na nuvem, nome de treinador, salas) | Sim, com conta | Funcionalidade (gravação na nuvem, jogo online) | Não | Sim |
+| **Registos de falhas / diagnóstico** (registo de erros v371: mensagem, ficheiro e linha, pilha até 600 caracteres, versão, ecrã, tamanho da janela; uid da conta só no id do documento, para o limite de 5 por dia) | Sim, com conta | Análise (corrigir falhas), funcionalidade | Não (prestador de serviços: Firebase) | Sim. Guardado 30 dias e apagado ao apagar a conta. Escolher «Registos de falhas» e «Diagnóstico»; sem nome, email nem save |
+| Interações na app (clube, nome de treinador e data da última visita, visíveis a outros jogadores no Modo Online) | Sim, com conta | Funcionalidade | Não | Sim |
 | Localização, contactos, ficheiros, fotos, áudio, histórico de pesquisa, **dados de cartão e histórico de compras**, **ID de publicidade** | **Não** | | | |
 
 - **Opcional:** em todas as linhas com conta, marca «Os utilizadores podem optar por não fornecer estes dados» (o jogo funciona sem conta, só neste aparelho).
@@ -49,7 +51,7 @@ A Google pede que declares o que a app (incluindo o Firebase) recolhe. Proposta,
 - **Pedido de eliminação:** Sim (dentro da app, em *Opções → Conta → Apagar conta*, e por `apagar-conta.html`). Ao apagar, apaga-se a conta e os jogos da nuvem; fica só o hash do aparelho até 12 meses (limite de 2 contas por instalação). Diz isto na política e não declares «dados apagados na totalidade» sem confirmar.
 - O Firebase (Google) trata os dados em nome do Mister: *prestador de serviços*, **não** conta como "partilha". Confirma na ajuda da Play Console ("Dados do utilizador").
 - Avisos push: `vapidKey` vazia, **não está ativo**. Se ativares, passa a recolher o token FCM e tens de atualizar esta declaração e a política.
-- Não há Firebase Analytics nem Crashlytics: se um dia os acrescentares, atualiza a declaração.
+- Não há Firebase Analytics nem Crashlytics (o registo de erros é nosso, na coleção «erros» do Firestore, e está declarado acima): se um dia acrescentares analítica, atualiza a declaração.
 - **Anúncios e compras (só versão futura):** se ligares `loja:true`, voltam as linhas do AdMob (ID de publicidade e dados do SDK, **partilhados**, finalidade «Publicidade ou marketing») e do histórico de compras, e a ficha passa a «Contém anúncios» e «Compras na app».
 - **Antes de enviar o `.aab` (risco de rejeição):** abre o `AndroidManifest.xml` final (Play Console → Qualidade → Android vitals, ou `bundletool dump manifest`) e confirma que **não** há `com.google.android.gms.permission.AD_ID` nem `APPLICATION_ID` do AdMob. Se houver, a declaração «sem anúncios/ID de publicidade» não bate com o pacote.
 
