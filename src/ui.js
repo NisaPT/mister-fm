@@ -1,4 +1,4 @@
-var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v347'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -5606,6 +5606,26 @@ var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     try { localStorage.setItem(ontKey(T.tipo), JSON.stringify({ form: c.tac.form, ment: c.tac.ment, ins: c.tac.ins, xi: c.tac.xi, subs: c.tac.subs })); } catch (e) { }
     var tipo = T.tipo; torEnd(); U.tab = 'online'; onlAct(tipo, 'team', null, r);
   }
+  // v347: Rank de pontos dos torneios online (aba «Rank»): top 50 + a minha posição, listas «Mês» e «Sempre». Tudo vem do servidor (tojRank); o telemóvel só lê.
+  function onlRank(force) {
+    var api = onlApi(); if (!api || !api.tojRank) return; var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; ONL.rk = ONL.rk || {};
+    var c = ONL.rk[L]; if (c && c.busy) return; if (!force && c && (Date.now() - c.t < 60000 || (c.err && Date.now() - c.t < 20000))) return;
+    c = ONL.rk[L] = Object.assign({}, c || {}, { busy: true, t: Date.now() });
+    api.tojRank(L).then(function (r) { ONL.rk[L] = { t: Date.now(), r: r }; if (U.tab === 'online') render(); }, function (e) { ONL.rk[L] = { t: Date.now(), err: (e && e.message) || 'Não deu para ligar ao servidor.' }; if (U.tab === 'online') render(); });
+  }
+  function onlRankHTML() {
+    var L = U.onlRk === 'mes' ? 'mes' : 'sempre'; onlRank(false); var c = (ONL.rk || {})[L], r = c && c.r;
+    var bar = '<div class="rk-top"><h3>📈 Rank de pontos</h3><div class="onl-sec">' + [['sempre', '🏅 Sempre'], ['mes', '📅 Este mês']].map(function (x) { return '<button class="sm' + (L === x[0] ? ' pri' : '') + '" data-act="onlrk" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    var regras = '<details class="onl-t rk-reg"><summary>Como se ganham pontos</summary><ul><li><b>Jogos:</b> vitória 3, empate 1, derrota 0.</li><li><b>Hat-tricks:</b> 2 por hat-trick e 2 por 3 assistências de um jogador.</li><li><b>Títulos:</b> taça 50 (finalista vencido 20); campeonato 100, 50 e 25 até ao 3.º lugar.</li><li><b>Melhores do torneio:</b> marcador, assistente e mais vezes homem do jogo, 10 cada (mínimo 2 na taça e 4 no campeonato).</li><li><b>Limites:</b> máximo por dia e por adversário; os prémios do fim precisam de 5 treinadores reais na taça e 8 no campeonato, com teto de 300 pontos por mês.</li><li>Entras na lista com 5 jogos e 24 h de rank.</li></ul></details>';
+    if (!c || c.busy && !r) return '<div class="panel rk-p">' + bar + '<p class="onl-t rk-min">A carregar…</p></div>';
+    if (!r) return '<div class="panel rk-p">' + bar + '<p class="onl-t rk-min">📡 Sem ligação ao servidor. ' + esc(c.err || '') + '</p><button class="pri" data-act="onlrk" data-s="' + L + '">🔄 Tentar de novo</button></div>';
+    var eu = r.eu, h = '<div class="panel rk-p">' + bar;
+    if (eu) h += '<div class="rk-me' + (eu.pos ? '' : ' out') + '"><span class="rk-pos">' + (eu.pos ? '#' + eu.pos : 'Fora da lista') + '</span><span class="rk-mt">' + (eu.pos ? '' : (eu.faltam ? 'faltam ' + eu.faltam + ' jogos · ' : 'aparece 24 h depois do 1.º ponto · ')) + '<b>' + eu.pts + '</b> pts · ' + eu.v + 'V ' + eu.e + 'E ' + eu.d + 'D</span></div>';
+    if (!r.top.length) return h + '<p class="onl-t rk-min">' + (eu ? 'Ainda ninguém tem jogos suficientes para aparecer.' : 'Ainda não há pontos. Joga um torneio online para abrires o rank.') + '</p>' + (eu ? '' : '<button class="pri" data-act="onlsub" data-s="taca">🏆 Ir para a Taça diária</button>') + regras + '</div>';
+    var medal = ['🥇', '🥈', '🥉'];
+    h += '<div class="tbl-wrap rk-w"><table class="rk"><thead><tr><th>#</th><th>Clube</th><th class="n">Pts</th><th class="n">J</th><th class="n">V-E-D</th><th class="n" title="Torneios ganhos">Títulos</th></tr></thead><tbody>' + r.top.map(function (x) { return '<tr' + (x.eu ? ' class="me"' : '') + '><td>' + (medal[x.pos - 1] || x.pos) + '</td><td class="rk-n">' + esc(x.clube) + (x.eu ? ' <small>(tu)</small>' : '') + '</td><td class="n"><b>' + x.pts + '</b></td><td class="n">' + x.j + '</td><td class="n">' + x.v + '-' + x.e + '-' + x.d + '</td><td class="n">' + (x.tit || '–') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return h + regras + '</div>';
+  }
   function onlJogos(r) {
     var rows = [];
     (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j) { if (j.meu) rows.push('<div class="ln"><span class="chip">R' + (i + 1) + '</span><span class="grow">' + esc(j.c) + ' <b>' + j.g[0] + '–' + j.g[1] + '</b> ' + esc(j.f) + (j.pen ? ' <small class="dim">(pen.)</small>' : '') + '</span></div>'); }); });
@@ -5710,11 +5730,11 @@ var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var cards = [['🏆', 'Taça diária', '<span class="chip">32 equipas</span> <span class="chip">5 dias</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever na taça', 'taca'], ['🥇', 'Campeonato paralelo', '<span class="chip">8 equipas</span> <span class="chip">14 jogos</span> <span class="chip">21:00</span> <span class="chip">Grátis</span>', 'Inscrever no campeonato', 'camp']];
     var bb, prem = ONL.st && ONL.st.premios && ONL.st.premios.length ? '<div class="panel"><h3>📡 Os teus resultados online</h3>' + ONL.st.premios.map(function (x) { return '<div class="ln"><span>' + (x.titulo ? '🏆' : '🎖️') + '</span><span class="grow"><b>' + (x.tipo === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b> · ' + esc(x.clube || '') + '<br><small class="dim">' + (x.titulo ? 'Campeão' : x.lugar ? x.lugar + 'º lugar' : x.eliminadoNa ? 'Eliminado na ronda ' + x.eliminadoNa : 'Concluído') + ' · escalão ' + esc(x.esc) + '</small></span></div>'; }).join('') + '</div>' : '';
     m.innerHTML = (open ? '' : '<div class="panel"><p>🔒 Os torneios online abrem no <b>nível ' + ONL_LV + '</b> de treinador. Estás no nível <b>' + lv + '</b>.</p></div>') +
-      '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>' +
+      (open && U.onlSub === 'rank' ? '' : '<div class="panel"><p class="onl-t">A tua equipa: <b>' + esc(myClub().name) + '</b> · força <b>' + Math.round(eq.media) + '</b> · escalão <b>' + eq.esc[0] + '</b> (' + eq.esc[2] + ')' + (ONL.err && open ? '<br><b>' + esc(ONL.err) + '</b>' : '') + '</p></div>') +
       (function () { // v324: uma aba por torneio (Taça diária | Campeonato paralelo | Resultados) em vez de tudo empilhado
-        var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]);
+        var tb = cards.map(function (c) { return [c[4], c[1], c[0], 0]; }); if (prem) tb.push(['res', 'Resultados', '🎖️', 0]); if (open) tb.push(['rank', 'Rank', '📈', 0]);
         var cur = subTab('onlSub', 'taca', tb);
-        var body = cur === 'res' ? prem : cards.filter(function (c) { return c[4] === cur; }).map(function (c) {
+        var body = cur === 'rank' ? onlRankHTML() : cur === 'res' ? prem : cards.filter(function (c) { return c[4] === cur; }).map(function (c) {
           var r = ONL.st && ONL.st.tipos && ONL.st.tipos[c[4]];
           return '<div class="panel onl-card"><h3>' + c[0] + ' ' + c[1] + '</h3><p class="onl-t">' + c[2] + '</p>' + (bb = btn(c[3], c[4]))[0] + '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">' + bb[1] + '</div></div>' +
             (open && r && r.estado === 'a-decorrer' ? '<div class="panel" id="onl-det-' + c[4] + '"><h3>' + c[0] + ' ' + c[1] + (ONL.fresh && ONL.fresh[c[4]] ? ' <span class="chip win">🆕 ' + ONL_MOT[ONL.fresh[c[4]]][1] + '</span>' : '') + '</h3>' + onlDetalhe(c[4], r) + '</div>' : '');
@@ -7453,6 +7473,7 @@ var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'ysub': U.ySub = d.s; render(); break;
       case 'csub': U.cSub = d.s; render(); break;
       case 'onlsub': U.onlSub = d.s; render(); break;
+      case 'onlrk': U.onlRk = d.s; onlRank(true); render(); break; // v347
       case 'bsub': if (d.s === 'fin') gotoTab('acc'); else { U.bSub = d.s; if (U.tab === 'acc') gotoTab('board'); else render(); } break;
       case 'sqsub': U.sqSub = d.s; render(); break;
       case 'tacsub': U.tacSub = d.s; render(); break;
