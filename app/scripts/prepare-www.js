@@ -20,6 +20,9 @@ fs.readdirSync(path.join(root, 'medalhas')).filter((f) => /\.(webp|png)$/.test(f
 // v360: Bolas do tempo em bolas/*.webp
 fs.mkdirSync(path.join(www, 'bolas'), { recursive: true });
 fs.readdirSync(path.join(root, 'bolas')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'bolas', f), path.join(www, 'bolas', f)));
+// v380: retratos dos jogadores em retratos/*.webp
+fs.mkdirSync(path.join(www, 'retratos'), { recursive: true });
+fs.readdirSync(path.join(root, 'retratos')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'retratos', f), path.join(www, 'retratos', f)));
 // v352: figura da aba Treino em figura/*.webp
 fs.mkdirSync(path.join(www, 'figura'), { recursive: true });
 fs.readdirSync(path.join(root, 'figura')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'figura', f), path.join(www, 'figura', f)));
