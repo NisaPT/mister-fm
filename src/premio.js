@@ -1,7 +1,7 @@
 /* v355: PremioFx. Uma só animação para abrir cofres, cumprir missões e sair prémios de eventos.
    PremioFx.show({ kind:'cofre'|'missao'|'premio', titulo, sub, itens:[{ic|img, nome, val, rar(0-3), tag}], cofre:'<svg…>' (evVault), onend, sfx(nome) }) */
 var PremioFx = (function () {
-  var RN = ['Comum', 'Raro', 'Épico', 'Lendário'];
+  var RN = ['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function seal(kind) { // selo dourado (missão) ou estrela roxa (prémio)
     var c1 = kind === 'missao' ? '#fff1bf' : '#ecd9ff', c2 = kind === 'missao' ? '#e9a62a' : '#a05ef2', c3 = kind === 'missao' ? '#7a4d0a' : '#3b1a6b';
@@ -19,7 +19,7 @@ var PremioFx = (function () {
     el.setAttribute('aria-label', (o.titulo || 'Prémio') + (its.length ? ': ' + its.map(function (x) { return (x.val ? x.val + ' ' : '') + x.nome; }).join(', ') : ''));
     el.innerHTML = '<div class="pfx-rays"></div><div class="pfx-glow"></div><div class="pfx-ring"></div><div class="pfx-ring b"></div><div class="pfx-flash"></div>' +
       '<button class="pfx-skip" type="button">Saltar</button>' +
-      '<div class="pfx-hero">' + (kind === 'cofre' && o.cofre ? o.cofre : seal(kind)) + '</div>' +
+      '<div class="pfx-hero">' + (kind === 'cofre' && o.cofre ? o.cofre : o.heroImg ? '<img class="pfx-seal pfx-medal" alt="" src="' + esc(o.heroImg) + '">' : seal(kind)) + '</div>' +
       '<h2 class="pfx-t">' + esc(o.titulo || 'Prémio!') + '</h2>' + (o.sub ? '<p class="pfx-s">' + esc(o.sub) + '</p>' : '') +
       '<div class="pfx-its">' + its.map(function (x, i) {
         var r = x.rar | 0, vis = x.img ? '<img src="' + esc(x.img) + '" alt="">' : esc(x.ic || '🎁');
