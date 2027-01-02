@@ -33,15 +33,26 @@ test('penáltis nas taças: ganhar conta vitória, perder conta derrota', () => 
   const X = mk(); jogo(X, { gf: 1, ga: 1, ko: true, pw: X.c.id }); assert.strictEqual(L(X).w.v, 3);
   jogo(X, { gf: 1, ga: 1, ko: true, pw: 9 }); assert.strictEqual(L(X).w.v, 2);
 });
-test('degrau paga uma só vez, mesmo descendo e voltando a subir', () => {
-  const X = mk(), pend = () => X.h.pz.q.length;
+test('degrau alcançado não paga sozinho; receber paga uma só vez, mesmo descendo e voltando a subir', () => {
+  const X = mk(), pend = () => X.h.pz ? X.h.pz.q.length : 0;
   for (let i = 0; i < 5; i++) jogo(X, { gf: 1 }); // 15 pontos -> degrau 15 = XP (sem caixa)
-  assert.strictEqual(L(X).w.p, 1); const xp = X.h.xp;
-  jogo(X, { ga: 1 }); jogo(X, { gf: 1 }); jogo(X, { gf: 1 }); // desce e volta a passar os 15
+  assert.strictEqual(L(X).w.p, 1); assert.strictEqual(L(X).w.c, 0); const xp0 = X.h.xp || 0; assert.strictEqual(xp0, 0);
+  let r = X.G.trClaim(X.h, 'w'); assert.ok(r.ok && r.xp === 5 && !r.box); const xp = X.h.xp; assert.strictEqual(xp, 5);
+  assert.strictEqual(X.G.trClaim(X.h, 'w').ok, false); assert.strictEqual(X.h.xp, xp); // duplo toque não paga outra vez
+  jogo(X, { ga: 1 }); jogo(X, { gf: 1 }); jogo(X, { gf: 1 });
   assert.strictEqual(L(X).w.p, 1); assert.strictEqual(X.h.xp, xp);
   for (let i = 0; i < 7; i++) jogo(X, { gf: 1 }); // passa os 40 = caixa
-  assert.strictEqual(L(X).w.p, 2); const n = pend(); assert.ok(n >= 1);
-  jogo(X, { ga: 1 }); jogo(X, { gf: 1 }); assert.strictEqual(pend(), n);
+  assert.strictEqual(L(X).w.p, 2); assert.strictEqual(pend(), 0); // ainda por receber
+  r = X.G.trClaim(X.h, 'w'); assert.ok(r.ok && r.box); const n = pend(); assert.strictEqual(n, 1);
+  jogo(X, { ga: 1 }); jogo(X, { gf: 1 }); assert.strictEqual(pend(), n); assert.strictEqual(X.G.trClaim(X.h, 'w').ok, false);
+});
+test('saves antigos com degraus já pagos ficam como recebidos', () => {
+  const X = mk(); X.h.tr = { w: { v: 50, p: 2 } }; const t = L(X); assert.strictEqual(t.w.c, 2); assert.strictEqual(X.G.trClaim(X.h, 'w').ok, false);
+});
+test('vários degraus por receber pagam-se por ordem', () => {
+  const X = mk(); X.h.tr = { w: { v: 0, p: 0 } }; for (let i = 0; i < 27; i++) jogo(X, { gf: 1 }); // 81 pontos -> degraus 15, 40, 80
+  assert.strictEqual(L(X).w.p, 3); assert.strictEqual(L(X).w.c, 0);
+  assert.strictEqual(X.G.trClaim(X.h, 'w').i, 0); assert.strictEqual(X.G.trClaim(X.h, 'w').i, 1); assert.strictEqual(X.G.trClaim(X.h, 'w').i, 2); assert.strictEqual(X.G.trClaim(X.h, 'w').ok, false);
 });
 test('saves antigos (sem h.tr) abrem e começam a zero', () => {
   const X = mk(); delete X.h.tr; const t = L(X); assert.deepStrictEqual([t.w.v, t.g.v, t.a.v], [0, 0, 0]); assert.strictEqual(t.w.next, 15);
@@ -56,5 +67,5 @@ test('só os degraus 2 e 4 dão caixa; dados estragados são corrigidos; barra a
   const X = mk(); X.h.tr = { w: { v: -5.7, p: 99 }, g: { v: 'x', p: -2 } }; const t = L(X);
   assert.strictEqual(t.w.v, 0); assert.strictEqual(t.w.p, 6); assert.strictEqual(t.g.v, 0); assert.strictEqual(t.g.p, 0);
   X.h.tr.w = { v: 10, p: 2 }; assert.strictEqual(L(X).w.pct, 0);
-  const Y = mk(); for (let i = 0; i < 200; i++) jogo(Y, { gf: 2 }); assert.strictEqual(Y.h.pz.q.length, 6);
+  const Y = mk(); for (let i = 0; i < 200; i++) jogo(Y, { gf: 2 }); while (Y.G.trClaim(Y.h, 'w').ok || Y.G.trClaim(Y.h, 'g').ok || Y.G.trClaim(Y.h, 'a').ok); assert.strictEqual(Y.h.pz.q.length, 6);
 });

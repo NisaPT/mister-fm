@@ -5,6 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 361, n: [['🎁', 'Recebe os prémios dos Trilhos', 'Quando chegas a um marco do trilho, ele fica a brilhar. Carrega nele (calendário 🎁, aba Trilhos) para receber o prémio com a animação. Depois de recebido fica marcado com ✔.']] },
   { v: 359, n: [['🔥', 'Login diário com dinheiro', 'Entra todos os dias e ganha: 25 000 €, 50 000 €, 100 000 €, 150 000 €, 200 000 €, 250 000 € e, ao 7.º dia, 15 moedas Mister. Depois recomeça. Já está ativo no botão 🎁 (jogo a solo, com a tua conta Google).']] },
   { v: 358, n: [['🎖️', 'Bónus nos contornos, selos e molduras', 'Os contornos do símbolo, os selos do mês e as molduras de jogador passam a dar bónus no jogo: mais bilheteira e prémios, menos custos, mais ataque em casa e defesa fora, e jogadores que valem mais. Cada item mostra o seu bónus. Não conta nos torneios online.'], ['↩', 'Retirar selos', 'Os selos e cores do mês já têm o botão «Retirar» no Inventário.']] },
   { v: 352, n: [['🏋️', 'Nova aba Treino', 'Na ficha de cada jogador há uma aba «Treino»: à esquerda as melhorias (qualidade e potencial) com os teus pontos, à direita a figura do jogador com as cores do clube, o número da camisola, a pele e o cabelo do retrato dele.']] },
