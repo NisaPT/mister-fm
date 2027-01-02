@@ -5,7 +5,7 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 363, n: [['🖼️', 'Bónus visível na ficha', 'Na ficha do jogador vês agora se ele tem moldura ou outros bónus ativos. Nos atributos, a parte que vem da moldura aparece a azul-claro no fim da barra, e há um resumo do bónus na aba Perfil.']] },
+  { v: 365, n: [['🖼️', 'Bónus visível na ficha', 'Na ficha do jogador vês agora se ele tem moldura ou outros bónus ativos. Nos atributos, a parte que vem da moldura aparece a azul-claro no fim da barra, e há um resumo do bónus na aba Perfil.']] },
   { v: 362, n: [['✔', 'Trilhos: recebido ou por receber', 'Nos Trilhos, o marco por receber diz «🎁 RECEBER» e brilha; o que já recebeste diz «✔ RECEBIDO» com um visto verde. Se carregares num marco já recebido ou ainda por alcançar, aparece uma mensagem a explicar.']] },
   { v: 361, n: [['🎁', 'Recebe os prémios dos Trilhos', 'Quando chegas a um marco do trilho, ele fica a brilhar. Carrega nele (calendário 🎁, aba Trilhos) para receber o prémio com a animação. Depois de recebido fica marcado com ✔.']] },
   { v: 359, n: [['🔥', 'Login diário com dinheiro', 'Entra todos os dias e ganha: 25 000 €, 50 000 €, 100 000 €, 150 000 €, 200 000 €, 250 000 € e, ao 7.º dia, 15 moedas Mister. Depois recomeça. Já está ativo no botão 🎁 (jogo a solo, com a tua conta Google).']] },
