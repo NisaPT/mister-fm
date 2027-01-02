@@ -3144,3 +3144,15 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .h-onl .nx-li small.tdy, .h-onl .nx-li .tdy { font-size: 13px; font-weight: 700; color: var(--text); }
 .h-onl .nx-li small { white-space: normal; }
 .h-onl .nx-li .chip { font-size: 11px; margin-left: 4px; vertical-align: middle; }
+
+/* v348: torneios online no Painel: logotipos dos clubes e fundo verde (ativo) / vermelho (eliminado) */
+.h-onl .onl-cr { display: inline-block; vertical-align: middle; margin-right: 4px; line-height: 0; }
+.h-onl .onl-cr svg { height: 20px; width: auto; }
+.h-onl .nx-li.onl-ok { background: rgba(34, 160, 80, .22); border-color: rgba(60, 200, 110, .55); }
+.h-onl .nx-li.onl-ko { background: rgba(200, 45, 45, .24); border-color: rgba(235, 80, 80, .55); }
+/* v349 (Diogo): etiquetas além da cor, nome do adversário sem partir */
+.h-onl .chip.onl-chip-ok { background: rgba(34, 160, 80, .35); color: #fff; font-weight: 800; }
+.h-onl .chip.onl-chip-ko { background: rgba(200, 45, 45, .55); color: #fff; font-weight: 800; margin-left: 0; }
+.h-onl .onl-nw { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.h-onl .onl-lc { display: block; }
+.h-onl .nx-li.onl-fim { background: rgba(255, 255, 255, .05); }
