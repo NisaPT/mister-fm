@@ -4075,7 +4075,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<div class="bcd' + (ok ? '' : ' off') + (cls ? ' ' + cls : '') + '"><i class="bci" aria-hidden="true">' + ic + '</i><div class="bcm"><div class="bch"><b>' + nm + '</b>' + (tag ? '<span class="bct">' + tag + '</span>' : '') + '</div><p>' + txt + '</p><div class="bcf">' + (st ? '<span class="bcs ' + (ok ? 'on' : 'no') + '">' + (ok ? '✔ ' : '✖ ') + st + '</span>' : '') + (dur || '') + '</div></div></div>';
   }
   function bonB(t) { return esc(t).replace(/([+−-]?\d+(?:,\d+)?%)/g, '<b class="bcv">$1</b>'); }
-  function bonDur(d) { return d == null ? '<span class="bcd2 inf">⏳ Sem prazo</span>' : d <= 0 ? '<span class="bcd2 zz">💤 Adormecido</span>' : '<span class="bcd2' + (d <= 30 ? ' low' : '') + '">⏳ Restam ' + cxMeses(d) + '</span>'; }
+  function bonDur(d) { return d == null ? '<span class="bcd2 inf">⏳ Sem prazo</span>' : '<span class="bcd2' + (d <= 30 ? ' low' : '') + '">⏳ Restam ' + cxMeses(d) + '</span>'; }
   function bonTab(p, mine) {
     var b = G.plBon(p), cl = [], jg = [], tl_ = [], sl = G.POS_PT[b && b.slot] || '';
     if (b) {
