@@ -41,7 +41,7 @@ Copia o resultado do `base64` para o segredo `MISTER_KEYSTORE_BASE64`. Guarda a 
 Precisa de Node 24, JDK 21 e Android SDK.
 ```bash
 cd app
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 npm run android:init
 # criar app/android/keystore.properties (ignorado pelo git) com:
 #   storeFile=/caminho/absoluto/mister-upload.keystore

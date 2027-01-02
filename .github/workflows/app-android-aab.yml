@@ -30,7 +30,7 @@ jobs:
           done
           exit $falta
       - name: Gerar o projeto Android (versão vem de APP_V em src/ui.js)
-        run: cd app && npm install --legacy-peer-deps && npm run android:init
+        run: cd app && npm ci --legacy-peer-deps && npm run android:init
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
       - name: Gerar o AAB assinado
@@ -49,7 +49,7 @@ jobs:
           set -e
           AAB=$(ls app/android/app/build/outputs/bundle/release/*.aab)
           ls -l "$AAB"
-          jarsigner -verify "$AAB" | head -3
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB sem assinatura válida"; exit 1; }
           curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
           echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
           M=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB")
@@ -63,7 +63,8 @@ jobs:
             n=$((n+1)); a=$(readelf -lW "$so" | awk '/LOAD/ {print $NF}' | sort -u | head -1)
             echo "$so alinhamento $a"; if [ "$((a))" -lt 16384 ]; then mau=1; fi
           done < <(find "$RUNNER_TEMP/aab" \( -path '*/arm64-v8a/*' -o -path '*/x86_64/*' \) -name '*.so')
-          echo "Bibliotecas nativas: $n"
+          echo "Bibliotecas nativas de 64 bits: $n"
+          if [ "$n" = 0 ]; then echo "::warning::Nenhuma .so encontrada: o alinhamento de 16 KB não foi testado; confirmar no relatório da Play Console"; fi
           if [ "$mau" = 1 ]; then echo "::error::Há bibliotecas nativas sem alinhamento de 16 KB"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
