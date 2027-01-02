@@ -10502,14 +10502,15 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v370'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
   var COLORS = ['#f2c94c', '#56ccf2', '#eb5757', '#6fcf97', '#bb6bd9', '#f2994a', '#2f80ed', '#ff8fab'];
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
+  window.MFM_OCUPADO = function () { return U.screen === 'match' || !!U.live; }; // v370: o site só recarrega por nova versão quando isto é falso (ver SW em build.py)
   var $ = function (s) { return document.querySelector(s); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Modo Online ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
   // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
   // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
@@ -20988,4 +20989,4 @@ window.MISTER_NEWS = [
   window.MISTER_ICONES = { fix: fix };
 })();
 </script>
-<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;location.reload();}});});</script></body></html>
+<script>if("serviceWorker" in navigator && location.protocol.indexOf("http")===0) addEventListener("load",function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){var u=function(){try{r.update();}catch(x){}};u();document.addEventListener("visibilitychange",function(){if(!document.hidden)u();});setInterval(u,600000);}).catch(function(){});var rl=0,go=function(){try{if(window.MFM_OCUPADO&&window.MFM_OCUPADO()){setTimeout(go,3000);return;}}catch(x){}location.reload();};navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!rl){rl=1;go();}});});</script></body></html>
