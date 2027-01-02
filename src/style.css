@@ -3256,6 +3256,7 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
   .nx-cal .nx-head .nx-kpi { flex: none; } .nx-cal .nx-head .nx-kpi:first-child { flex: 0 1 auto; min-width: 0; }
   .nx-cal .nx-head .nx-kpi:first-child b { flex: 0 1 auto; }
 }
+.trseal.got { fill: #1b5e20; stroke: #81c784; stroke-width: 1.2; } .trpr.got { fill: #c8f7c9; font-size: 11.5px; }
 
 /* v360: bónus da moldura na ficha do jogador (horizontal e PC) */
 .abar { position: relative; } .abar u.bx { position: absolute; top: 0; min-width: 4px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #22b8e6, #9be9ff); box-shadow: 0 0 6px #5ad8ff99; }
