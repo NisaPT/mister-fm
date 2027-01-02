@@ -53,7 +53,8 @@ exports.ouroLogin = onCall(enf(), async (req) => {
     const bd = b.exists ? b.data() : {}, gold = w.exists ? (w.data().gold || 0) : 0, lg = bd.login || { dia: '', seq: 0 };
     if (!elegivel(bd, la)) return { estado: 'sem-a', gold };
     const sem = semana(bd, agora), feito = lg.dia === hoje;
-    const base = { gold, seq: lg.seq || 0, hoje: feito, semRestante: sem.restante, proximo: proximoEspecial(feito || lg.dia === ontemUTC(agora) ? lg.seq || 0 : 0) };
+    const vivo = feito || (lg.dia === ontemUTC(agora) && (lg.seq || 0) < CICLO); // v344: sequência partida (ou ciclo de 30 acabado) mostra 0, como o servidor vai pagar (dia 1)
+    const base = { gold, seq: vivo ? lg.seq || 0 : 0, hoje: feito, semRestante: sem.restante, proximo: proximoEspecial(feito || lg.dia === ontemUTC(agora) ? lg.seq || 0 : 0) };
     if (feito) return Object.assign(base, { estado: 'ja' });
     if (soEstado) return Object.assign(base, { estado: 'pronto' });
     const seq = lg.dia === ontemUTC(agora) && (lg.seq || 0) < CICLO ? (lg.seq || 0) + 1 : 1, want = premioDia(seq);

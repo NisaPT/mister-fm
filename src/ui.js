@@ -1,4 +1,4 @@
-var APP_V='v343'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2812,6 +2812,7 @@ var APP_V='v343'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function loginPremio(d) { return d === 30 ? 21 : d % 7 === 0 ? 6 : 1; }
   function calLogin() {
     var r = OURO.st, ok = !!(LOJA && shopRemote() && r && r.estado !== 'sem-a'), seq = ok && r.seq ? r.seq : 0, hoje = ok && !!r.hoje;
+    if (!hoje && seq >= 30) seq = 0; // v344: ciclo de 30 dias já acabado: o próximo pagamento é o dia 1
     var nota = !LOJA ? '🔒 Disponível quando a loja abrir. Ainda não paga Ouro: estes serão os prémios.'
       : !shopRemote() ? '🔑 Entra com a conta Google (menu → Conta) para começares a receber o login diário.'
       : !r ? '⏳ A ver o teu login diário…'
