@@ -64,3 +64,4 @@ Object.assign(exports, require('./torneio-online'));
 
 // v370: limpeza diária do registo de erros do jogo, 30 dias (ver erros.js)
 exports.errosLimpar = require('./erros').errosLimpar;
+exports.feedbackLimpar = require('./erros').feedbackLimpar; // v376: limpeza dos relatos de jogadores, 90 dias

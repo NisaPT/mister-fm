@@ -1,4 +1,4 @@
-var APP_V='v374'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v376'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6150,7 +6150,47 @@ var APP_V='v374'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
     var bk = '<div class="panel"><h3>Cópia de segurança</h3><p class="dim">Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho (abre-se com «Importar cópia de segurança», no ecrã inicial, em Mais). Com a conta Google o jogo já fica guardado na conta.</p><div class="row"><button data-act="exportsave">⤒ Exportar cópia de segurança</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + '</div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + fbPanel() + '</div>';
+  }
+  // v376: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
+  function fbPanel() {
+    var A = AUTH(), u = A && A.user && A.user(), ok = !!(u && !u.anon && A.logFeedback);
+    return '<div class="panel"><h3>💬 Ajuda o jogo a melhorar</h3>' +
+      (ok ? '<div class="dim" style="margin:0 0 8px">Encontraste um erro ou tens uma ideia? Escreve-nos em poucas linhas.</div><div class="row"><button data-act="fbopen" data-k="bug">🐞 Reportar um bug</button><button data-act="fbopen" data-k="sugestao">💡 Sugerir uma melhoria</button></div>'
+        : '<div class="dim" style="margin:0">Para enviar um bug ou uma sugestão entra com a conta Google (o botão «Entrar» no início). Assim evitamos abusos.</div>') +
+      '<div class="dim" style="margin:8px 0 0;font-size:11.5px"><a href="termos.html" target="_blank" rel="noopener">Termos de utilização</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></div></div>';
+  }
+  function fbModal(k) {
+    var bug = k !== 'sugestao'; closeOv();
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov"><div class="modal wide fbm" data-stop="1" data-k="' + (bug ? 'bug' : 'sugestao') + '"><button class="x sm" data-act="closeov" aria-label="Fechar">✕</button>' +
+      '<h2>' + (bug ? '🐞 Reportar um bug' : '💡 Sugerir uma melhoria') + '</h2>' +
+      '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
+      '<div class="row" style="margin-top:4px"><label class="dim" style="font-size:12px"><input type="checkbox" id="fbauto" checked> Juntar a versão do jogo e o ecrã</label><span class="grow"></span><span class="dim" id="fbn" style="font-size:12px">0/500</span></div>' +
+      '<p class="dim" style="font-size:11.5px;margin:6px 0">Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
+      '<p class="loss" id="fberr" style="display:none;margin:4px 0"></p>' +
+      '<div class="row" style="margin-top:6px"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" id="fbgo" data-act="fbsend" disabled>Enviar</button></div></div></div>');
+    var t = $('#fbtxt'); t.oninput = function () { var n = this.value.trim().length; $('#fbn').textContent = this.value.length + '/500'; $('#fbgo').disabled = n < 5; };
+    setTimeout(function () { try { t.focus(); } catch (e) {} }, 50);
+  }
+  function fbSend() {
+    var A = AUTH(), m = document.querySelector('.fbm'); if (!m || !A || !A.logFeedback) return;
+    var txt = String($('#fbtxt').value || '').replace(/\s+/g, ' ').trim().slice(0, 500), k = m.dataset.k === 'sugestao' ? 'sugestao' : 'bug', err = $('#fberr'), go = $('#fbgo');
+    if (txt.length < 5) return;
+    function falha(t) { err.textContent = t; err.style.display = ''; go.disabled = false; go.textContent = 'Enviar'; }
+    if (navigator.onLine === false) return falha('Sem internet. Tenta outra vez quando estiveres ligado.');
+    var hoje = new Date().toISOString().slice(0, 10), st = {}; try { st = JSON.parse(localStorage.getItem('mfm_fb') || '{}'); } catch (e) {}
+    if (st.d !== hoje) st = { d: hoje, n: 0 };
+    if (st.n >= 3) return falha('Já enviaste 3 relatos hoje. Volta amanhã, obrigado!');
+    var o = { k: k, m: txt }; if ($('#fbauto').checked) { o.v = APP_V; o.e = String(U.screen || '') + (U.tab ? ':' + U.tab : ''); o.e = o.e.slice(0, 20); o.w = innerWidth + 'x' + innerHeight; }
+    go.disabled = true; go.textContent = 'A enviar…'; err.style.display = 'none';
+    (function tenta(n) {
+      if (n > 2) { st.n = 3; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} return falha('Já enviaste 3 relatos hoje. Volta amanhã, obrigado!'); }
+      A.logFeedback(o, n).then(function (ok) {
+        if (ok) { st.n = n + 1; try { localStorage.setItem('mfm_fb', JSON.stringify(st)); } catch (e) {} closeOv(); toast((k === 'bug' ? 'Obrigado! Recebemos o teu relato do bug.' : 'Obrigado! Recebemos a tua sugestão.')); }
+        else if (navigator.onLine === false) falha('Sem internet. Tenta outra vez quando estiveres ligado.');
+        else tenta(n + 1);
+      });
+    })(st.n);
   }
   function deleteTeam() {
     var id = S() && S().saveId;
@@ -7826,6 +7866,8 @@ var APP_V='v374'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'guest': try { localStorage.setItem('mfm_guest', '1'); } catch (e) {} location.reload(); break;
       case 'logout': ask('Terminar sessão neste aparelho? Os jogos ficam guardados na tua conta.', 'Terminar sessão', function () { JN.limpar().then(function () { return AUTH().logout(); }).then(function () { location.reload(); }); }); break;
       case 'delacct': delAcctModal(); break;
+      case 'fbopen': fbModal(d.k); break;
+      case 'fbsend': fbSend(); break;
       case 'delacctgo': accountDelete(); break;
       case 'elogin': case 'ecreate': (function () { var em = ($('#lem') || {}).value || '', pw = ($('#lpw') || {}).value || ''; if (!em || !pw) return toast('Escreve o email e a palavra-passe.', true); AUTH().loginEmail(em.trim(), pw, a === 'ecreate').then(function () { location.reload(); }, function (e) { toast(authErr(e), true); }); })(); break;
       case 'ereset': (function () { var em = ($('#lem') || {}).value || ''; if (!em) return toast('Escreve primeiro o teu email.', true); AUTH().resetPass(em.trim()).then(function () { toast('Enviámos um email para definires uma nova palavra-passe.'); }, function (e) { toast(authErr(e), true); }); })(); break;
