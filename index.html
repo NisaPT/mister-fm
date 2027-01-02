@@ -5102,7 +5102,7 @@ var G = (function () {
   function treinoJogo(ix, oppId) { // só lê: simula numa fotografia das duas táticas e repõe-nas; nunca mexe em jogadores, calendário, tabelas nem noutros clubes
     var h = S.humans[ix], c = h && S.clubs[h.club], o = S.clubs[oppId]; if (!c || !o || o.human >= 0 || o.isB || o.id === c.id) return null;
     var snap = JSON.stringify([c.tac, o.tac]), ko = KO_, r;
-    try { r = quickSim({ h: c.id, a: o.id, n: true, ko: false }); } finally { var t = JSON.parse(snap); c.tac = t[0]; o.tac = t[1]; KO_ = ko; }
+    try { r = quickSim({ h: c.id, a: o.id, n: true, ko: false, tr: true }); } finally { var t = JSON.parse(snap); c.tac = t[0]; o.tac = t[1]; KO_ = ko; }
     var nm = function (id) { var p = S.players[id]; return p ? pname(p) : ''; };
     return { me: c.name, opp: o.name, hg: r.hg, ag: r.ag, gol: r.ev.filter(function (e) { return e.t === 'g'; }).map(function (e) { return { min: e.min, side: e.side, p: nm(e.p), as: e.as != null ? nm(e.as) : '' }; }) };
   }
