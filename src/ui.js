@@ -1,4 +1,4 @@
-var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v363'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2917,12 +2917,13 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<rect class="trbar0" x="' + (xs(0) - 20) + '" y="' + (BY - 7) + '" width="' + (N * DX + 40) + '" height="14" rx="7"/>';
     var fw = Math.max(0, pos) * DX; if (fw > 0) o += '<rect class="trbar1" fill="url(#trbr' + x.k + ')" x="' + xs(0) + '" y="' + (BY - 5) + '" width="' + fw.toFixed(1) + '" height="10" rx="5"/>';
     for (i = 0; i <= N; i++) {
-      var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), pend = i >= 1 && i <= 6 && x.p >= i && x.c < i, val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
+      var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), pend = i >= 1 && i <= 6 && x.p >= i && x.c < i, got = i >= 1 && i <= 6 && x.c >= i, val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
       o += '<line class="trpil' + (on ? ' on' : '') + '" x1="' + cx + '" y1="' + (cy - 30) + '" x2="' + cx + '" y2="' + (BY - 7) + '" style="stroke:' + c + '"/>' +
         '<ellipse class="trpad' + (on ? ' on' : '') + '" cx="' + cx + '" cy="' + cy + '" rx="14" ry="5" style="stroke:' + c + '"/>' +
         '<g class="trnode' + (on ? ' on' : '') + (pend ? ' cl' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 56, on) + '</g>' +
-        (i >= 1 && i <= 6 ? '<rect class="trseal' + (pend ? ' cl' : '') + '" x="' + (cx - (pend ? 38 : 30)) + '" y="' + (cy - 30) + '" width="' + (pend ? 76 : 60) + '" height="17" rx="8.500"/><text class="trpr' + (on ? ' on' : '') + (pend ? ' cl' : '') + '" x="' + cx + '" y="' + (cy - 17.500) + '" text-anchor="middle">' + (pend ? '🎁 RECEBER' : (on ? '✔ ' : '') + pr) + '</text>' : '') +
-        (pend ? '<rect class="trhit" data-act="trclaim" data-k="' + x.k + '" role="button" tabindex="0" aria-label="Receber o prémio do marco ' + val + ': ' + pr + '" x="' + (cx - 40) + '" y="' + (cy - 90) + '" width="80" height="78" rx="14"/>' : '') +
+        (i >= 1 && i <= 6 ? '<rect class="trseal' + (pend ? ' cl' : got ? ' got' : '') + '" x="' + (cx - (pend || got ? 40 : 30)) + '" y="' + (cy - 30) + '" width="' + (pend || got ? 80 : 60) + '" height="17" rx="8.500"/><text class="trpr' + (on ? ' on' : '') + (pend ? ' cl' : got ? ' got' : '') + '" x="' + cx + '" y="' + (cy - 17.500) + '" text-anchor="middle">' + (pend ? '🎁 RECEBER' : got ? '✔ RECEBIDO' : pr) + '</text>' : '') +
+        (got ? '<g class="trok" transform="translate(' + (cx + 15) + ',' + (cy - 76) + ')"><circle r="9" fill="#2e7d32" stroke="#fff" stroke-width="1.5"/><path d="M-4 0 L-1 3.500 L5 -3.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></g>' : '') +
+        (i >= 1 && i <= 6 ? '<rect class="trhit" data-act="trclaim" data-k="' + x.k + '" data-i="' + i + '" role="button" tabindex="0" aria-label="' + (pend ? 'Receber o prémio do marco ' : got ? 'Prémio já recebido do marco ' : 'Marco ') + val + ': ' + pr + '" x="' + (cx - 40) + '" y="' + (cy - 90) + '" width="80" height="78" rx="14"/>' : '') +
         '<rect class="trseal" x="' + (cx - 27) + '" y="' + (BY + 11) + '" width="54" height="20" rx="10"/><text class="trlb' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (BY + 26) + '" text-anchor="middle" style="fill:' + c + '">' + (val == null ? 'Final' : val) + '</text>';
     }
     if (hv > v && hiPos > pos) o += '<g class="trhi"><line x1="' + (xs(0) + hiPos * DX) + '" y1="' + (BY - 10) + '" x2="' + (xs(0) + hiPos * DX) + '" y2="' + (BY + 10) + '"/><text x="' + (xs(0) + hiPos * DX) + '" y="' + (BY - 14) + '" text-anchor="middle">melhor ' + hv + '</text></g>';
@@ -2931,8 +2932,12 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<circle class="trbd" cx="' + bx.toFixed(1) + '" cy="' + BY + '" r="6"/></svg>';
     return o;
   }
-  function trClaimUI(k) {
-    var h = H(), r = G.trClaim(h, k); if (!r.ok) return calRefresh();
+  function trClaimUI(k, i) {
+    var h = H(), L = G.trList(h).filter(function (q) { return q.k === k; })[0];
+    if (L && i >= 1 && i <= 6 && L.c < i) { // ainda não recebido
+      if (L.p < i) return toast('🔒 Ainda faltam ' + (L.st[i - 1] - L.v) + ' para o marco ' + L.st[i - 1] + ' (' + (G.TR_BOX[i - 1] ? 'caixa de prémios' : '+' + G.TR_XP[i - 1] + ' XP') + ').');
+    } else if (L && i >= 1 && i <= 6) return toast('✔ Já recebeste o prémio do marco ' + L.st[i - 1] + ' (' + (G.TR_BOX[i - 1] ? 'caixa de prémios, no Inventário' : '+' + G.TR_XP[i - 1] + ' XP') + ').');
+    var r = G.trClaim(h, k); if (!r.ok) return calRefresh();
     var D = G.trList(h).filter(function (q) { return q.k === k; })[0], nome = 'Trilho de ' + D.t.toLowerCase();
     calRefresh(); autosaveSoon();
     var it = r.box ? { ic: '🎁', nome: 'Caixa de prémios', val: '', rar: 2 } : { ic: '✨', nome: 'XP de treinador', val: '+' + r.xp + ' XP', rar: r.xp >= 20 ? 2 : 1 };
@@ -7721,7 +7726,7 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
       case 'calev': openCal(); break;
-      case 'trclaim': trClaimUI(d.k); break;
+      case 'trclaim': trClaimUI(d.k, +d.i); break;
       case 'trk': U.trK = d.k === 'g' || d.k === 'a' ? d.k : 'w'; calRefresh(); break;
       case 'caltab': U.calTab = d.k === 'login' ? 'login' : d.k === 'tr' ? 'tr' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
       case 'medalbuy': medalPick(d.k); break;

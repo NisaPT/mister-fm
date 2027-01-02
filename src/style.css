@@ -3263,3 +3263,4 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
   .nx-cal .nx-head .nx-kpi { flex: none; } .nx-cal .nx-head .nx-kpi:first-child { flex: 0 1 auto; min-width: 0; }
   .nx-cal .nx-head .nx-kpi:first-child b { flex: 0 1 auto; }
 }
+.trseal.got { fill: #1b5e20; stroke: #81c784; stroke-width: 1.2; } .trpr.got { fill: #c8f7c9; font-size: 11.5px; }
