@@ -9974,7 +9974,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v347'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v348'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -17018,8 +17018,13 @@ var EMB = (function () {
   function endMatch() {
     var L = U.live, M = L.m, box = document.getElementById('pzbox'); if (box) box.remove();
     if (L.yt) return wtEnd();
-    if (M.f.done) return; // v65: um segundo toque em Continuar não volta a aplicar o resultado
-    G.applyResult(M.f, M.result());
+    // v348: se o resultado já foi aplicado mas o ecrã do resumo não está aberto (falha a meio, toque fora, gravação antiga), «Ver resumo» volta a abrir o resumo em vez de ficar mudo
+    if (M.f.done) { if (document.querySelector('.res-ov, #fin2')) return; } // v65: um segundo toque em Continuar não volta a aplicar o resultado
+    else {
+      try { G.applyResult(M.f, M.result()); }
+      catch (err) { console.error('applyResult', err); M.f.done = true; M.f.resErr = 1; } // v348: uma falha nos extras (eventos, prémios) já não bloqueia o fim do jogo
+    }
+    if (M.f.resErr) { toast('Algo correu mal a guardar os extras deste jogo (prémios/eventos). O resultado está guardado.', true); return resultScreen(M, nextLive); } // v348: falha em applyResult: mostra o resumo mínimo (resultado e golos) em vez de saltar
     if (!Object.keys(M.f.fin || {}).length) return financeModal(M.f, nextLive); // sem contas (ex.: jogos sem treinador humano a pagar): segue como antes
     resultScreen(M, function () { financeModal(M.f, nextLive); });
   }
