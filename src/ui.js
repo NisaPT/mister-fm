@@ -1,4 +1,4 @@
-var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v346'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -3454,7 +3454,7 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (U.mundo && !U.mundo.replay) { var tmc = MD.tmCard(h); if (tmc) w.push(tmc); }
     if (U.mundo && !U.mundo.replay) w.push(projCard(h, c, d++)); // v229
     // v331: «Para fazer» já só existe no sino do topo (homeTodo)
-    var onc = onlHomeCard(d); if (onc) { w.push(onc); d++; } // v276: aviso dos Torneios online também no Painel (a barra lateral pode estar rolada)
+    var onc = onlHomeCard(d); if (onc) { if (onc.hoje) w.unshift(onc.h); else w.push(onc); d++; } // v276: aviso dos Torneios online também no Painel (a barra lateral pode estar rolada)
     if (U.mundo) { var rsm = MD.resumo(); if (rsm.length) w.push(MD.resumoCard(rsm)); else { var vu = MD.verUltimo(); if (vu) w.push(nxCard('<p class="nx-sub" style="margin:0 0 8px">Vê outra vez o relato do teu último jogo, lance a lance.</p><div class="nx-acts"><button class="pri" data-act="mdver" data-id="' + esc(vu.id) + '">▶ Ver o último jogo</button></div>', { t: 'Último jogo', ic: '📺', d: d++, cls: 'h-ver' })); } } // v206: o relato fica sempre à mão (até o servidor o apagar, 8 jornadas)
     if (fastOk()) { hasHj = true; } if (fastOk()) w.push(nxCard('<div class="nx-acts"><button data-act="fsim" data-m="next">⏩ Até ao próximo jogo importante</button><button data-act="fsim" data-m="season">⏭ Simular a época</button></div>', { t: 'Simular rápido', ic: '⏩', d: d++, cls: 'h-fsim' }));
     if (U.mundo) { var tjc = tjCard(h, d++); if (tjc) w.push(tjc); } // v201: Torneio Jovem diário (desde o dia 1)
@@ -5515,9 +5515,41 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!x) { if (e) e.remove(); } else { if (!e) { e = document.createElement('span'); e.className = 'badge'; b.appendChild(e); } e.textContent = x; }
     });
   }
+  // v345: o Painel mostra os jogos dos torneios online em que estás inscrito: hoje, o último resultado e (campeonato) os próximos dias. Toca numa linha para abrir o torneio.
+  function onlDiaRot(ms) { var a = new Date(ms), b = new Date(), f = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); }, n = Math.round((f(a) - f(b)) / 86400000), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][a.getDay()] + ' ' + p(a.getDate()) + '/' + p(a.getMonth() + 1)) + ' ' + onlHora(ms); }
+  function onlMeuUlt(r, nome) { // último jogo meu já jogado: { t: 'V'|'E'|'D'|'', s: 'Eu 2–1 Adv' }
+    var u = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j) { if (j.meu) u = { j: j, i: i }; }); }); if (!u) return null;
+    var j = u.j, eu = j.c === nome ? 0 : j.f === nome ? 1 : -1, t = '';
+    if (eu >= 0) { var a = j.g[eu], b = j.g[1 - eu]; t = a > b ? 'V' : a < b ? 'D' : j.pen ? ((j.pen === 'c') === (eu === 0) ? 'V' : 'D') : 'E'; }
+    return { t: t, s: esc(j.c) + ' <b>' + j.g[0] + '–' + j.g[1] + '</b> ' + esc(j.f) + (j.pen ? ' (pen.)' : ''), ronda: u.i };
+  }
   function onlHomeCard(d) {
-    var nv = onlNovos(), ks = Object.keys(nv); if (!ks.length || U.tab === 'online') return '';
-    return nxCard('<div class="nx-lis">' + ks.map(function (k) { var m = ONL_MOT[nv[k]]; return nxLi(m[0], '<b>' + (k === 'taca' ? 'Taça diária' : 'Campeonato paralelo') + '</b><small>' + m[1] + '</small>', { act: ' data-act="tab" data-t="online"', r: 'Ver' }); }).join('') + '</div>', { t: 'Torneios online', ic: '📡', n: ks.length, d: d, cls: 'h-onl' });
+    var T = ONL.st && ONL.st.tipos; if (!T || U.tab === 'online') return ''; var h = H(); if (!h || !G.featOpen(h, 'online')) return '';
+    var nv = onlNovos(), nomes = { taca: ['🏆', 'Taça diária'], camp: ['🥇', 'Campeonato paralelo'] }, lis = [], hoje = 0, hojeT = '';
+    ['taca', 'camp'].forEach(function (k) {
+      var r = T[k]; if (!r || (r.estado !== 'espera' && r.estado !== 'a-decorrer' && !nv[k])) return;
+      var nm = nomes[k], eu = String(myClub().name).slice(0, 24), tb = r.tabela && r.tabela.filter(function (x) { return x.eu; })[0]; if (tb) eu = tb.nome;
+      var ln = [], lug = '', pill = nv[k] ? '🆕 ' + ONL_MOT[nv[k]][1] : '';
+      if (r.estado === 'espera') ln.push('✅ Inscrito · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') · ' + r.reais + ' de ' + r.n + ' reais');
+      else {
+        var ul = onlMeuUlt(r, eu), px = r.proxima;
+        if (r.fim) ln.push('🏁 <b>Terminou</b>'); else if (r.eliminado) ln.push('❌ <b>Eliminado</b>');
+        else if (px) { var dh = onlDiaRot(px.em); if (dh.indexOf('Hoje') === 0) { hoje = 1; hojeT = hojeT || dh.slice(5); } } if (!r.fim && !r.eliminado && px) ln.push('<span class="tdy">⏰ <b>' + onlDiaRot(px.em) + '</b>' + (px.adversario ? ' · vs <b>' + esc(px.adversario) + '</b>' + (px.casa === true ? ' (casa)' : px.casa === false ? ' (fora)' : '') : ' · descansas') + '</span>');
+        if (ul) ln.push('<span class="tdy">' + (ul.t === 'V' ? '✅ ' : ul.t === 'D' ? '❌ ' : ul.t === 'E' ? '➖ ' : '') + ul.s + '</span>');
+        if (k === 'camp' && !r.fim && r.sorteio && r.primeiraEm) { // próximos dias do campeonato (depois do que já está em cima)
+          var nx = [], ja = (r.jogadas || []).length;
+          for (var i = ja + 1; i < r.sorteio.length && nx.length < 2; i++) r.sorteio[i].forEach(function (j) { if (j.meu) nx.push(onlDiaRot(r.primeiraEm + i * 86400000).replace(/ \d\d:\d\d$/, '').replace('Amanhã', 'Amn.') + ' ' + esc(j.c === eu ? j.f : j.c)); });
+          if (nx.length) ln.push('📅 Depois: ' + nx.join(' · '));
+        }
+        if (r.tabela && tb) lug = ' <span class="chip">' + (r.tabela.indexOf(tb) + 1) + '.º · ' + tb.pts + ' pts</span>'; else if (!r.fim && !r.eliminado && r.rondas > 0 && r.ronda >= 0) ln.push('Ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas);
+      }
+      lis.push(nxLi(nm[0], '<b>' + nm[1] + '</b>' + lug + (pill ? ' <span class="chip win">' + pill + '</span>' : '') + ln.map(function (x) { return '<small>' + x + '</small>'; }).join(''), { act: ' data-act="onlgo" data-k="' + k + '"', r: 'Ver', cls: 'wrap' + (nv[k] ? ' hot' : '') }));
+    });
+    if (!lis.length) return '';
+    var mais = lis.length > 2 ? lis.length - 2 : 0; lis = lis.slice(0, 2); // máximo 2 torneios no Painel
+    var c = nxCard('<div class="nx-lis">' + lis.join('') + (mais ? '<p class="nx-sub" style="margin:4px 0 0">+' + mais + ' na aba Torneios online</p>' : '') + '</div>', { t: 'Torneios online', ic: '📡', n: lis.length + mais, d: d, cls: 'h-onl' + (hoje ? ' hot' : ''), r: hoje ? '<span class="nx-pill on">Hoje ' + hojeT + '</span>' : '' });
+    return hoje ? { h: c, hoje: 1 } : c;
   }
   function onlBg() { // chega estado novo e o separador está fechado
     var antes = Object.keys(ONL.nv || {}).length; ONL.fresh = {}; ONL.nv = onlSync(false); onlBadgeDom(); if (U.tab === 'home' && !U.live && !document.querySelector('.ov')) render();
@@ -7307,6 +7339,7 @@ var APP_V='v345'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'onlsec': onlVer(d.k).sec = d.v; render(); break;
       case 'onlrd': var V1 = onlVer(d.k); V1.sec = 'res'; V1.rd = +d.v; V1.jg = -1; render(); break;
       case 'onljogo': var V2 = onlVer(d.k), r2 = +d.r, j2 = +d.j; if (d.open) { V2.sec = 'res'; V2.rd = r2; V2.jg = j2; } else { V2.jg = V2.rd === r2 && V2.jg === j2 ? -1 : j2; V2.rd = r2; } render(); if (d.open) setTimeout(function () { var el = document.getElementById('onl-det-' + d.k); if (el) el.scrollIntoView({ block: 'start' }); }, 50); break;
+      case 'onlgo': U.onlSub = d.k; gotoTab('online'); break; // v345: do Painel para o torneio certo
       case 'onlver': { var el = document.getElementById('onl-det-' + d.k); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
       case 'onlretry': ONL.err = ''; ONL.errT = 0; onlLoad(true); render(); break;
       case 'onlleave': ask('Sair deste torneio? Perdes o lugar na fila.', 'Sair', function () { onlAct(d.k, 'leave'); }); break;
