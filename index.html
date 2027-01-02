@@ -10502,13 +10502,13 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v370'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v371'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
   var COLORS = ['#f2c94c', '#56ccf2', '#eb5757', '#6fcf97', '#bb6bd9', '#f2994a', '#2f80ed', '#ff8fab'];
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
-  // v370: registo mínimo de erros do jogo. Só mensagem, sítio no código, versão, ecrã e tamanho da janela; nada do save, do nome ou do email.
+  // v371: registo mínimo de erros do jogo. Só mensagem, sítio no código, versão, ecrã e tamanho da janela; nada do save, do nome ou do email.
   // No máximo 3 por sessão e 5 por conta e dia (as regras do Firestore também limitam); ignora ruído (rede, extensões, «Script error.»).
   var ERR = { n: 0, vistos: {} };
   function errLimpa(t, max) { return String(t == null ? '' : t).replace(/https?:\/\/[^\/\s]+/g, '').replace(/[?#][^\s)]*/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]').replace(/\s+/g, ' ').trim().slice(0, max); }

@@ -59,7 +59,7 @@ service cloud.firestore {
     match /mundo/{w}/tjocofres/{id} { allow read, write: if false; } // v321: cofres de evento dos torneios online por entregar ao solo (só o servidor)
     match /mundo/{w}/reservas/{id} { allow read, write: if false; } // v191: reservas de livres; só o servidor (mundoReservar e o passo). Nem o dono da reserva a lê: a resposta só diz «já reservado», sem nome
 
-    // v370: registo mínimo de erros do jogo (window.onerror). Só se cria (nunca se lê, altera ou apaga no cliente: o Nelson lê na consola Firebase).
+    // v371: registo mínimo de erros do jogo (window.onerror). Só se cria (nunca se lê, altera ou apaga no cliente: o Nelson lê na consola Firebase).
     // Limite por conta e por dia (UTC): o id é «{uid}_{AAAAMMDD}_{n}» com n de 0 a 4, por isso no máximo 5 documentos por conta e dia (um id existente não se reescreve).
     // Campos fixos e curtos, sem nome, email nem dados do jogo: k tipo, m mensagem, o onde, s pilha, v versão, e ecrã, w janela, t hora do servidor.
     function erroDia() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }

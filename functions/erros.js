@@ -1,4 +1,4 @@
-// Mister – limpeza do registo de erros do jogo (v370). O cliente só cria documentos em «erros» (ver firestore.rules); aqui apaga-se o que tem mais de 30 dias.
+// Mister – limpeza do registo de erros do jogo (v371). O cliente só cria documentos em «erros» (ver firestore.rules); aqui apaga-se o que tem mais de 30 dias.
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
