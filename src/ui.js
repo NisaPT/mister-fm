@@ -1,4 +1,4 @@
-var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v380'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -141,124 +141,43 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (sy) svg = svg.replace('<svg class="crest"', '<svg style="overflow:visible" class="crest"').replace(/(<svg[^>]*>)/, '$1' + cosImg(sy, 20, 23, 40, px < 28 ? 1.3 : 1.7));
     return (CRC[key] = svg);
   }
-  // ---------- avatares (retratos semi-realistas gerados por código) ----------
+  // ---------- avatares (v380: retratos do Nelson em retratos/rNNN.webp; antes eram desenhos gerados por código) ----------
   var AVC = {}, AVP = {}; // AVP: tom de pele e cabelo de cada retrato (v352: a figura do Treino usa os mesmos)
   var DARK = ' NGA GHA SEN CIV MLI CMR COD GUI GNB CPV ANG MOZ GAM SLE LBR BFA TOG BEN GAB CGO ZAM ZIM KEN TAN UGA ETH SSD ',
     MED = ' BRA COL URU ARG ESP POR ITA GRE TUR MAR ALG TUN EGY MEX CHI PER ECU VEN PAR BOL CRC PAN HON JAM HAI DOM CUB USA ISR GEO ARM ALB MKD BIH SRB MNE KOS ROU BUL CRO CYP MLT FRA LBY ',
     ASIA = ' JPN KOR CHN THA PHI IDN VIE ';
   var AVR = [['#7d8798', '#1b2029', '#e4e8ef'], ['#2f78d6', '#08193a', '#bfe0ff'], ['#8a46dc', '#1c0a36', '#e7d0ff'], ['#d99a22', '#331f03', '#fff1bf'], ['#d8322a', '#330505', '#ffd0c2']];
+  // Regra (só depende do id e da nacionalidade, por isso o retrato de um jogador nunca muda por acaso nem entre aparelhos):
+  // 1) grupo pelo país (D escuro, A asiático, M médio em 62 % dos países «médios», senão L claro); 2) posição no grupo = id × passo (primo com o tamanho do grupo),
+  // por isso jogadores com ids seguidos (o mesmo plantel) nunca repetem retrato; 3) até aos 19 anos saltam-se os retratos com barba cerrada (folha 4);
+  // o cabelo grisalho só sai a partir dos 33. Exceção conhecida: quem faz 20 anos com barba no sorteio muda uma só vez de cara.
+  var RETSTR = {};
+  function retPasso(n) { var s = Math.max(1, Math.round(n * .382)); while (gcd(s, n) !== 1) s++; return s; }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function retId(p) {
+    var nt = ' ' + p.nat + ' ', h = ((p.id + 17) * 2654435761) >>> 0, g = DARK.indexOf(nt) >= 0 ? 'D' : ASIA.indexOf(nt) >= 0 ? 'A' : MED.indexOf(nt) >= 0 && (h >>> 9) % 100 < 62 ? 'M' : 'L';
+    var P = RETR[g], n = P.length, st = RETSTR[g] || (RETSTR[g] = retPasso(n)), i = (p.id * st) % n, k;
+    for (var t = 0; t < n; t++, i = (i + 1) % n) {
+      k = P[i];
+      if (RETR.V.indexOf(k) >= 0 && p.age < 33) continue;
+      if (p.age <= 19 && RETR.B.indexOf(k) >= 0) continue;
+      return k;
+    }
+    return P[0];
+  }
   function avatar(p, px, kit, rr) {
     px = px || 40; rr = rr == null ? -1 : rr;
     var key = p.id + '|' + px + '|' + (kit ? kit.join() : '') + '|' + rr;
     if (AVC[key]) return AVC[key];
-    var h = ((p.id + 17) * 2654435761) >>> 0, r = function (n) { h = (h * 1664525 + 1013904223) >>> 0; return (h >>> 9) % n; };
-    var nt = ' ' + p.nat + ' ', dkc = DARK.indexOf(nt) >= 0, tone, undertone = r(3);
-    var SK = {
-      dark: ['#3b2318', '#4a2e22', '#5c3a2a', '#6f4733', '#855a40', '#98694a'],
-      med: ['#9a6a49', '#a97650', '#b98259', '#c99468', '#d8a678', '#c08a62'],
-      lt: ['#cf9c7c', '#d9a98a', '#e3b896', '#ebc6a8', '#f1d3ba', '#f6dcc8', '#e8b9a0'],
-      asia: ['#d3a97e', '#dcb58a', '#e6c298', '#efd0ac']
-    };
-    if (dkc) tone = SK.dark[r(6)];
-    else if (ASIA.indexOf(nt) >= 0) tone = SK.asia[r(4)];
-    else if (MED.indexOf(nt) >= 0) tone = r(100) < 62 ? SK.med[r(6)] : SK.lt[r(7)];
-    else tone = SK.lt[r(7)];
-    if (undertone === 1 && !dkc) tone = shade(tone, -0.02);
-    var dk = shade(tone, -0.22), dk2 = shade(tone, -0.38), lt = shade(tone, 0.12), age = p.age;
-    var hairCols = dkc ? ['#0b0807', '#120d0b', '#1a1310', '#241a14'] : ['#100c0a', '#1c1410', '#2a1b12', '#3d2918', '#4f3320', '#6a4526', '#8a6034', '#a7794a', '#c9a45f', '#d9bb7a', '#8a3b22', '#a8502a', '#d7d0c4'];
-    var hc = hairCols[r(hairCols.length)];
-    if (age > 33 && r(100) < 40) hc = r(2) ? '#9a9690' : '#bdb8b0';
-    var hl = shade(hc, 0.2), hd = shade(hc, -0.3); AVP[p.id] = { t: tone, h: hc };
-    // proporções
-    var fw = 0.9 + r(21) / 100, jaw = r(4), fh = r(3);        // largura, tipo de maxilar, altura da testa
-    var eyeD = r(5) - 2, eyeS = 0.85 + r(5) / 20, eyeT = r(3), brow = 1.4 + r(5) * .45, browA = r(5) - 1, browY = r(3) - 1;
-    var noseT = r(5), mouthT = r(5), lipW = r(3), earS = 0.8 + r(5) / 12;
-    var eyeC = ['#1f150e', '#2b1d12', '#3b2a1a', '#5a3b1f', '#4a5a3a', '#5a7a4a', '#4b6a8a', '#6a8aa8', '#2a2a2a'][dkc ? r(3) : r(9)];
-    var k = kit || ['#444', '#fff'], k1 = k[0], k2 = k[1];
-    var id = 'av' + p.id + '_' + px;
-    // estilos de cabelo (14)
-    var hs = dkc ? [0, 1, 2, 3, 6, 7, 8, 9, 12, 13, 13][r(11)] : r(14);
-    var hP = 'fill="url(#' + id + 'h)"', hair = '', back = '';
-    var tp = [
-      /*0 rapado*/ '<path d="M30 40q-1-20 20-21q21 1 20 21q-4-9-10-11q-10-3-20 0q-7 2-10 11z" ' + hP + '/>',
-      /*1 curto*/ '<path d="M29 42q-3-24 21-24q24 0 21 24q-2-8-6-12q-14-6-30 0q-4 4-6 12z" ' + hP + '/>',
-      /*2 risca lado*/ '<path d="M28 44q-5-28 22-28q27 0 22 28q-3-10-8-14q-5 3-14 2q-9 1-14-2q-5 4-8 14z" ' + hP + '/><path d="M40 21q8 6 22 8" stroke="' + hd + '" stroke-width="1" fill="none" opacity=".6"/>',
-      /*3 volume*/ '<path d="M27 46q-6-32 23-31q29-1 23 31q-2-12-7-17q-16-5-32 0q-5 5-7 17z" ' + hP + '/><path d="M36 22q14-6 28 0" stroke="' + hl + '" stroke-width="1.6" fill="none" opacity=".5"/>',
-      /*4 penteado atrás*/ '<path d="M29 44q-4-26 21-26q25 0 21 26q-1-9-5-13q10-9-3-13q-14-5-27 1q-8 6-7 25z" ' + hP + '/><path d="M31 30q19-12 38 0" stroke="' + hl + '" stroke-width="1.5" fill="none" opacity=".45"/>',
-      /*5 comprido */ '<path d="M27 48q-6-34 23-33q29-1 23 33q0-14-5-19q-18-9-36 0q-5 5-5 19z" ' + hP + '/><path d="M26 48q-3 12 0 22q3-6 5-10zM74 48q3 12 0 22q-3-6-5-10z" ' + hP + '/>',
-      /*6 caracóis*/ '<g ' + hP + '><circle cx="33" cy="31" r="7"/><circle cx="42" cy="24" r="8"/><circle cx="52" cy="22" r="8"/><circle cx="62" cy="25" r="8"/><circle cx="68" cy="34" r="6"/><circle cx="31" cy="40" r="5"/><circle cx="70" cy="42" r="5"/></g>',
-      /*7 afro */ '<g ' + hP + '><circle cx="50" cy="28" r="22"/><circle cx="31" cy="36" r="9"/><circle cx="69" cy="36" r="9"/><circle cx="38" cy="18" r="9"/><circle cx="62" cy="18" r="9"/></g><path d="M32 42q18-14 36 0q-4-9-18-10q-14 1-18 10z" fill="' + tone + '"/>',
-      /*8 crista*/ '<path d="M31 42q0-12 6-15q-4 8 0 13zM69 42q0-12-6-15q4 8 0 13z" ' + hP + '/><path d="M45 14q5-5 10 0l2 14h-14z" ' + hP + '/>',
-      /*9 rapado degradê*/ '<path d="M31 42q0-16 19-17q19 1 19 17q-2-6-6-9q-13-5-26 0q-4 3-6 9z" ' + hP + '/><path d="M31 46q1-6 3-8M69 46q-1-6-3-8" stroke="' + hc + '" stroke-width="2" opacity=".5" fill="none"/>',
-      /*10 carrapito*/ '<path d="M29 42q-3-24 21-24q24 0 21 24q-2-8-6-12q-14-6-30 0q-4 4-6 12z" ' + hP + '/><circle cx="50" cy="12" r="6" ' + hP + '/>',
-      /*11 entradas*/ '<path d="M30 42q-1-16 8-21q12-5 24 0q9 5 8 21q-3-8-7-10q-4 5-7 4q-9-3-18 0q-4-1-7-4q-3 2-1 10z" ' + hP + '/>',
-      /*12 tranças*/ '<path d="M29 42q-3-24 21-24q24 0 21 24q-2-8-6-12q-14-6-30 0q-4 4-6 12z" ' + hP + '/><path d="M31 32l-2 24M37 28l-2 28M43 26l-1 26M57 26l1 26M63 28l2 28M69 32l2 24" stroke="' + hd + '" stroke-width="1.6" opacity=".7"/>',
-      /*13 rente*/ '<path d="M31 41q0-15 19-16q19 1 19 16q-4-5-9-6q-10-3-20 0q-5 1-9 6z" ' + hP + '/>'
-    ];
-    hair = tp[hs];
-    var bald = (age > 28 && r(100) < (age > 34 ? 34 : 9));
-    if (bald) hair = '<path d="M31 44q-1-8 5-13q-3 8-1 13zM69 44q1-8-5-13q3 8 1 13z" fill="' + hc + '" opacity=".8"/>';
-    // barba
-    var bt = r(100) < (age > 21 ? 58 : 14) ? 1 + r(5) : (r(100) < 42 ? 6 : 0);
-    var bc = hc, bs = '';
-    if (bt === 1) bs = '<path d="M31 56q1 22 19 25q18-3 19-25q-3 9-8 11q-11 5-22 0q-5-2-8-11z" fill="' + bc + '" opacity=".85"/>';                      // cheia
-    else if (bt === 2) bs = '<path d="M33 58q1 18 17 22q16-4 17-22q-3 8-8 10q-9 4-18 0q-5-2-8-10z" fill="' + bc + '" opacity=".6"/>';                          // curta
-    else if (bt === 3) bs = '<path d="M44 70q6 3 12 0q0 8-6 9q-6-1-6-9z" fill="' + bc + '" opacity=".85"/><path d="M43 66q7 3 14 0" stroke="' + bc + '" stroke-width="2" fill="none"/>'; // pera + bigode
-    else if (bt === 4) bs = '<path d="M42 65q8 4 16 0q-2-3-8-2q-6-1-8 2z" fill="' + bc + '" opacity=".9"/>';                                                     // bigode
-    else if (bt === 5) bs = '<path d="M31 56q2 22 19 25q17-3 19-25q-2 4-4 5q0 10-15 13q-15-3-15-13q-2-1-4-5z" fill="' + bc + '" opacity=".75"/><path d="M42 66q8 4 16 0" stroke="' + shade(bc, -.3) + '" stroke-width="1.2" fill="none"/>'; // longa
-    else if (bt === 6) bs = '<path d="M32 58q1 20 18 23q17-3 18-23q-3 8-8 10q-10 5-20 0q-5-2-8-10z" fill="' + bc + '" opacity=".24"/>';                          // barba rala
-    var rug = age > 30 ? Math.min(.5, (age - 30) / 18) : 0;
-    var mouths = [
-      '<path d="M43.5 69.5q6.5 3.2 13 0q-6.5 5-13 0z" fill="#8a3b3a" opacity=".85"/><path d="M43.5 69.5q6.5 1.6 13 0" stroke="#5b2a28" stroke-width=".9" fill="none"/>',
-      '<path d="M44 70q6 2.4 12 0" stroke="#5b2a28" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45 71.6q5 1.6 10 0" stroke="' + shade('#a85a52', 0) + '" stroke-width="1.6" fill="none" opacity=".55"/>',
-      '<path d="M44 70q6 3.4 12 0" stroke="#5b2a28" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
-      '<path d="M43 69.6q3.5 1.4 7 .6q3.5.8 7-.6q-3 5.2-7 5.2q-4 0-7-5.2z" fill="#7a2f2f" opacity=".9"/><path d="M45 70.6h10v1.5h-10z" fill="#f5f2ee"/>',
-      '<path d="M44.5 70.4q5.5 1.2 11 0" stroke="#5b2a28" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M44.6 70.4q-1 -1 -1.5 -2.2M55.4 70.4q1 -1 1.5 -2.2" stroke="' + dk + '" stroke-width=".8" fill="none"/>'
-    ];
-    var noses = [
-      '<path d="M50 49v9q-3 2.5-1 3.6q1 .6 4 0" stroke="' + dk + '" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/><ellipse cx="46.8" cy="62" rx="1.1" ry=".7" fill="' + dk2 + '" opacity=".6"/><ellipse cx="53.2" cy="62" rx="1.1" ry=".7" fill="' + dk2 + '" opacity=".6"/>',
-      '<path d="M50 48v10q-4 3-2.5 4.4q2.5 1 5 0q1.5-1.4-2.5-4.4" stroke="' + dk + '" stroke-width="1.2" fill="none" opacity=".65"/><ellipse cx="46" cy="62.4" rx="1.4" ry=".9" fill="' + dk2 + '" opacity=".65"/><ellipse cx="54" cy="62.4" rx="1.4" ry=".9" fill="' + dk2 + '" opacity=".65"/>',
-      '<path d="M49 49v8q-1.5 4 1 5q2.5-1 1-5" stroke="' + dk + '" stroke-width="1" fill="none" opacity=".6"/><ellipse cx="47.6" cy="61.6" rx=".9" ry=".6" fill="' + dk2 + '" opacity=".6"/><ellipse cx="52.4" cy="61.6" rx=".9" ry=".6" fill="' + dk2 + '" opacity=".6"/>',
-      '<path d="M50 48v11q-5 2.4-3.6 3.5q3 1.4 7.2 0q1.4-1.2-3.6-3.5" stroke="' + dk + '" stroke-width="1.3" fill="none" opacity=".7"/><path d="M44 61.6q-2 1.4 0 2.2M56 61.6q2 1.4 0 2.2" stroke="' + dk + '" stroke-width="1" fill="none" opacity=".5"/>',
-      '<path d="M50 49v9q-2.5 2-.5 3.8q1.5.4 3.2-.6" stroke="' + dk + '" stroke-width="1.2" fill="none" opacity=".7"/><ellipse cx="47.4" cy="62" rx="1.2" ry=".8" fill="' + dk2 + '" opacity=".6"/><ellipse cx="52.6" cy="62" rx="1.2" ry=".8" fill="' + dk2 + '" opacity=".6"/>'
-    ];
-    var faces = [
-      'M31 42q0-24 19-24q19 0 19 24v10q0 18-19 24q-19-6-19-24z',
-      'M31 42q0-24 19-24q19 0 19 24v12q0 12-8 17q-5 4-11 5q-6-1-11-5q-8-5-8-17z',
-      'M30 42q0-24 20-24q20 0 20 24v8q0 20-20 27q-20-7-20-27z',
-      'M32 42q0-24 18-24q18 0 18 24v9q0 17-18 25q-18-8-18-25z'
-    ];
-    var faceP = faces[jaw];
-    var ey = 49 + (eyeT === 2 ? .6 : 0), lx = 42 - eyeD * .5, rx = 58 + eyeD * .5, ew = 3.9 * eyeS;
-    var eyes = '<ellipse cx="' + lx + '" cy="' + ey + '" rx="' + ew + '" ry="' + (eyeT === 1 ? 2.5 : eyeT === 2 ? 1.9 : 2.3) * eyeS + '" fill="#f3efe9"/><ellipse cx="' + rx + '" cy="' + ey + '" rx="' + ew + '" ry="' + (eyeT === 1 ? 2.5 : eyeT === 2 ? 1.9 : 2.3) * eyeS + '" fill="#f3efe9"/>' +
-      '<circle cx="' + lx + '" cy="' + ey + '" r="' + 1.9 * eyeS + '" fill="' + eyeC + '"/><circle cx="' + rx + '" cy="' + ey + '" r="' + 1.9 * eyeS + '" fill="' + eyeC + '"/><circle cx="' + lx + '" cy="' + ey + '" r=".8" fill="#050505"/><circle cx="' + rx + '" cy="' + ey + '" r=".8" fill="#050505"/>' +
-      '<circle cx="' + (lx + .6) + '" cy="' + (ey - .7) + '" r=".5" fill="#fff"/><circle cx="' + (rx + .6) + '" cy="' + (ey - .7) + '" r=".5" fill="#fff"/>' +
-      '<path d="M' + (lx - 4.2) + ' ' + (ey - 1.4) + 'q' + 4.2 + ' -' + (2.8 + (eyeT === 1 ? .6 : 0)) + ' ' + 8.4 + ' 0M' + (rx - 4.2) + ' ' + (ey - 1.4) + 'q4.2 -' + (2.8 + (eyeT === 1 ? .6 : 0)) + ' 8.4 0" stroke="' + dk2 + '" stroke-width=".9" fill="none"/>' +
-      '<path d="M' + (lx - 3.8) + ' ' + (ey + 1.8) + 'q3.8 1.6 7.6 0M' + (rx - 3.8) + ' ' + (ey + 1.8) + 'q3.8 1.6 7.6 0" stroke="' + dk + '" stroke-width=".6" fill="none" opacity="' + (.4 + rug) + '"/>';
-    var bcol = shade(hc, -.1), by = 43.5 + browY;
-    var brows = '<path d="M' + (lx - 5.5) + ' ' + (by + browA * .3) + 'q5-' + (browA + 2) + ' 10.5 ' + (-browA * .6 - .6) + '" stroke="' + bcol + '" stroke-width="' + brow + '" fill="none" stroke-linecap="round"/><path d="M' + (rx - 5) + ' ' + (by - browA * .6 - .6) + 'q5.5 ' + (-(2 + browA) + 0) + ' 10.5 ' + (browA * .3 + .6) + '" stroke="' + bcol + '" stroke-width="' + brow + '" fill="none" stroke-linecap="round"/>';
-    var extras = '';
-    if (rug > 0) extras += '<path d="M36 40q5-2 10 0M54 40q5-2 10 0" stroke="' + dk + '" stroke-width=".6" fill="none" opacity="' + rug + '"/><path d="M42 59q-2 4 0 8M58 59q2 4 0 8" stroke="' + dk + '" stroke-width=".6" fill="none" opacity="' + rug * .9 + '"/>';
-    if (r(100) < 16 && !dkc) extras += '<g fill="' + dk + '" opacity=".35"><circle cx="38" cy="55" r=".5"/><circle cx="41" cy="57" r=".5"/><circle cx="44" cy="55" r=".4"/><circle cx="56" cy="55" r=".5"/><circle cx="59" cy="57" r=".5"/><circle cx="62" cy="55" r=".4"/><circle cx="46" cy="56" r=".4"/><circle cx="54" cy="56.5" r=".4"/></g>';
-    if (r(100) < 5) extras += '<path d="M60 40l3 7" stroke="#b86d5a" stroke-width=".8" opacity=".7"/>';
-    var glasses = r(100) < 4 ? '<g stroke="#10151a" stroke-width="1" fill="none" opacity=".85"><rect x="35" y="45" width="13" height="8" rx="3"/><rect x="52" y="45" width="13" height="8" rx="3"/><path d="M48 49h4"/></g>' : '';
-    var earCol = shade(tone, -.04);
-    var ears = '<ellipse cx="' + (50 - 20.5 * fw) + '" cy="52" rx="' + 4 * earS + '" ry="' + 6 * earS + '" fill="' + earCol + '"/><ellipse cx="' + (50 + 20.5 * fw) + '" cy="52" rx="' + 4 * earS + '" ry="' + 6 * earS + '" fill="' + earCol + '"/><ellipse cx="' + (50 - 20.5 * fw) + '" cy="52" rx="' + 2 * earS + '" ry="' + 3.6 * earS + '" fill="' + dk + '" opacity=".35"/><ellipse cx="' + (50 + 20.5 * fw) + '" cy="52" rx="' + 2 * earS + '" ry="' + 3.6 * earS + '" fill="' + dk + '" opacity=".35"/>';
-    var collar = r(3), shirt = collar === 0 ? '<path d="M40 72l10 9l10-9" fill="' + k2 + '" opacity=".95"/>' : collar === 1 ? '<path d="M42 72q8 8 16 0v3q-8 8-16 0z" fill="' + k2 + '" opacity=".95"/>' : '<path d="M42 71h16l-2 4h-12z" fill="' + k2 + '" opacity=".9"/>';
-    var neckW = 8 + (jaw === 1 ? 1.5 : 0);
-    var tf = 'transform="translate(50 0) scale(' + fw.toFixed(2) + ' 1) translate(-50 0)"';
+    var k = retId(p), id = 'av' + p.id + '_' + px, c = rr >= 0 ? AVR[rr] : null, q = kit || null;
+    AVP[p.id] = { t: RETR.S[k], h: RETR.H[k] };
     var svg = '<svg class="avt" viewBox="0 0 100 100" width="' + px + '" height="' + px + '" aria-hidden="true"><defs>' +
-      '<radialGradient id="' + id + 'f" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="' + lt + '"/><stop offset=".6" stop-color="' + tone + '"/><stop offset="1" stop-color="' + dk + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hl + '"/><stop offset="1" stop-color="' + hc + '"/></linearGradient>' +
-      (rr >= 0 ? '<linearGradient id="' + id + 'b" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="' + AVR[rr][0] + '"/><stop offset=".62" stop-color="' + shade(AVR[rr][0], -0.45) + '"/><stop offset="1" stop-color="' + AVR[rr][1] + '"/></linearGradient><radialGradient id="' + id + 'g" cx="50%" cy="36%" r="52%"><stop offset="0" stop-color="' + AVR[rr][2] + '" stop-opacity=".55"/><stop offset="1" stop-color="' + AVR[rr][2] + '" stop-opacity="0"/></radialGradient>' : '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + ['#2b3a4a', '#3a3a44', '#33423a', '#40362e'][r(4)] + '"/><stop offset="1" stop-color="#121a24"/></linearGradient>') +
-      '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + shade(k1, .15) + '"/><stop offset="1" stop-color="' + shade(k1, -.25) + '"/></linearGradient>' +
+      (c ? '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="' + c[0] + '" stop-opacity="0"/><stop offset="1" stop-color="' + c[0] + '" stop-opacity=".55"/></linearGradient>' : '') +
       '<clipPath id="' + id + 'c"><rect width="100" height="100" rx="14"/></clipPath></defs>' +
-      '<g clip-path="url(#' + id + 'c)"><rect width="100" height="100" fill="url(#' + id + 'b)"/>' + (rr >= 0 ? '<rect width="100" height="100" fill="url(#' + id + 'g)"/><path d="M-10 30L40 -10L58 -10L-10 52Z" fill="#fff" opacity=".07"/>' : '') +
-      '<path d="M8 100q2-20 22-24l12-4h16l12 4q20 4 22 24z" fill="url(#' + id + 'k)"/>' + shirt +
-      '<path d="M' + (50 - neckW) + ' 62h' + neckW * 2 + 'v12q-' + neckW + ' 7-' + neckW * 2 + ' 0z" fill="' + dk + '"/>' +
-      ears +
-      '<g ' + tf + '><path d="' + faceP + '" fill="url(#' + id + 'f)"/><path d="M31 44q-1 14 6 24q4 5 13 8q-14-3-18-14q-3-8-1-18z" fill="' + dk + '" opacity=".25"/>' +
-      hair + brows + '<g>' + eyes + '</g>' + noses[noseT] + bs + mouths[mouthT] + extras + glasses + '</g></g></svg>';
+      '<g clip-path="url(#' + id + 'c)"><image href="retratos/r' + ('00' + k).slice(-3) + '.webp" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>' +
+      (c ? '<rect width="100" height="100" fill="url(#' + id + 'g)"/>' : '') +
+      (q ? '<rect y="93" width="100" height="7" fill="' + q[0] + '"/><rect y="91" width="100" height="2" fill="' + q[1] + '"/>' : '') +
+      (c ? '<rect x="1.5" y="1.5" width="97" height="97" rx="13" fill="none" stroke="' + c[0] + '" stroke-width="3"/>' : '') + '</g></svg>';
     return (AVC[key] = svg);
   }
   function shade(hex, f) {
