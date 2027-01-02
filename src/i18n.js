@@ -723,6 +723,7 @@
     'Apagar equipa|Delete team|Eliminar equipo|Supprimer l’équipe|Team löschen',
     'Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.|Deletes this team and its saved game, and takes you back to choosing a club. This cannot be undone.|Elimina este equipo y la partida guardada y vuelve a la elección de club. No se puede deshacer.|Supprime cette équipe et la partie sauvegardée, puis revient au choix du club. Action irréversible.|Löscht dieses Team und den Spielstand und führt zurück zur Vereinswahl. Nicht rückgängig zu machen.',
     'Editor do mundo|World editor|Editor del mundo|Éditeur du monde|Welt-Editor',
+    'Exportar cópia de segurança|Export backup|Exportar copia de seguridad|Exporter une sauvegarde|Sicherung exportieren',
     'Importar cópia de segurança|Import backup|Importar copia de seguridad|Importer une sauvegarde|Sicherung importieren',
     'Fechar|Close|Cerrar|Fermer|Schließen',
     'Cancelar|Cancel|Cancelar|Annuler|Abbrechen',

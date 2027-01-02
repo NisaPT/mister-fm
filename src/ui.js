@@ -1,10 +1,10 @@
-var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v374'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
   var COLORS = ['#f2c94c', '#56ccf2', '#eb5757', '#6fcf97', '#bb6bd9', '#f2994a', '#2f80ed', '#ff8fab'];
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
-  window.MFM_OCUPADO = function () { return U.screen === 'match' || !!U.live; }; // v373: o site só recarrega por nova versão quando isto é falso (ver SW em build.py)
+  window.MFM_OCUPADO = function () { return U.screen === 'match' || !!U.live; }; // v374: o site só recarrega por nova versão quando isto é falso (ver SW em build.py)
   // v371: registo mínimo de erros do jogo. Só mensagem, sítio no código, versão, ecrã e tamanho da janela; nada do save, do nome ou do email.
   // No máximo 3 por sessão e 5 por conta e dia (as regras do Firestore também limitam); ignora ruído (rede, extensões, «Script error.»).
   var ERR = { n: 0, vistos: {} };
@@ -2449,8 +2449,35 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       (window.MisterI18n ? MisterI18n.sectionHtml() : '') +
       '<div class="hm-sec"><div class="hm-sh">Ferramentas</div>' +
       '<button class="hm-opt" data-act="openeditor"><i aria-hidden="true">✎</i><span><b>Editor do mundo</b><small>Muda jogadores, clubes e competições antes de começar.</small></span><em aria-hidden="true">›</em></button>' +
+      '<button class="hm-opt" data-act="exportsave"><i aria-hidden="true">⤒</i><span><b>Exportar cópia de segurança</b><small>Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho.</small></span><em aria-hidden="true">›</em></button>' +
       '<button class="hm-opt" data-act="import"><i aria-hidden="true">⤓</i><span><b>Importar cópia de segurança</b><small>Abre um jogo exportado em ficheiro (.json).</small></span><em aria-hidden="true">›</em></button></div>' +
       '<div class="hm-sec"><div class="hm-sh">Sobre</div><p class="dim" style="margin:0">Clubes e ligas com nomes inspirados em Portugal (da Liga Lusa aos campeonatos distritais), Inglaterra, Espanha, Itália, Alemanha e França; no editor do mundo podes mudar todos os nomes. Jogadores inventados. Vários treinadores no mesmo jogo, à vez.</p><p class="dim" style="margin:6px 0 0">Mister · época 2026/27 · ' + APP_V + '</p></div></div></div>');
+  }
+  // v373: exportar cópia de segurança (o AAB tem allowBackup=false: quem joga sem conta Google só leva o jogo para outro aparelho por ficheiro).
+  // Só sai o que o jogador já tem no aparelho, para um ficheiro que ele escolhe onde guardar; nada vai para servidores. Web: descarrega; app Android: partilha (Filesystem + Share).
+  function exportSave() {
+    if (U.mundo || (S() && (S().mundo || S().online) && U.screen !== 'title')) { toast('Não dá para exportar no Modo Online; o jogo já está na tua conta.', true); return; } // Sofia: em Modo Online o estado em memória é o mundo partilhado
+    var emJogo = U.screen !== 'title' && S() && S().humans && S().humans.length;
+    var d = new Date(), nome = 'mister-copia-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
+    var obter = emJogo ? Promise.resolve(G.serialize()) : allSaves().then(function (l) {
+      var m = l.filter(function (x) { return !hmOnline(x); })[0]; if (!m) return null;
+      return DB.get(m.name).then(function (t) { return t || (CLD.ok ? CLD.get(m.name) : null); });
+    });
+    obter.then(function (txt) {
+      if (!txt) { toast('Ainda não tens nenhum jogo gravado para exportar.', true); return; }
+      var nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      var FS = nat ? ADS.pl('Filesystem') : null, SH = nat ? ADS.pl('Share') : null;
+      if (nat && FS && SH) {
+        var apaga = function () { return FS.deleteFile({ path: nome, directory: 'CACHE' }).catch(function () {}); }; // Sofia: o save não fica esquecido na cache da app
+        return FS.writeFile({ path: nome, data: txt, directory: 'CACHE', encoding: 'utf8' }).then(function (r) {
+          return SH.share({ title: 'Mister: cópia de segurança', url: r.uri, dialogTitle: 'Guardar cópia de segurança' }).then(apaga, function (e) { return apaga().then(function () { throw e; }); });
+        }, function (e) { return apaga().then(function () { throw e; }); }).then(function () { toast('Cópia pronta. Para a abrir noutro aparelho usa «Importar cópia de segurança».'); });
+      }
+      var a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+      a.href = u; a.download = nome; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2000);
+      toast('Cópia exportada: ' + nome);
+    }).catch(function (e) { if (e && /cancel/i.test(String(e.message || e))) return; console.error(e); toast('Não consegui exportar a cópia.', true); });
   }
   function afterLoad() {
     if (!S().humans || !S().humans.length) { U.world = true; U.screen = 'editor'; render(); return; }
@@ -6123,7 +6150,8 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabMenu(m) {
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + '</div>';
+    var bk = '<div class="panel"><h3>Cópia de segurança</h3><p class="dim">Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho (abre-se com «Importar cópia de segurança», no ecrã inicial, em Mais). Com a conta Google o jogo já fica guardado na conta.</p><div class="row"><button data-act="exportsave">⤒ Exportar cópia de segurança</button></div></div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + '</div>';
   }
   function deleteTeam() {
     var id = S() && S().saveId;
@@ -7678,6 +7706,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'wtauto': if (U.wtP) { U.wtP.st = null; wtPick(); } break;
       case 'onskip': ask('Saltar a vez de ' + esc(H().name) + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; if (S().mday) { ownedFx(S().turn).forEach(function (f) { G.simFixture(f); }); mdayNext(true); toast('Jogo de ' + t.name + ' simulado.'); return; } endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
       case 'import': closeOv(); $('#impf').click(); break;
+      case 'exportsave': closeOv(); exportSave(); break;
       case 'hmore': hmMore(); break;
       case 'hmlist': (function () { hmOpen = !hmOpen; var L = $('.hm-list'); if (L) { L.classList.toggle('open', hmOpen); var b = L.querySelector('.hm-tg'); if (b) b.setAttribute('aria-expanded', hmOpen ? 'true' : 'false'); } })(); break;
       case 'load': toast('A carregar o jogo…'); loadSave(d.n, +d.cw > +d.lw + 60000).then(function () { if (!S().saveId) S().saveId = d.n; afterLoad(); }).catch(function (err) { console.error(err); toast('Não consegui abrir este jogo: ' + (err && err.message ? err.message : err), true); }); break;
