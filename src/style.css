@@ -1927,7 +1927,7 @@ table.ypl:not(.lngl) th:nth-child(1) { width: 8.2em; } table.ypl:not(.lngl) th:l
 .cdm.nx { border-color: rgba(240, 181, 43, .7); box-shadow: 0 0 10px rgba(240, 181, 43, .25); }
 .cds { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 1px; }
 .cds b { height: 3px; } .cds b.mk { background: var(--cmk); } .cds b.ib { background: var(--cib); } .cds b.yt { background: var(--cyt); } .cds b.pre { background: var(--cpre); }
-@container calmo (min-width: 600px) { .calg { grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 6px; } .nx .cd { min-height: 78px; padding: 6px 6px 9px; } .cdm .cdo { display: block; } .cdm { padding: 3px 5px; gap: 5px; } .cd .cdn { font-size: 15px; } .cd .cdi { font-size: 12px; top: 5px; right: 5px; } }
+@container calmo (min-width: 600px) { .calg { grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 6px; } .nx .cd { min-height: 78px; padding: 6px 6px 9px; } .cdm { padding: 3px 5px; gap: 5px; } .cd .cdn { font-size: 15px; } .cd .cdi { font-size: 12px; top: 5px; right: 5px; } }
 @container calmo (max-width: 360px) { .calg { gap: 3px; grid-template-columns: 20px repeat(6, minmax(0, 1fr)); } .nx .cd { min-height: 56px; padding: 3px 3px 6px; } .cdm { flex-direction: column; gap: 1px; padding: 2px 1px; } .cdm em { margin: 0; font-size: 10px; } }
 /* detalhes do dia */
 .cdt-h { display: flex; align-items: flex-start; gap: 10px; } .cdt-h > div { flex: 1; min-width: 0; }
@@ -3337,3 +3337,6 @@ select { appearance: none; -webkit-appearance: none; background-color: #0b0f17; 
 .pact { gap: 6px; } .pact button { min-height: 36px; border-radius: 10px; font-size: 12px; padding: 0 12px; } .pact button.bad { margin-left: auto; background: #a9463f; border-color: #c4574f; color: #fff; }
 .pact button:disabled { opacity: .45; }
 .why { display: block; margin: 4px 0 0; font-size: 11.5px; color: #9aa6bd; }
+.calg .cd { min-width: 0; overflow: hidden; } .cdm { max-width: 100%; box-sizing: border-box; overflow: hidden; } .cdm em { flex: none; }
+@container calmo (min-width: 840px) { .cdm .cdo { display: block; } }
+.trcm small.why { display: block; }
