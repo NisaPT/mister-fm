@@ -1,4 +1,4 @@
-var APP_V='v361'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2885,11 +2885,12 @@ var APP_V='v361'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<rect class="trbar0" x="' + (xs(0) - 20) + '" y="' + (BY - 7) + '" width="' + (N * DX + 40) + '" height="14" rx="7"/>';
     var fw = Math.max(0, pos) * DX; if (fw > 0) o += '<rect class="trbar1" fill="url(#trbr' + x.k + ')" x="' + xs(0) + '" y="' + (BY - 5) + '" width="' + fw.toFixed(1) + '" height="10" rx="5"/>';
     for (i = 0; i <= N; i++) {
-      var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
+      var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), pend = i >= 1 && i <= 6 && x.p >= i && x.c < i, val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
       o += '<line class="trpil' + (on ? ' on' : '') + '" x1="' + cx + '" y1="' + (cy - 30) + '" x2="' + cx + '" y2="' + (BY - 7) + '" style="stroke:' + c + '"/>' +
         '<ellipse class="trpad' + (on ? ' on' : '') + '" cx="' + cx + '" cy="' + cy + '" rx="14" ry="5" style="stroke:' + c + '"/>' +
-        '<g class="trnode' + (on ? ' on' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 56, on) + '</g>' +
-        (i >= 1 && i <= 6 ? '<rect class="trseal" x="' + (cx - 30) + '" y="' + (cy - 30) + '" width="60" height="17" rx="8.500"/><text class="trpr' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (cy - 17.500) + '" text-anchor="middle">' + (on ? '✔ ' : '') + pr + '</text>' : '') +
+        '<g class="trnode' + (on ? ' on' : '') + (pend ? ' cl' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 56, on) + '</g>' +
+        (i >= 1 && i <= 6 ? '<rect class="trseal' + (pend ? ' cl' : '') + '" x="' + (cx - (pend ? 38 : 30)) + '" y="' + (cy - 30) + '" width="' + (pend ? 76 : 60) + '" height="17" rx="8.500"/><text class="trpr' + (on ? ' on' : '') + (pend ? ' cl' : '') + '" x="' + cx + '" y="' + (cy - 17.500) + '" text-anchor="middle">' + (pend ? '🎁 RECEBER' : (on ? '✔ ' : '') + pr) + '</text>' : '') +
+        (pend ? '<rect class="trhit" data-act="trclaim" data-k="' + x.k + '" role="button" tabindex="0" aria-label="Receber o prémio do marco ' + val + ': ' + pr + '" x="' + (cx - 40) + '" y="' + (cy - 90) + '" width="80" height="78" rx="14"/>' : '') +
         '<rect class="trseal" x="' + (cx - 27) + '" y="' + (BY + 11) + '" width="54" height="20" rx="10"/><text class="trlb' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (BY + 26) + '" text-anchor="middle" style="fill:' + c + '">' + (val == null ? 'Final' : val) + '</text>';
     }
     if (hv > v && hiPos > pos) o += '<g class="trhi"><line x1="' + (xs(0) + hiPos * DX) + '" y1="' + (BY - 10) + '" x2="' + (xs(0) + hiPos * DX) + '" y2="' + (BY + 10) + '"/><text x="' + (xs(0) + hiPos * DX) + '" y="' + (BY - 14) + '" text-anchor="middle">melhor ' + hv + '</text></g>';
@@ -2898,13 +2899,22 @@ var APP_V='v361'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<circle class="trbd" cx="' + bx.toFixed(1) + '" cy="' + BY + '" r="6"/></svg>';
     return o;
   }
+  function trClaimUI(k) {
+    var h = H(), r = G.trClaim(h, k); if (!r.ok) return calRefresh();
+    var D = G.trList(h).filter(function (q) { return q.k === k; })[0], nome = 'Trilho de ' + D.t.toLowerCase();
+    calRefresh(); autosaveSoon();
+    var it = r.box ? { ic: '🎁', nome: 'Caixa de prémios', val: '', rar: 2 } : { ic: '✨', nome: 'XP de treinador', val: '+' + r.xp + ' XP', rar: r.xp >= 20 ? 2 : 1 };
+    if (typeof PremioFx !== 'undefined') PremioFx.show({ kind: 'premio', titulo: 'Marco ' + r.n + ' alcançado!', sub: nome + (r.box ? ' · a caixa está no Inventário' : ''), itens: [it], onend: function () { calRefresh(); } });
+    else toast(r.box ? '🎁 Ganhaste 1 caixa de prémios (Inventário).' : '✨ +' + r.xp + ' XP de treinador.');
+  }
   function calTrilhos() {
     var h = H(), L = G.trList(h), k = U.trK === 'g' || U.trK === 'a' ? U.trK : 'w', x = L.filter(function (q) { return q.k === k; })[0];
-    var tabs = L.map(function (q) { return '<button data-act="trk" data-k="' + q.k + '" class="' + (q.k === k ? 'on' : '') + '"><i>' + q.ic + '</i> ' + q.t + ' <b>' + q.v + '</b>' + (q.d ? '<em class="' + (q.d > 0 ? 'up' : 'dn') + '">' + (q.d > 0 ? '▲' : '▼') + '</em>' : '') + '</button>'; }).join('');
-    var nx = x.next != null ? 'Próximo marco: <b>' + x.next + '</b> (faltam ' + (x.next - x.v) + ') · prémio ' + (x.box ? '🎁 caixa de prémios' : '✨ XP de treinador') : '🏆 Trilho completo. Todos os prémios já foram pagos.';
+    var tabs = L.map(function (q) { return '<button data-act="trk" data-k="' + q.k + '" class="' + (q.k === k ? 'on' : '') + '"><i>' + q.ic + '</i> ' + q.t + ' <b>' + q.v + '</b>' + (q.p > q.c ? '<em class="cl">🎁 ' + (q.p - q.c) + '</em>' : '') + (q.d ? '<em class="' + (q.d > 0 ? 'up' : 'dn') + '">' + (q.d > 0 ? '▲' : '▼') + '</em>' : '') + '</button>'; }).join('');
+    var pn = x.p - x.c, cl = pn > 0 ? '<b class="trcl">🎁 Tens ' + pn + (pn > 1 ? ' prémios' : ' prémio') + ' por receber: carrega no marco a brilhar.</b> ' : '';
+    var nx = cl + (x.next != null ? 'Próximo marco: <b>' + x.next + '</b> (faltam ' + (x.next - x.v) + ') · prémio ' + (x.box ? '🎁 caixa de prémios' : '✨ XP de treinador') : (pn > 0 ? '🏆 Trilho completo.' : '🏆 Trilho completo. Todos os prémios já foram recebidos.'));
     return '<div class="trtabs">' + tabs + '</div>' + trSvg(x) +
       '<p class="dim trn">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
-      '<p class="dim trn2">Sobe com ' + (k === 'w' ? 'vitórias (+3) e desce com derrotas (−1)' : k === 'g' ? 'golos marcados (+3) e desce com golos sofridos (−1)' : 'assistências da tua equipa (+3) e desce com as do adversário (−1)') + '. Só jogos oficiais contra o computador; nunca desce de 0. Cada marco paga uma só vez: 🎁 caixa de prémios (máx. 6 no total), ✨ XP.</p>';
+      '<p class="dim trn2">Sobe com ' + (k === 'w' ? 'vitórias (+3) e desce com derrotas (−1)' : k === 'g' ? 'golos marcados (+3) e desce com golos sofridos (−1)' : 'assistências da tua equipa (+3) e desce com as do adversário (−1)') + '. Só jogos oficiais contra o computador; nunca desce de 0. Cada marco alcançado fica a brilhar até carregares nele para receber o prémio (uma só vez): 🎁 caixa de prémios (máx. 6 no total), ✨ XP.</p>';
   }
   function calEventos() {
     var h = H(), Z = G.evInfo(h), T = Z.t, cur = new Date(T.ini).getUTCMonth(), mn = G.EV_MESES;
@@ -7696,6 +7706,7 @@ var APP_V='v361'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
       case 'calev': openCal(); break;
+      case 'trclaim': trClaimUI(d.k); break;
       case 'trk': U.trK = d.k === 'g' || d.k === 'a' ? d.k : 'w'; calRefresh(); break;
       case 'caltab': U.calTab = d.k === 'login' ? 'login' : d.k === 'tr' ? 'tr' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
       case 'medalbuy': medalPick(d.k); break;
