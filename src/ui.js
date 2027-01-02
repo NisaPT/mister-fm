@@ -1,4 +1,4 @@
-var APP_V='v354'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v355'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -1570,9 +1570,20 @@ var APP_V='v354'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<g class="evv-sp" fill="#d6fffb"><circle cx="86" cy="80" r="3"/><circle cx="130" cy="62" r="4"/><circle cx="178" cy="78" r="3"/><circle cx="106" cy="40" r="2.5"/><circle cx="156" cy="34" r="2.5"/><circle cx="130" cy="20" r="2"/></g>' +
       '</svg>';
   }
+  // v355: animação de prémios (PremioFx, src/premio.js) ao abrir um cofre de evento e ao cumprir a missão
+  function evFxItem(er) {
+    var X = er.cid && G.CX_ID ? G.CX_ID[er.cid] : null, m = { din: ['💶', 0], pts: ['💪', 0], rel: ['⏱️', 2], cos: ['🎨', 2], cx: ['🏅', 2], moe: ['🪙', 1] }, a = m[er.k] || m.moe;
+    var rar = X ? [0, 0, 1, 2, 3][X.r | 0] || 0 : a[1], nome = er.txt;
+    return { ic: a[0], img: er.cid ? 'cosmeticos/' + er.cid + '.webp' : '', val: er.k === 'din' ? '+' + money(er.v) : '', nome: er.k === 'din' ? 'Entrou no saldo do clube' : nome, rar: rar };
+  }
+  function evFxOpen(er, V, fim) {
+    var T = V && G.evTema(V.ev);
+    PremioFx.show({ kind: 'cofre', titulo: 'Cofre aberto!', sub: T ? 'Evento «' + T.mes + '»' : '', itens: [evFxItem(er)], cofre: evVault('fx' + Date.now() % 1e5, ''), onend: fim });
+  }
   // v301: ao ganhar um cofre de evento aparece o cofre animado e a pergunta «Abrir» ou «Enviar para o Inventário» (o prémio continua selado; o cofre mantém a validade de sempre)
   function evWinCur(h) { var E = h && h.ev; if (!E || !E.v) return null; for (var i = 0; i < E.v.length; i++) if (!E.v[i].an) return E.v[i]; return null; }
   function showEvWin(V) {
+    if (V.src === 'mi' && !V.fx && typeof PremioFx !== 'undefined') { V.fx = 1; closeOv(); var Tm = G.evTema(V.ev); return PremioFx.show({ kind: 'missao', titulo: 'Missão cumprida!', sub: V.why ? V.why.replace(/^Missão «(.*)» cumprida\.$/, '$1') : '', itens: [{ ic: '🗄️', nome: 'Cofre do evento «' + Tm.mes + '»', rar: 1 }], onend: function () { showEvWin(V); } }); }
     V.an = 1; var T = G.evTema(V.ev); closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov evov evwin"><div class="modal" data-stop="1"><div class="evwc"><div class="evwglow"></div>' + evVault('w', 'evv-big') + '</div>' +
       '<h3 style="color:' + T.cor + ';text-align:center;margin:6px 0 0"><span>Ganhaste um cofre do evento</span></h3><p style="text-align:center;margin:0 0 2px;color:' + T.cor + '"><b>«' + esc(T.mes) + '»</b></p>' +
@@ -7538,10 +7549,10 @@ var APP_V='v354'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'evcxpick': showCxPick(d.ym); break;
       case 'evcxuse': case 'evcxgo': { var xr = G.evEquip(S().turn, d.ym, d.p != null ? +d.p : undefined); if (!xr.ok) toast(xr.txt, true); if (xr.ok) { rwSave(); closeOv(); render(); showCx(d.ym); } break; }
       case 'evuncos': { var ur = G.evUnequip(S().turn, d.ym); if (!ur.ok || !d.close) toast(ur.txt, !ur.ok); if (ur.ok) { rwSave(); var cl = d.close; render(); if (cl) showCx(d.ym); } break; }
-      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); } else { rwSave(); U.evRes = er2.txt; U.evCid = er2.cid; } render(); showEv(); }, bt ? 1100 : 0); break; }
+      case 'evwopen': { var bt = document.querySelector('.evwin .evv'); if (U.evwBusy) break; U.evwBusy = 1; if (bt) bt.classList.add('open'); var evid = d.id; setTimeout(function () { U.evwBusy = 0; var V0 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === evid; })[0], er2 = G.evOpen(S().turn, evid); if (!er2.ok) { toast(er2.txt, true); render(); showEv(); } else { rwSave(); closeOv(); evFxOpen(er2, V0, function () { render(); showEv(); }); } }, bt ? 250 : 0); break; }
       case 'evwinv': closeOv(); rwSave(); toast('🎒 Cofre guardado no Inventário. Abre-o quando quiseres.'); render(); break;
       case 'evclose': closeOv(); break;
-      case 'evopen': { var er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); } else { rwSave(); U.evRes = er.txt; U.evCid = er.cid; } render(); showEv(); break; }
+      case 'evopen': { var V1 = (S().humans[S().turn].ev.v || []).filter(function (x) { return x.id === d.id; })[0], er = G.evOpen(S().turn, d.id); if (!er.ok) { toast(er.txt, true); render(); showEv(); } else { rwSave(); closeOv(); evFxOpen(er, V1, function () { render(); showEv(); }); } break; }
       case 'pzouro': pzOuroPedir(); break;
       case 'pzdone': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); if (G.pzCur(H())) { showPz(); } else render(); } break;
       case 'pzficha': if (!U.rwBusy) { G.pzDone(S().turn); rwSave(); closeOv(); render(); openPlayer(+d.p); } break;
