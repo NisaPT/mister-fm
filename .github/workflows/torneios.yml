@@ -14,4 +14,4 @@ jobs:
         with: { node-version: 22 }
       - name: Dependências das funções
         run: cd functions && npm ci --no-audit --no-fund
-      - run: node --test tests/torneio/*.test.js tests/moedas/*.test.js tests/eventos/*.test.js
+      - run: node --test tests/torneio/*.test.js tests/moedas/*.test.js tests/eventos/*.test.js tests/bolas/*.test.js tests/bonus/*.test.js tests/emprestimos/*.test.js tests/estatisticas/*.test.js tests/login/*.test.js tests/mensagens/*.test.js tests/trilhos/*.test.js

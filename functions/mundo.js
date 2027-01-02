@@ -31,9 +31,11 @@ function norm(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[01345$@7]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', $: 's', '@': 'a', 7: 't' }[c])).replace(/[^a-z]/g, '');
 }
+const { temMarcas } = require('./nome-limpo');
 function nomeLimpo(t) {
   const nome = String(t || '').replace(/\s+/g, ' ').trim();
   if (nome.length < 2 || nome.length > 24) throw new HttpsError('invalid-argument', 'O nome tem de ter entre 2 e 24 letras.');
+  if (temMarcas(nome)) throw new HttpsError('invalid-argument', 'O nome não pode ter os sinais < ou >.');
   if (/https?:|www\.|\.com|@/i.test(nome)) throw new HttpsError('invalid-argument', 'O nome não pode ter ligações nem emails.');
   if (badName(nome)) throw new HttpsError('invalid-argument', 'Esse nome não é permitido. Escolhe outro.');
   return nome;

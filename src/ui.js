@@ -1,9 +1,10 @@
-var APP_V='v376'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v377'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
   var COLORS = ['#f2c94c', '#56ccf2', '#eb5757', '#6fcf97', '#bb6bd9', '#f2994a', '#2f80ed', '#ff8fab'];
   var U = { screen: 'title', tab: 'home', sqSort: 'pos', sel: null, filt: {}, compSel: null, live: null };
+  window.MFM_OCUPADO = function () { return U.screen === 'match' || !!U.live; }; // v377: o site só recarrega por nova versão quando isto é falso (ver SW em build.py)
   // v371: registo mínimo de erros do jogo. Só mensagem, sítio no código, versão, ecrã e tamanho da janela; nada do save, do nome ou do email.
   // No máximo 3 por sessão e 5 por conta e dia (as regras do Firestore também limitam); ignora ruído (rede, extensões, «Script error.»).
   var ERR = { n: 0, vistos: {} };
@@ -23,7 +24,7 @@ var APP_V='v376'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   window.addEventListener('error', function (ev) { try { if (ev && ev.target && ev.target !== window) return; errRegista('erro', ev.message, (ev.filename ? String(ev.filename).split('/').pop() : '') + ':' + (ev.lineno || 0) + ':' + (ev.colno || 0), ev.error && ev.error.stack); } catch (e) {} });
   window.addEventListener('unhandledrejection', function (ev) { try { var r = ev && ev.reason; errRegista('promessa', (r && r.message) || r, '', r && r.stack); } catch (e) {} });
   var $ = function (s) { return document.querySelector(s); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // v153: interruptores da v1 da Play Store. Loja (Ouro e packs aleatórios) e Modo Online ficam DESLIGADOS até estarem prontos (ver relatório de auditoria).
   // v183: LOJA = interruptor único da loja de Ouro Mister, das compras, dos anúncios/vídeos recompensados e de tudo o que cobra ou dá Ouro. A variante «v1 sem loja» (app Android) desliga-o
   // com «loja: false» em firebase-config.js (o app/scripts/prepare-www.js põe-no sozinho quando app/variante.json diz loja:false); para ver essa variante no browser abre o jogo com ?loja=0. Para a loja voltar: loja: true (ou apagar a linha).
