@@ -5,7 +5,9 @@
 > Este documento substitui a versão antiga (TWA/Bubblewrap/assetlinks), que já não se aplica: não há `assetlinks.json` nem `twa-manifest.json` a usar.
 
 ## 1. Caminho recomendado: GitHub Actions (não depende do teu computador)
-Workflow **«App Android (AAB assinado para a Play)»** (`.github/workflows/app-android-aab.yml`), só se corre à mão: GitHub → Actions → o workflow → *Run workflow*. Não publica nada na Play: gera o `.aab` como artefacto (30 dias) e o `mapping.txt`.
+Workflow **«App Android (AAB assinado para a Play)»** (`.github/workflows/app-android-aab.yml`), só se corre à mão: GitHub → Actions → o workflow → *Run workflow*. Não publica nada na Play: gera o `.aab` como artefacto (3 dias) e o `mapping.txt`.
+
+> **Repositório público:** qualquer conta GitHub pode descarregar os artefactos do Actions. Descarrega o `.aab`, carrega-o na Play e **apaga o artefacto** (Actions → a execução → Artifacts → apagar).
 
 ### Segredos a criar (Settings → Secrets and variables → Actions → New repository secret)
 | Segredo | O que é |

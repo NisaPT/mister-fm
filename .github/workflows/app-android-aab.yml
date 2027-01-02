@@ -51,6 +51,7 @@ jobs:
           ls -l "$AAB"
           jarsigner -verify "$AAB" | head -3
           curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
           M=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB")
           echo "$M" | grep -E "versionCode|versionName|targetSdk|allowBackup|uses-permission|screenOrientation"
           if echo "$M" | grep -q "AD_ID"; then echo "::error::O manifesto final ainda tem AD_ID"; exit 1; fi
@@ -70,4 +71,4 @@ jobs:
           path: |
             app/android/app/build/outputs/bundle/release/*.aab
             app/android/app/build/outputs/mapping/release/mapping.txt
-          retention-days: 30
+          retention-days: 3
