@@ -22,6 +22,8 @@ const { chromium } = require('playwright'), fs = require('fs'); const out = proc
     ok(t.cards >= 5 && t.vis === 'block', nome + ': aba Bónus com cartões (' + t.cards + ')'); ok(!t.sumBox, nome + ': caixa já não está no Perfil');
     ok(/Restam 20 dias/.test(t.txt) && /Não afeta/.test(t.txt) && /Não conta/.test(t.txt), nome + ': estados amarelo e não conta'); ok(/Restam/.test(t.txt) && /Finalizador/.test(t.txt) && /Físico de ferro/.test(t.txt), nome + ': duração e talentos');
     ok(await p.evaluate(() => { const m = document.querySelector('.pc3'); return m.scrollWidth <= m.clientWidth + 1; }), nome + ': sem overflow horizontal');
+    await p.evaluate((i) => { const E = G.S.humans[0].ev; E.ex[E.eq.sy] = 0; E.ex[E.fr[i]] = 0; }, pid); await OP(p, pid, 'bon'); await p.screenshot({ path: out + '/' + nome + '-bon-adormecido.png' });
+    ok(await p.evaluate(() => { const t = document.querySelector('.pc3 .s6').innerText; return /Adormecid/.test(t) && /Bola do tempo/.test(t) && /Quando acordar/.test(t); }), nome + ': peças adormecidas visíveis com aviso da Bola do tempo');
     const oid = await p.evaluate(() => Object.values(G.S.players).filter(x => x.club >= 0 && x.club !== G.S.humans[0].club && x.tal)[0].id); await OP(p, oid, 'bon'); await p.screenshot({ path: out + '/' + nome + '-bon-outro.png' });
     ok(await p.evaluate(() => document.querySelectorAll('.pc3 .s6 .bcd').length >= 1), nome + ': jogador de outro clube mostra talentos'); ok(!errs.length, nome + ': sem erros ' + errs.join(';'));
     await ctx.close();

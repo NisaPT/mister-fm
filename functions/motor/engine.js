@@ -3925,7 +3925,11 @@ var G = (function () {
     if (x) { var b = cxBon(x); o.fr = { dias: dias(x.id), n: x.n, rn: CX_RAR[x.r].n, cor: CX_RAR[x.r].c, r: x.r, k: b.k, v: b.v, txt: bonTxt(b), on: !p.yth && !!B.fr[p.id], jov: !!p.yth, tr: b.k === 'tr', f: b.k === 'tr' ? 0 : frBon(b, slot) }; }
     if (V.sy && CX_ID[V.sy]) { var y = CX_ID[V.sy], by = cxBon(y); o.eq.push({ ic: '⭕', t: 'sy', dias: dias(y.id), n: y.n + ' (' + CX_RAR[y.r].n + ')', txt: bonTxt(by), z: by.k === 'ha' ? 'a' : by.k === 'ad' ? 'd' : '' }); }
     var sl = V.emb && BON_SEL[V.emb.n]; if (sl) o.eq.push({ ic: '🎖️', t: 'selo', n: V.emb.n, txt: bonTxt(sl), z: sl.k === 'def' ? 'd' : sl.k === 'att' ? 'a' : '' });
-    o.eq.forEach(function (e) { e.on = !e.z || e.z === zn; }); // bónus de zona só mexe nos jogadores dessa zona
+    // v367: só leitura: peças adormecidas (o motor já as ignora) aparecem na ficha, sem bónus, para o jogador saber que uma Bola do tempo as acorda
+    var Ed = h.ev, dz = function (id) { return !!(Ed.cx && Ed.cx[id] && CX_ID[id] && cxDorm(Ed, id)); };
+    if (!o.fr && Ed.fr && Ed.fr[p.id] && dz(Ed.fr[p.id])) { var xd = CX_ID[Ed.fr[p.id]], bd = cxBon(xd); o.fr = { dorm: true, dias: 0, n: xd.n, rn: CX_RAR[xd.r].n, cor: CX_RAR[xd.r].c, r: xd.r, k: bd.k, v: bd.v, txt: bonTxt(bd), on: false, jov: false, tr: bd.k === 'tr', f: 0 }; }
+    if (!(V.sy && CX_ID[V.sy]) && Ed.eq && Ed.eq.sy && dz(Ed.eq.sy)) { var yd = CX_ID[Ed.eq.sy], byd = cxBon(yd); o.eq.push({ ic: '⭕', t: 'sy', dorm: true, dias: 0, n: yd.n + ' (' + CX_RAR[yd.r].n + ')', txt: bonTxt(byd), z: '', on: false }); }
+    o.eq.forEach(function (e) { if (!e.dorm) e.on = !e.z || e.z === zn; }); // bónus de zona só mexe nos jogadores dessa zona
     o.zn = zn;
     return o.fr || o.eq.length ? o : null;
   }

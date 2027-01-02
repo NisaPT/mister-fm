@@ -4041,7 +4041,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function bonLegend(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? '<p class="bnl"><i class="bnk"></i> Parte que vem da moldura «' + esc(b.fr.n.replace(/^Moldura\s*/, '').replace(/^«|»$/g, '')) + '» (+' + bnNum(b.fr.f * 100) + '% como ' + esc(G.POS_PT[b.slot] || b.slot) + ')</p>' : ''; }
   function bonChips(p) { // etiquetas junto ao nome
     var b = G.plBon(p); if (!b) return '';
-    return (b.fr ? '<span class="st bnc' + (b.fr.on ? '' : ' off') + '" title="' + esc(b.fr.on ? b.fr.txt : b.fr.jov ? 'Não conta nos escalões jovens.' : 'Só contam as 5 molduras mais raras da equipa: esta não conta agora.') + '">🖼️ ' + esc(b.fr.n) + ' · ' + b.fr.rn + (b.fr.on ? (b.fr.tr ? '' : ' +' + bnNum(b.fr.f * 100) + '%') : ' (não conta)') + '</span>' : '') +
+    return (b.fr ? '<span class="st bnc' + (b.fr.on ? '' : ' off') + '" title="' + esc(b.fr.on ? b.fr.txt : b.fr.dorm ? 'Adormecida: sem bónus. Uma Bola do tempo acorda-a.' : b.fr.jov ? 'Não conta nos escalões jovens.' : 'Só contam as 5 molduras mais raras da equipa: esta não conta agora.') + '">🖼️ ' + esc(b.fr.n) + ' · ' + b.fr.rn + (b.fr.on ? (b.fr.tr ? '' : ' +' + bnNum(b.fr.f * 100) + '%') : (b.fr.dorm ? ' (adormecida)' : ' (não conta)')) + '</span>' : '') +
       b.eq.filter(function (e) { return e.on; }).map(function (e) { return '<span class="st bnc" title="' + esc(e.txt) + '">' + e.ic + ' ' + esc(e.n) + '</span>'; }).join('');
   }
   function bonSummary(p) { // resumo do bónus ativo nesta ficha
@@ -4081,11 +4081,14 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (b) {
       b.eq.forEach(function (e) {
         var tg = e.t === 'selo' ? 'Selo do mês' : 'Contorno';
+        if (e.dorm) { cl.push(bonCard(e.ic, esc(e.n), tg, 'Quando acordar: ' + bonB(e.txt), 'Adormecido: sem bónus', false, '<span class="bcd2 zz">💤 Uma Bola do tempo acorda-o</span>')); return; }
         cl.push(bonCard(e.ic, esc(e.n), tg, bonB(e.txt), e.z ? (e.on ? 'Conta para este jogador' : 'Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ')') : 'Conta para o clube todo', e.on, e.t === 'sy' ? bonDur(e.dias) : ''));
       });
       if (b.fr) {
-        var r = b.fr, ok = r.on, st = r.jov ? 'Não conta nos escalões jovens' : !r.on ? 'Não conta: só contam as 5 molduras mais raras' : r.tr ? 'Conta nos pontos de treino' : (b.xi ? 'Conta: está no onze' : 'Conta quando jogar');
+        var r = b.fr; if (r.dorm) { jg.push(bonCard('🖼️', esc(r.n), r.rn, 'Quando acordar: ' + bonB(r.txt), 'Adormecida: sem bónus', false, '<span class="bcd2 zz">💤 Uma Bola do tempo acorda-a</span>')); r = null; }
+        if (r) { var ok = r.on, st = r.jov ? 'Não conta nos escalões jovens' : !r.on ? 'Não conta: só contam as 5 molduras mais raras' : r.tr ? 'Conta nos pontos de treino' : (b.xi ? 'Conta: está no onze' : 'Conta quando jogar');
         jg.push(bonCard('🖼️', esc(r.n), r.rn, r.jov || !r.on ? bonB(r.txt) : r.tr ? bonB(r.txt) : 'Vale <b>+' + bnNum(r.f * 100) + '%</b> no jogo como ' + esc(sl) + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes') + ', metade nas outras posições.'), st, ok && !r.jov, bonDur(r.dias)));
+        }
       }
     }
     talList(p).forEach(function (k) {
