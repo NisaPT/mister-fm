@@ -1,4 +1,4 @@
-var APP_V='v365'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v366'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -4031,10 +4031,32 @@ var APP_V='v365'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
 
   // ---------- ficha do jogador ----------
-  function attrBar(l, v) { return '<div class="ab"><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + Math.round(v / 20 * 100) + '%"></u></i><b class="' + acls(v) + '">' + v + '</b></div>'; }
+  // v360: bónus da moldura na ficha (só mostra; o cálculo do jogo não muda). f = fração do bónus da moldura no papel em que o jogador joga (0,03 = +3%); a parte do bónus aparece a azul-ciano no fim da barra
+  function bnNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+  function attrBar(l, v, f) {
+    var ex = f > 0 ? v * f : 0, hb = f > 0, sh = ex >= 0.1, w = Math.round(v / 20 * 100), bw = Math.min(100 - w, ex / 20 * 100);
+    return '<div class="ab' + (hb ? ' hb' : '') + '"' + (sh ? ' title="' + v + ' + ' + bnNum(ex) + ' da moldura = ' + bnNum(v + ex) + ' no jogo"' : '') + '><span>' + l + '</span><i class="abar"><u class="' + acls(v) + '" style="width:' + w + '%"></u>' + (sh ? '<u class="bx" style="left:' + w + '%;width:' + bw.toFixed(1) + '%"></u>' : '') + '</i><b class="' + acls(v) + '">' + v + (hb ? '<em class="bnx">' + (sh ? '+' + bnNum(ex) : '') + '</em>' : '') + '</b></div>';
+  }
+  function bonF(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? b.fr.f : 0; }
+  function bonLegend(p) { var b = G.plBon(p); return b && b.fr && b.fr.on && !b.fr.tr ? '<p class="bnl"><i class="bnk"></i> Parte que vem da moldura «' + esc(b.fr.n.replace(/^Moldura\s*/, '').replace(/^«|»$/g, '')) + '» (+' + bnNum(b.fr.f * 100) + '% como ' + esc(G.POS_PT[b.slot] || b.slot) + ')</p>' : ''; }
+  function bonChips(p) { // etiquetas junto ao nome
+    var b = G.plBon(p); if (!b) return '';
+    return (b.fr ? '<span class="st bnc' + (b.fr.on ? '' : ' off') + '" title="' + esc(b.fr.on ? b.fr.txt : b.fr.jov ? 'Não conta nos escalões jovens.' : 'Só contam as 5 molduras mais raras da equipa: esta não conta agora.') + '">🖼️ ' + esc(b.fr.n) + ' · ' + b.fr.rn + (b.fr.on ? (b.fr.tr ? '' : ' +' + bnNum(b.fr.f * 100) + '%') : ' (não conta)') + '</span>' : '') +
+      b.eq.filter(function (e) { return e.on; }).map(function (e) { return '<span class="st bnc" title="' + esc(e.txt) + '">' + e.ic + ' ' + esc(e.n) + '</span>'; }).join('');
+  }
+  function bonSummary(p) { // resumo do bónus ativo nesta ficha
+    var b = G.plBon(p); if (!b) return '';
+    var L = [];
+    if (b.fr) {
+      var r = b.fr, ex = r.f * 100;
+      L.push('<li><b>🖼️ ' + esc(r.n) + ' (' + r.rn + ')</b> ' + (r.jov ? '<span class="bno">Não conta nos escalões jovens.</span>' : !r.on ? '<span class="bno">Não conta: só contam as 5 molduras mais raras da equipa.</span>' : r.tr ? esc(r.txt) : 'Este jogador vale <b>+' + bnNum(ex) + '%</b> no jogo como ' + esc(G.POS_PT[b.slot] || b.slot) + (b.xi ? ' (no onze)' : ' (posição dele, fora do onze)') + '. ' + (r.k === 'all' ? 'Vale em qualquer posição.' : 'O bónus inteiro é para ' + (r.k === 'd' ? 'defesas e guarda-redes' : r.k === 'm' ? 'médios' : 'atacantes (inclui médio ofensivo e alas)') + ', metade nas outras posições.') + ' Só conta se jogar.') + '</li>');
+    }
+    b.eq.forEach(function (e) { L.push('<li><b>' + e.ic + ' ' + esc(e.n) + '</b> ' + esc(e.txt) + (e.z ? (e.on ? ' <span class="bnz">Conta para este jogador.</span>' : ' <span class="bno">Não afeta este jogador (' + (e.z === 'a' ? 'é para ataque' : 'é para defesa') + ').</span>') : ' <span class="bnz">Bónus do clube.</span>') + '</li>'); });
+    return '<div class="bns"><h4>Bónus ativos</h4><ul>' + L.join('') + '</ul><small>Tetos: +5% por zona, +8% por receita, −5% nos custos. Não conta nos torneios online, jovens nem treino.</small></div>';
+  }
   function attrGroups(p) {
-    var D = G.detail(p);
-    return '<div class="agr">' + D.groups.map(function (g) { return '<div class="ag"><h4>' + g.n + '</h4>' + g.items.map(function (x) { return attrBar(x.l, x.v); }).join('') + '</div>'; }).join('') + '</div>' +
+    var D = G.detail(p), bf = bonF(p);
+    return bonLegend(p) + '<div class="agr">' + D.groups.map(function (g) { return '<div class="ag"><h4>' + g.n + '</h4>' + g.items.map(function (x) { return attrBar(x.l, x.v, bf); }).join('') + '</div>'; }).join('') + '</div>' +
       '<div class="pers"><h4>Personalidade</h4><div class="pgrid">' + D.hid.map(function (x) { return '<div class="pq"><span>' + x.l + '</span><b class="' + acls(x.v) + '">' + x.v + '</b></div>'; }).join('') + '</div>' +
       (D.traits.length ? '<div class="trs">' + D.traits.map(function (t) { return '<span class="trait">' + t + '</span>'; }).join('') + '</div>' : '') + '</div>';
   }
@@ -4121,7 +4143,7 @@ var APP_V='v365'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="trhd"><h3>🏋️ Treino</h3><div class="trpts" title="Pontos de evolução deste jogador">Pontos <b>' + pts + '</b></div></div>' +
       card('💪', 'Qualidade', qv, ' / ' + (atQ ? qv : Math.min(pv, known ? cv : pv)), qBar, 'O treino intensivo sobe a qualidade, até ao potencial (' + pv + ').', 'q', '+1,5', cq, !can || atQ || pts < cq, tq, can && !atQ && pts >= cq) +
       card('🚀', 'Potencial', pv, known ? ' / ' + cv : '', pBar, yng ? 'Abre espaço para a qualidade crescer mais' + (known ? ' (teto ' + G.RAR[r].n + ' ' + cv + ').' : '.') : 'Só até aos 23 anos.', 'p', '+2,5', cp, !can || atP || !yng || pts < cp, tp, can && !atP && yng && pts >= cp) +
-      '<div class="trat"><h4>Atributos</h4><div class="trag">' + (shy ? '<p class="dim">Escondidos até contratares o jovem.</p>' : labels.map(function (l, i) { return attrBar(l, at[i]); }).join('')) + '</div></div>' +
+      '<div class="trat"><h4>Atributos</h4>' + bonLegend(p) + '<div class="trag">' + (shy ? '<p class="dim">Escondidos até contratares o jovem.</p>' : labels.map(function (l, i) { return attrBar(l, at[i], bonF(p)); }).join('')) + '</div></div>' +
       '</div><div class="trr"><div class="trglow"></div><div class="trfw"><canvas class="trcv" data-p="' + p.id + '" width="613" height="805" role="img" aria-label="Figura de ' + esc(G.fullName(p)) + '"></canvas></div>' +
       '<div class="trtag"><span>Treinos feitos <b>' + (p.ytr || 0) + '</b></span><span>Cada treino custa mais 20%</span></div></div></section>';
     return h;
@@ -4131,13 +4153,13 @@ var APP_V='v365'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var h = H(), c = myClub(), mine = p.club === c.id, lout = p.own === c.id && p.club >= 0 && p.club !== c.id, at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, D = G.detail(p), cl = p.club >= 0 ? club(p.club) : null;
     var shy = !!(p.pros && p.club < 0), ql = q(p), ringCol = shy ? '#8a96a0' : ql >= 75 ? '#7fe39a' : ql >= 55 ? '#d9b865' : ql >= 40 ? '#e0903a' : '#e8705a';
     var tabs = '<div class="ptabs3">' + [['sum', 'Perfil'], ['att', 'Atributos'], ['car', 'Carreira'], ['mgt', 'Gestão'], ['trn', 'Treino']].map(function (t) { return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="ptab" data-p="' + pid + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    var chips = (p.sus > 0 ? '<span class="st bad">🟥 ' + esc(p.susWhy || 'Suspenso') + ' · ainda falha ' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + '</span>' : '') + (p.inj ? '<span class="st bad">🚑 ' + esc(p.injT || 'Lesionado') + ' · ' + p.inj + ' sem.</span>' : '') + (p.rust > 0 ? '<span class="st">🐢 Sem ritmo ' + p.rust + ' sem.</span>' : '') + (p.call === S().week ? '<span class="st">✈️ Seleção</span>' : '') + (p.unrest ? '<span class="st bad">😠 Descontente</span>' : '') + (function () { var ag = G.agentOf(p); return '<span class="st" title="Agente">🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível') + '</span>'; })() + (p.sus ? '<span class="st bad">🟥 Castigado</span>' : '') + (p.trial ? '<span class="st">🧪 À experiência</span>' : '') + (p.listed ? '<span class="st">✱ Na lista</span>' : '') + (p.club === c.id && G.sellLock(p) ? '<span class="st" title="Contratado há menos de um ano: ainda não pode ser vendido">🔒 Venda bloqueada ' + G.sellLock(p) + ' sem.</span>' : '') + (p.yth && p.club >= 0 ? '<span class="st" title="' + G.escFmt(G.escOf(p)).t + '">' + G.ESC[G.escOf(p)].n + ' · F' + G.escFmt(G.escOf(p)).n + '</span>' : '') + (p.own >= 0 && p.own !== p.club ? '<span class="st">Emprestado</span>' : '');
+    var chips = (p.sus > 0 ? '<span class="st bad">🟥 ' + esc(p.susWhy || 'Suspenso') + ' · ainda falha ' + p.sus + ' jogo' + (p.sus > 1 ? 's' : '') + '</span>' : '') + (p.inj ? '<span class="st bad">🚑 ' + esc(p.injT || 'Lesionado') + ' · ' + p.inj + ' sem.</span>' : '') + (p.rust > 0 ? '<span class="st">🐢 Sem ritmo ' + p.rust + ' sem.</span>' : '') + (p.call === S().week ? '<span class="st">✈️ Seleção</span>' : '') + (p.unrest ? '<span class="st bad">😠 Descontente</span>' : '') + (function () { var ag = G.agentOf(p); return '<span class="st" title="Agente">🕴 ' + esc(ag.n) + ' · ' + (ag.g >= 15 ? 'exigente' : ag.g >= 8 ? 'razoável' : 'acessível') + '</span>'; })() + (p.sus ? '<span class="st bad">🟥 Castigado</span>' : '') + (p.trial ? '<span class="st">🧪 À experiência</span>' : '') + (p.listed ? '<span class="st">✱ Na lista</span>' : '') + bonChips(p) + (p.club === c.id && G.sellLock(p) ? '<span class="st" title="Contratado há menos de um ano: ainda não pode ser vendido">🔒 Venda bloqueada ' + G.sellLock(p) + ' sem.</span>' : '') + (p.yth && p.club >= 0 ? '<span class="st" title="' + G.escFmt(G.escOf(p)).t + '">' + G.ESC[G.escOf(p)].n + ' · F' + G.escFmt(G.escOf(p)).n + '</span>' : '') + (p.own >= 0 && p.own !== p.club ? '<span class="st">Emprestado</span>' : '');
     var hist = (p.hist || []).slice(-5).reverse();
     var html = '<div class="ov" data-act="closeov"><div class="modal pc3 rr' + rarI(p) + (p.ca >= 189 && !shy ? ' fire' : '') + '" data-tab="' + tab + '" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
       '<header class="pch"><span class="avw">' + avFor(p, 72) + '</span>' + ovrRing(shy ? '?' : ql, ringCol) + '<div class="pid"><div class="pnm"><span class="pnt">' + esc(G.fullName(p)) + '</span>' + (mine || lout ? '<button class="pen" data-act="pname" data-p="' + p.id + '" title="Mudar o nome" aria-label="Mudar o nome de ' + esc(G.fullName(p)) + '">✏️</button>' : '') + '</div><div class="psub">' + posTag(p.pos) + (rarI(p) < 0 ? (p.rq && p.club === H().club && !U.wtRO ? '<button class="rarb rvbtn" data-act="rvopen" data-p="' + p.id + '">🔍 Descobrir raridade</button>' : (rvWait(p) && !U.wtRO ? '<button class="rarb rq rvw" data-act="rvwhy" data-p="' + p.id + '" title="' + esc(rvNeed(p).txt) + '">🔒 Raridade · ' + rvNeed(p).short + '</button>' : '<span class="rarb rq" title="Joga, observa ou espera que cresça para descobrir">Raridade por descobrir</span>')) : '<span class="rarb r' + rarI(p) + '">' + G.RAR[rarI(p)].n + '</span>') + ' <span title="' + esc(G.dobStr(p) ? 'Nasceu a ' + G.dobStr(p) : '') + '">' + p.age + ' anos</span><span>' + flag(p.nat) + '</span>' + (cl ? '<span class="pcl">' + cnC(cl, 16) + '</span>' : '<span class="st">Sem clube</span>') + '</div>' + talHtml(p, mine) + '<div class="chs">' + chips + '</div></div>' +
       '<button class="ptrb" data-act="ptab" data-p="' + pid + '" data-tab="' + (tab === 'trn' ? 'sum' : 'trn') + '">' + (tab === 'trn' ? '← Ficha' : '🏋️ Treino') + '</button><div class="pkp"><div><small>Potencial</small><div>' + starStr(G.starsPA(p, h.club)) + '</div></div><div><small>Valor</small><div><b>' + (shy ? '?' : money(p.val)) + '</b></div></div></div></header>' + tabs +
       '<div class="pbody">' +
-      '<section class="s1"><h4>Perfil de jogo</h4>' + (shy ? '<p class="dim">A qualidade e os atributos só se veem depois de contratar o jovem.</p>' : radarSVG(at, labels)) +
+      '<section class="s1"><h4>Perfil de jogo</h4>' + bonSummary(p) + (shy ? '<p class="dim">A qualidade e os atributos só se veem depois de contratar o jovem.</p>' : radarSVG(at, labels)) +
         '<div class="kv3"><div class="wide2 kvn"><small>Nacionalidade</small><b>' + flagH(p.nat) + ' ' + esc((G.NAT_PT && G.NAT_PT[p.nat]) || p.nat) + '</b></div>' + bdayCell(p) + '<div><small>Salário</small><b>' + (shy ? '?' : money(p.wage) + '/sem') + '</b></div><div><small>Contrato</small><b>' + (p.club >= 0 ? 'Jun ' + (p.cy + 1) : '—') + '</b></div>' +
         (p.club >= 0 && !mine ? '<div><small>Preço pedido</small><b>' + (club(p.club).human >= 0 ? 'clube humano' : money(G.askingPrice(p))) + '</b></div>' : '') +
         '<div><small>Pé</small><b>' + D.foot + ' · fraco ' + '★'.repeat(D.wf) + '☆'.repeat(5 - D.wf) + '</b></div>' + (D.sec.length ? '<div class="wide2"><small>Também joga</small><b>' + D.sec.map(function (x) { return G.POS_PT[x]; }).join(', ') + '</b></div>' : '') + '</div>' +

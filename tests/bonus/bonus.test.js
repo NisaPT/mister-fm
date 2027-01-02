@@ -52,3 +52,24 @@ test('jogo em casa: bilheteira, merchandising e prémios sobem com contorno e se
   assert.strictEqual(cb(base), 0); assert.ok(cb(prem) <= 0.05 * pr(prem) + 1 && (pr(prem) < 500 || cb(prem) > 0), 'prémios ' + pr(prem) + ' bónus ' + cb(prem));
   assert.ok(Math.abs(cb(ver) - 0.02 * rev(ver)) <= 1, 'selo Verão = +2% da bilheteira (' + cb(ver) + ' vs ' + rev(ver) + ')');
 });
+
+// v360: G.plBon (só leitura, para a ficha do jogador): não muda nenhum cálculo
+test('plBon: moldura no papel certo, metade nos outros, 6.ª moldura não conta, só leitura', () => {
+  const { G, h } = mk(), c = G.S.clubs[h.club]; G.validateLineup(c); const lu = G.lineupOf(c).filter(x => x.p);
+  const sq = G.squad(h.club); h.ev.cx = {}; G.CX.forEach(x => h.ev.cx[x.id] = 1);
+  assert.strictEqual(G.plBon(sq[0]), null, 'sem nada em uso devolve null');
+  const df = lu.filter(x => ['DL', 'DR', 'DC'].indexOf(x.slot) >= 0)[0], at = lu.filter(x => x.slot === 'ST')[0];
+  const m1 = G.CX.filter(x => x.t === 'fr' && Math.floor((parseInt(x.id.slice(1), 10) - 1) / 10) === 0 && x.r === 1); h.ev.fr = {}; h.ev.fr[df.p.id] = m1[0].id; h.ev.fr[at.p.id] = m1[1].id;
+  const antes = JSON.stringify(G.teamStrength(lu, c.tac.form, c.tac.ment, c.tac.ins, { side: 'h' }));
+  const a = G.plBon(df.p), b = G.plBon(at.p);
+  near(a.fr.f, 0.01); assert.ok(a.fr.on); near(b.fr.f, 0.005); // Metal (defesas): inteiro no defesa, metade no avançado
+  assert.strictEqual(JSON.stringify(G.teamStrength(lu, c.tac.form, c.tac.ment, c.tac.ins, { side: 'h' })), antes, 'plBon não mexe na força da equipa');
+  // 6 molduras: a mais fraca não conta
+  h.ev.fr = {}; const g1 = G.CX.filter(x => x.t === 'fr' && Math.floor((parseInt(x.id.slice(1), 10) - 1) / 10) === 1).sort((x, y) => y.r - x.r).slice(0, 6); lu.slice(0, 6).forEach((x, i) => h.ev.fr[x.p.id] = g1[i].id);
+  const on = lu.slice(0, 6).map(x => G.plBon(x.p).fr.on); assert.strictEqual(on.filter(Boolean).length, 5);
+  // Tecnologia: sem fração nas barras
+  h.ev.fr = {}; h.ev.fr[df.p.id] = cx(G, 'fr', 4, 2).id; const t = G.plBon(df.p).fr; assert.ok(t.tr && t.f === 0);
+  // selo de defesa só conta para defesas
+  h.ev.cos = { '2026-03': 1 }; G.EV_MESES.forEach((m, i) => { if (m.cos === 'Selo «Muralha»') { h.ev.cos = {}; h.ev.cos['2026-' + (i < 9 ? '0' : '') + (i + 1)] = 1; } }); h.ev.eq = {}; h.ev.nw = {}; h.ev.fr = {}; G.evEquip(0, Object.keys(h.ev.cos)[0]);
+  const sd = G.plBon(df.p), sa = G.plBon(at.p); assert.ok(sd.eq[0].on && !sa.eq[0].on);
+});

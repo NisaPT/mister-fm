@@ -3264,3 +3264,20 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
   .nx-cal .nx-head .nx-kpi:first-child b { flex: 0 1 auto; }
 }
 .trseal.got { fill: #1b5e20; stroke: #81c784; stroke-width: 1.2; } .trpr.got { fill: #c8f7c9; font-size: 11.5px; }
+
+/* v360: bónus da moldura na ficha do jogador (horizontal e PC) */
+.abar { position: relative; } .abar u.bx { position: absolute; top: 0; min-width: 4px; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #22b8e6, #9be9ff); box-shadow: 0 0 6px #5ad8ff99; }
+.ab.hb { grid-template-columns: minmax(0, 1fr) 54px 44px; } .ab b .bnx { font-style: normal; font-size: 9.5px; font-weight: 700; color: #7fe0ff; margin-left: 3px; }
+.trag .ab.hb { grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 46px; } .trag .ab b .bnx { font-size: 10px; }
+.bnl { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 11.5px; color: #9be9ff; } .bnk { display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #22b8e6, #9be9ff); flex: none; }
+.st.bnc { border-color: #3fb7dd; color: #9be9ff; background: #0e2a38; } .st.bnc.off { border-color: #3a4560; color: #8d97ad; background: transparent; text-decoration: line-through; }
+.bns { margin: 2px 0 8px; padding: 7px 9px; border: 1px solid #2c6a84; border-radius: 8px; background: #0d2533; } .bns h4 { margin: 0 0 3px; color: #9be9ff; } .bns ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.35; color: #d5e6ee; } .bns li { margin: 0 0 3px; } .bns small { display: block; margin-top: 3px; color: #8fa6b3; font-size: 10.5px; line-height: 1.3; } .bnz { color: #7fe39a; } .bno { color: #e0903a; }
+@media (max-height: 460px) { .bns { padding: 5px 7px; } .bns ul { font-size: 11px; } .bns small { display: none; } .bnl { font-size: 10.5px; margin-bottom: 2px; } }
+
+/* v360 (revisão do Diogo): coluna fixa do bónus, etiqueta com reticências, segmento de 5 px */
+.abar u.bx { min-width: 5px; border-left: 1px solid #06202b; box-shadow: 0 0 6px #5ad8ff66; }
+.ab.hb { grid-template-columns: minmax(0, 1fr) 42px 40px; } .ab.hb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.ab.hb b { display: flex; justify-content: flex-end; align-items: baseline; gap: 3px; } .ab b .bnx { display: inline-block; width: 28px; text-align: right; margin-left: 0; font-size: 11px; font-weight: 800; }
+.trag .ab.hb { grid-template-columns: minmax(70px, auto) minmax(0, 1fr) 46px; } .trag .ab b .bnx { font-size: 10.5px; width: 28px; }
+/* v360 (Diogo, PC): mais largura ao nome; nomes longos podem partir em 2 linhas */
+.ab.hb { grid-template-columns: minmax(0, 1fr) 34px 36px; } .ab.hb span { white-space: normal; overflow: visible; text-overflow: clip; font-size: 11.5px; } .ab b .bnx { width: 26px; }
