@@ -8322,7 +8322,7 @@ var G = (function () {
     if (k === 'tr') return '+' + v + '% nos pontos de treino deste jogador.';
     var h = bonPct(b.v / 2), n = k === 'd' ? 'defesas e guarda-redes' : k === 'm' ? 'médios' : 'atacantes';
     if (k === 'all') return 'Este jogador vale +' + v + '% no jogo, em qualquer posição.';
-    return 'Este jogador vale +' + v + '% no jogo como ' + (k === 'd' ? 'defesa ou guarda-redes' : k === 'm' ? 'médio' : 'atacante') + ' e +' + h + '% nas outras posições. Só conta se jogar.';
+    return 'Este jogador vale +' + v + '% no jogo como ' + (k === 'd' ? 'defesa ou guarda-redes' : k === 'm' ? 'médio' : 'atacante') + ' e +' + h + '% nas outras posições. Só conta se jogar.' + (k === 'a' ? ' O médio ofensivo e os alas contam como atacantes.' : '');
   }
   function bonNota(x) { return x.cx ? (x.slot === 'sy' ? 'Conta quando está em uso no símbolo do clube.' : 'Conta quando está num jogador (até 5 molduras por equipa, as mais raras).') : ''; }
   function evBon(c, side) { // bónus em vigor de um clube (só clubes humanos): fração (0,03 = +3%); side 'h' em casa, 'a' fora
