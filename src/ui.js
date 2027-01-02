@@ -1,4 +1,4 @@
-var APP_V='v377'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v378'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6167,7 +6167,7 @@ var APP_V='v377'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<h2>' + (bug ? '🐞 Reportar um bug' : '💡 Sugerir uma melhoria') + '</h2>' +
       '<label class="fld"><span>' + (bug ? 'O que aconteceu? Em que ecrã? O que esperavas?' : 'Qual é a tua ideia?') + '</span><textarea id="fbtxt" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;resize:none"></textarea></label>' +
       '<div class="row" style="margin-top:4px"><label class="dim" style="font-size:12px"><input type="checkbox" id="fbauto" checked> Juntar a versão do jogo e o ecrã</label><span class="grow"></span><span class="dim" id="fbn" style="font-size:12px">0/500</span></div>' +
-      '<p class="dim" style="font-size:11.5px;margin:6px 0">Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
+      '<p class="dim" style="font-size:11.5px;margin:6px 0"><span>Guardamos o texto e o id da tua conta durante 90 dias, só para ler e melhorar o jogo. Não escrevas dados pessoais.</span> <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
       '<p class="loss" id="fberr" style="display:none;margin:4px 0"></p>' +
       '<div class="row" style="margin-top:6px"><span class="grow"></span><button data-act="closeov">Cancelar</button><button class="pri" id="fbgo" data-act="fbsend" disabled>Enviar</button></div></div></div>');
     var t = $('#fbtxt'); t.oninput = function () { var n = this.value.trim().length; $('#fbn').textContent = this.value.length + '/500'; $('#fbgo').disabled = n < 5; };

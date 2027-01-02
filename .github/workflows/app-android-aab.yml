@@ -1,5 +1,5 @@
 name: App Android (AAB assinado para a Play)
-# Só corre à mão (Actions → «App Android (AAB assinado para a Play)» → Run workflow). Não publica nada na Play: só gera o ficheiro .aab como artefacto.
+# Só corre à mão (Actions → «App Android (AAB assinado para a Play)» → Run workflow). Não publica nada na Play: só gera o .aab e o APK universal assinado (mister-universal-vNNN.apk) como artefactos.
 # Segredos (Settings → Secrets and variables → Actions): GOOGLE_SERVICES_JSON, MISTER_KEYSTORE_BASE64, MISTER_KEYSTORE_PASSWORD, MISTER_KEY_ALIAS, MISTER_KEY_PASSWORD.
 on:
   workflow_dispatch:
@@ -67,6 +67,32 @@ jobs:
           echo "Bibliotecas nativas de 64 bits: $n"
           if [ "$n" = 0 ]; then echo "::warning::Nenhuma .so encontrada: o alinhamento de 16 KB não foi testado; confirmar no relatório da Play Console"; fi
           if [ "$mau" = 1 ]; then echo "::error::Há bibliotecas nativas sem alinhamento de 16 KB"; exit 1; fi
+      - name: Gerar o APK universal assinado (para instalar à mão, sem a Play)
+        # A chave de upload só existe neste runner (vem dos segredos), é apagada no fim do passo e nunca é impressa nem enviada para fora do GitHub.
+        # O APK usa a chave de UPLOAD: serve para testar no telemóvel. Se a Play App Signing estiver ativa, não é o ficheiro final da loja.
+        env:
+          MISTER_KEYSTORE_BASE64: ${{ secrets.MISTER_KEYSTORE_BASE64 }}
+          MISTER_KEYSTORE_PASSWORD: ${{ secrets.MISTER_KEYSTORE_PASSWORD }}
+          MISTER_KEY_ALIAS: ${{ secrets.MISTER_KEY_ALIAS }}
+          MISTER_KEY_PASSWORD: ${{ secrets.MISTER_KEY_PASSWORD }}
+        run: |
+          set -e
+          KS="$RUNNER_TEMP/mister-upload.keystore"; trap 'rm -f "$KS"' EXIT
+          echo "$MISTER_KEYSTORE_BASE64" | base64 -d > "$KS"
+          AAB=$(ls app/android/app/build/outputs/bundle/release/*.aab)
+          VER=$(grep -o "APP_V='v[0-9]*'" src/ui.js | head -1 | grep -o "v[0-9]*")
+          [ -n "$VER" ] || { echo "::error::Não consegui ler APP_V em src/ui.js"; exit 1; }
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$AAB" --mode=universal --output="$RUNNER_TEMP/mister.apks" \
+            --ks="$KS" --ks-key-alias="$MISTER_KEY_ALIAS" --ks-pass=env:MISTER_KEYSTORE_PASSWORD --key-pass=env:MISTER_KEY_PASSWORD
+          mkdir -p out && unzip -p "$RUNNER_TEMP/mister.apks" universal.apk > "out/mister-universal-$VER.apk"
+          ls -l out
+          unzip -tq "out/mister-universal-$VER.apk"
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "out/mister-universal-$VER.apk" | grep -E "Signer #1 certificate (DN|SHA-256)" | sed 's/^/APK assinado: /' || { echo "::error::APK sem assinatura válida"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mister-universal-apk
+          path: out/mister-universal-*.apk
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: mister-aab-release
