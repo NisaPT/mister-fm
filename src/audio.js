@@ -50,7 +50,7 @@
   // v225: som da abertura realista, só agudos (sem sintetizador): foguetes de fogo de artifício feitos de ruído filtrado + envolventes + reverberação.
   // Lançamento (silvo + sopro), rebentamento (estalo seco + corpo + ar), chuva de estalidos (crackle) e eco do espaço (convolução). Nada abaixo de ~700 Hz.
   // Sincronizado com o vídeo (explosão às 6,0 s) e com o nome (cada letra = um foguete que rebenta; finale às 13,9 s). getT(): segundos desde o início (0 = início do vídeo); base = 10 quando só há a animação do nome. Devolve true se agendou.
-  var INTRO_END = 16.5;
+  var INTRO_END = 14.1; // v380: nome mais curto (3,8 s)
   function introPlay(getT, base) {
     base = base || 0;
     try {
@@ -108,9 +108,9 @@
         // --- nome e logo (10 a 16 s): foguetes ---
         ev(9.95, function (t) { launch(t, 0.6, 0); });
         var PN = [-0.8, -0.45, -0.15, 0.15, 0.45, 0.8];
-        for (var j = 0; j < 6; j++) (function (j) { ev(10.53 + j * 0.35, function (t) { burst(t, 0.4, PN[j], 10); }); })(j); // uma letra, um rebentamento
-        ev(12.95, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 8000, q: 1.5, v: 0.3, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6800, q: 30, v: 0.2, a: 0.9, w: 0.3 }); }); // silvo para o finale
-        ev(13.9, function (t) { drum(t, 1.4); burst(t, 1, 0, 60); }); ev(14.05, function (t) { burst(t, 0.7, -0.6, 30); }); ev(14.15, function (t) { burst(t, 0.7, 0.6, 30); }); // finale
+        for (var j = 0; j < 6; j++) (function (j) { ev(10.45 + j * 0.25, function (t) { burst(t, 0.4, PN[j], 10); }); })(j); // uma letra, um rebentamento
+        ev(11.75, function (t) { nz(t, 0.95, { type: 'bandpass', f1: 1200, f2: 8000, q: 1.5, v: 0.3, a: 0.9, w: 0.3 }); nz(t, 0.95, { type: 'bandpass', f1: 1800, f2: 6800, q: 30, v: 0.2, a: 0.9, w: 0.3 }); }); // silvo para o finale
+        ev(12.74, function (t) { drum(t, 1.4); burst(t, 1, 0, 60); }); ev(12.89, function (t) { burst(t, 0.7, -0.6, 30); }); ev(12.99, function (t) { burst(t, 0.7, 0.6, 30); }); // finale
         introLive = true; return true;
       };
       if (c.state === 'running') return go(); c.resume().then(go, function () {}); return false;

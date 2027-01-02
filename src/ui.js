@@ -1,4 +1,4 @@
-var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v380'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -6151,7 +6151,8 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
     var bk = '<div class="panel"><h3>Cópia de segurança</h3><p class="dim">Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho (abre-se com «Importar cópia de segurança», no ecrã inicial, em Mais). Com a conta Google o jogo já fica guardado na conta.</p><div class="row"><button data-act="exportsave">⤒ Exportar cópia de segurança</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + fbPanel() + '</div>';
+    var cred = '<div class="panel"><h3>Créditos</h3><div class="dim">As imagens, os botões, a introdução e o código do Mister foram criados com inteligência artificial: Claude (da Anthropic) e Gemini Pro (da Google). Jogo de Nisarts.</div></div>'; // v380
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + fbPanel() + cred + '</div>';
   }
   // v376: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
   function fbPanel() {
