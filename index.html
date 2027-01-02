@@ -3237,11 +3237,11 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .trb:hover:not([disabled]) { background: linear-gradient(#fbecb0, #d4a63e); } .trb:active:not([disabled]) { background: linear-gradient(#c79a32, #e9cd7a); transform: translateY(1px); }
 .trb[disabled], .trb[disabled] b, .trb[disabled] small { color: #ffffffa6; }
 /* v360: molduras com duração e Bola do tempo (só horizontal e PC) */
-.cosx.dorm { opacity: .72; } .cosx.dorm img { filter: grayscale(.85) brightness(.75); } .cosx .cosd { color: #9fb0c8; } .cosx .cosd.soon { color: #f2c94c; font-weight: 700; }
+.cosx.dorm .cosxi { opacity: .6; } .cosx.dorm img { filter: grayscale(.85) brightness(.8); } .cosx.dorm small:not(.cosd) { color: #f2d98b; font-size: 11px; } .cosx .cosd { color: #9fb0c8; } .cosx .cosd.soon { color: #f2c94c; font-weight: 700; }
 .btrow { border: 1px solid #2b3a4d; border-radius: 10px; background: #0d141c; padding: 6px 8px; } .btrow > b { font-size: 13px; }
 .btg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0; } .btb { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border: 1px solid color-mix(in srgb, var(--rc, #aab4c8) 55%, #0000); border-radius: 10px; background: #101a24; }
-.btb.none { opacity: .45; filter: grayscale(.6); } .btb small { font-size: 10px; color: var(--rc, #aab4c8); } .btb b { font-size: 12px; } .btimg { display: block; object-fit: contain; }
-.btm { max-width: 460px; } .btl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; } .btl1 { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--rc, #aab4c8) 55%, #0000); border-radius: 10px; background: #101a24; } .btl1 small { font-size: 11px; }
+.btb.none { opacity: .5; } .btb small { font-size: 10px; color: var(--rc, #aab4c8); } .btb b { font-size: 12px; } .btimg { display: block; object-fit: contain; }
+.btm { max-width: 460px; max-height: 94vh; display: flex; flex-direction: column; } .btm > .grow { display: flex; flex-direction: column; min-height: 0; } .btl { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; overflow: auto; min-height: 0; flex: 1 1 auto; } .btl1 { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--rc, #aab4c8) 55%, #0000); border-radius: 10px; background: #101a24; } .btl1 small { font-size: 11px; }
 .btl1 button[disabled] { opacity: .4; }
 
 /* v360: marco do trilho por receber (clicável) */
@@ -3306,6 +3306,8 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .pfx.shk { animation: pfxshk .35s; } @keyframes pfxshk { 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(2px, 2px); } }
 @media (max-height: 520px) { .pfx { gap: 2px; } .pfx-hero { width: min(30vmin, 150px); } .pfx-it { width: clamp(84px, 20vmin, 120px); } }
 @media (prefers-reduced-motion: reduce) { .pfx, .pfx * { animation: none !important; } .pfx-rays, .pfx-sp, .pfx-cf, .pfx-ring, .pfx-flash { display: none; } .pfx-glow, .pfx-t, .pfx-s, .pfx-it { opacity: 1; transform: none; } .pfx-go { opacity: 1; pointer-events: auto; } .pfx-hero { transform: none; } }
+/* v360: cartões mais largos e letra menor em ecrãs baixos (o valor «+250 mil €» não sai do cartão) */
+@media (max-height: 520px) { .pfx-it { width: clamp(100px, 24vmin, 130px); } .pfx-it b { font-size: 13px; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -12066,7 +12068,7 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function btRow(h) {
     var L = G.btInfo(h), tot = 0; L.forEach(function (b) { tot += b.q; }); if (!tot && !(h.ev && h.ev.cx && Object.keys(h.ev.cx).length)) return '';
     return '<div class="btrow" style="grid-column:1/-1"><b>⏳ Bolas do tempo</b> <small class="dim">Guardam-se sem prazo. Abre um contorno ou moldura e carrega em «Usar Bola do tempo». Não se compram nem se trocam.</small><div class="btg">' +
-      L.map(function (b) { return '<div class="btb' + (b.q ? '' : ' none') + '" style="--rc:' + b.cor + '" title="' + esc('Bola ' + b.n + ': +' + b.m + ' meses de jogo') + '">' + btImg(b, 44) + '<b>×' + b.q + '</b><small>' + esc(b.n) + ' +' + b.m + ' m</small></div>'; }).join('') + '</div>' +
+      L.map(function (b) { return '<div class="btb' + (b.q ? '' : ' none') + '" style="--rc:' + b.cor + '" title="' + esc('Bola ' + b.n + ': +' + b.m + ' meses de jogo') + '">' + btImg(b, 48) + '<b>×' + b.q + '</b><small>' + esc(b.n) + ' +' + b.m + ' m</small></div>'; }).join('') + '</div>' +
       '<small class="dim">Onde saem: cofre do 1.º e 2.º lugar dos torneios online. Sorteio (feito no servidor): ' + esc(btOdds()) + '.</small></div>';
   }
   function tjRows(h) {

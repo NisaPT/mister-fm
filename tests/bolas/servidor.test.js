@@ -30,3 +30,11 @@ test('as mesmas regras do prémio de fim: poucas contas reais = ninguém leva (p
   const E = { tipo: 'taca', reais: [{ uid: 'a' }, { uid: 'b' }] };
   assert.strictEqual(Object.keys(RK.premiosFim(E, 'u:a', {}, { 'u:b': 4 }, [], { a: 1, b: 1 }, 5)).length, 0);
 });
+test('Sofia: o cofre só conta contas com 7 dias e exige 8 delas (taça e campeonato)', () => {
+  const reais = (n) => Array.from({ length: n }, (_, i) => ({ uid: 'u' + i })), vel = (n, k) => Object.fromEntries(reais(n).slice(0, k).map((m) => [m.uid, 1]));
+  assert.ok(CT.elegivel({ tipo: 'taca', reais: reais(10) }, 'u0', vel(10, 8)));
+  assert.ok(!CT.elegivel({ tipo: 'taca', reais: reais(10) }, 'u0', vel(10, 7)), '7 contas antigas não chegam');
+  assert.ok(!CT.elegivel({ tipo: 'taca', reais: reais(10) }, 'u9', vel(10, 8)), 'a própria conta tem de ter 7 dias');
+  assert.ok(CT.elegivel({ tipo: 'camp', reais: reais(8) }, 'u3', vel(8, 8))); assert.ok(!CT.elegivel({ tipo: 'camp', reais: reais(8) }, 'u3', vel(8, 7)));
+  assert.ok(!CT.elegivel({ tipo: 'camp', reais: reais(8) }, 'u3', null));
+});

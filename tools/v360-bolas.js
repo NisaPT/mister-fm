@@ -28,7 +28,7 @@ const { chromium } = require('playwright'), fs = require('fs'), out = process.ar
     ok(await p.evaluate(() => /Adormecido/.test(document.querySelector('.cxm').innerText) && !document.querySelector('[data-act=evcxuse],[data-act=evcxpick]')), w + ': adormecido sem botão Aplicar');
     await p.click('[data-act=btpick]'); await p.waitForTimeout(400); await p.screenshot({ path: out + '/usar-bola-' + w + '.png' });
     const ym = await p.evaluate(() => document.querySelector('[data-act=btuse]').dataset.ym);
-    await p.click('[data-act=btuse][data-k=c]'); await p.waitForTimeout(500);
+    await p.click("[data-act=btuse][data-k=c]"); await p.waitForTimeout(500);
     ok(await p.evaluate((id) => { const x = G.evCosList(G.S.humans[0]).find(y => y.id === id); return !x.dorm && x.dias === 50 && G.invOf(G.S.humans[0]).bt.c === 2; }, ym), w + ': Bola de cobre acordou o item por 2 meses (50 dias) e gastou 1 Bola');
     await p.screenshot({ path: out + '/item-acordado-' + w + '.png' });
     await clear(); await p.click('.rail2 [data-act=tab][data-t=coach]'); await p.click('[data-act=csub][data-s=inv]'); await p.waitForTimeout(300);

@@ -4,6 +4,7 @@
 // 25 moedas Mister e 1 Bola do tempo sorteada AQUI, na hora (o jogador não pode repetir o sorteio). Nunca se compra.
 // Tetos próprios (à parte dos cofres de evento): 1 por edição e conta, 1 por dia (UTC), 4 por mês; moedas desta fonte no máximo 50 por mês (o 3.º e o 4.º do mês vêm sem moedas).
 const BOLAS = [['c', 40], ['b', 30], ['p', 18], ['o', 9], ['d', 3]]; // cobre +2, bronze +3, prata +6, ouro +12, diamante +18 meses (o motor tem a tabela de meses)
+const MIN_ANTIGAS = { taca: 8, camp: 8 }, IDADE_MS = 7 * 86400e3; // v360 (Sofia): para o cofre (não para os pontos) contam só contas com 7 dias; a taça precisa de 8 dessas e o campeonato das 8 vagas inteiras
 const SEM = 5, MOE = 25, MOE_MES = 50, POR_DIA = 1, POR_MES = 4, VALE_DIAS = 30, RECENTES = 40;
 
 function sortearBola(r) { // r em [0, 1)
@@ -33,4 +34,7 @@ function dar(D, ed, lugar, em, r) {
 // o que se mostra ao cliente (nunca mais do que isto)
 const paraCliente = (D, agora) => ((D && D.pend) || []).filter((x) => x.em >= agora - VALE_DIAS * 86400e3).slice(0, 10).map((x) => ({ id: x.id, lugar: x.lugar, bola: x.bola, sem: x.sem, moe: x.moe, ed: x.ed }));
 
-module.exports = { BOLAS, SEM, MOE, MOE_MES, POR_DIA, POR_MES, VALE_DIAS, sortearBola, lugarDe, dar, paraCliente, diaDe };
+// a conta pode levar o cofre? antigas7 = {uid: 1} das contas reais com 7 dias quando o torneio arrancou
+function elegivel(E, uid, antigas7) { return !!(E && antigas7 && antigas7[uid] && E.reais.filter((m) => antigas7[m.uid]).length >= (MIN_ANTIGAS[E.tipo] || 99)); }
+
+module.exports = { MIN_ANTIGAS, IDADE_MS, elegivel, BOLAS, SEM, MOE, MOE_MES, POR_DIA, POR_MES, VALE_DIAS, sortearBola, lugarDe, dar, paraCliente, diaDe };

@@ -1678,7 +1678,7 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function btRow(h) {
     var L = G.btInfo(h), tot = 0; L.forEach(function (b) { tot += b.q; }); if (!tot && !(h.ev && h.ev.cx && Object.keys(h.ev.cx).length)) return '';
     return '<div class="btrow" style="grid-column:1/-1"><b>⏳ Bolas do tempo</b> <small class="dim">Guardam-se sem prazo. Abre um contorno ou moldura e carrega em «Usar Bola do tempo». Não se compram nem se trocam.</small><div class="btg">' +
-      L.map(function (b) { return '<div class="btb' + (b.q ? '' : ' none') + '" style="--rc:' + b.cor + '" title="' + esc('Bola ' + b.n + ': +' + b.m + ' meses de jogo') + '">' + btImg(b, 44) + '<b>×' + b.q + '</b><small>' + esc(b.n) + ' +' + b.m + ' m</small></div>'; }).join('') + '</div>' +
+      L.map(function (b) { return '<div class="btb' + (b.q ? '' : ' none') + '" style="--rc:' + b.cor + '" title="' + esc('Bola ' + b.n + ': +' + b.m + ' meses de jogo') + '">' + btImg(b, 48) + '<b>×' + b.q + '</b><small>' + esc(b.n) + ' +' + b.m + ' m</small></div>'; }).join('') + '</div>' +
       '<small class="dim">Onde saem: cofre do 1.º e 2.º lugar dos torneios online. Sorteio (feito no servidor): ' + esc(btOdds()) + '.</small></div>';
   }
   function tjRows(h) {

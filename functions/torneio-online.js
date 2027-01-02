@@ -282,10 +282,10 @@ async function jogarEdicao(G, jogo, id, agora) {
       }
     }
     // v347: no fim, quais das contas reais já tinham mais de 24 h quando o torneio arrancou (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
-    let antigas = {};
+    let antigas = {}, antigas7 = {};
     if (fimDados) {
-      try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { if ((E.arrancouEm || emRonda) - Date.parse(u.metadata.creationTime) >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; }); }
-      catch (e) { console.error('TJO_ALERTA rank: idade das contas', e && e.message); antigas = {}; } // sem saber a idade, ninguém conta: não há prémios de fim, mas nada se perde nem duplica (o marcador rk grava-se na mesma)
+      try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { const idade = (E.arrancouEm || emRonda) - Date.parse(u.metadata.creationTime); if (idade >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; if (idade >= CT.IDADE_MS) antigas7[u.uid] = 1; }); }
+      catch (e) { console.error('TJO_ALERTA rank: idade das contas', e && e.message); antigas = {}; antigas7 = {}; } // sem saber a idade, ninguém conta: não há prémios de fim, mas nada se perde nem duplica (o marcador rk grava-se na mesma)
     }
     // v280 (M3): só grava se a edição continua na mesma ronda (duas execuções sobrepostas já não jogam nem gravam a mesma ronda duas vezes)
     const gravou = await getFirestore().runTransaction(async (tx) => {
@@ -312,7 +312,7 @@ async function jogarEdicao(G, jogo, id, agora) {
       }
       const cofTj = []; // v360: cofre do 1.º e 2.º lugar (só quando o prémio de fim conta: premios só tem contas que passaram as regras). Lê-se antes de escrever.
       for (const u of Object.keys(premios || {})) {
-        const lg = CT.lugarDe(premios[u].campos); if (!lg || (rkDocs[u] && rkDocs[u].apagada)) continue;
+        const lg = CT.lugarDe(premios[u].campos); if (!lg || !CT.elegivel(E, u, antigas7) || (rkDocs[u] && rkDocs[u].apagada)) continue;
         const ts = await tx.get(col('tjocofretj').doc(u)), o = CT.dar(ts.exists ? ts.data() : null, id, lg, emRonda, randomInt(0, 1e6) / 1e6);
         cofTj.push([u, o.D]); if (o.perdido) console.log('TJO cofre do torneio perdido (' + o.perdido + ')', u.slice(0, 6), id);
       }
