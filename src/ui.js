@@ -1,4 +1,4 @@
-var APP_V='v340'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v341'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2797,7 +2797,7 @@ var APP_V='v340'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v339: calendário de eventos 🗓️ ao lado do sino: evento ativo, faixa de recompensas (login diário que já existe; sem Ouro novo) e os 12 temas do ano
   function calBtn() {
     var n = 0; try { n = G.evInfo(H()).v.length; } catch (e) { }
-    return '<button class="bellb calb' + (n ? ' has' : '') + '" data-act="calev" title="Calendário de eventos" aria-label="Calendário de eventos"><i aria-hidden="true">🗓️</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
+    return '<button class="bellb calb' + (n ? ' has' : '') + '" data-act="calev" title="Calendário de eventos" aria-label="Calendário de eventos"><i aria-hidden="true">🎁</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
   }
   function calFaixa() {
     var r = OURO.st, seq = r && r.seq ? r.seq : 0, pos = seq > 0 ? ((seq - 1) % 7) + 1 : 0, px = r && r.proximo ? r.proximo : null, dots = '';
@@ -2814,7 +2814,7 @@ var APP_V='v340'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="dim" style="margin:4px 0">Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · Jogos oficiais ' + Z.g + '/' + Z.gm + ' · Cofres ganhos ' + Z.n + '/' + Z.max + '</p>' +
       '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
     var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🗓️ Calendário de eventos</h2>' + calFaixa() + card +
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🎁 Calendário de eventos</h2><div class="calt2">' + calFaixa() + card + '</div>' +
       '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div></div></div>');
   }
   function openBell() {
