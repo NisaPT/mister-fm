@@ -2830,7 +2830,7 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v351: trilhos de carreira no calendário de eventos (aba «Trilhos»): um relvado em curva com marcos (apito, braçadeira, luvas, tática, bota, coroa, troféu, estrela), pilares de luz até à barra de progresso e uma bola que sobe e desce com o valor. Desenho em SVG (sem imagens). Números e prémios: motor (G.trList).
   var TR_COR = ['#4fc3f7', '#ffd54f', '#90caf9', '#66bb6a', '#ffb300', '#ff5252', '#ffd740', '#ba68c8'];
   function trIcon(i, x, y, on) {
-    var c = TR_COR[i], g = '<g class="tri' + (on ? ' on' : '') + '" transform="translate(' + x + ',' + y + ')"><circle r="19" fill="rgba(8,14,28,.82)" stroke="' + c + '" stroke-width="2"/>';
+    var c = TR_COR[i], g = '<g class="tri' + (on ? ' on' : '') + '" transform="translate(' + x + ',' + y + ') scale(1.18)"><circle r="19" fill="rgba(8,14,28,.85)" stroke="' + c + '" stroke-width="' + (on ? 2.6 : 2) + '"' + (on ? '' : ' stroke-dasharray="4 3"') + '/>';
     if (i === 0) g += '<g fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"><circle cx="-3" cy="3" r="7"/><path d="M4 0 L13 -4"/><path d="M-3 -4 V-9"/></g><circle cx="-3" cy="3" r="2" fill="' + c + '"/>';
     else if (i === 1) g += '<rect x="-12" y="-8" width="24" height="16" rx="3" fill="#f4c20d" stroke="#fff3b0" stroke-width="1.2"/><text y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a4300">C</text>';
     else if (i === 2) g += '<g fill="#dbe9ff" stroke="#7fb2ff" stroke-width="1.2" stroke-linejoin="round"><path d="M-14 7 V-2 Q-14 -6 -11 -6 V-9 Q-11 -11 -9 -11 Q-7 -11 -7 -9 V-11 Q-5 -13 -3.500 -11 V7 Q-3.500 10 -9 10 Q-14 10 -14 7Z"/><path d="M14 7 V-2 Q14 -6 11 -6 V-9 Q11 -11 9 -11 Q7 -11 7 -9 V-11 Q5 -13 3.500 -11 V7 Q3.500 10 9 10 Q14 10 14 7Z"/></g>';
@@ -2839,10 +2839,11 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     else if (i === 5) g += '<path d="M-13 8 L-14 -8 L-6 -2 L0 -11 L6 -2 L14 -8 L13 8Z" fill="#e53935" stroke="#ffd54f" stroke-width="1.6" stroke-linejoin="round"/><rect x="-13" y="8" width="26" height="3.500" rx="1" fill="#ffd54f"/><circle cy="-2" r="2.200" fill="#ffd54f"/>';
     else if (i === 6) g += '<g fill="#ffca28" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"><path d="M-8 -12 H8 V-3 Q8 5 0 6 Q-8 5 -8 -3Z"/><path d="M-8 -9 H-13 Q-13 -2 -7 -1 M8 -9 H13 Q13 -2 7 -1" fill="none"/><path d="M-2 6 H2 V9 H-2Z"/><rect x="-7" y="9" width="14" height="3.500" rx="1"/></g>';
     else g += '<path d="M0 -13 L3.500 -3.500 L13 0 L3.500 3.500 L0 13 L-3.500 3.500 L-13 0 L-3.500 -3.500Z" fill="#b388ff" stroke="#f3e8ff" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -7 L1.800 -1.800 L7 0 L1.800 1.800 L0 7 L-1.800 1.800 L-7 0 L-1.800 -1.800Z" fill="#fff" opacity=".8"/>';
+    if (!on) g += '<g transform="translate(12,12)"><circle r="7.500" fill="#0b1222" stroke="#cfd8ea" stroke-width="1"/><rect x="-3.500" y="-1" width="7" height="5" rx="1" fill="#e6ecf8"/><path d="M-2 -1 V-3 a2 2 0 0 1 4 0 V-1" fill="none" stroke="#e6ecf8" stroke-width="1.200"/></g>';
     return g + '</g>';
   }
   function trSvg(x) {
-    var W = 760, X0 = 58, DX = 92, N = 7, ys = function (px) { return 158 - (px - X0) * 0.05 - 20 * Math.sin((px - X0) / 72); }, xs = function (i) { return X0 + i * DX; }, BY = 222;
+    var W = 760, X0 = 58, DX = 92, N = 7, ys = function (px) { return 150 - (px - X0) * 0.05 - 30 * Math.sin((px - X0) / 72); }, xs = function (i) { return X0 + i * DX; }, BY = 232;
     var pts = [], px; for (px = X0 - 30; px <= xs(N) + 30; px += 6) pts.push(px.toFixed(1) + ',' + ys(px).toFixed(1));
     var line = pts.join(' '), off = pts.map(function (q) { var a = q.split(','); return a[0] + ',' + (+a[1] + 9).toFixed(1); }).join(' ');
     // posição da bola a partir do valor (interpola entre marcos vizinhos)
@@ -2851,22 +2852,22 @@ var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var bx = xs(0) + pos * DX, by = ys(bx), hiPos = 0, hv = x.hi || 0;
     if (hv >= st[5]) hiPos = N; else for (i = 0; i < 6; i++) { var l2 = i ? st[i - 1] : 0; if (hv < st[i]) { hiPos = i + (hv - l2) / (st[i] - l2); break; } }
     var fill = pts.filter(function (q) { return +q.split(',')[0] <= bx; }).join(' ') + ' ' + bx.toFixed(1) + ',' + by.toFixed(1);
-    var o = '<svg class="trsv" viewBox="0 0 ' + W + ' 252" role="img" aria-label="Trilho de ' + esc(x.t.toLowerCase()) + ': ' + x.v + (x.next != null ? ' de ' + x.next : ', completo') + '" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="trbg' + x.k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#0b1a16"/></linearGradient></defs>' +
-      '<rect width="' + W + '" height="252" rx="10" fill="url(#trbg' + x.k + ')"/><g class="trsp">' + [[40, 24], [150, 40], [310, 20], [470, 36], [610, 22], [720, 44]].map(function (q, n) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.6" style="animation-delay:' + (n * .5) + 's"/>'; }).join('') + '</g>' +
+    var o = '<svg class="trsv" viewBox="0 0 ' + W + ' 264" role="img" aria-label="Trilho de ' + esc(x.t.toLowerCase()) + ': ' + x.v + (x.next != null ? ' de ' + x.next : ', completo') + '" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="trbg' + x.k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#0b1a16"/></linearGradient></defs>' +
+      '<rect width="' + W + '" height="264" rx="10" fill="url(#trbg' + x.k + ')"/><g class="trsp">' + [[40, 24], [150, 40], [310, 20], [470, 36], [610, 22], [720, 44]].map(function (q, n) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.6" style="animation-delay:' + (n * .5) + 's"/>'; }).join('') + '</g>' +
       '<polyline class="trsoil" points="' + off + '"/><polyline class="trgr" points="' + line + '"/><polyline class="trgr2" points="' + line + '"/><polyline class="trmid" points="' + line + '"/>' +
       (fill ? '<polyline class="trlit" points="' + fill + '"/>' : '') +
       '<rect class="trbar0" x="' + (xs(0) - 20) + '" y="' + (BY - 7) + '" width="' + (N * DX + 40) + '" height="14" rx="7"/>';
     var fw = Math.max(0, pos) * DX; if (fw > 0) o += '<rect class="trbar1" x="' + xs(0) + '" y="' + (BY - 5) + '" width="' + fw.toFixed(1) + '" height="10" rx="5"/>';
     for (i = 0; i <= N; i++) {
       var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
-      o += '<line class="trpil' + (on ? ' on' : '') + '" x1="' + cx + '" y1="' + (cy - 26) + '" x2="' + cx + '" y2="' + (BY - 7) + '" style="stroke:' + c + '"/>' +
+      o += '<line class="trpil' + (on ? ' on' : '') + '" x1="' + cx + '" y1="' + (cy - 30) + '" x2="' + cx + '" y2="' + (BY - 7) + '" style="stroke:' + c + '"/>' +
         '<ellipse class="trpad' + (on ? ' on' : '') + '" cx="' + cx + '" cy="' + cy + '" rx="14" ry="5" style="stroke:' + c + '"/>' +
-        '<g class="trnode' + (on ? ' on' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 48, on) + '</g>' +
-        (i >= 1 && i <= 6 ? '<text class="trpr' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (cy - 20) + '" text-anchor="middle">' + (on ? '✔ ' : '') + pr + '</text>' : '') +
-        '<text class="trlb' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (BY + 24) + '" text-anchor="middle" style="fill:' + (on ? c : '') + '">' + (val == null ? '★' : val) + '</text>';
+        '<g class="trnode' + (on ? ' on' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 56, on) + '</g>' +
+        (i >= 1 && i <= 6 ? '<rect class="trseal" x="' + (cx - 30) + '" y="' + (cy - 30) + '" width="60" height="17" rx="8.500"/><text class="trpr' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (cy - 17.500) + '" text-anchor="middle">' + (on ? '✔ ' : '') + pr + '</text>' : '') +
+        '<rect class="trseal" x="' + (cx - 27) + '" y="' + (BY + 11) + '" width="54" height="20" rx="10"/><text class="trlb' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (BY + 26) + '" text-anchor="middle" style="fill:' + (on ? c : '') + '">' + (val == null ? 'Final' : val) + '</text>';
     }
     if (hv > v && hiPos > pos) o += '<g class="trhi"><line x1="' + (xs(0) + hiPos * DX) + '" y1="' + (BY - 10) + '" x2="' + (xs(0) + hiPos * DX) + '" y2="' + (BY + 10) + '"/><text x="' + (xs(0) + hiPos * DX) + '" y="' + (BY - 14) + '" text-anchor="middle">melhor ' + hv + '</text></g>';
-    var dl = x.d ? '<text class="trd ' + (x.d > 0 ? 'up' : 'dn') + '" x="' + bx.toFixed(1) + '" y="' + (by + 30).toFixed(1) + '" text-anchor="middle">' + (x.d > 0 ? '▲ +' : '▼ −') + Math.abs(x.d) + '</text>' : '';
+    var dl = x.d ? '<g class="trd ' + (x.d > 0 ? 'up' : 'dn') + '"><rect x="' + (bx - 27).toFixed(1) + '" y="' + (by + 16).toFixed(1) + '" width="54" height="20" rx="10"/><text x="' + bx.toFixed(1) + '" y="' + (by + 31).toFixed(1) + '" text-anchor="middle">' + (x.d > 0 ? '▲ +' : '▼ −') + Math.abs(x.d) + '</text></g>' : '';
     o += '<g class="trball" transform="translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')"><circle r="11" class="trhalo"/><circle r="8" fill="#fff" stroke="#222" stroke-width="1.2"/><path d="M0 -3.500 L3.300 -1 L2 3 H-2 L-3.300 -1Z" fill="#222"/><path d="M0 -3.500 V-8 M3.300 -1 L7.500 -2.500 M2 3 L4.500 6.500 M-2 3 L-4.500 6.500 M-3.300 -1 L-7.500 -2.500" stroke="#222" stroke-width="1"/></g>' + dl +
       '<circle class="trbd" cx="' + bx.toFixed(1) + '" cy="' + BY + '" r="6"/></svg>';
     return o;
