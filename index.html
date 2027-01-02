@@ -28,7 +28,7 @@ button, input, select { font: inherit; color: inherit; }
 button { font-weight: 600; cursor: pointer; border: 1px solid var(--edge2); border-top-color: #55658a; border-radius: 4px; background: linear-gradient(#2f3a50, #1f2738); padding: 4px 11px; text-shadow: 0 1px 0 #080b12; }
 button:hover { background: linear-gradient(#3c4b68, #27334a); }
 button:active { background: linear-gradient(#1f2738, #3f6dbb); }
-button.pri { background: linear-gradient(#f0d98f, #b8913f); color: #1a1400; border-color: #6a5120; border-top-color: #f7e6b6; text-shadow: none; }
+button.pri { background: var(--gold-btn); color: #1a1400; border-color: #6a5120; border-top-color: #f7e6b6; text-shadow: none; }
 button.pri:hover { background: linear-gradient(#f8e5a6, #cba24a); }
 button.ok { background: linear-gradient(#418f58, #286339); } button.bad { background: linear-gradient(#a9463f, #6e2a28); }
 button.sm { padding: 2px 8px; font-size: 11px; }
@@ -53,7 +53,7 @@ p { margin: 6px 0; font-weight: normal; }
 .arrows button { width: 40px; padding: 2px 0; color: var(--acc); font-size: 17px; line-height: 1; border-radius: 6px; }
 .sbtn { font-weight: 600; display: block; width: 100%; min-height: 32px; padding: 4px 4px; font-size: 12px; line-height: 1.2; border-radius: 7px; border: 1px solid #4b5874; border-bottom-color: #0a0e17; background: linear-gradient(#2c364b, #1b2332); text-align: center; text-shadow: 0 1px 0 #080b12; }
 .sbtn.y { color: var(--acc); } .sbtn.on { background: linear-gradient(#38445f, #232d43); border-color: #fff3a0; }
-.sbtn.go { color: #1a1400; background: linear-gradient(#f0d98f, #b8913f); border-color: #f7e6b6; border-bottom-color: #6a5120; text-shadow: none; min-height: 40px; }
+.sbtn.go { color: #1a1400; background: var(--gold-btn); border-color: #f7e6b6; border-bottom-color: #6a5120; text-shadow: none; min-height: 40px; }
 .sbtn .badge { margin-left: 4px; }
 .sidefill { flex: 1; }
 .ver { text-align: center; font-size: 10px; color: #6f7b92; font-weight: normal; }
@@ -64,7 +64,7 @@ p { margin: 6px 0; font-weight: normal; }
 .pdot { position: absolute; left: 10px; top: 10px; }
 .tabs { display: flex; gap: 5px; margin: 0 0 8px; flex-wrap: wrap; }
 .tabs button { padding: 4px 14px; min-width: 96px; flex: 1 1 0; max-width: 260px; border-radius: 4px; }
-.tabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: var(--acc); border-color: #080b12; box-shadow: inset 0 2px 4px #0008; }
+.tabs button.on { background: var(--gold-btn); color: #1a1400; text-shadow: none; border-color: #080b12; box-shadow: inset 0 2px 4px #0008; }
 .foot { grid-column: 2; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: linear-gradient(#1b2232, #10151f); border-top: 1px solid #4b5874; }
 .ticker { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: rgba(0, 0, 0, .35); border: 1px solid #2a3345; border-radius: 3px; padding: 3px 8px; color: #aab5ca; font-weight: normal; }
 .ticker b { color: var(--acc); }
@@ -117,7 +117,7 @@ td.n { text-align: right; } th.n { text-align: center; }
 .mrow { display: grid; grid-template-columns: 28px 1.1fr 1fr 1.2fr 1.6fr 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
 @media (max-width: 760px) { .mrow { grid-template-columns: 1fr 1fr; } }
 .seg { display: inline-flex; } .seg button { margin-right: -1px; border-radius: 0; } .seg button:first-child { border-radius: 4px 0 0 4px; } .seg button:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
-.seg button.on { background: linear-gradient(#f0d98f, #b8913f); color: #1a1400; text-shadow: none; }
+.seg button.on { background: var(--gold-btn); color: #1a1400; text-shadow: none; }
 
 /* mensagens */
 .inbox { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; }
@@ -1307,8 +1307,8 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx button { min-height: 38px; border-radius: 11px; padding: 0 14px; background: rgba(255, 255, 255, .06); border: 1px solid #ffffff1c; text-shadow: none; transition: background .15s, border-color .15s, transform .15s, box-shadow .15s; }
 .nx button:hover:not(:disabled) { background: rgba(255, 255, 255, .11); border-color: #ffffff30; }
 .nx button:active:not(:disabled) { transform: scale(.97); }
-.nx button.pri { color: #1a1400; border-color: transparent; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
-.nx button.pri:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); }
+.nx button.pri { color: #1a1400; border-color: transparent; background: var(--gold-btn); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
+.nx button.pri:hover:not(:disabled) { filter: brightness(1.08); background: var(--gold-btn); }
 .nx button.ok { color: #06120a; border-color: transparent; background: linear-gradient(135deg, var(--neo), var(--neo2)); }
 .nx button.bad { color: #ff9b8f; background: rgba(255, 107, 90, .08); border-color: rgba(255, 107, 90, .45); }
 .nx button.sm { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
@@ -1659,7 +1659,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .mx2 .prog { height: 3px; background: rgba(255, 255, 255, .06); } .mx2 .prog i { background: linear-gradient(90deg, var(--neo2), var(--neo)); box-shadow: 0 0 10px var(--neo2); }
 .mx2 button { border-radius: 11px; background: rgba(255, 255, 255, .06); border: 1px solid #ffffff1c; text-shadow: none; transition: background .15s, border-color .15s, transform .15s; }
 .mx2 button:hover:not(:disabled) { background: rgba(255, 255, 255, .11); border-color: #ffffff30; } .mx2 button:active:not(:disabled) { transform: scale(.97); }
-.mx2 button.pri { color: #1a1400; border-color: transparent; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
+.mx2 button.pri { color: #1a1400; border-color: transparent; background: var(--gold-btn); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
 .mx2 .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(5, 8, 13, .6); border: 1px solid #ffffff12; }
 .mx2 .seg button { border-radius: 9px !important; border-color: transparent; background: transparent; color: #aeb8cc; min-width: 0; white-space: nowrap; }
 .mx2 .seg button.on { color: #06120a; background: linear-gradient(135deg, var(--neo), var(--neo2)); }
@@ -1722,7 +1722,7 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx-og > b { text-align: center; font-family: var(--fd); font-size: 14px; color: #f0d98f; } .nx-og small { grid-column: 1 / -1; text-align: center; color: var(--dim); font-size: 11px; }
 .nx-og .crest { width: 16px; height: auto; }
 .nx-resbar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(7, 11, 17, .92) 35%); }
-.nx-resbar button.pri { min-height: 46px; padding: 0 26px; font-size: 15px; border-radius: 13px; color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
+.nx-resbar button.pri { min-height: 46px; padding: 0 26px; font-size: 15px; border-radius: 13px; color: #1a1400; border: 0; background: var(--gold-btn); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
 @media (max-width: 560px) { .nx-resbar button.pri { flex: 1; } .nx .nxsc { font-size: 28px; } }
 /* fim do jogo (popup das contas do jogo) */
 .modal.nx-fin { --neo: #8dff9e; --neo2: #3fd16a; --line: rgba(141, 255, 158, .16); background: radial-gradient(120% 60% at 50% 0%, rgba(63, 209, 106, .12), transparent 60%), linear-gradient(180deg, #121a26, #0a0f17); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
@@ -1735,11 +1735,11 @@ tr.flash td { animation: fxflash 1.6s ease; }
 .nx-fin .finpts { border-top: 1px dashed #ffffff1c; }
 .nx-fin > .row:last-child { background: #0b1018; border-top: 1px solid var(--line); }
 .nx-fin button { border-radius: 12px; min-height: 42px; }
-.nx-fin button.pri { color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
+.nx-fin button.pri { color: #1a1400; border: 0; background: var(--gold-btn); box-shadow: 0 4px 16px rgba(217, 184, 101, .25); }
 /* passar a vez */
 .hov2 { background: radial-gradient(80% 60% at 50% 0%, rgba(63, 209, 106, .12), transparent 65%); }
 .hov2 > div { position: relative; overflow: hidden; border-radius: 22px; padding: 26px 30px; max-width: 520px; background: linear-gradient(135deg, rgba(20, 30, 44, .95), rgba(10, 14, 22, .95)); border: 1px solid rgba(141, 255, 158, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 3px 0 var(--hc, #3fd16a); }
-.hov2 button { border-radius: 13px; } .hov2 button.pri { color: #1a1400; border: 0; background: linear-gradient(135deg, #f6e3a1, #d9b865 55%, #b8923e); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
+.hov2 button { border-radius: 13px; } .hov2 button.pri { color: #1a1400; border: 0; background: var(--gold-btn); box-shadow: 0 6px 20px rgba(217, 184, 101, .3); }
 
 /* ===================== v74: jogo em direto – separadores, Tática e Substituições legíveis em ecrãs pequenos ===================== */
 .mx2 .mxs { container: mxs / inline-size; }
@@ -3045,7 +3045,7 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .shop-it .sq-im { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; } .shop-it .sq-im .medal-img { width: 52px; height: 52px; } .shop-it .sq-im .mc-ic { width: auto; }
 .shop-it .sq-n { font-size: 11.5px; line-height: 1.15; } .shop-it .sq-p { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #ffd166; font-size: 14px; } .shop-it .sq-p.poor { color: #ff8a8a; }
 .modal.shopd { max-width: 520px; } .modal.shopd .medc { margin-bottom: 8px; }
-.waltabs { display: flex; gap: 6px; margin: 10px 0 8px; } .waltabs button { flex: 1; padding: 6px 10px; border-radius: 8px; } .waltabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: var(--acc); }
+.waltabs { display: flex; gap: 6px; margin: 10px 0 8px; } .waltabs button { flex: 1; padding: 6px 10px; border-radius: 8px; } .waltabs button.on { background: var(--gold-btn); color: #1a1400; text-shadow: none; font-weight: 800; }
 .wal-mo { text-align: left; font-size: 13px; line-height: 1.4; } .wal-mo .mo-i { margin: 0 0 8px; }
 .mo-c { margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid #ffffff1f; background: #07130e; } .mo-c.in { border-color: #4ade8066; } .mo-c.out { border-color: #ffb02e66; }
 .mo-c h3 { margin: 0 0 6px; font-size: 14px; } .mo-c ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; } .mo-c li b { color: #ffd166; } .mo-c ul.mo-bs { padding-left: 16px; list-style: disc; } .mo-t small { display: block; font-size: 11px; opacity: .7; line-height: 1.25; } .mo-full { margin-top: 8px; font-size: 11px; opacity: .8; } .mo-full summary { cursor: pointer; } .mo-full ul { padding-left: 16px; list-style: disc; }
@@ -3113,12 +3113,12 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .cald.big { flex: 1.4; border-color: rgba(240, 181, 43, .6); }
 .calft { margin: 6px 0 0; font-size: 12px; }
 .calev { border: 1px solid; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: #0b0f17; }
-.calg-h { margin: 6px 0 4px; } .calg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.calg-h { margin: 6px 0 4px; } .calg12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .calt { border: 1px solid #263044; border-left: 3px solid var(--c); border-radius: 8px; padding: 5px 7px; background: #0b0f17; position: relative; min-width: 0; }
 .calt b { display: block; font-size: 11.5px; color: var(--c); } .calt small { display: block; font-size: 11px; color: #8b97ad; }
 .calt.past { opacity: .5; } .calt.now { box-shadow: 0 0 0 1.5px #f0d98f; } .calt em { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 11px; color: #f0d98f; }
-@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .calg { grid-template-columns: repeat(3, 1fr); } .calft { font-size: 11px; } }
-@media (orientation: landscape) and (max-height: 520px) { .calm { width: min(760px, 96vw); } .calt2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; } .calt2 .calf, .calt2 .calev { margin-bottom: 8px; } .calt small, .cald small { font-size: 11px; } .calg { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .calg12 { grid-template-columns: repeat(3, 1fr); } .calft { font-size: 11px; } }
+@media (orientation: landscape) and (max-height: 520px) { .calm { width: min(760px, 96vw); } .calt2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; } .calt2 .calf, .calt2 .calev { margin-bottom: 8px; } .calt small, .cald small { font-size: 11px; } .calg12 { grid-template-columns: repeat(4, 1fr); } }
 .calm small { font-size: 11px; } .calt2.un { display: block !important; }
 
 /* v343: aba Login diário no calendário de eventos */
@@ -3165,7 +3165,7 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .h-onl .nx-li.onl-fim { background: rgba(255, 255, 255, .05); }
 
 /* v351: trilhos de carreira no calendário (aba «Trilhos») */
-.trtabs { display: flex; gap: 6px; margin: 0 0 6px; } .trtabs button { flex: 1; padding: 5px 6px; border-radius: 8px; font-size: 12px; white-space: nowrap; } .trtabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: #fff; } .trtabs b { margin-left: 3px; } .trtabs em { font-style: normal; margin-left: 3px; font-size: 10px; } .trtabs em.up { color: #3fd06a; } .trtabs em.dn { color: #ff6b6b; }
+.trtabs { display: flex; gap: 6px; margin: 0 0 6px; } .trtabs button { flex: 1; padding: 5px 6px; border-radius: 8px; font-size: 12px; white-space: nowrap; } .trtabs button.on { background: var(--gold-btn); color: #1a1400; text-shadow: none; font-weight: 800; } .trtabs b { margin-left: 3px; } .trtabs em { font-style: normal; margin-left: 3px; font-size: 10px; } .trtabs em.up { color: #3fd06a; } .trtabs em.dn { color: #ff6b6b; }
 .trsv { display: block; width: 100%; height: auto; } .trsv text { font-family: inherit; }
 .trsoil { fill: none; stroke: #3b2a1a; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; } .trgr { fill: none; stroke: #23803a; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; } .trgr2 { fill: none; stroke: #3fb950; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; opacity: .55; } .trmid { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.4; stroke-dasharray: 7 6; stroke-linejoin: round; }
 .trlit { fill: none; stroke: #ffe082; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; filter: drop-shadow(0 0 5px #ffd54f); }
@@ -3336,6 +3336,14 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 
 .medc .btd1,.medc .btd2,.medc .btd3{display:block}.medc .btd1{font-size:14px;font-weight:700;color:#f0c79c;opacity:1;margin-bottom:3px}.medc .btd2{font-size:13px;color:#dfe6ee;opacity:1;line-height:1.3}.medc .btd3{font-size:11.5px;color:#b9c4d0;opacity:1;margin-top:4px}
 .modal.shopd .medc.mBt .medal-img{width:86px;height:86px}
+
+/* v370: um só dourado, selects escuros, botões da ficha, desativado com motivo (auditoria do Diogo) */
+:root { --gold-btn: linear-gradient(160deg, #f6e3a1, #c2983f); }
+select { appearance: none; -webkit-appearance: none; background-color: #0b0f17; color: #e8ecf4; border: 1px solid #343f56; border-radius: 10px; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, #8f9bb2 50%), linear-gradient(135deg, #8f9bb2 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis; color-scheme: dark; }
+.slot select { background-image: none; padding-right: 2px; border-radius: 3px; }
+.pact { gap: 6px; } .pact button { min-height: 36px; border-radius: 10px; font-size: 12px; padding: 0 12px; } .pact button.bad { margin-left: auto; background: #a9463f; border-color: #c4574f; color: #fff; }
+.pact button:disabled { opacity: .45; }
+.why { display: block; margin: 4px 0 0; font-size: 11.5px; color: #9aa6bd; }
 /* v355: animação de prémios (cofres, missões, prémios de evento). Só transform/opacity; sem blur grande; desliga com prefers-reduced-motion. */
 .pfx { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; color: #fff; text-align: center; background: radial-gradient(ellipse at 50% 42%, #0a1f2a 0, #04080c 72%); animation: pfxin .35s ease-out both; --pc: #3ff0e0; --pc2: #9ffcf4; }
 .pfx.k-missao { --pc: #e8bd4a; --pc2: #fff1bf; } .pfx.k-premio { --pc: #c48cff; --pc2: #ecd9ff; }
@@ -10502,7 +10510,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v370'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -13506,7 +13514,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
     var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
     return '<div class="calt2">' + calFaixa() + card + '</div>' +
-      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div>';
+      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg12">' + grid + '</div>';
   }
   function calBody() {
     var t = U.calTab === 'login' ? 'login' : U.calTab === 'tr' ? 'tr' : 'ev';
@@ -14313,7 +14321,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         nxKpi('👥', 'Jogadores', all.length) + nxKpi('🧾', 'Salários/sem', money(G.wageBill(c.id)), 'gold') + nxKpi('🚑', 'Indisponíveis', out, out ? 'hot' : ''));
     html += '<div class="sqbar"><section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
       '</section>';
-    html += nxTabs('sqsub', psub, [['all', 'Todos', '👥', 0], ['GK', 'GR', '🧤', 0], ['DEF', 'DEF', '🧱', 0], ['MID', 'MED', '⚖️', 0], ['ATT', 'AVA', '⚽', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t5"').replace(/<span>(Todos|GR|DEF|MED|AVA)<\/span>/g, function (x, n) { var k = { Todos: 'all', GR: 'GK', DEF: 'DEF', MED: 'MID', AVA: 'ATT' }[n]; return '<span>' + n + ' · ' + sqn[k] + '</span>'; }) + '</div>';
+    html += nxTabs('sqsub', psub, [['all', 'Todos', '👥', 0], ['GK', 'GR', '🧤', 0], ['DEF', 'DEF', '🧱', 0], ['MID', 'MED', '⚖️', 0], ['ATT', 'AVA', '⚽', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t5"').replace(/<span>(Todos|GR|DEF|MED|AVA)<\/span>/g, function (x, n) { var k = { Todos: 'all', GR: 'GK', DEF: 'DEF', MED: 'MID', AVA: 'ATT' }[n]; return '<span>' + (k === 'all' ? n : n + ' · ' + sqn[k]) + '</span>'; }) + '</div>';
     html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf || psub !== 'all' ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
@@ -14733,7 +14741,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var cq = G.ytrainCost(p, 'q'), cp = G.ytrainCost(p, 'p'), yng = p.age <= 23;
     var why = function (atMax, txtMax, cost) { return !can ? 'Só podes treinar jogadores do teu plantel.' : atMax ? txtMax : pts < cost ? 'Faltam ' + (cost - pts) + ' pontos.' : ''; };
     var card = function (ic, t, val, lim, barHtml, note, k, gain, cost, dis, tip, on) {
-      return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small></div>' +
+      return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small>' + (dis && tip ? '<small class="why">🔒 ' + esc(tip) + '</small>' : '') + '</div>' +
         '<button class="trb" data-act="ytrain" data-k="' + k + '" data-p="' + p.id + '" data-tab="trn"' + (dis ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><b>' + (dis ? '🔒 Treinar' : '▲ Treinar') + '</b><small>' + gain + ' · ' + cost + ' pts</small></button></div>';
     };
     var qBar = '<div class="trbr"><u class="tq" style="width:' + pc(qv) + '"></u><u class="tp" style="left:' + pc(qv) + ';width:' + pc(Math.max(0, pv - qv)) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
@@ -14846,10 +14854,10 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (mine && p.trial) { var wl = Math.max(0, p.trial.end - G.nowT()); return '<div class="trialbox">🧪 <b>À experiência</b> · ' + (wl > 0 ? 'faltam ' + wl + ' semana' + (wl === 1 ? '' : 's') + '' : 'experiência terminada: decide!') + '</div>' + (function () { var D = G.trialDemand(S().turn, p.id); return D ? '<div class="trialbox2"><b>Prestação: ' + D.label + '</b> · ' + D.ap + ' jogo' + (D.ap === 1 ? '' : 's') + ', ' + D.g + ' golo' + (D.g === 1 ? '' : 's') + ', ' + D.as + ' assist., nota média ' + (D.ap ? D.rt.toFixed(1) : '—') + '<br>' + (p.trial.no ? '<b class="loss">Já recusou ficar: vai sair no fim da experiência.</b>' : 'Para ficar pede <b>' + money(D.wage) + '/sem.</b> e <b>' + money(D.fee) + '</b> de luvas. Vontade de ficar: <b class="' + (D.stay >= 0.7 ? 'win' : D.stay >= 0.4 ? '' : 'loss') + '">' + Math.round(D.stay * 100) + '%</b>') + '</div>' : ''; })() + '<div class="row"><button class="pri" data-act="trialkeep" data-p="' + p.id + '"' + (p.trial.no ? ' disabled' : '') + '>Ficar com ele (3 anos)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar contrato</button><button class="bad" data-act="trialout" data-p="' + p.id + '">Dispensar (sem custos)</button></div>'; }
     if (mine) {
       var lk = p.listed ? 0 : G.sellLock(p);
-      return (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
+      return (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row pact"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>' + (S().mundo ? '' : (G.wageCutUsed(p) ? '<small class="why">Salário −10% indisponível: já baixaste o salário neste contrato; volta a poder quando renovares.</small>' : G.wageCutNew(p) >= p.wage ? '<small class="why">Salário −10% indisponível: já ganha o mínimo.</small>' : ''));
     }
     if (p.club < 0 && p.pros) return '<p class="dim">Jovem do olheiro: contrata-o ou dispensa-o em <b>Academia → Olheiros</b>. Salário e valor só se veem depois de contratar.</p>';
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
@@ -20868,6 +20876,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 370, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
   { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
   { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
   { v: 367, n: [['🏅', 'Medalhas Rara e Épica', 'Na Loja há duas medalhas novas: a Rara (Comum → Raro) e a Épica (Raro → Épico). Pagas com moedas (75 ou 100) ou com os pontos de treino parados do próprio jogador (100 ou 200). Também servem jovens da academia. 1 de cada por época.'], ['✨', 'Animação nas compras', 'Ao usar uma medalha ou mudar o símbolo do clube passa a haver a animação de prémios.']] },
