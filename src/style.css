@@ -3286,7 +3286,7 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .medc.mEp{border-color:#b46cff88;background:linear-gradient(135deg,#b46cff14,#ffffff08)}.medc.mEp .mc-p{border-color:#b46cff99}
 .medc.mR.dis,.medc.mEp.dis{border-color:#ffffff22;background:#ffffff08}
 .wal .shop-it.sqt.mR{border-color:#4da3ff88;background:linear-gradient(135deg,#4da3ff14,#ffffff08)}.wal .shop-it.sqt.mEp{border-color:#b46cff88;background:linear-gradient(135deg,#b46cff14,#ffffff08)}
-.shop-it .sq-p small{font-size:10px;opacity:.8;font-weight:600}
+.shop-it .sq-p small{font-size:11px;color:#d7dde6;font-weight:600}
 .medpay{width:min(460px,94vw)}.medpays{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.medpays button{flex:1 1 150px;display:grid;justify-items:center;gap:2px;padding:8px 10px}.medpays button small{font-size:11px;opacity:.8}
 .trmed{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d}
 .trmed .trmi .medal-img{width:44px;height:44px}.trmed .trmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.trmed .trmt small{font-size:11px;opacity:.8;line-height:1.25}

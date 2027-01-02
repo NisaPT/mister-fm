@@ -23,7 +23,7 @@ test('Épica: só de Raro, um degrau; 200 pts ou 100 moedas; potencial ≥121', 
   const r = G.medalUse(0, c.id, 'E', 'pts'); assert.ok(r.ok, r.txt); assert.strictEqual(G.rarOf(c), 2); assert.ok(c.pa >= 123 && c.pa <= 129); assert.strictEqual(c.ypt, 50);
   h.mm = 100; G.S.season++; const r2 = G.medalUse(0, b.id, 'E'); assert.ok(r2.ok, r2.txt); assert.strictEqual(G.mmOf(h), 0);
 });
-test('Rara e Épica não se pagam com pontos se for Lendária; Online recusa', () => {
+test('Lendária só com moedas; Rara recusada no Online e no Mundo Livre', () => {
   const { G, h, sq } = mk(), a = sq[0]; set(a, 2, 130); a.ypt = 999; h.mm = 999;
   assert.ok(!G.medalCheck(0, a.id, 'L', 'pts').ok, 'Lendária só com moedas');
   set(a, 0, 90); G.S.online = 1; assert.ok(!G.medalCheck(0, a.id, 'R').ok); G.S.online = 0; G.S.mundo = 1; assert.ok(!G.medalCheck(0, a.id, 'R', 'pts').ok);

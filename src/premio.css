@@ -39,3 +39,4 @@
 
 /* v367: medalha como figura principal da animação de compra */
 .pfx-medal { border-radius: 50%; box-shadow: 0 0 40px var(--pc), 0 0 12px var(--pc2); object-fit: cover; }
+.pfx.k-premio .pfx-hero:has(.pfx-medal) { width: min(40vmin, 200px); }

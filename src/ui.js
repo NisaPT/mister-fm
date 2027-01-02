@@ -2852,7 +2852,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function medalFx(kind, r, onend) {
     var O = MEDAL_O[kind], p = S().players[r.pid], src = O.ic ? 'medalhas/' + O.ic + '.webp' : kind === 'M' ? 'medalhas/mitica.png' : 'medalhas/lendaria.png';
-    shopFx(O.n + ' usada!', G.fullName(p) + ' é agora ' + G.RAR[O.to].n, 'Passou a ' + G.RAR[O.to].n, src, '', MEDAL_RAR[kind], onend, src);
+    shopFx(O.n + ' usada!', G.fullName(p), G.RAR[O.from].n + ' → ' + G.RAR[O.to].n, src, '', MEDAL_RAR[kind], onend, src);
   }
   function medalDone(kind, r, pid) { // depois de usar: guarda, animação e volta à ficha do jogador
     rwSave(); autosaveSoon();
@@ -2865,9 +2865,9 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (!cm.ok && !cp.ok) return toast(!(/^Precisas de/.test(cm.txt) && /pontos de treino/.test(cp.txt)) ? cm.txt : 'Não chega: precisas de ' + G.MM[O.mm] + ' moedas (tens ' + G.mmOf(h) + ') ou de ' + O.pts + ' pontos de treino (ele tem ' + Math.floor(p.ypt || 0) + ').', true);
       closeOv();
       document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal medpay" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + medalImg(kind) + ' ' + O.n + '</h2>' +
-        '<p>Passar <b>' + esc(G.fullName(p)) + '</b> de ' + G.RAR[O.from].n + ' a <b>' + G.RAR[O.to].n + '</b>? Não se desfaz e só podes usar 1 por época. Como queres pagar?</p>' +
+        '<p>Passar <b>' + esc(G.fullName(p)) + '</b> de ' + G.RAR[O.from].n + ' a <b>' + G.RAR[O.to].n + '</b>? Não se desfaz. Só podes usar 1 ' + O.n + ' por época (no clube todo). Como queres pagar?</p>' +
         '<div class="medpays"><button class="pri" data-act="medalpay" data-k="' + kind + '" data-p="' + pid + '" data-pay="mm"' + (cm.ok ? '' : ' disabled') + '>' + GCOIN + G.MM[O.mm] + ' moedas<small>tens ' + G.mmOf(h) + '</small></button>' +
-        '<button class="pri" data-act="medalpay" data-k="' + kind + '" data-p="' + pid + '" data-pay="pts"' + (cp.ok ? '' : ' disabled') + '>🏋️ ' + O.pts + ' pontos do jogador<small>ele tem ' + Math.floor(p.ypt || 0) + '</small></button></div>' +
+        '<button class="pri" data-act="medalpay" data-k="' + kind + '" data-p="' + pid + '" data-pay="pts"' + (cp.ok ? '' : ' disabled') + '>🏋️ ' + O.pts + ' pontos do jogador<small>' + esc(G.pname(p)) + ' tem ' + Math.floor(p.ypt || 0) + ' pts</small></button></div>' +
         '<div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button></div></div></div>');
       return;
     }
@@ -4163,7 +4163,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function medTrain(p, can, atP) {
     var r = G.rarOf(p), k = r === 0 ? 'R' : r === 1 ? 'E' : ''; if (!can || !atP || !k || rarI(p) < 0) return '';
     var h = H(), O = MEDAL_O[k], used = G.medalEpoca(h, k), pts = Math.floor(p.ypt || 0);
-    return '<div class="trmed"><span class="trmi">' + medalImg(k) + '</span><div class="trmt"><b>' + O.n + '</b><small>Teto de ' + G.RAR[r].n + ' atingido. Passa a ' + G.RAR[O.to].n + ' por ' + G.MM[O.mm] + ' moedas ou ' + O.pts + ' pontos dele (tem ' + pts + ').' + (used ? ' Já usada nesta época.' : '') + '</small></div>' +
+    return '<div class="trmed"><span class="trmi">' + medalImg(k) + '</span><div class="trmt"><b>' + O.n + '</b><small>Chegou ao máximo de ' + G.RAR[r].n + '. Sobe a ' + G.RAR[O.to].n + ' por ' + G.MM[O.mm] + ' moedas ou ' + O.pts + ' pts (tem ' + pts + ' pts).' + (used ? ' Já usada nesta época.' : '') + '</small></div>' +
       '<button class="trb" data-act="medalgo" data-k="' + k + '" data-p="' + p.id + '"' + (used ? ' disabled' : '') + '><b>🏅 Usar</b><small>' + O.n + '</small></button></div>';
   }
   function trainSection(p, mine) {
