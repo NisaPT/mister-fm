@@ -50,6 +50,9 @@ Object.assign(exports, require('./bonus'));
 // v183: Ouro por login diário com sequência e por conquistas (ver ouro-diario.js)
 Object.assign(exports, require('./ouro-diario'));
 
+// v359: login diário com dinheiro e moedas Mister (não depende da Loja; ver login-diario.js)
+const _ld = require('./login-diario'); exports.loginDiario = _ld.loginDiario;
+
 // apagar contas inativas há 24 meses, em simulação por defeito (ver conta-inativa.js)
 Object.assign(exports, require('./conta-inativa'));
 

@@ -1,4 +1,4 @@
-var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v359'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -846,7 +846,7 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (AUTH() && !U.authOk) { app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A ligar…</p></div></div>'; return; }
     if (needConsent()) return consentScreen(app);
     if (needLogin()) return loginScreen(app);
-    ouroTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
+    ouroTick(); loginTick(); bonusRetomar(); // v183: o Ouro grátis e o bónus do tutorial funcionam mesmo com a Loja escondida
     if (U.screen === 'title' && !U.autoDone) { // v233: sem menu ao abrir: entra direto no último jogo gravado (ou em Novo jogo, se não houver nenhum)
       if (U.cldTried) autoEnter(); else app.innerHTML = '<div class="handover"><div><div class="big">Mister</div><p class="dim">A abrir o teu jogo…</p></div></div>';
       return;
@@ -1063,23 +1063,13 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function bonusVer() { if (!LOJA || BONUS.tried || !shopRemote()) return; BONUS.tried = true; bonusPedir('b'); }
   // v183: Ouro grátis por login diário (sequência) e por conquistas. Quem paga é só o servidor (functions/ouro-diario.js); aqui só se pede e se mostra.
   // Não depende da Loja: o Ouro vai para a carteira da conta mesmo com a Loja escondida (FEATURES.shop = false).
-  var OURO = { st: null, busy: false, ts: 0, dia: '', tsC: 0 };
+  var OURO = { busy: false, tsC: 0 };
   var OURO_CQ = [['liga', '🏆', 'Primeiro título de liga', 25], ['taca', '🥇', 'Ganhar uma taça', 15], ['subida', '⬆️', 'Subir de divisão', 20], ['invicta', '🛡️', 'Época invicta na liga', 30], ['bola', '⚽', 'Bola de Ouro com um jogador teu', 30], ['epocas10', '📅', '10 épocas no mesmo jogo', 40], ['europeu', '🌍', 'Título europeu', 100]];
   // só o treinador deste aparelho, com conta Google: a solo (1 treinador) ou o teu lugar no jogo online; hotseat e Modo Online ficam de fora
   function ouroDono(i) { var s = S(); return !!(LOJA && s && s.humans && s.humans[i] && !s.mundo && shopRemote() && (s.online ? ON.slot === i : s.humans.length === 1)); }
   function ouroTick() {
-    var A = AUTH(); if (!A || !A.bonus || !A.bonus.login || OURO.busy || !S() || !S().humans || !ouroDono(S().turn)) return;
-    var now = Date.now(), h = H(), pend = (h.ouroEv || []).filter(function (id) { return (h.ouroOk || []).indexOf(id) < 0; });
-    var preciso = !OURO.hoje || OURO.dia !== new Date().toISOString().slice(0, 10), id = pend[0];
-    if (preciso && now - OURO.ts > 10 * 60000) { OURO.ts = now; OURO.busy = true;
-      A.bonus.login().then(function (r) {
-        OURO.st = r; if (r.gold != null) SHOP.bal = r.gold;
-        if (r.estado === 'aparelho') OURO.ts = now + 50 * 60000; // volta a tentar daqui a ~1 h
-        if (r.estado === 'creditado' || r.estado === 'ja' || r.estado === 'sem-ouro') { OURO.hoje = true; OURO.dia = new Date().toISOString().slice(0, 10); }
-        if (r.estado === 'creditado') toast('🪙 Login diário: +' + r.g + ' Ouro Mister (dia ' + r.seq + ' de 30)' + (r.seq === 30 ? ' 🎉' : r.seq % 7 === 0 ? ' 🎉' : '') + '.');
-      }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
-      return;
-    }
+    var A = AUTH(); if (!A || !A.bonus || !A.bonus.conquista || OURO.busy || !S() || !S().humans || !ouroDono(S().turn)) return;
+    var now = Date.now(), h = H(), pend = (h.ouroEv || []).filter(function (id) { return (h.ouroOk || []).indexOf(id) < 0; }), id = pend[0];
     if (id && now - OURO.tsC > 60000) { OURO.tsC = now; OURO.busy = true;
       A.bonus.conquista(id).then(function (r) {
         if (r.gold != null) SHOP.bal = r.gold;
@@ -1090,15 +1080,33 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       }, function () {}).then(function () { OURO.busy = false; if (U.tab === 'shop' || U.tab === 'help') render(); });
     }
   }
+  // v359: login diário com dinheiro e moedas Mister (pedido do Nelson). NÃO depende da Loja nem paga Ouro. O servidor (loginDiario, functions/login-diario.js) decide o dia da sequência (1..7, UTC, uma vez por dia e conta); o motor (G.loginDia) aplica o prémio uma só vez por dia neste save.
+  // Só a solo (1 treinador, com conta Google): Mundo Livre, torneios com amigos no mesmo aparelho e Modo Online ficam de fora.
+  var LG = { st: null, busy: false, ts: 0, dia: '' };
+  var LG_TXT = ['25 000 €', '50 000 €', '100 000 €', '150 000 €', '200 000 €', '250 000 €', '15 moedas Mister'];
+  function loginSolo() { var s = S(), A = AUTH(); return !!(s && s.humans && s.humans.length === 1 && !s.mundo && !s.online && A && A.signedIn && A.signedIn() && A.bonus && A.bonus.loginDiario); }
+  function loginHoje() { return new Date().toISOString().slice(0, 10); }
+  function loginTick() {
+    if (LG.busy || !loginSolo()) return;
+    var now = Date.now(), h = H();
+    if (LG.dia === loginHoje() && LG.st && LG.st.hoje && h && h.lgd === LG.st.dia) return; // hoje já está pago neste save
+    if (now - LG.ts < 10 * 60000) return;
+    LG.ts = now; LG.busy = true;
+    AUTH().bonus.loginDiario(false).then(function (r) {
+      LG.st = r; var hh = S() && H();
+      if (r && r.hoje && r.dia && hh && loginSolo()) {
+        LG.dia = loginHoje();
+        var R = G.loginDia(S().humans.indexOf(hh), r.dia, r.seq);
+        if (R.ok) { toast('🔥 Login diário (dia ' + R.seq + ' de 7): ' + (R.din ? '+' + money(R.din) + ' no clube' : '+' + R.moe + ' moedas Mister') + '.'); autosaveSoon(); }
+      }
+    }, function () { }).then(function () { LG.busy = false; if (document.querySelector('.calm')) calRefresh(); render(); });
+  }
   function ouroCard() {
-    var h = H(), r = OURO.st, ok = h && h.ouroOk || [], ev = h && h.ouroEv || [];
-    var seq = r && r.seq ? r.seq : 0, px = r && r.proximo ? r.proximo : null;
-    var topo = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receber Ouro Mister grátis todos os dias e com as conquistas.'
-      : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber Ouro grátis.'
-      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + '. ' + (r.estado === 'sem-ouro' ? 'O limite de 40 Ouro por semana está cheio: hoje não pagou Ouro, mas o dia conta para a sequência.' : r.estado === 'aparelho' ? 'Este aparelho já recebeu o login diário de 2 contas hoje, por isso hoje não conta aqui.' : r.hoje ? 'O Ouro de hoje já está na tua conta.' : 'Entra todos os dias: o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: <b>' + px.ouro + ' Ouro</b> no dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
+    var h = H(), ok = h && h.ouroOk || [], ev = h && h.ouroEv || [];
+    var topo = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receber Ouro Mister grátis com as conquistas.' : 'Ouro grátis com as conquistas do teu clube.';
     var lista = OURO_CQ.map(function (c) { var f = ok.indexOf(c[0]) >= 0, p = !f && ev.indexOf(c[0]) >= 0; return '<div class="todo2"><span>' + (f ? '✅' : p ? '⏳' : c[1]) + '</span><span class="grow"><b>' + c[2] + '</b></span><span class="dim">' + (f ? 'recebido' : p ? 'a receber…' : '+' + c[3] + ' Ouro') + '</span></div>'; }).join('');
     return '<div class="panel"><h3>Ouro grátis</h3><div class="dim" style="margin:0 0 8px">' + topo + '</div>' +
-      '<div class="dim" style="margin:0 0 8px">Login diário: 1 Ouro por dia, 6 ao 7.º dia seguido e +20 ao 30.º. Se falhares um dia, a sequência recomeça. Máximo de 40 Ouro por semana (login e conquistas) e 1.000 Ouro grátis em 50 dias. As conquistas dão Ouro uma só vez.</div>' + lista + '</div>';
+      '<div class="dim" style="margin:0 0 8px">O Ouro grátis vem só das conquistas (uma só vez cada). Máximo de 40 Ouro por semana e 1.000 Ouro grátis em 50 dias. O login diário agora paga dinheiro e moedas Mister: vê-o no calendário 🎁.</div>' + lista + '</div>';
   }
   function bonusCard() {
     var r = BONUS.st; if (!LOJA || !shopRemote() || !r || r.estado === 'sem-a') return '';
@@ -2814,37 +2822,35 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var n = 0, hot = 0; try { var T = homeTodo(); n = T.todo.length; hot = T.hot; } catch (e) { }
     return '<button class="bellb' + (n ? ' has' : '') + (hot ? ' hot' : '') + '" data-act="bell" title="Para fazer" aria-label="Para fazer"><i aria-hidden="true">🔔</i>' + (n ? '<span class="badge' + (n > 9 ? ' b2' : '') + '">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</button>';
   }
-  // v339: calendário de eventos 🗓️ ao lado do sino: evento ativo, faixa de recompensas (login diário que já existe; sem Ouro novo) e os 12 temas do ano
+  // v339: calendário de eventos 🗓️ ao lado do sino: evento ativo, faixa de recompensas (login diário) e os 12 temas do ano
   function calBtn() {
     var n = 0; try { n = G.evInfo(H()).v.length; } catch (e) { }
     return '<button class="bellb calb' + (n ? ' has' : '') + '" data-act="calev" title="Calendário de eventos" aria-label="Calendário de eventos"><i aria-hidden="true">🎁</i>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
   }
   // v343: o calendário tem 2 abas: «Eventos» (evento ativo + 12 temas) e «Login diário» (30 dias com prémios, sequência e nota de estado). Sem loja ou sem conta mostra tudo na mesma, com uma nota: nunca promete pagamento que não acontece.
+  var LG_CURTO = ['25 mil', '50 mil', '100 mil', '150 mil', '200 mil', '250 mil', '15 🪙']; // dinheiro em € (o 7.º dia são moedas Mister)
+  function loginSessao() { var A = AUTH(); return !!(A && A.signedIn && A.signedIn() && A.bonus && A.bonus.loginDiario); }
   function calFaixa() {
-    var r = OURO.st, seq = r && r.seq ? r.seq : 0, pos = seq > 0 ? ((seq - 1) % 7) + 1 : 0, px = r && r.proximo ? r.proximo : null, dots = '';
-    for (var i = 1; i <= 7; i++) dots += '<span class="cald' + (i <= pos ? ' on' : '') + (i === 7 ? ' big' : '') + '"><b>' + (i <= pos ? '✔' : i) + '</b><small>' + (i === 7 ? '6 Ouro' : '1 Ouro') + '</small></span>';
-    var t = !shopRemote() ? 'Entra com a conta Google (menu → Conta) para receberes o login diário.'
-      : !r || r.estado === 'sem-a' ? 'Acaba o tutorial com a tua conta para começares a receber o login diário.'
-      : '🔥 Dia <b>' + seq + '</b> de 30' + (r.hoje ? ' · o de hoje já está recebido.' : ' · o prémio de hoje espera por ti.') + (px ? ' Próximo prémio especial: dia ' + px.dia + ' (' + (px.faltam <= 1 ? 'é já a seguir' : 'faltam ' + px.faltam + ' dias') + ').' : '');
-    return '<div class="calf"><div class="row"><b>🎁 Recompensas</b><span class="grow"></span><small class="dim">Login diário</small></div><div class="cald-r">' + dots + '</div><p class="dim calft">' + t + '</p></div>';
+    var r = loginSessao() ? LG.st : null, seq = r && r.seq ? r.seq : 0, dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<span class="cald' + (i <= seq ? ' on' : '') + (i === 7 ? ' big' : '') + '"><b>' + (i <= seq ? '✔' : i) + '</b><small>' + LG_CURTO[i - 1] + '</small></span>';
+    var t = !loginSessao() ? 'Entra com a conta Google (menu → Conta) para receberes o login diário.'
+      : !r ? 'A ver o teu login diário…'
+      : '🔥 Dia <b>' + seq + '</b> de 7' + (r.hoje ? ' · o de hoje já está recebido.' : ' · o prémio de hoje espera por ti.');
+    return '<div class="calf"><div class="row"><b>🎁 Recompensas</b><span class="grow"></span><small class="dim">Login diário (€)</small></div><div class="cald-r">' + dots + '</div><p class="dim calft">' + t + '</p></div>';
   }
-  // prémio de cada dia da sequência (igual a premioDia em functions/ouro-diario.js)
-  function loginPremio(d) { return d === 30 ? 21 : d % 7 === 0 ? 6 : 1; }
+  // v359: login diário de 7 dias com dinheiro e moedas Mister (o servidor decide o dia; a tabela é a do motor, G.LOGIN_PREM, e a do servidor)
   function calLogin() {
-    var r = OURO.st, ok = !!(LOJA && shopRemote() && r && r.estado !== 'sem-a'), seq = ok && r.seq ? r.seq : 0, hoje = ok && !!r.hoje;
-    if (!hoje && seq >= 30) seq = 0; // v344: ciclo de 30 dias já acabado: o próximo pagamento é o dia 1
-    var nota = !LOJA ? '🔒 Disponível quando a loja abrir. Ainda não paga Ouro: estes serão os prémios.'
-      : !shopRemote() ? '🔑 Entra com a conta Google (menu → Conta) para começares a receber o login diário.'
+    var ok = loginSessao(), r = ok ? LG.st : null, seq = r && r.seq ? r.seq : 0, hoje = !!(r && r.hoje), solo = loginSolo();
+    var nota = !ok ? '🔑 Entra com a conta Google (menu → Conta) para começares a receber o login diário.'
       : !r ? '⏳ A ver o teu login diário…'
-      : r.estado === 'sem-a' ? '📘 Acaba o tutorial com a tua conta para começares a receber o login diário.'
-      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + ' · ' + (r.estado === 'sem-ouro' ? 'o limite de 40 Ouro por semana está cheio: hoje não pagou Ouro, mas o dia conta.' : r.estado === 'aparelho' ? 'este aparelho já recebeu o login de 2 contas hoje.' : hoje ? 'o Ouro de hoje já está na tua conta.' : 'o prémio de hoje espera por ti.');
-    var hojeN = ok ? (hoje ? seq : Math.min(30, seq + 1)) : 0, g = '';
-    for (var d = 1; d <= 30; d++) {
-      var on = d <= seq && ok, cur = ok && d === hojeN && !hoje, sp = d % 7 === 0 || d === 30, pr = loginPremio(d);
-      g += '<span class="lgd' + (on ? ' on' : '') + (cur ? ' cur' : '') + (sp ? ' big' : '') + '"><i>' + d + '</i><b>' + (on ? '✔' : '🪙') + '</b><small>' + pr + '</small></span>';
+      : '🔥 Sequência: <b>' + seq + '</b> dia' + (seq === 1 ? '' : 's') + ' seguido' + (seq === 1 ? '' : 's') + ' · ' + (hoje ? (solo ? 'o prémio de hoje já está no teu clube.' : 'o dia de hoje já está registado.') : 'o prémio de hoje espera por ti.') + (solo ? '' : ' Neste modo o prémio não se paga: o login diário só paga no jogo a solo.');
+    var hojeN = ok && r ? (hoje ? seq : Math.min(7, seq + 1)) : 0, g = '';
+    for (var d = 1; d <= 7; d++) {
+      var on = ok && d <= seq, cur = ok && d === hojeN && !hoje;
+      g += '<span class="lgd' + (on ? ' on' : '') + (cur ? ' cur' : '') + (d === 7 ? ' big' : '') + '"><i>Dia ' + d + '</i><b>' + (on ? '✔' : d === 7 ? '🪙' : '💶') + '</b><small>' + LG_TXT[d - 1] + '</small></span>';
     }
     return '<p class="dim lgn' + (ok ? '' : ' un') + '">' + nota + '</p><div class="lgg">' + g + '</div>' +
-      '<p class="dim lgr">1 Ouro por dia · <b>6</b> nos dias 7, 14, 21 e 28 · <b>21</b> no dia 30. Falhar um dia recomeça no dia 1. Máximo de 40 Ouro por semana.</p>';
+      '<p class="dim lgr">Entra todos os dias: <b>25 000 €</b>, <b>50 000 €</b>, <b>100 000 €</b>, <b>150 000 €</b>, <b>200 000 €</b>, <b>250 000 €</b> e, no dia 7, <b>15 moedas Mister</b>. Depois o ciclo recomeça no dia 1. Se falhares um dia, recomeça no dia 1. Máximo por semana: 775 000 € e 15 moedas Mister. O dinheiro entra no saldo do clube; só no jogo a solo. O dia muda à meia-noite UTC (00:00 no inverno e 01:00 no verão, em Portugal).</p>';
   }
 
   // v351: trilhos de carreira no calendário de eventos (aba «Trilhos»): um relvado em curva com marcos (apito, braçadeira, luvas, tática, bota, coroa, troféu, estrela), pilares de luz até à barra de progresso e uma bola que sobe e desce com o valor. Desenho em SVG (sem imagens). Números e prémios: motor (G.trList).
@@ -2906,7 +2912,7 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<p class="dim" style="margin:4px 0">Missão: <b>' + esc(Z.mt) + '</b>' + (Z.md ? ' ✅' : ' (' + Z.mi + '/' + Z.mm + ')') + ' · Jogos oficiais ' + Z.g + '/' + Z.gm + ' · Cofres ganhos ' + Z.n + '/' + Z.max + '</p>' +
       '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
     var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
-    return '<div class="calt2' + (LOJA ? '' : ' un') + '">' + (LOJA ? calFaixa() : '') + card + '</div>' +
+    return '<div class="calt2">' + calFaixa() + card + '</div>' +
       '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div>';
   }
   function calBody() {
@@ -2914,10 +2920,10 @@ var APP_V='v358'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return '<div class="waltabs caltabs"><button data-act="caltab" data-k="ev" class="' + (t === 'ev' ? 'on' : '') + '">🎁 Eventos</button><button data-act="caltab" data-k="login" class="' + (t === 'login' ? 'on' : '') + '">🔥 Login diário</button><button data-act="caltab" data-k="tr" class="' + (t === 'tr' ? 'on' : '') + '">🏟️ Trilhos</button></div>' +
       '<div class="calbody">' + (t === 'login' ? calLogin() : t === 'tr' ? calTrilhos() : calEventos()) + '</div>';
   }
-  function calLoginVer() { // consulta o estado (não credita) quando se abre a aba com conta e loja ligadas
-    var A = AUTH(); if (!LOJA || !shopRemote() || !A || !A.bonus || !A.bonus.login || OURO.busy || OURO.st) return;
-    OURO.busy = true;
-    A.bonus.login(true).then(function (r) { OURO.st = r; if (r.gold != null) SHOP.bal = r.gold; }, function () { }).then(function () { OURO.busy = false; calRefresh(); });
+  function calLoginVer() { // só consulta o estado (não regista) quando se abre a aba e ainda não há estado (o login a sério é o loginTick)
+    var A = AUTH(); if (!loginSessao() || LG.busy || LG.st) return;
+    LG.busy = true;
+    A.bonus.loginDiario(true).then(function (r) { LG.st = r; }, function () { }).then(function () { LG.busy = false; calRefresh(); });
   }
   function calRefresh() { var m = document.querySelector('.calm'); if (!m) return; var b = m.querySelector('.calw'); if (b) b.innerHTML = calBody(); }
   function openCal(tab) {
