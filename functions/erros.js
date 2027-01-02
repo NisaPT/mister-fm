@@ -4,7 +4,7 @@ const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 if (!getApps().length) initializeApp();
 const DIAS = 30;
-const DIAS_FEEDBACK = 90; // v373: relatos de bugs e sugestões guardam-se 90 dias
+const DIAS_FEEDBACK = 90; // v376: relatos de bugs e sugestões guardam-se 90 dias
 
 async function limparErros(db, agora, colecao, dias) {
   colecao = colecao || 'erros';

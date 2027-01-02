@@ -1,4 +1,4 @@
-// Testes das regras do registo de erros (v373). Correr: cd tests/rules && npm ci && npm test
+// Testes das regras do registo de erros (v376). Correr: cd tests/rules && npm ci && npm test
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
 const { test, before, after, beforeEach } = require('node:test');
@@ -7,7 +7,7 @@ let env;
 const ctx = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com' } }).firestore();
 const anon = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 const hoje = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
-const fb = (n, extra) => Object.assign({ dia: hoje(), n, k: 'bug', m: 'O botão não responde', t: serverTimestamp(), v: 'v373', e: 'home', w: '844x390' }, extra || {});
+const fb = (n, extra) => Object.assign({ dia: hoje(), n, k: 'bug', m: 'O botão não responde', t: serverTimestamp(), v: 'v376', e: 'home', w: '844x390' }, extra || {});
 const id = (uid, n, dia) => 'feedback/' + uid + '_' + (dia || hoje()) + '_' + n;
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-mister', firestore: { rules: fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8'), host: '127.0.0.1', port: Number((process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':')[1]) } }); });
 after(async () => { if (env) await env.cleanup(); });

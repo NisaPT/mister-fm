@@ -79,7 +79,7 @@ service cloud.firestore {
       allow create: if signedIn() && erroOk(id);
     }
 
-    // v373: relatos dos jogadores (Opções → «Reportar um bug» / «Sugerir uma melhoria»). Só se cria (o Nelson lê na consola Firebase).
+    // v376: relatos dos jogadores (Opções → «Reportar um bug» / «Sugerir uma melhoria»). Só se cria (o Nelson lê na consola Firebase).
     // Limite por conta e por dia (UTC): o id é «{uid}_{AAAAMMDD}_{n}» com n de 0 a 2, por isso no máximo 3 por conta e dia (um id existente não se reescreve).
     // Campos: k tipo (bug | sugestao), m texto (5 a 500), v versão, e ecrã, w janela (só se o jogador deixar «anexar»), t hora do servidor. Sem nome nem email: o uid está no id.
     function fbOk(id) {

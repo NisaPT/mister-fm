@@ -1,4 +1,4 @@
-var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v376'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2448,8 +2448,35 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       (window.MisterI18n ? MisterI18n.sectionHtml() : '') +
       '<div class="hm-sec"><div class="hm-sh">Ferramentas</div>' +
       '<button class="hm-opt" data-act="openeditor"><i aria-hidden="true">✎</i><span><b>Editor do mundo</b><small>Muda jogadores, clubes e competições antes de começar.</small></span><em aria-hidden="true">›</em></button>' +
+      '<button class="hm-opt" data-act="exportsave"><i aria-hidden="true">⤒</i><span><b>Exportar cópia de segurança</b><small>Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho.</small></span><em aria-hidden="true">›</em></button>' +
       '<button class="hm-opt" data-act="import"><i aria-hidden="true">⤓</i><span><b>Importar cópia de segurança</b><small>Abre um jogo exportado em ficheiro (.json).</small></span><em aria-hidden="true">›</em></button></div>' +
       '<div class="hm-sec"><div class="hm-sh">Sobre</div><p class="dim" style="margin:0">Clubes e ligas com nomes inspirados em Portugal (da Liga Lusa aos campeonatos distritais), Inglaterra, Espanha, Itália, Alemanha e França; no editor do mundo podes mudar todos os nomes. Jogadores inventados. Vários treinadores no mesmo jogo, à vez.</p><p class="dim" style="margin:6px 0 0">Mister · época 2026/27 · ' + APP_V + '</p></div></div></div>');
+  }
+  // v373: exportar cópia de segurança (o AAB tem allowBackup=false: quem joga sem conta Google só leva o jogo para outro aparelho por ficheiro).
+  // Só sai o que o jogador já tem no aparelho, para um ficheiro que ele escolhe onde guardar; nada vai para servidores. Web: descarrega; app Android: partilha (Filesystem + Share).
+  function exportSave() {
+    if (U.mundo || (S() && (S().mundo || S().online) && U.screen !== 'title')) { toast('Não dá para exportar no Modo Online; o jogo já está na tua conta.', true); return; } // Sofia: em Modo Online o estado em memória é o mundo partilhado
+    var emJogo = U.screen !== 'title' && S() && S().humans && S().humans.length;
+    var d = new Date(), nome = 'mister-copia-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
+    var obter = emJogo ? Promise.resolve(G.serialize()) : allSaves().then(function (l) {
+      var m = l.filter(function (x) { return !hmOnline(x); })[0]; if (!m) return null;
+      return DB.get(m.name).then(function (t) { return t || (CLD.ok ? CLD.get(m.name) : null); });
+    });
+    obter.then(function (txt) {
+      if (!txt) { toast('Ainda não tens nenhum jogo gravado para exportar.', true); return; }
+      var nat = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      var FS = nat ? ADS.pl('Filesystem') : null, SH = nat ? ADS.pl('Share') : null;
+      if (nat && FS && SH) {
+        var apaga = function () { return FS.deleteFile({ path: nome, directory: 'CACHE' }).catch(function () {}); }; // Sofia: o save não fica esquecido na cache da app
+        return FS.writeFile({ path: nome, data: txt, directory: 'CACHE', encoding: 'utf8' }).then(function (r) {
+          return SH.share({ title: 'Mister: cópia de segurança', url: r.uri, dialogTitle: 'Guardar cópia de segurança' }).then(apaga, function (e) { return apaga().then(function () { throw e; }); });
+        }, function (e) { return apaga().then(function () { throw e; }); }).then(function () { toast('Cópia pronta. Para a abrir noutro aparelho usa «Importar cópia de segurança».'); });
+      }
+      var a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+      a.href = u; a.download = nome; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2000);
+      toast('Cópia exportada: ' + nome);
+    }).catch(function (e) { if (e && /cancel/i.test(String(e.message || e))) return; console.error(e); toast('Não consegui exportar a cópia.', true); });
   }
   function afterLoad() {
     if (!S().humans || !S().humans.length) { U.world = true; U.screen = 'editor'; render(); return; }
@@ -3020,7 +3047,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="row"><button class="pri sm" data-act="evshow">' + (Z.v.length ? '🔓 Abrir cofre' + (Z.v.length > 1 ? 's (' + Z.v.length + ')' : '') : '🗄 Ver prémios e probabilidades') + '</button></div></div>';
     var grid = mn.map(function (m, i) { return '<div class="calt' + (i === cur ? ' now' : i < cur ? ' past' : '') + '" style="--c:' + m.c + '"><b>' + esc(m.n) + '</b><small>' + esc(m.cos) + '</small>' + (i === cur ? '<em>ativo</em>' : '') + '</div>'; }).join('');
     return '<div class="calt2">' + calFaixa() + card + '</div>' +
-      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div>';
+      '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg12">' + grid + '</div>';
   }
   function calBody() {
     var t = U.calTab === 'login' ? 'login' : U.calTab === 'tr' ? 'tr' : 'ev';
@@ -3827,7 +3854,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         nxKpi('👥', 'Jogadores', all.length) + nxKpi('🧾', 'Salários/sem', money(G.wageBill(c.id)), 'gold') + nxKpi('🚑', 'Indisponíveis', out, out ? 'hot' : ''));
     html += '<div class="sqbar"><section class="nx-card nx-tools" style="--d:0"><div class="nx-chips" role="group" aria-label="Filtros rápidos">' + SQ_CHIP.map(function (x) { return nxChip('sqchip', x[0], !!F[x[0]], x[1], x[2]); }).join('') + '</div>' +
       '</section>';
-    html += nxTabs('sqsub', psub, [['all', 'Todos', '👥', 0], ['GK', 'GR', '🧤', 0], ['DEF', 'DEF', '🧱', 0], ['MID', 'MED', '⚖️', 0], ['ATT', 'AVA', '⚽', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t5"').replace(/<span>(Todos|GR|DEF|MED|AVA)<\/span>/g, function (x, n) { var k = { Todos: 'all', GR: 'GK', DEF: 'DEF', MED: 'MID', AVA: 'ATT' }[n]; return '<span>' + n + ' · ' + sqn[k] + '</span>'; }) + '</div>';
+    html += nxTabs('sqsub', psub, [['all', 'Todos', '👥', 0], ['GK', 'GR', '🧤', 0], ['DEF', 'DEF', '🧱', 0], ['MID', 'MED', '⚖️', 0], ['ATT', 'AVA', '⚽', 0]]).replace('class="nx-tabs"', 'class="nx-tabs t5"').replace(/<span>(Todos|GR|DEF|MED|AVA)<\/span>/g, function (x, n) { var k = { Todos: 'all', GR: 'GK', DEF: 'DEF', MED: 'MID', AVA: 'ATT' }[n]; return '<span>' + (k === 'all' ? n : n + ' · ' + sqn[k]) + '</span>'; }) + '</div>';
     html += '<div class="nx-rh"><b>' + sq.length + '</b><span>jogador' + (sq.length === 1 ? '' : 'es') + (nf || psub !== 'all' ? ' de ' + all.length : '') + '</span>' + (nf ? '<button class="nx-clear" data-act="sqclear">✕ Limpar filtros</button>' : '') + '<span class="grow"></span><label class="nx-sort"><span>↕️</span><select id="sqsel" aria-label="Ordenar por">' + SQ_MORE.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === key ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + nxSeg('sqview', view, [['cards', '🃏 Cartões'], ['table', '📋 Tabela']], 'Ver como') + (view === 'table' ? nxSeg('sqcols', cols, [['game', '⚽ Jogo'], ['ct', '📄 Contrato']], 'Indicadores da tabela') : '') + '</div>';
     if (!sq.length) html += nxCard(nxEmpty('🔍', 'Nenhum jogador com estes filtros', 'Tira um filtro para veres o resto do plantel.', '<button data-act="sqclear">✕ Limpar filtros</button>'));
     else if (view === 'table') {
@@ -4247,7 +4274,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var cq = G.ytrainCost(p, 'q'), cp = G.ytrainCost(p, 'p'), yng = p.age <= 23;
     var why = function (atMax, txtMax, cost) { return !can ? 'Só podes treinar jogadores do teu plantel.' : atMax ? txtMax : pts < cost ? 'Faltam ' + (cost - pts) + ' pontos.' : ''; };
     var card = function (ic, t, val, lim, barHtml, note, k, gain, cost, dis, tip, on) {
-      return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small></div>' +
+      return '<div class="trc' + (on ? ' up' : '') + '"><div class="trci" aria-hidden="true">' + ic + '</div><div class="trcm"><div class="trch"><b>' + t + '</b><span>' + val + '<i>' + lim + '</i></span></div>' + barHtml + '<small>' + note + '</small>' + (dis && tip ? '<small class="why">🔒 ' + esc(tip) + '</small>' : '') + '</div>' +
         '<button class="trb" data-act="ytrain" data-k="' + k + '" data-p="' + p.id + '" data-tab="trn"' + (dis ? ' disabled' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><b>' + (dis ? '🔒 Treinar' : '▲ Treinar') + '</b><small>' + gain + ' · ' + cost + ' pts</small></button></div>';
     };
     var qBar = '<div class="trbr"><u class="tq" style="width:' + pc(qv) + '"></u><u class="tp" style="left:' + pc(qv) + ';width:' + pc(Math.max(0, pv - qv)) + '"></u>' + (known ? '<i class="tc" style="left:' + pc(cv) + '"></i>' : '') + '</div>';
@@ -4360,10 +4387,10 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (mine && p.trial) { var wl = Math.max(0, p.trial.end - G.nowT()); return '<div class="trialbox">🧪 <b>À experiência</b> · ' + (wl > 0 ? 'faltam ' + wl + ' semana' + (wl === 1 ? '' : 's') + '' : 'experiência terminada: decide!') + '</div>' + (function () { var D = G.trialDemand(S().turn, p.id); return D ? '<div class="trialbox2"><b>Prestação: ' + D.label + '</b> · ' + D.ap + ' jogo' + (D.ap === 1 ? '' : 's') + ', ' + D.g + ' golo' + (D.g === 1 ? '' : 's') + ', ' + D.as + ' assist., nota média ' + (D.ap ? D.rt.toFixed(1) : '—') + '<br>' + (p.trial.no ? '<b class="loss">Já recusou ficar: vai sair no fim da experiência.</b>' : 'Para ficar pede <b>' + money(D.wage) + '/sem.</b> e <b>' + money(D.fee) + '</b> de luvas. Vontade de ficar: <b class="' + (D.stay >= 0.7 ? 'win' : D.stay >= 0.4 ? '' : 'loss') + '">' + Math.round(D.stay * 100) + '%</b>') + '</div>' : ''; })() + '<div class="row"><button class="pri" data-act="trialkeep" data-p="' + p.id + '"' + (p.trial.no ? ' disabled' : '') + '>Ficar com ele (3 anos)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar contrato</button><button class="bad" data-act="trialout" data-p="' + p.id + '">Dispensar (sem custos)</button></div>'; }
     if (mine) {
       var lk = p.listed ? 0 : G.sellLock(p);
-      return (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
+      return (lk ? '<div class="trialbox lockbox">🔒 <b>Contratado há menos de um ano.</b> Só pode ir para a lista de transferências daqui a <b>' + lk + ' semana' + (lk > 1 ? 's' : '') + '</b>.</div>' : '') + '<div class="row pact"><button data-act="list" data-p="' + p.id + '"' + (lk ? ' disabled title="Bloqueado: contratado há menos de um ano"' : '') + '>' + (p.listed ? 'Retirar da lista' : lk ? '🔒 Pôr na lista (' + lk + ' sem.)' : 'Pôr na lista de transferências') + '</button>' +
         (p.own >= 0 ? '' : '<button data-act="yloan" data-p="' + p.id + '">Emprestar</button>') +
         (G.featOpen(h, 'youth') && p.age <= G.ESC[G.JUN].a1 && G.youthSendCheck(S().turn, p.id).ok ? '<button data-act="ysend" data-p="' + p.id + '" title="Enviar para a academia">🎓 Enviar para a camada jovem</button>' : '') +
-        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>';
+        '<button data-act="ctopen" data-p="' + p.id + '" data-mode="renew">Negociar renovação</button>' + (S().mundo ? '' : (p.pos === 'GK' ? '' : '<button data-act="pchg" data-p="' + p.id + '" title="Mudar para uma posição vizinha">🔀 Mudar posição ' + GCOIN + ' ' + G.MM.pos + '</button>') + (G.wageCutUsed(p) ? '<button disabled title="Já baixaste o salário neste contrato. Volta a poder quando renovares.">✂️ Salário −10% (já usado)</button>' : G.wageCutNew(p) >= p.wage ? '<button disabled title="Já ganha o mínimo">✂️ Salário −10% (no mínimo)</button>' : '<button data-act="pcut" data-p="' + p.id + '" title="Baixa o salário 10%, 1 vez por contrato, máx. ' + G.CUT_MAX + ' por época (restam ' + G.cutsLeft(h) + ')">✂️ Salário −10% ' + GCOIN + ' ' + G.MM.cut + '</button>')) + '<button class="bad" data-act="releaseask" data-p="' + p.id + '">Dispensar</button></div>' + (S().mundo ? '' : (G.wageCutUsed(p) ? '<small class="why">Salário −10% indisponível: já baixaste o salário neste contrato; volta a poder quando renovares.</small>' : G.wageCutNew(p) >= p.wage ? '<small class="why">Salário −10% indisponível: já ganha o mínimo.</small>' : ''));
     }
     if (p.club < 0 && p.pros) return '<p class="dim">Jovem do olheiro: contrata-o ou dispensa-o em <b>Academia → Olheiros</b>. Salário e valor só se veem depois de contratar.</p>';
     if (p.club < 0) { var ti = G.trialInfo(T, p.id); return '<div class="row"><button class="pri" data-act="trialsign" data-p="' + p.id + '">🧪 Vir à experiência (3 meses)</button><button data-act="ctopen" data-p="' + p.id + '" data-mode="free">Negociar contrato</button>' + wb + '</div><p class="dim">Experiência: ' + money(ti.wage) + '/semana, sem luvas nem comissão. Probabilidade de aceitar: <b>' + Math.round(ti.odds * 100) + '%</b>' + (ti.odds === 0 ? ' (é bom demais para o clube)' : '') + '. À experiência agora: ' + ti.now + '/' + ti.maxNow + ' · esta época: ' + ti.season + '/' + ti.maxSeason + '. No fim só fica se quiser, e com salário de mercado e luvas.</p>'; }
@@ -6122,9 +6149,10 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function tabMenu(m) {
     var del = '<div class="panel"><h3>Começar de novo</h3><p class="dim">Apaga esta equipa e o jogo gravado, e volta à escolha do clube. Não dá para desfazer.</p><div class="row"><button class="bad" data-act="delteam">Apagar equipa</button></div></div>';
     if (U.mundo) del = '<div class="panel"><h3>Clube no Modo Online</h3><p class="dim">O jogo grava sozinho, em tempo real. Se largares o clube, ele volta a ficar livre.</p><div class="row"><button data-act="totitle">Os meus jogos</button><button data-act="mdpar" title="Joga o mesmo clube a solo, avançando os dias quando quiseres">🎮 Carreira paralela</button><button class="sm bad" data-act="mdleavegame">Largar clube…</button></div></div>';
-    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + del + acctPanel() + fbPanel() + '</div>';
+    var bk = '<div class="panel"><h3>Cópia de segurança</h3><p class="dim">Guarda o teu jogo num ficheiro (.json) para o levares para outro aparelho (abre-se com «Importar cópia de segurança», no ecrã inicial, em Mais). Com a conta Google o jogo já fica guardado na conta.</p><div class="row"><button data-act="exportsave">⤒ Exportar cópia de segurança</button></div></div>';
+    m.innerHTML = '<div class="grid2">' + somPanel() + escPanel() + bk + del + acctPanel() + fbPanel() + '</div>';
   }
-  // v373: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
+  // v376: «Reportar um bug» e «Sugerir uma melhoria» (Opções). Só com conta Google; 3 relatos por conta e dia (as regras do Firestore também limitam). Fica em «feedback»; o Nelson lê na consola Firebase.
   function fbPanel() {
     var A = AUTH(), u = A && A.user && A.user(), ok = !!(u && !u.anon && A.logFeedback);
     return '<div class="panel"><h3>💬 Ajuda o jogo a melhorar</h3>' +
@@ -7717,6 +7745,7 @@ var APP_V='v373'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'wtauto': if (U.wtP) { U.wtP.st = null; wtPick(); } break;
       case 'onskip': ask('Saltar a vez de ' + esc(H().name) + '? A equipa dele joga com escolha automática.', 'Saltar', function () { ON.tick(); var t = H(); if (!t) return; if (S().mday) { ownedFx(S().turn).forEach(function (f) { G.simFixture(f); }); mdayNext(true); toast('Jogo de ' + t.name + ' simulado.'); return; } endTurn(); toast('Vez de ' + t.name + ' saltada.'); }); break;
       case 'import': closeOv(); $('#impf').click(); break;
+      case 'exportsave': closeOv(); exportSave(); break;
       case 'hmore': hmMore(); break;
       case 'hmlist': (function () { hmOpen = !hmOpen; var L = $('.hm-list'); if (L) { L.classList.toggle('open', hmOpen); var b = L.querySelector('.hm-tg'); if (b) b.setAttribute('aria-expanded', hmOpen ? 'true' : 'false'); } })(); break;
       case 'load': toast('A carregar o jogo…'); loadSave(d.n, +d.cw > +d.lw + 60000).then(function () { if (!S().saveId) S().saveId = d.n; afterLoad(); }).catch(function (err) { console.error(err); toast('Não consegui abrir este jogo: ' + (err && err.message ? err.message : err), true); }); break;
