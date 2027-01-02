@@ -1215,8 +1215,35 @@ var G = (function () {
     if (second) this.say(m, 'Segundo amarelo para ' + pname(p) + '!', 'y', s, 'y', p.id);
     this.ev.push({ t: 'r', side: s, min: m, p: p.id, n: n, second: second });
     this.say(m, tpl(pick(C_.red), { p: pname(p) }) + ' Fica suspenso por ' + n + ' jogo' + (n > 1 ? 's' : '') + '.', 'r', s, 'r', p.id); this.rate(p, -1.8);
-    this.on[s].forEach(function (x) { if (x.p === p) x.p = null; });
+    var wasGK = false; this.on[s].forEach(function (x) { if (x.p === p) { x.p = null; if (x.slot === 'GK') wasGK = true; } });
     this.recalc();
+    // v380: guarda-redes expulso: tem de haver sempre alguém na baliza (suplente GR ou um jogador de campo)
+    if (wasGK) { if (this.side[s].human >= 0 && !(this.aiS && this.aiS[s])) { this.pauseReq = 'gk'; this.gkSide = s; } else this.autoGK(s, m); }
+  };
+  LiveMatch.prototype.gkSlot = function (s) { return this.on[s].filter(function (x) { return x.slot === 'GK'; })[0] || null; };
+  LiveMatch.prototype.gkMissing = function (s) { var g = this.gkSlot(s); return !!g && !g.p; };
+  // põe o jogador pid na baliza. Em campo: troca de lugar e deixa o lugar dele vazio (jogam um a menos). No banco: gasta uma substituição e sai outfieldId (ou o menos útil).
+  LiveMatch.prototype.fillGK = function (s, pid, outId, m) {
+    var g = this.gkSlot(s); if (!g || g.p) return false; m = m == null ? this.min : m;
+    var inn = S.players[pid]; if (!inn) return false;
+    var from = this.on[s].filter(function (x) { return x.p === inn; })[0];
+    if (from) { g.p = inn; from.p = null; this.say(m, pname(inn) + ' vai para a baliza do ' + this.side[s].name + '.', 'k', s, 'k'); this.recalc(); return true; }
+    if (this.bench[s].indexOf(inn) < 0 || this.subsLeft[s] <= 0) return false;
+    var out = outId != null ? S.players[outId] : null, os = out ? this.on[s].filter(function (x) { return x.p === out && x !== g; })[0] : null;
+    if (!os) { var w = null, wv = 1e9; this.on[s].forEach(function (x) { if (!x.p || x === g) return; var v = eff(x.p, x.slot); if (v < wv) { wv = v; w = x; } }); os = w; }
+    if (!os) return false;
+    out = os.p; g.p = inn; os.p = null; this.bench[s] = this.bench[s].filter(function (q) { return q !== inn; });
+    this.subsLeft[s]--; this.subsUsed[s].push(inn.id); this.played[s][inn.id] = 1;
+    this.say(m, 'Substituição no ' + this.side[s].name + ': sai ' + pname(out) + ', entra ' + pname(inn) + ' para a baliza.', 'k', s, 'sb', inn.id, out.id);
+    this.recalc(); return true;
+  };
+  // escolha automática (computador, ou jogador que retoma o jogo sem escolher): suplente GR se houver e houver substituições; senão o jogador de campo menos útil
+  LiveMatch.prototype.autoGK = function (s, m) {
+    if (!this.gkMissing(s)) return false;
+    var gk = this.bench[s].filter(function (q) { return q.pos === 'GK'; }).sort(function (a, b) { return b.ca - a.ca; })[0];
+    if (gk && this.subsLeft[s] > 0 && this.fillGK(s, gk.id, null, m)) return true;
+    var w = null, wv = 1e9; this.on[s].forEach(function (x) { if (!x.p || x.slot === 'GK') return; var v = x.p.ca * (x.slot[0] === 'D' ? 1 : x.slot[0] === 'M' ? 0.9 : 0.8); if (v < wv) { wv = v; w = x; } });
+    return w ? this.fillGK(s, w.p.id, null, m) : false;
   };
   LiveMatch.prototype.injury = function (s, p, m) {
     this.ev.push({ t: 'i', side: s, min: m, p: p.id });
@@ -1236,12 +1263,14 @@ var G = (function () {
     if (this.subsLeft[s] <= 0 || !inn) return false;
     var slot = null; this.on[s].forEach(function (x) { if (x.p === out) slot = x; });
     if (!slot) return false;
+    var gs = this.gkSlot(s); if (gs && !gs.p && slot !== gs && inn.pos === 'GK') { gs.p = inn; slot.p = null; } else // v380: suplente GR entra direto para a baliza vazia
     slot.p = inn; this.bench[s] = this.bench[s].filter(function (q) { return q !== inn; });
     this.subsLeft[s]--; this.subsUsed[s].push(inn.id); this.played[s][inn.id] = 1;
     this.say(m, 'Substituição no ' + this.side[s].name + ': sai ' + pname(out) + ', entra ' + pname(inn) + '.', 'k', s, 'sb', inn.id, out.id);
     this.recalc(); return true;
   };
   LiveMatch.prototype.aiSubs = function (s, m) {
+    if (this.gkMissing(s)) this.autoGK(s, m);
     if (this.subsLeft[s] <= 0) return;
     if ((m === 60 || m === 70 || m === 80) && rnd() < 0.7) {
       var on = this.on[s].filter(function (x) { return x.p && x.slot !== 'GK'; });

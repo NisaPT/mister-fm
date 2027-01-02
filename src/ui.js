@@ -1,4 +1,4 @@
-var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v380'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -7159,9 +7159,9 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function benchList(M, s, outP) {
     var sl = M.on[s].filter(function (x) { return x.p === outP; })[0];
-    var b = M.bench[s].slice().sort(function (a, c) { return sl ? G.eff(c, sl.slot) - G.eff(a, sl.slot) : c.ca - a.ca; });
+    var gm = M.gkMissing(s), b = M.bench[s].slice().sort(function (a, c) { if (gm && (a.pos === 'GK') !== (c.pos === 'GK')) return a.pos === 'GK' ? -1 : 1; return sl ? G.eff(c, sl.slot) - G.eff(a, sl.slot) : c.ca - a.ca; });
     if (!b.length) return '<div class="sbin"><p class="nx-sub">Não há suplentes disponíveis.</p></div>';
-    return '<div class="sbin" role="list"><p class="sbih">Quem entra para o lugar de <b>' + esc(G.pname(outP)) + '</b>' + (sl ? ' (' + sl.slot + ')' : '') + '?</p>' + b.map(function (p, i) {
+    return '<div class="sbin" role="list"><p class="sbih">Quem entra para o lugar de <b>' + esc(G.pname(outP)) + '</b>' + (sl ? ' (' + sl.slot + ')' : '') + '?' + (gm ? ' Um guarda-redes entra direto para a baliza.' : '') + '</p>' + b.map(function (p, i) {
       var e = sl ? Math.round(G.eff(p, sl.slot) / 2) : q(p);
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
@@ -7238,8 +7238,14 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     mine.forEach(function (s) {
       var sel = L.sel[s] || {}, left = M.subsLeft[s], can = left > 0 && !M.done;
       var rows = M.on[s].filter(function (x) { return x.p; }).slice().sort(function (a, b) { return lineOf(a.slot) - lineOf(b.slot) || rtOf(M, a.p) - rtOf(M, b.p); });
+      var gkBox = '';
+      if (!M.done && M.gkMissing(s)) { // v380: guarda-redes expulso: escolher quem vai para a baliza
+        var bg = M.bench[s].filter(function (q) { return q.pos === 'GK'; });
+        gkBox = '<div class="sbin gkfix" role="alert"><p class="sbih">🧤 <b>Sem guarda-redes!</b> Escolhe quem vai para a baliza.' + (bg.length && left > 0 ? ' Ou faz uma substituição: o suplente guarda-redes entra direto para a baliza.' : '') + '</p>' +
+          rows.map(function (x) { return '<button class="sbi" data-act="gkset" data-s="' + s + '" data-p="' + x.p.id + '">' + posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + '<small>Passa a guarda-redes (jogas com menos um em campo)</small></span><b aria-hidden="true">🧤</b></button>'; }).join('') + '</div>';
+      }
       html += '<section class="sbw"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b>' + (M.done ? '<span class="nx-pill">Final</span>' : '<span class="nx-pill ' + (left ? 'on' : 'off') + '"><i></i>' + left + ' substituiç' + (left === 1 ? 'ão' : 'ões') + '</span>') + '</header>' +
-        (can ? '<p class="sbtip">Toca no nome do jogador que sai para veres os suplentes.</p>' : !M.done ? '<p class="sbtip">Já usaste as 5 substituições.</p>' : '') +
+        (can ? '<p class="sbtip">Toca no nome do jogador que sai para veres os suplentes.</p>' : !M.done ? '<p class="sbtip">Já usaste as 5 substituições.</p>' : '') + gkBox +
         rows.map(function (x) { var open = can && sel.out === x.p.id; return rateRow(M, x, can, s, open) + (open ? benchList(M, s, x.p) : ''); }).join('') + '</section>';
     });
     [0, 1].filter(function (s) { return mine.indexOf(s) < 0; }).forEach(function (s) {
@@ -7251,7 +7257,7 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function doSub(s) {
     var L = U.live, M = L.m, sel = L.sel[s] || {}, out = S().players[sel.out], inn = S().players[sel.in];
     if (!out || !inn) return;
-    if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); drawPitch(M); toast('Substituição feita: entra ' + G.pname(inn) + ', sai ' + G.pname(out) + '.'); }
+    if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); drawPitch(M); drawRates(true); toast('Substituição feita: entra ' + G.pname(inn) + ', sai ' + G.pname(out) + '.'); }
   }
   function controlHTML(M, s) {
     var L = U.live, c = M.side[s], h = S().humans[c.human], sel = L.sel[s] || {}, col = COLORS[h.color % 8];
@@ -7279,11 +7285,12 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (M.pauseReq || M.done) {
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
-      if (why === 'ht') { L.tab = 'ct'; L.open = true; L.needKick = 1; } if (why === 'inj') { L.tab = 'rt'; L.open = true; }
+      if (why === 'ht') { L.tab = 'ct'; L.open = true; L.needKick = 1; } if (why === 'inj' || why === 'gk') { L.tab = 'rt'; L.open = true; }
       render(); if (M.done) autoEnd(L);
       if (window.MisterSom) { if (M.done) MisterSom.play('end'); else if (why === 'ht') MisterSom.play('ht'); }
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
+      if (why === 'gk') toast('Guarda-redes expulso! Escolhe quem vai para a baliza.', true);
       return;
     }
     var news = M.log.slice(L.shown || 0), ci = -1;
@@ -7295,11 +7302,11 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
-  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct' || L.needKick != null || L.open) { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
+  function play() { var L = U.live; [0, 1].forEach(function (gs) { if (ctl(L.m, gs) && L.m.gkMissing(gs) && L.m.autoGK(gs, L.m.min)) { var gp = L.m.gkSlot(gs).p; toast('Sem guarda-redes: ' + G.pname(gp) + ' foi para a baliza.', true); } }); if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct' || L.needKick != null || L.open) { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
   function skipMatch() {
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
-    while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } M.pauseReq = null; }
+    while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } if (M.pauseReq === 'gk') M.autoGK(M.gkSide, M.min); M.pauseReq = null; }
     L.paused = true; L.vt = M.min; render(); autoEnd(L);
   }
   // v129: o resumo do jogo abre sozinho 1,6 s depois do apito final (o botão "Ver resumo" continua a servir se quiseres abrir antes)
@@ -8084,6 +8091,7 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
       case 'dosub': doSub(+d.s); break;
+      case 'gkset': (function () { var L = U.live, s = +d.s; if (L.m.fillGK(s, +d.p)) { L.sel[s] = {}; L.shown = L.m.log.length - 1; drawCtl(); drawFeed(); drawPitch(L.m); drawRates(true); toast('Guarda-redes: ' + G.pname(S().players[+d.p]) + '.'); } })(); break;
       case 'aftres': (function () {
         var s = S(); U.tab = 'home'; U.msgSel = null; U.screen = 'game';
         if (s.humans.length > 1) {
