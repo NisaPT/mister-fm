@@ -325,6 +325,7 @@ var G = (function () {
   function addPts(p, v, src) {
     if (p && p.prec && !p.yth && p.age < 18 && v > 0) v *= EARLY_PM;
     if (p && p.yth && v > 0 && p.club >= 0) v *= 1 + skOfClub(S.clubs[p.club], 'dev', 'L') / 100;
+    if (p && !p.yth && v > 0 && p.club >= 0) { var tc = S.clubs[p.club], th = tc && tc.human >= 0 ? S.humans[tc.human] : null; if (th && th.ev && th.ev.fr && th.ev.fr[p.id]) { var tb = evBon(tc).fr[p.id]; if (tb && tb.k === 'tr') v *= 1 + tb.v / 100; } } // v357: moldura «Tecnologia»
     v = Math.round(v * 10) / 10; if (!p || !v) return 0;
     p.ypt = Math.round(((p.ypt || 0) + v) * 10) / 10; p.ylast = v;
     var L = p.ypl || (p.ypl = []), e = L[0];
@@ -753,7 +754,7 @@ var G = (function () {
     var ko = KO_; KO_ = true;
     try {
       validateLineup(A); validateLineup(B);
-      var xg = xgPair(teamStrength(lineupOf(A), A.tac.form, A.tac.ment, A.tac.ins), teamStrength(lineupOf(B), B.tac.form, B.tac.ment, B.tac.ins), true), ga = poisson(xg[0]), gb = poisson(xg[1]), et = 0, pen = null, w;
+      var xg = xgPair(teamStrength(lineupOf(A), A.tac.form, A.tac.ment, A.tac.ins, { off: true }), teamStrength(lineupOf(B), B.tac.form, B.tac.ment, B.tac.ins, { off: true }), true), ga = poisson(xg[0]), gb = poisson(xg[1]), et = 0, pen = null, w;
       if (ga === gb) { et = 1; ga += poisson(xg[0] * 0.33); gb += poisson(xg[1] * 0.33); }
       if (ga === gb) { var pr = penalties(A, B); pen = pr.txt; w = pr.w; } else w = ga > gb ? a : b;
       return { a: a, b: b, ga: ga, gb: gb, et: et, pen: pen, w: w };
@@ -868,7 +869,8 @@ var G = (function () {
     return s + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€';
   }
   function budget(c) { return Math.max(0, Math.round(c.bal * 0.6 / 1000) * 1000); }
-  function wageBill(cid) { return squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0) + staffBill(cid); }
+  function costF(c) { return c && c.human >= 0 ? 1 - evBon(c).cost : 1; } // v357: contorno «Asas»: custos do clube (ordenados, equipa técnica e manutenção) até -5%
+  function wageBill(cid) { var f = costF(S.clubs[cid]), t = squad(cid).reduce(function (s, p) { return s + p.wage; }, 0) + youthOf(cid).reduce(function (s, p) { return s + p.wage; }, 0); return (f < 1 ? Math.round(t * f) : t) + staffBill(cid); }
 
   // ---------- mensagens ----------
   // v177: nada sobre a Academia (nem avisos de jovens, escalões ou olheiros) antes de ela estar desbloqueada (nível 3 de treinador)
@@ -1020,13 +1022,20 @@ var G = (function () {
 
   // ---------- força da equipa ----------
   var ROLE = { HM: [.7, 1, .25], WL: [.2, .6, .9], WR: [.2, .6, .9], GK: [1.6, 0, 0], DL: [1, .3, .15], DR: [1, .3, .15], DC: [1.15, .25, .05], MC: [.45, 1, .4], ML: [.3, .75, .75], MR: [.3, .75, .75], AM: [.15, .8, .95], ST: [.05, .3, 1.15] };
-  function teamStrength(lineup, form, ment, ins) {
+  // v357: cx = { side: 'h' (em casa) | 'a' (fora), off: true } (opcional). Os bónus de contornos, selos e molduras (evBon) só contam aqui se cx.off não estiver ligado.
+  function teamStrength(lineup, form, ment, ins, cx) {
     // lineup: array de {p, slot}
-    var d = 0, m = 0, a = 0, lid = 0;
+    var d = 0, m = 0, a = 0, lid = 0, d0 = 0, m0 = 0, a0 = 0, bn = null, f1 = null;
+    lineup.forEach(function (x) { if (!f1 && x.p) f1 = x.p; }); if (f1 && !(cx && cx.off)) bn = evBon(S.clubs[f1.club], cx && cx.side);
     var pcl = null; lineup.forEach(function (x) { if (!x.p) return; var e = eff(x.p, x.slot), r = ROLE[x.slot], ri_ = 1, ra = 1; pcl = pcl || S.clubs[x.p.club];
       var pi = pcl && pcl.tac.pi && pcl.tac.pi[x.p.id]; if (pi === 'att') { ra = 1.1; ri_ = 0.9; } else if (pi === 'def') { ra = 0.9; ri_ = 1.1; }
       var P = x.p, dk = KO_ ? 0.03 * tl(P, 'dec') : 0, lv = tl(P, 'lid'); if (lv > lid) lid = lv;
-      d += e * r[0] * ri_ * (1 + 0.025 * tl(P, 'mur') + dk); m += e * r[1] * (1 + 0.03 * tl(P, 'gen') + dk); a += e * r[2] * ra * (1 + 0.025 * tl(P, 'vel') + 0.03 * tl(P, 'gen') + dk); });
+      var td = e * r[0] * ri_ * (1 + 0.025 * tl(P, 'mur') + dk), tm = e * r[1] * (1 + 0.03 * tl(P, 'gen') + dk), ta = e * r[2] * ra * (1 + 0.025 * tl(P, 'vel') + 0.03 * tl(P, 'gen') + dk), fm = bn && bn.fr[P.id] ? 1 + frBon(bn.fr[P.id], x.slot) : 1;
+      d += td * fm; m += tm * fm; a += ta * fm; d0 += td; m0 += tm; a0 += ta; });
+    if (bn && (bn.fr_ || bn.zd || bn.za)) { // tetos: no máximo +5% por zona (contorno + selo + molduras somados)
+      var zf = function (x, x0, b) { return x0 > 0 ? x0 * (1 + Math.min(BON_CAP.z / 100, x / x0 - 1 + b)) : x; };
+      d = zf(d, d0, bn.zd); m = zf(m, m0, 0); a = zf(a, a0, bn.za);
+    }
     var lf = 1 + 0.012 * lid; d *= lf; m *= lf; a *= lf;
     var anaF = pcl && pcl.human >= 0 ? 1 + (stfAb(pcl, 'ana') - 8) * 0.0025 : 1; d *= anaF; a *= anaF;
     if (pcl && pcl.human >= 0) { d *= 1 + skOfClub(pcl, 'tac', 'L') / 100; a *= 1 + skOfClub(pcl, 'tac', 'R') / 100; }
@@ -1067,7 +1076,7 @@ var G = (function () {
     if (H.human < 0 || !H.tac.xi.length) autoLineup(H); else validateLineup(H);
     if (A.human < 0 || !A.tac.xi.length) autoLineup(A); else validateLineup(A);
     var lh = lineupOf(H), la = lineupOf(A); KO_ = !!f.ko;
-    var xg = xgPair(teamStrength(lh, H.tac.form, H.tac.ment, H.tac.ins), teamStrength(la, A.tac.form, A.tac.ment, A.tac.ins), f.n);
+    var bo = bonOff(f), xg = xgPair(teamStrength(lh, H.tac.form, H.tac.ment, H.tac.ins, { off: bo, side: f.n ? '' : 'h' }), teamStrength(la, A.tac.form, A.tac.ment, A.tac.ins, { off: bo, side: f.n ? '' : 'a' }), f.n);
     var hasH = lh.some(function (x) { return x.p; }), hasA = la.some(function (x) { return x.p; }); // v125: sem jogadores disponíveis o clube não marca (antes dava erro)
     var gh = hasH ? poisson(xg[0]) : 0, ga = hasA ? poisson(xg[1]) : 0;
     if (Math.abs(gh - ga) >= 3) { // v290: mesma regra do jogo ao vivo, aplicada aos golos por ordem de minuto
@@ -1127,7 +1136,7 @@ var G = (function () {
     this.say(0, 'Apita o árbitro! Começa o ' + H.name + ' – ' + A.name + '.', 'k');
   }
   LiveMatch.prototype.recalc = function () {
-    KO_ = !!(this.f && this.f.ko); var sh = teamStrength(this.on[0], this.form[0], this.ment[0], this.ins[0]), sa = teamStrength(this.on[1], this.form[1], this.ment[1], this.ins[1]);
+    KO_ = !!(this.f && this.f.ko); var bo = bonOff(this.f), sh = teamStrength(this.on[0], this.form[0], this.ment[0], this.ins[0], { off: bo, side: this.f.n ? '' : 'h' }), sa = teamStrength(this.on[1], this.form[1], this.ment[1], this.ins[1], { off: bo, side: this.f.n ? '' : 'a' });
     // jogadores a menos
     var n0 = this.on[0].filter(function (x) { return x.p; }).length, n1 = this.on[1].filter(function (x) { return x.p; }).length;
     var z0 = FORMATIONS[this.form[0]].length, z1 = FORMATIONS[this.form[1]].length; n0 /= z0; n1 /= z1;
@@ -1345,7 +1354,7 @@ var G = (function () {
   }
   function facIndex(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += (c[k] || 1) - facBase(c, k); }); return t / FAC_KEYS.length; }
   function facMult(c) { return clamp(1 + facIndex(c) * 0.04, 0.85, 1.7); }
-  function upkeep(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += Math.max(0, c[k] - facBase(c, k)); }); return Math.round(t * c.tv * 0.0035); }
+  function upkeep(c) { var t = 0; FAC_KEYS.forEach(function (k) { t += Math.max(0, c[k] - facBase(c, k)); }); return Math.round(t * c.tv * 0.0035 * costF(c)); }
   // v245: a partir do nível 10 o preço sobe muito mais depressa (×1,25 extra por nível: 10→11 ×1,25; 15→16 ×3,8; 19→20 ×9,3)
   function facCost(c, k) { if (k === 'sc') return upgradeCost(c, 'sc'); /* v339: olheiros mantêm o preço antigo (Pedro) */ return Math.max(20000, Math.round(c.tv * 18 * FAC[k].k * Math.pow(1.17, c[k] - 5) * (c[k] >= 10 ? Math.pow(1.25, c[k] - 9) : 1) / 1000) * 1000); }
   function facWeeks(c, k) { if (k === 'sc') return clamp(Math.round(4 + 0.4 * c.sc), 4, 12) * RT(); /* v339: 4 semanas + 0,4 por nível (4 a 12) */ return (8 + Math.round(c[k] * 0.8)) * RT(); }
@@ -1562,13 +1571,15 @@ var G = (function () {
     var tix = H.human >= 0 ? H.tix : 1, dm = demand(H, tix), att = Math.min(H.cap, Math.round(H.cap * Math.min(1, dm) * (0.95 + rnd() * 0.1)));
     if (f.comp === 'CL') att = Math.min(H.cap, Math.round(att * 1.04));
     var price = Math.round(basePrice(H, cm) * tix * 100) / 100, rev = Math.round(att * price);
-    return { att: att, price: price, rev: rev, cap: H.cap, tix: tix, dm: dm, hosp: Math.round(rev * (0.02 + 0.012 * H.sl) * (1 + skOfClub(H, 'soc', 'R') / 100)), merch: Math.round(rev * (0.015 + 0.01 * H.mk) * H.hype * (1 + skOfClub(H, 'soc', 'R') / 100)) };
+    var G_ = { att: att, price: price, rev: rev, cap: H.cap, tix: tix, dm: dm, hosp: Math.round(rev * (0.02 + 0.012 * H.sl) * (1 + skOfClub(H, 'soc', 'R') / 100)), merch: Math.round(rev * (0.015 + 0.01 * H.mk) * H.hype * (1 + skOfClub(H, 'soc', 'R') / 100)) };
+    if (H.human >= 0 && !bonOff(f)) { var bg = evBon(H); G_.bx = Math.round(G_.rev * bg.gate + G_.merch * bg.merch); } // v357: bónus de bilheteira e merchandising (contorno e selo em uso)
+    return G_;
   }
   function matchFinance(f, r, side, gate) {
     var cid = side === 0 ? f.h : f.a, c = S.clubs[cid], R = prizeRules(cid), gf = side === 0 ? r.hg : r.ag, ga = side === 0 ? r.ag : r.hg, lines = [];
     var ev = r.ev || [], n = function (t) { return ev.filter(function (e) { return e.t === t && e.side === side; }).length; };
     var goals = n('g'), assists = ev.filter(function (e) { return e.t === 'g' && e.side === side && e.as != null; }).length, yel = n('y'), red = n('r');
-    if (side === 0 && gate) { lines.push({ k: 'gate', inc: 1, txt: 'Bilheteira: ' + gate.att.toLocaleString('pt-PT') + ' adeptos × ' + String(Math.round(gate.price * 100) / 100).replace('.', ',') + '\u00a0€' + (gate.dm < 0.97 ? ' (estádio a ' + Math.round(gate.att / gate.cap * 100) + '%)' : gate.dm > 1.03 ? ' (lotação esgotada)' : ''), amt: gate.rev }); lines.push({ k: 'hosp', inc: 1, txt: 'Hospitalidade e camarotes', amt: gate.hosp }); lines.push({ k: 'merch', inc: 1, txt: 'Merchandising', amt: gate.merch }); }
+    if (side === 0 && gate) { lines.push({ k: 'gate', inc: 1, txt: 'Bilheteira: ' + gate.att.toLocaleString('pt-PT') + ' adeptos × ' + String(Math.round(gate.price * 100) / 100).replace('.', ',') + '\u00a0€' + (gate.dm < 0.97 ? ' (estádio a ' + Math.round(gate.att / gate.cap * 100) + '%)' : gate.dm > 1.03 ? ' (lotação esgotada)' : ''), amt: gate.rev }); lines.push({ k: 'hosp', inc: 1, txt: 'Hospitalidade e camarotes', amt: gate.hosp }); lines.push({ k: 'merch', inc: 1, txt: 'Merchandising', amt: gate.merch }); if (gate.bx) lines.push({ k: 'cbon', inc: 1, txt: '🎖️ Bónus dos teus cosméticos (bilheteira e merchandising)', amt: gate.bx }); }
     if (goals) lines.push({ k: 'goal', txt: 'Prémio de golos (' + goals + ' × ' + moneyX(R.goal) + ')', amt: goals * R.goal });
     if (assists) lines.push({ k: 'assist', txt: 'Prémio de assistências (' + assists + ' × ' + moneyX(R.assist) + ')', amt: assists * R.assist });
     if (r.mvp && r.mvp.s === side && S.players[r.mvp.id]) lines.push({ k: 'mvp', txt: '👑 Homem do jogo: ' + pname(S.players[r.mvp.id]) + ' (nota ' + r.mvp.rt.toFixed(1) + ')', amt: mvpPrize(cid) });
@@ -1578,6 +1589,10 @@ var G = (function () {
     if (yel) lines.push({ k: 'yel', txt: 'Multa por amarelos (' + yel + ' × ' + moneyX(-R.yel) + ')', amt: yel * R.yel });
     if (red) lines.push({ k: 'red', txt: 'Multa por expulsão (' + red + ' × ' + moneyX(-R.red) + ')', amt: red * R.red });
     if (ga - gf >= 3) lines.push({ k: 'heavy', txt: 'Penalização dos patrocinadores pela goleada sofrida', amt: R.heavy });
+    if (c.human >= 0 && !bonOff(f)) { // v357: bónus de prémios de jogo (contorno «Louros») e de vitória (selo «Campeão»); só os prémios, nunca multas
+      var pb = evBon(c), pz = 0; lines.forEach(function (l) { if (!l.inc && l.amt > 0 && { goal: 1, assist: 1, mvp: 1, clean: 1, win: 1, draw: 1 }[l.k]) pz += Math.round(l.amt * (pb.prize + (l.k === 'win' ? pb.win : 0))); });
+      if (pz) lines.push({ k: 'cbon', txt: '🎖️ Bónus dos teus cosméticos (prémios do jogo)', amt: pz });
+    }
     var total = lines.reduce(function (a, l) { return a + (l.inc ? 0 : l.amt); }, 0), inc = lines.reduce(function (a, l) { return a + (l.inc ? l.amt : 0); }, 0);
     return { lines: lines, total: total, gate: inc, gf: gf, ga: ga };
   }
@@ -1638,7 +1653,7 @@ var G = (function () {
       if (mp) { mp.mv = (mp.mv || 0) + 1; r.mvp = f.mvp = { id: best.id, s: best.s, rt: Math.round(best.rt * 10) / 10 }; var mc = S.clubs[sides[best.s]]; if (mc && mc.human < 0) mc.bal += mvpPrize(mc.id); } }
     // receita de bilheteira
     var H = S.clubs[f.h], gate = gateOf(f, H, r);
-    H.bal += gate.rev + gate.hosp + gate.merch; led(H, 'gate', gate.rev + gate.hosp + gate.merch);
+    H.bal += gate.rev + gate.hosp + gate.merch + (gate.bx || 0); led(H, 'gate', gate.rev + gate.hosp + gate.merch + (gate.bx || 0));
     var hres = r.hg > r.ag ? 1 : r.hg === r.ag ? 0 : -1; H.hype = clamp(H.hype + hres * (hres > 0 ? 0.015 : 0.02) + (H.human >= 0 ? (gate.tix > 1.25 ? -0.02 : gate.tix > 1.1 ? -0.008 : gate.tix < 0.85 ? 0.012 : 0) : 0) + (1 + skOfClub(H, 'soc', 'L') / 100 - H.hype) * 0.03, 0.7, 1.3);
     [0, 1].forEach(function (sd) {
       var c = S.clubs[sides[sd]]; if (c.human < 0) return;
@@ -2776,7 +2791,7 @@ var G = (function () {
   function defStaffAb(c) { return clamp(Math.round(c.rep / 6 + 2), 3, 16); }
   function stfAb(c, role) { return c && c.staff && c.staff[role] ? c.staff[role].ab : defStaffAb(c || { rep: 30 }); }
   function staffWage(ab, c) { return Math.round((ab * ab * 5 + 100) * clamp(Math.pow(c.rep / 50, 1.2), 0.15, 2.2) / 10) * 10; }
-  function staffBill(cid) { var c = S.clubs[cid]; if (!c || !c.staff) return 0; var t = STAFF_ORDER.reduce(function (t, r) { return t + (c.staff[r] ? c.staff[r].w : 0); }, 0); return Math.round(t * (1 - skOfClub(c, 'com', 'R') / 100)); }
+  function staffBill(cid) { var c = S.clubs[cid]; if (!c || !c.staff) return 0; var t = STAFF_ORDER.reduce(function (t, r) { return t + (c.staff[r] ? c.staff[r].w : 0); }, 0); return Math.round(t * (1 - skOfClub(c, 'com', 'R') / 100) * costF(c)); }
   function newStaff(role, c, ab) {
     var nm = genName(rnd() < 0.8 ? c.c : foreignOrigin(c.c)); ab = clamp(Math.round(ab), 1, 20);
     var sa = ri(32, 62); return { id: S.nextStf = (S.nextStf || 1) + 1, fn: nm.fn, ln: nm.ln, nat: nm.nat, age: sa, dob: dobFor(sa), ab: ab, w: staffWage(ab, c) };
@@ -3747,7 +3762,7 @@ var G = (function () {
     var E = h && h.ev, L = []; if (!E || !E.cos) return L;
     Object.keys(E.cos).sort().reverse().forEach(function (ym) {
       var m = EV_MESES[+ym.slice(5) - 1]; if (!m || !E.cos[ym]) return;
-      var t = m.cos.split(' ')[0]; L.push({ ym: ym, cor: m.c, n: m.cos, t: t, slot: t === 'Cor' ? 'kit' : 'emb', nw: !!(E.nw && E.nw[ym]) });
+      var t = m.cos.split(' ')[0]; L.push({ ym: ym, cor: m.c, n: m.cos, t: t, slot: t === 'Cor' ? 'kit' : 'emb', nw: !!(E.nw && E.nw[ym]), b: BON_SEL[m.cos] ? bonTxt(BON_SEL[m.cos]) : '' });
     });
     var eq = E.eq || {}, got = { emb: 0, kit: 0 };
     L.forEach(function (x) { if (eq[x.slot] === x.ym) { x.on = true; got[x.slot] = 1; } });
@@ -3755,7 +3770,7 @@ var G = (function () {
     var fr = evFrames(h), byId = {}; Object.keys(fr).forEach(function (pid) { byId[fr[pid]] = pid; });
     var N = []; CX.forEach(function (x) {
       if (!E.cx || !E.cx[x.id]) return;
-      var y = { ym: x.id, id: x.id, cx: true, n: x.n, t: x.t === 'sy' ? 'Contorno' : 'Moldura', slot: x.t, r: x.r, rn: CX_RAR[x.r].n, cor: CX_RAR[x.r].c, nw: !!(E.nw && E.nw[x.id]) };
+      var y = { ym: x.id, id: x.id, cx: true, n: x.n, t: x.t === 'sy' ? 'Contorno' : 'Moldura', slot: x.t, r: x.r, rn: CX_RAR[x.r].n, cor: CX_RAR[x.r].c, nw: !!(E.nw && E.nw[x.id]), b: bonTxt(cxBon(x)) };
       if (x.t === 'sy') y.on = eq.sy === x.id; else if (byId[x.id] != null) { y.on = true; y.pid = +byId[x.id]; }
       N.push(y);
     });
@@ -3766,6 +3781,47 @@ var G = (function () {
     var o = { emb: null, kit: null, sy: null, fr: {} };
     evCosList(h).forEach(function (x) { if (x.on && !x.cx) o[x.slot] = { ym: x.ym, cor: x.cor, n: x.n, t: x.t }; else if (x.on && x.slot === 'sy') o.sy = x.id; });
     o.fr = evFrames(h); return o;
+  }
+
+  // v357: bónus dos contornos, selos do mês e molduras (proposta do Pedro, aprovada pelo Nelson). Tudo se calcula a partir do que já está em uso (E.eq, E.fr, validado em evEquip): sem campos nem regras novas, e os saves antigos ficam atualizados. Grátis, só de cofres. NÃO conta nos torneios online (Taça do Mundo: o servidor fixa a equipa) nem nos jogos de escalões jovens e de treino, e não dá Ouro, moedas nem cofres.
+  var BON_P = [1, 1.5, 2.5, 3.5, 5], BON_Q = [0.5, 1, 1.5, 2, 3]; // por raridade: Comum, Incomum, Rara, Épica, Lendária
+  var BON_SY = [{ k: 'gate', v: BON_P }, { k: 'prize', v: BON_P }, { k: 'cost', v: BON_P }, { k: 'ha', v: BON_Q }, { k: 'ad', v: BON_Q }]; // cada grupo de 10 contornos: Metal, Louros, Asas, Coroas, Energia
+  var BON_FR = [{ k: 'd', v: BON_Q }, { k: 'm', v: BON_Q }, { k: 'a', v: BON_Q }, { k: 'all', v: BON_Q.map(function (x) { return x * 0.7; }) }, { k: 'tr', v: [2, 4, 6, 8, 10] }]; // molduras: Metal (defesas e GR), Neon (médios), Ouro (atacantes), Fogo (todos a 70%), Tecnologia (pontos de treino)
+  var BON_SEL = { 'Selo «Inverno»': { k: 'merch', v: 2 }, 'Selo «Natal»': { k: 'merch', v: 3 }, 'Selo «Muralha»': { k: 'def', v: 2 }, 'Selo «Campeão»': { k: 'win', v: 3 }, 'Selo «Verão»': { k: 'gate', v: 2 }, 'Selo «Supertaça»': { k: 'att', v: 2 } };
+  var BON_CAP = { z: 5, rev: 8, cost: 5 }; // tetos: +5% por zona da equipa, +8% em cada receita (bilheteira, merchandising), -5% nos custos
+  function bonOff(f) { return !!f && (f.comp === 'YT' || f.comp === 'TR' || !!f.tr); }
+  function bonPct(v) { return String(Math.round(v * 100) / 100).replace('.', ','); }
+  function cxBon(x) { var g = Math.floor((parseInt(x.id.slice(1), 10) - 1) / 10), B = (x.t === 'sy' ? BON_SY : BON_FR)[g]; return { k: B.k, v: B.v[x.r] }; }
+  function bonZone(slot) { return slot === 'GK' || slot === 'DL' || slot === 'DR' || slot === 'DC' ? 'd' : slot === 'AM' || slot === 'WL' || slot === 'WR' || slot === 'ST' ? 'a' : 'm'; }
+  function frBon(b, slot) { return b.k === 'tr' ? 0 : b.k === 'all' || b.k === bonZone(slot) ? b.v / 100 : b.v / 200; } // moldura: inteiro no papel do tema, metade nos outros (Fogo: todos a 70%)
+  function bonTxt(b, sel) { // descrição para mostrar em cada item
+    var v = bonPct(b.v), k = b.k;
+    if (k === 'gate') return 'Bilheteira +' + v + '% nos jogos em casa.';
+    if (k === 'merch') return 'Merchandising +' + v + '% nos jogos em casa.';
+    if (k === 'prize') return 'Prémios de jogo +' + v + '% (golos, assistências, homem do jogo, baliza inviolada, vitória e empate).';
+    if (k === 'win') return 'Bónus de vitória +' + v + '%.';
+    if (k === 'cost') return 'Custos do clube −' + v + '% (salários, equipa técnica e manutenção).';
+    if (k === 'ha') return 'Ataque +' + v + '% nos jogos em casa.';
+    if (k === 'ad') return 'Defesa +' + v + '% nos jogos fora.';
+    if (k === 'def') return 'Defesa da equipa +' + v + '%.';
+    if (k === 'att') return 'Ataque da equipa +' + v + '%.';
+    if (k === 'tr') return '+' + v + '% nos pontos de treino deste jogador.';
+    var h = bonPct(b.v / 2), n = k === 'd' ? 'defesas e guarda-redes' : k === 'm' ? 'médios' : 'atacantes';
+    if (k === 'all') return 'Este jogador vale +' + v + '% no jogo, em qualquer posição.';
+    return 'Este jogador vale +' + v + '% no jogo como ' + (k === 'd' ? 'defesa ou guarda-redes' : k === 'm' ? 'médio' : 'atacante') + ' e +' + h + '% nas outras posições. Só conta se jogar.';
+  }
+  function bonNota(x) { return x.cx ? (x.slot === 'sy' ? 'Conta quando está em uso no símbolo do clube.' : 'Conta quando está num jogador (até 5 molduras por equipa, as mais raras).') : ''; }
+  function evBon(c, side) { // bónus em vigor de um clube (só clubes humanos): fração (0,03 = +3%); side 'h' em casa, 'a' fora
+    var o = { gate: 0, merch: 0, prize: 0, win: 0, cost: 0, zd: 0, za: 0, fr: {}, fr_: false }, h = c && c.human >= 0 ? S.humans[c.human] : null;
+    if (!h || !h.ev || h.club !== c.id || !h.ev.cos) return o;
+    var V = evVisual(h);
+    if (V.sy && CX_ID[V.sy]) { var b = cxBon(CX_ID[V.sy]), f = b.v / 100;
+      if (b.k === 'gate') o.gate += f; else if (b.k === 'prize') o.prize += f; else if (b.k === 'cost') o.cost += f; else if (b.k === 'ha' && side === 'h') o.za += f; else if (b.k === 'ad' && side === 'a') o.zd += f; }
+    var sl = V.emb && BON_SEL[V.emb.n]; if (sl) { var q = sl.v / 100;
+      if (sl.k === 'merch') o.merch += q; else if (sl.k === 'gate') o.gate += q; else if (sl.k === 'win') o.win += q; else if (sl.k === 'def') o.zd += q; else if (sl.k === 'att') o.za += q; }
+    Object.keys(V.fr).sort(function (a, b) { return CX_ID[V.fr[b]].r - CX_ID[V.fr[a]].r || a - b; }).slice(0, 5).forEach(function (pid) { var x = CX_ID[V.fr[pid]]; if (x) { o.fr[pid] = cxBon(x); o.fr_ = true; } }); // só contam 5 molduras por equipa
+    o.gate = Math.min(o.gate, BON_CAP.rev / 100); o.merch = Math.min(o.merch, BON_CAP.rev / 100); o.cost = Math.min(o.cost, BON_CAP.cost / 100);
+    return o;
   }
   function evEquip(hIdx, key, pid) {
     var h = S.humans[hIdx], E = h && h.ev, x = null; if (!E) return { ok: false, txt: 'Não tens cosméticos.' };
@@ -3819,8 +3875,8 @@ var G = (function () {
     var h = S.humans[hIdx], inv = invOf(h), p = S.players[pid]; n = Math.round(+n || 0);
     if (!p || p.club !== h.club) return { ok: false, txt: 'Escolhe um jogador teu.' };
     if (n < 1 || n > inv.pts) return { ok: false, txt: 'Não tens pontos suficientes.' };
-    inv.pts -= n; addPts(p, n, 'Recompensa de nível');
-    return { ok: true, txt: pname(p) + ' recebeu ' + n + ' ponto' + (n === 1 ? '' : 's') + ' de evolução (tem ' + Math.floor(p.ypt || 0) + ').' };
+    inv.pts -= n; var gv = addPts(p, n, 'Recompensa de nível') || n;
+    return { ok: true, txt: pname(p) + ' recebeu ' + gv + ' ponto' + (gv === 1 ? '' : 's') + ' de evolução (tem ' + Math.floor(p.ypt || 0) + ').' };
   }
   function invLvl(hIdx, k) {
     var h = S.humans[hIdx], inv = invOf(h), c = S.clubs[h.club]; ensureFac(c);
@@ -5295,7 +5351,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trMatch: trMatch, TR_DEF: TR_DEF, TR_BOX: TR_XP.map(function (q) { return q === 0; }), TR_XP: TR_XP, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, evBon: evBon, bonTxt: bonTxt, bonNota: bonNota, BON_CAP: BON_CAP, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trMatch: trMatch, TR_DEF: TR_DEF, TR_BOX: TR_XP.map(function (q) { return q === 0; }), TR_XP: TR_XP, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
