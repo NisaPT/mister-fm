@@ -3753,12 +3753,12 @@ var G = (function () {
     return R;
   }
   // v359: login diário com dinheiro e moedas Mister (pedido do Nelson). O servidor (loginDiario) decide o dia da sequência (1..7, uma vez por dia UTC e conta); aqui só se aplica, UMA vez por dia.
-  // h.lgd = último dia (UTC, AAAA-MM-DD) já pago neste save: dias repetidos, anteriores ou inventados (futuro, formato errado) não pagam. A tabela tem de bater com PREMIOS em functions/login-diario-core.js (tests/login/login.test.js).
+  // h.lgd = último dia (UTC, AAAA-MM-DD) já pago neste save: dias repetidos, anteriores ou com formato errado não pagam (o relógio do aparelho não conta: o dia vem do servidor). A tabela tem de bater com PREMIOS em functions/login-diario-core.js (tests/login/login.test.js).
   var LOGIN_PREM = [{ din: 25000 }, { din: 50000 }, { din: 100000 }, { din: 150000 }, { din: 200000 }, { din: 250000 }, { moe: MM.login }];
   function loginDia(hIdx, dia, seq) {
     var h = S.humans[hIdx], c = h && S.clubs[h.club]; seq = Math.round(+seq);
     if (!c || !(seq >= 1 && seq <= LOGIN_PREM.length) || typeof dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, txt: 'Login diário inválido.' };
-    var t = Date.parse(dia + 'T00:00:00Z'); if (!(t > 0) || t > Date.now() + 86400e3) return { ok: false, txt: 'Login diário inválido.' };
+    var t = Date.parse(dia + 'T00:00:00Z'); if (!(t > 0)) return { ok: false, txt: 'Login diário inválido.' };
     if (h.lgd && dia <= h.lgd) return { ok: false, ja: true, txt: 'O prémio deste dia já foi recebido.' };
     var P = LOGIN_PREM[seq - 1], txt;
     h.lgd = dia;

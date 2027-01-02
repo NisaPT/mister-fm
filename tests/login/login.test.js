@@ -22,7 +22,7 @@ test('o mesmo dia (ou um anterior) só paga uma vez', () => {
 });
 test('valores inventados são recusados', () => {
   const X = mk(), b = X.c.bal;
-  [[hoje(), 0], [hoje(), 8], [hoje(), 1.5e9], [hoje(), NaN], ['ontem', 2], [hoje(5), 3], [hoje(), undefined], [null, 2]].forEach(a => assert.ok(!X.G.loginDia(0, a[0], a[1]).ok, String(a)));
+  [[hoje(), 0], [hoje(), 8], [hoje(), 1.5e9], [hoje(), NaN], ['ontem', 2], [hoje(), undefined], [null, 2]].forEach(a => assert.ok(!X.G.loginDia(0, a[0], a[1]).ok, String(a)));
   assert.ok(!X.G.loginDia(5, hoje(), 2).ok); assert.strictEqual(X.c.bal, b);
 });
 test('servidor: continua se foi ontem, recomeça se falhou ou acabou o ciclo de 7', () => {
