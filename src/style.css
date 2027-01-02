@@ -3150,3 +3150,9 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .h-onl .onl-cr svg { height: 20px; width: auto; }
 .h-onl .nx-li.onl-ok { background: rgba(34, 160, 80, .22); border-color: rgba(60, 200, 110, .55); }
 .h-onl .nx-li.onl-ko { background: rgba(200, 45, 45, .24); border-color: rgba(235, 80, 80, .55); }
+/* v349 (Diogo): etiquetas além da cor, nome do adversário sem partir */
+.h-onl .chip.onl-chip-ok { background: rgba(34, 160, 80, .35); color: #fff; font-weight: 800; }
+.h-onl .chip.onl-chip-ko { background: rgba(200, 45, 45, .55); color: #fff; font-weight: 800; margin-left: 0; }
+.h-onl .onl-nw { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.h-onl .onl-lc { display: block; }
+.h-onl .nx-li.onl-fim { background: rgba(255, 255, 255, .05); }

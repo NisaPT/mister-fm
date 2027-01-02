@@ -5518,7 +5518,7 @@ var APP_V='v349'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v345: o Painel mostra os jogos dos torneios online em que estás inscrito: hoje, o último resultado e (campeonato) os próximos dias. Toca numa linha para abrir o torneio.
   function onlDiaRot(ms) { var a = new Date(ms), b = new Date(), f = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); }, n = Math.round((f(a) - f(b)) / 86400000), p = function (x) { return (x < 10 ? '0' : '') + x; };
     return (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][a.getDay()] + ' ' + p(a.getDate()) + '/' + p(a.getMonth() + 1)) + ' ' + onlHora(ms); }
-  function onlCr(n, eu) { // v348: logotipo do clube nas linhas dos torneios online (o meu é o verdadeiro; os outros são gerados pelo nome, igual em todos os aparelhos)
+  function onlCr(n, eu) { // v349: logotipo do clube nas linhas dos torneios online (o meu é o verdadeiro; os outros são gerados pelo nome, igual em todos os aparelhos)
     return '<span class="onl-cr">' + crest(n === eu ? myClub() : { name: String(n || '?') }, 18) + '</span>'; }
   function onlMeuUlt(r, nome) { // último jogo meu já jogado: { t: 'V'|'E'|'D'|'', s: 'Eu 2–1 Adv' }
     var u = null; (r.jogadas || []).forEach(function (R, i) { R.jogos.forEach(function (j) { if (j.meu) u = { j: j, i: i }; }); }); if (!u) return null;
@@ -5536,8 +5536,8 @@ var APP_V='v349'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       if (r.estado === 'espera') ln.push('✅ Inscrito · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') · ' + r.reais + ' de ' + r.n + ' reais');
       else {
         var ul = onlMeuUlt(r, eu), px = r.proxima;
-        if (r.fim) ln.push('🏁 <b>Terminou</b>'); else if (r.eliminado) ln.push('❌ <b>Eliminado</b>');
-        else if (px) { var dh = onlDiaRot(px.em); if (dh.indexOf('Hoje') === 0) { hoje = 1; hojeT = hojeT || dh.slice(5); } } if (!r.fim && !r.eliminado && px) ln.push('<span class="tdy">⏰ <b>' + onlDiaRot(px.em) + '</b>' + (px.adversario ? ' · vs ' + onlCr(px.adversario, eu) + '<b>' + esc(px.adversario) + '</b>' + (px.casa === true ? ' (casa)' : px.casa === false ? ' (fora)' : '') : ' · descansas') + '</span>');
+        if (r.fim) ln.push('🏁 <b>Terminou</b>'); else if (r.eliminado) ln.push('<span class="chip onl-chip-ko">❌ Eliminado</span>');
+        else if (px) { var dh = onlDiaRot(px.em); if (dh.indexOf('Hoje') === 0) { hoje = 1; hojeT = hojeT || dh.slice(5); } } if (!r.fim && !r.eliminado && px) ln.push('<span class="tdy">⏰ <b>' + onlDiaRot(px.em) + '</b>' + (px.adversario ? ' · vs <span class="onl-nw">' + onlCr(px.adversario, eu) + '<b>' + esc(px.adversario) + '</b></span>' + (px.casa === true ? '<span class="onl-lc">(casa)</span>' : px.casa === false ? '<span class="onl-lc">(fora)</span>' : '') : ' · descansas') + '</span>');
         if (ul) ln.push('<span class="tdy">' + (ul.t === 'V' ? '✅ ' : ul.t === 'D' ? '❌ ' : ul.t === 'E' ? '➖ ' : '') + ul.s + '</span>');
         if (k === 'camp' && !r.fim && r.sorteio && r.primeiraEm) { // próximos dias do campeonato (depois do que já está em cima)
           var nx = [], ja = (r.jogadas || []).length;
@@ -5546,7 +5546,7 @@ var APP_V='v349'; // versão: muda aqui, em sw.js (V) e nas NOTAS
         }
         if (r.tabela && tb) lug = ' <span class="chip">' + (r.tabela.indexOf(tb) + 1) + '.º · ' + tb.pts + ' pts</span>'; else if (!r.fim && !r.eliminado && r.rondas > 0 && r.ronda >= 0) ln.push('Ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas);
       }
-      lis.push(nxLi(nm[0], '<b>' + nm[1] + '</b>' + lug + (pill ? ' <span class="chip win">' + pill + '</span>' : '') + ln.map(function (x) { return '<small>' + x + '</small>'; }).join(''), { act: ' data-act="onlgo" data-k="' + k + '"', r: 'Ver', cls: 'wrap ' + (r.eliminado ? 'onl-ko' : !r.fim ? 'onl-ok' : 'onl-fim') + (nv[k] ? ' hot' : '') })); // v348: verde = ainda em jogo, vermelho = eliminado
+      lis.push(nxLi(nm[0], '<b>' + nm[1] + '</b>' + lug + (!r.fim && !r.eliminado && r.estado === 'a-decorrer' ? ' <span class="chip onl-chip-ok">✅ Em jogo</span>' : '') + (pill ? ' <span class="chip win">' + pill + '</span>' : '') + ln.map(function (x) { return '<small>' + x + '</small>'; }).join(''), { act: ' data-act="onlgo" data-k="' + k + '"', r: 'Ver', cls: 'wrap ' + (r.eliminado ? 'onl-ko' : !r.fim ? 'onl-ok' : 'onl-fim') + (nv[k] ? ' hot' : '') })); // v348: verde = ainda em jogo, vermelho = eliminado
     });
     if (!lis.length) return '';
     var mais = lis.length > 2 ? lis.length - 2 : 0; lis = lis.slice(0, 2); // máximo 2 torneios no Painel
