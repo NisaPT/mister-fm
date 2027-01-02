@@ -152,7 +152,8 @@
     tutorial: function (parte) { return window.MISTER_AUTH.bonus.fid().then(function (f) { return fnCall('bonusTutorial', { parte: parte, fid: parte === 'a' ? f : '' }); }); },
     caixa: function (id) { return fnCall('sortearOuroCaixa', { id: id }); },
     // v183: login diário com sequência e Ouro das conquistas (functions/ouro-diario.js; o servidor usa a hora dele)
-    login: function (soEstado) { return fnCall('ouroLogin', { estado: !!soEstado }); },
+    // v359: o login diário já não paga Ouro nem depende da loja: loginDiario (functions/login-diario.js) decide o dia da sequência; o dinheiro e as moedas são aplicados pelo motor (G.loginDia)
+    loginDiario: function (soEstado) { return fnCall('loginDiario', { estado: !!soEstado }); },
     conquista: function (id) { return fnCall('ouroConquista', { id: id }); }
   };
   // v149: Mundo Livre. Só se lê no cliente; escolher/largar/denunciar passam pelas funções (functions/mundo.js).
