@@ -1,4 +1,4 @@
-v339: melhoria dos olheiros mostra o tempo (pedido do Nelson; Rui). No Mercado > Olheiros (trScout, src/ui.js) o botão «Melhorar» era instantâneo e sem prazo (G.upgrade) e mais barato que nas Instalações; passa a usar a mesma obra (facUpgrade, facCost) e mostra «· N sem.», com a barra de obras enquanto decorre. As outras melhorias (Instalações, Academia) já mostravam o tempo.
+v339: melhoria dos olheiros mostra o tempo (pedido do Nelson; Rui). No Mercado > Olheiros (trScout, src/ui.js) o botão «Melhorar» era instantâneo e sem prazo (G.upgrade) ; passa a ser uma obra (facUpgrade) com o preço antigo (upgradeCost, por decisão do Pedro) e prazo de 4 semanas + 0,4 por nível (4 a 12, facWeeks) e mostra «· N sem.», com a barra de obras enquanto decorre. As outras melhorias (Instalações, Academia) já mostravam o tempo.
 
 v338: Tática: as cartas no relvado não se sobrepõem (tacFit em src/ui.js afasta-as e encolhe até 70% se for preciso) e trocam-se arrastando um jogador para cima de outro lugar (campo ou banco); o toque simples continua a abrir a lista (pedido do Nelson; Rui).
 
