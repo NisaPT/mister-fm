@@ -185,7 +185,7 @@
     tojInscrever: function (tipo, retrato) { return fnCall('tojInscrever', { tipo: tipo, retrato: retrato }); }, // v245: retrato da equipa do solo (só leitura)
     tojEquipa: function (tipo, retrato) { return fnCall('tojEquipa', { tipo: tipo, retrato: retrato }); },
     tojSair: function (tipo) { return fnCall('tojSair', { tipo: tipo }); },
-    tojCofresOk: function (ids, perd) { return fnCall('tojCofresOk', { ids: ids, perd: perd | 0 }); }, // v321: o solo já recebeu estes cofres de evento dos torneios online
+    tojCofresOk: function (ids, perd, tj, perdTj) { return fnCall('tojCofresOk', { ids: ids, perd: perd | 0, tj: tj || [], perdTj: perdTj | 0 }); }, // v360: tj = cofres do 1.º e 2.º lugar já recebidos, // v321: o solo já recebeu estes cofres de evento dos torneios online
     token: function (t) { return fnCall('mundoToken', { token: t }); },
     denunciar: function (club, motivo) { return fnCall('mundoDenunciar', { club: club, motivo: motivo }); }
   };
