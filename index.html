@@ -5852,8 +5852,35 @@ var G = (function () {
     if (second) this.say(m, 'Segundo amarelo para ' + pname(p) + '!', 'y', s, 'y', p.id);
     this.ev.push({ t: 'r', side: s, min: m, p: p.id, n: n, second: second });
     this.say(m, tpl(pick(C_.red), { p: pname(p) }) + ' Fica suspenso por ' + n + ' jogo' + (n > 1 ? 's' : '') + '.', 'r', s, 'r', p.id); this.rate(p, -1.8);
-    this.on[s].forEach(function (x) { if (x.p === p) x.p = null; });
+    var wasGK = false; this.on[s].forEach(function (x) { if (x.p === p) { x.p = null; if (x.slot === 'GK') wasGK = true; } });
     this.recalc();
+    // v380: guarda-redes expulso: tem de haver sempre alguém na baliza (suplente GR ou um jogador de campo)
+    if (wasGK) { if (this.side[s].human >= 0 && !(this.aiS && this.aiS[s])) { this.pauseReq = 'gk'; this.gkSide = s; } else this.autoGK(s, m); }
+  };
+  LiveMatch.prototype.gkSlot = function (s) { return this.on[s].filter(function (x) { return x.slot === 'GK'; })[0] || null; };
+  LiveMatch.prototype.gkMissing = function (s) { var g = this.gkSlot(s); return !!g && !g.p; };
+  // põe o jogador pid na baliza. Em campo: troca de lugar e deixa o lugar dele vazio (jogam um a menos). No banco: gasta uma substituição e sai outfieldId (ou o menos útil).
+  LiveMatch.prototype.fillGK = function (s, pid, outId, m) {
+    var g = this.gkSlot(s); if (!g || g.p) return false; m = m == null ? this.min : m;
+    var inn = S.players[pid]; if (!inn) return false;
+    var from = this.on[s].filter(function (x) { return x.p === inn; })[0];
+    if (from) { g.p = inn; from.p = null; this.say(m, pname(inn) + ' vai para a baliza do ' + this.side[s].name + '.', 'k', s, 'k'); this.recalc(); return true; }
+    if (this.bench[s].indexOf(inn) < 0 || this.subsLeft[s] <= 0) return false;
+    var out = outId != null ? S.players[outId] : null, os = out ? this.on[s].filter(function (x) { return x.p === out && x !== g; })[0] : null;
+    if (!os) { var w = null, wv = 1e9; this.on[s].forEach(function (x) { if (!x.p || x === g) return; var v = eff(x.p, x.slot); if (v < wv) { wv = v; w = x; } }); os = w; }
+    if (!os) return false;
+    out = os.p; g.p = inn; os.p = null; this.bench[s] = this.bench[s].filter(function (q) { return q !== inn; });
+    this.subsLeft[s]--; this.subsUsed[s].push(inn.id); this.played[s][inn.id] = 1;
+    this.say(m, 'Substituição no ' + this.side[s].name + ': sai ' + pname(out) + ', entra ' + pname(inn) + ' para a baliza.', 'k', s, 'sb', inn.id, out.id);
+    this.recalc(); return true;
+  };
+  // escolha automática (computador, ou jogador que retoma o jogo sem escolher): suplente GR se houver e houver substituições; senão o jogador de campo menos útil
+  LiveMatch.prototype.autoGK = function (s, m) {
+    if (!this.gkMissing(s)) return false;
+    var gk = this.bench[s].filter(function (q) { return q.pos === 'GK'; }).sort(function (a, b) { return b.ca - a.ca; })[0];
+    if (gk && this.subsLeft[s] > 0 && this.fillGK(s, gk.id, null, m)) return true;
+    var w = null, wv = 1e9; this.on[s].forEach(function (x) { if (!x.p || x.slot === 'GK') return; var v = x.p.ca * (x.slot[0] === 'D' ? 1 : x.slot[0] === 'M' ? 0.9 : 0.8); if (v < wv) { wv = v; w = x; } });
+    return w ? this.fillGK(s, w.p.id, null, m) : false;
   };
   LiveMatch.prototype.injury = function (s, p, m) {
     this.ev.push({ t: 'i', side: s, min: m, p: p.id });
@@ -5873,12 +5900,14 @@ var G = (function () {
     if (this.subsLeft[s] <= 0 || !inn) return false;
     var slot = null; this.on[s].forEach(function (x) { if (x.p === out) slot = x; });
     if (!slot) return false;
+    var gs = this.gkSlot(s); if (gs && !gs.p && slot !== gs && inn.pos === 'GK') { gs.p = inn; slot.p = null; } else // v380: suplente GR entra direto para a baliza vazia
     slot.p = inn; this.bench[s] = this.bench[s].filter(function (q) { return q !== inn; });
     this.subsLeft[s]--; this.subsUsed[s].push(inn.id); this.played[s][inn.id] = 1;
     this.say(m, 'Substituição no ' + this.side[s].name + ': sai ' + pname(out) + ', entra ' + pname(inn) + '.', 'k', s, 'sb', inn.id, out.id);
     this.recalc(); return true;
   };
   LiveMatch.prototype.aiSubs = function (s, m) {
+    if (this.gkMissing(s)) this.autoGK(s, m);
     if (this.subsLeft[s] <= 0) return;
     if ((m === 60 || m === 70 || m === 80) && rnd() < 0.7) {
       var on = this.on[s].filter(function (x) { return x.p && x.slot !== 'GK'; });
@@ -10516,7 +10545,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v380'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -17677,9 +17706,9 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   }
   function benchList(M, s, outP) {
     var sl = M.on[s].filter(function (x) { return x.p === outP; })[0];
-    var b = M.bench[s].slice().sort(function (a, c) { return sl ? G.eff(c, sl.slot) - G.eff(a, sl.slot) : c.ca - a.ca; });
+    var gm = M.gkMissing(s), b = M.bench[s].slice().sort(function (a, c) { if (gm && (a.pos === 'GK') !== (c.pos === 'GK')) return a.pos === 'GK' ? -1 : 1; return sl ? G.eff(c, sl.slot) - G.eff(a, sl.slot) : c.ca - a.ca; });
     if (!b.length) return '<div class="sbin"><p class="nx-sub">Não há suplentes disponíveis.</p></div>';
-    return '<div class="sbin" role="list"><p class="sbih">Quem entra para o lugar de <b>' + esc(G.pname(outP)) + '</b>' + (sl ? ' (' + sl.slot + ')' : '') + '?</p>' + b.map(function (p, i) {
+    return '<div class="sbin" role="list"><p class="sbih">Quem entra para o lugar de <b>' + esc(G.pname(outP)) + '</b>' + (sl ? ' (' + sl.slot + ')' : '') + '?' + (gm ? ' Um guarda-redes entra direto para a baliza.' : '') + '</p>' + b.map(function (p, i) {
       var e = sl ? Math.round(G.eff(p, sl.slot) / 2) : q(p);
       return '<button class="sbi" data-act="subin" data-s="' + s + '" data-p="' + p.id + '">' + posTag(p.pos) + '<span class="pn">' + esc(G.pname(p)) + (i === 0 ? ' <em title="Melhor opção">★</em>' : '') + '<small>' + p.age + ' anos · ⚡' + Math.round(p.fit) + '%</small></span><span class="rv rok" title="Qualidade nesta posição">' + e + '</span><b aria-hidden="true">🔁</b></button>';
     }).join('') + '</div>';
@@ -17756,8 +17785,14 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     mine.forEach(function (s) {
       var sel = L.sel[s] || {}, left = M.subsLeft[s], can = left > 0 && !M.done;
       var rows = M.on[s].filter(function (x) { return x.p; }).slice().sort(function (a, b) { return lineOf(a.slot) - lineOf(b.slot) || rtOf(M, a.p) - rtOf(M, b.p); });
+      var gkBox = '';
+      if (!M.done && M.gkMissing(s)) { // v380: guarda-redes expulso: escolher quem vai para a baliza
+        var bg = M.bench[s].filter(function (q) { return q.pos === 'GK'; });
+        gkBox = '<div class="sbin gkfix" role="alert"><p class="sbih">🧤 <b>Sem guarda-redes!</b> Escolhe quem vai para a baliza.' + (bg.length && left > 0 ? ' Ou faz uma substituição: o suplente guarda-redes entra direto para a baliza.' : '') + '</p>' +
+          rows.map(function (x) { return '<button class="sbi" data-act="gkset" data-s="' + s + '" data-p="' + x.p.id + '">' + posTag(x.slot) + '<span class="pn">' + esc(G.pname(x.p)) + '<small>Passa a guarda-redes (jogas com menos um em campo)</small></span><b aria-hidden="true">🧤</b></button>'; }).join('') + '</div>';
+      }
       html += '<section class="sbw"><header class="sbh">' + crest(M.side[s], 20) + '<b class="grow">' + esc(M.side[s].name) + '</b>' + (M.done ? '<span class="nx-pill">Final</span>' : '<span class="nx-pill ' + (left ? 'on' : 'off') + '"><i></i>' + left + ' substituiç' + (left === 1 ? 'ão' : 'ões') + '</span>') + '</header>' +
-        (can ? '<p class="sbtip">Toca no nome do jogador que sai para veres os suplentes.</p>' : !M.done ? '<p class="sbtip">Já usaste as 5 substituições.</p>' : '') +
+        (can ? '<p class="sbtip">Toca no nome do jogador que sai para veres os suplentes.</p>' : !M.done ? '<p class="sbtip">Já usaste as 5 substituições.</p>' : '') + gkBox +
         rows.map(function (x) { var open = can && sel.out === x.p.id; return rateRow(M, x, can, s, open) + (open ? benchList(M, s, x.p) : ''); }).join('') + '</section>';
     });
     [0, 1].filter(function (s) { return mine.indexOf(s) < 0; }).forEach(function (s) {
@@ -17769,7 +17804,7 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   function doSub(s) {
     var L = U.live, M = L.m, sel = L.sel[s] || {}, out = S().players[sel.out], inn = S().players[sel.in];
     if (!out || !inn) return;
-    if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); drawPitch(M); toast('Substituição feita: entra ' + G.pname(inn) + ', sai ' + G.pname(out) + '.'); }
+    if (M.sub(s, out, inn, M.min)) { if (M.injP === out) M.injP = null; L.sel[s] = {}; L.shown = M.log.length - 1; drawCtl(); drawFeed(); drawPitch(M); drawRates(true); toast('Substituição feita: entra ' + G.pname(inn) + ', sai ' + G.pname(out) + '.'); }
   }
   function controlHTML(M, s) {
     var L = U.live, c = M.side[s], h = S().humans[c.human], sel = L.sel[s] || {}, col = COLORS[h.color % 8];
@@ -17797,11 +17832,12 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     if (M.pauseReq || M.done) {
       stopLoop(L); L.paused = true; L.vt = M.min;
       var why = M.pauseReq; M.pauseReq = null;
-      if (why === 'ht') { L.tab = 'ct'; L.open = true; L.needKick = 1; } if (why === 'inj') { L.tab = 'rt'; L.open = true; }
+      if (why === 'ht') { L.tab = 'ct'; L.open = true; L.needKick = 1; } if (why === 'inj' || why === 'gk') { L.tab = 'rt'; L.open = true; }
       render(); if (M.done) autoEnd(L);
       if (window.MisterSom) { if (M.done) MisterSom.play('end'); else if (why === 'ht') MisterSom.play('ht'); }
       if (why === 'ht') toast('Intervalo! Podes mudar a tática e fazer substituições.');
       if (why === 'inj') toast('Jogador lesionado! Faz uma substituição.', true);
+      if (why === 'gk') toast('Guarda-redes expulso! Escolhe quem vai para a baliza.', true);
       return;
     }
     var news = M.log.slice(L.shown || 0), ci = -1;
@@ -17813,11 +17849,11 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     news.forEach(function (e) { narrate(e); });
     drawFeed(); if (M.min % 6 === 0) drawCtl();
   }
-  function play() { var L = U.live; if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct' || L.needKick != null || L.open) { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
+  function play() { var L = U.live; [0, 1].forEach(function (gs) { if (ctl(L.m, gs) && L.m.gkMissing(gs) && L.m.autoGK(gs, L.m.min)) { var gp = L.m.gkSlot(gs).p; toast('Sem guarda-redes: ' + G.pname(gp) + ' foi para a baliza.', true); } }); if (window.MisterSom && (!L.started || L.needKick != null)) MisterSom.play('ko'); if (L.tab === 'ct' || L.needKick != null || L.open) { L.tab = 'ev'; L.open = false; var mx0 = $('#mx'); if (mx0) { mx0.dataset.tab = 'ev'; mx0.dataset.open = '0'; } } L.started = true; L.paused = false; if (!L.script) L.vt = L.m.min; startLoop(); render(); }
   function skipMatch() {
     var L = U.live, M = L.m; stopLoop(L); L.script = null; L.kickUntil = 0;
     var guard = 0;
-    while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } M.pauseReq = null; }
+    while (!M.done && guard++ < 300) { M.step(); if (M.pauseReq === 'inj') { M.forceSub(M.injSide, M.injP, M.min); M.injP = null; } if (M.pauseReq === 'gk') M.autoGK(M.gkSide, M.min); M.pauseReq = null; }
     L.paused = true; L.vt = M.min; render(); autoEnd(L);
   }
   // v129: o resumo do jogo abre sozinho 1,6 s depois do apito final (o botão "Ver resumo" continua a servir se quiseres abrir antes)
@@ -18602,6 +18638,7 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'subout': (function () { var L = U.live, s = +d.s, cur = L.sel[s] || {}; L.sel[s] = t.classList.contains('sbo') && cur.out === +d.p ? {} : { out: +d.p, in: null }; setTab('rt'); drawRates(); drawPitch(L.m, L.poss, null); var o = document.querySelector('.sbr.open'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); })(); break;
       case 'subin': (function () { var L = U.live, s = +d.s; if (!L.sel[s] || L.sel[s].out == null) return toast('Escolhe primeiro quem sai.', true); L.sel[s].in = +d.p; doSub(s); })(); break;
       case 'dosub': doSub(+d.s); break;
+      case 'gkset': (function () { var L = U.live, s = +d.s; if (L.m.fillGK(s, +d.p)) { L.sel[s] = {}; L.shown = L.m.log.length - 1; drawCtl(); drawFeed(); drawPitch(L.m); drawRates(true); toast('Guarda-redes: ' + G.pname(S().players[+d.p]) + '.'); } })(); break;
       case 'aftres': (function () {
         var s = S(); U.tab = 'home'; U.msgSel = null; U.screen = 'game';
         if (s.humans.length > 1) {
@@ -20991,6 +21028,7 @@ var APP_V='v379'; // versão: muda aqui, em sw.js (V) e nas NOTAS
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 380, n: [['🧤', 'Guarda-redes expulso', 'Se o teu guarda-redes for expulso, o jogo pára e deixas de ficar sem ninguém na baliza: podes pôr o suplente GR ou um jogador de campo a guarda-redes.']] },
   { v: 374, n: [['🎨', 'Botões e abas mais iguais', 'As abas das janelas (Carteira, Eventos, Trilhos) ficaram douradas como o resto do jogo, as listas de escolha estão mais bonitas e, quando um botão não funciona, o jogo diz porquê.']] },
   { v: 373, n: [['⤒', 'Exportar cópia de segurança', 'Em «Mais» há um botão novo para guardares o teu jogo num ficheiro e o levares para outro telemóvel. Quem entra com a conta Google já tem o jogo guardado na conta.']] },
   { v: 369, n: [['⏳', 'Bola do tempo de cobre na Loja', 'Já podes comprar a Bola do tempo de cobre por 30 moedas Mister. Dá +2 meses de jogo a uma moldura ou contorno (acorda os adormecidos; o máximo é 36 meses). Até 6 por época. As outras Bolas continuam só como prémio dos torneios online.']] },
