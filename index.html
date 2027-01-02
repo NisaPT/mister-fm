@@ -3178,9 +3178,9 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .trseal { fill: rgba(5,10,22,.88); }
 .trhalo { fill: rgba(255,224,130,.35); animation: trpu2 1.6s ease-in-out infinite; } @keyframes trpu2 { 50% { r: 14; opacity: .5; } } .trbd { fill: #fff; stroke: #4fc3f7; stroke-width: 2; }
 .trsp circle { fill: #fff; opacity: .2; animation: trtw 2.6s ease-in-out infinite; } @keyframes trtw { 50% { opacity: .9; } }
-.trn { margin: 6px 0 2px; font-size: 12px; } .trn2 { margin: 2px 0 0; font-size: 11px; }
+.trnx { margin: 6px 0 2px; font-size: 12px; } .trn2 { margin: 2px 0 0; font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .trbar1, .trnode, .trnode.on, .trnode.nx, .trhalo, .trsp circle { animation: none; } }
-@media (orientation: landscape) and (max-height: 520px) { .trsv { max-height: 168px; } .calm h2 { font-size: 15px; margin-bottom: 4px; } .trn { margin-top: 3px; } .trtabs button { padding: 3px 4px; } .trn2 { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .trsv { max-height: 168px; } .calm h2 { font-size: 15px; margin-bottom: 4px; } .trnx { margin-top: 3px; } .trtabs button { padding: 3px 4px; } .trn2 { display: none; } }
 @media (min-width: 900px) and (min-height: 521px) { .calm { width: min(720px, 94vw); } }
 
 /* v352: aba «Treino» da ficha do jogador: melhorias com pontos à esquerda, figura do jogador à direita. Só horizontal e PC. */
@@ -10307,7 +10307,7 @@ var PremioFx = (function () {
   return { show: show };
 })();
 
-var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v363'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -13227,7 +13227,7 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var pn = x.p - x.c, cl = pn > 0 ? '<b class="trcl">🎁 Tens ' + pn + (pn > 1 ? ' prémios' : ' prémio') + ' por receber: carrega no marco a brilhar.</b> ' : '';
     var nx = cl + (x.next != null ? 'Próximo marco: <b>' + x.next + '</b> (faltam ' + (x.next - x.v) + ') · prémio ' + (x.box ? '🎁 caixa de prémios' : '✨ XP de treinador') : (pn > 0 ? '🏆 Trilho completo.' : '🏆 Trilho completo. Todos os prémios já foram recebidos.'));
     return '<div class="trtabs">' + tabs + '</div>' + trSvg(x) +
-      '<p class="dim trn">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
+      '<p class="dim trnx">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
       '<p class="dim trn2">Sobe com ' + (k === 'w' ? 'vitórias (+3) e desce com derrotas (−1)' : k === 'g' ? 'golos marcados (+3) e desce com golos sofridos (−1)' : 'assistências da tua equipa (+3) e desce com as do adversário (−1)') + '. Só jogos oficiais contra o computador; nunca desce de 0. Cada marco alcançado fica a brilhar até carregares nele para receber o prémio (uma só vez): 🎁 caixa de prémios (máx. 6 no total), ✨ XP.</p>';
   }
   function calEventos() {
