@@ -15,7 +15,7 @@ var PremioFx = (function () {
     var old = document.querySelector('.pfx'); if (old) old.remove();
     var its = o.itens || [], best = 0; its.forEach(function (x) { if ((x.rar | 0) > best) best = x.rar | 0; });
     var kind = o.kind || 'cofre', reduce = still(), low = Math.min(innerWidth, innerHeight) < 500, T = [], done = false;
-    var el = document.createElement('div'); el.className = 'pfx k-' + kind + ' r' + best; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-live', 'polite'); el.tabIndex = -1;
+    var el = document.createElement('div'); el.className = 'pfx k-' + kind + ' r' + best + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-live', 'polite'); el.tabIndex = -1;
     el.setAttribute('aria-label', (o.titulo || 'Prémio') + (its.length ? ': ' + its.map(function (x) { return (x.val ? x.val + ' ' : '') + x.nome; }).join(', ') : ''));
     el.innerHTML = '<div class="pfx-rays"></div><div class="pfx-glow"></div><div class="pfx-ring"></div><div class="pfx-ring b"></div><div class="pfx-flash"></div>' +
       '<button class="pfx-skip" type="button">Saltar</button>' +

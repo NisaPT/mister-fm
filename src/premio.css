@@ -40,3 +40,6 @@
 /* v367: medalha como figura principal da animação de compra */
 .pfx-medal { border-radius: 50%; box-shadow: 0 0 40px var(--pc), 0 0 12px var(--pc2); object-fit: cover; }
 .pfx.k-premio .pfx-hero:has(.pfx-medal) { width: min(40vmin, 200px); }
+
+/* v369: animação cobre/laranja (Bola do tempo de cobre); letra do cartão ≥ 12 px */
+.pfx.cobre { --pc: #d9803a; --pc2: #ffd9b0; } .pfx.cobre .pfx-it span { font-size: max(12px, clamp(10px, 2.8vmin, 13px)); } .pfx.cobre .pfx-it b { color: #ffc98f; }

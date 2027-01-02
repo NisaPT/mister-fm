@@ -2848,9 +2848,9 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       : '<p class="dim">' + (kind === 'M' ? 'Não tens nenhum Lendário com a qualidade máxima no plantel principal.' : O.pts ? 'Não tens nenhum jogador ' + G.RAR[O.from].n + ' (com a raridade descoberta) no plantel nem na academia.' : 'Não tens nenhum jogador Épico no plantel principal.') + '</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
   }
   // v367: animação de prémios ao comprar na Loja (medalhas e símbolo do clube)
-  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero) {
+  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero, cls, val) {
     if (typeof PremioFx === 'undefined') return onend && onend();
-    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, rar: rar | 0 }], heroImg: hero || '', onend: onend });
+    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, val: val || '', rar: rar | 0 }], heroImg: hero || '', cls: cls || '', onend: onend });
   }
   function medalFx(kind, r, onend) {
     var O = MEDAL_O[kind], p = S().players[r.pid], src = O.ic ? 'medalhas/' + O.ic + '.webp' : kind === 'M' ? 'medalhas/mitica.png' : 'medalhas/lendaria.png';
@@ -2884,7 +2884,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ask('Comprar 1 <b>Bola do tempo de cobre</b> por <b>' + c0 + ' moedas Mister</b>? Dá +2 meses de jogo a uma moldura ou contorno. Fica no Inventário.', 'Comprar', function () {
       var r = G.btCompra(S().turn); if (!r.ok) return toast(r.txt, true);
       closeOv(); rwSave(); autosaveSoon();
-      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Cobre: +2 meses de jogo', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp');
+      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Bola de cobre', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp', 'cobre', '+2 meses');
     });
   }
   function medalPay(pid, kind, pay) {

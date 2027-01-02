@@ -3378,6 +3378,9 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 /* v367: medalha como figura principal da animação de compra */
 .pfx-medal { border-radius: 50%; box-shadow: 0 0 40px var(--pc), 0 0 12px var(--pc2); object-fit: cover; }
 .pfx.k-premio .pfx-hero:has(.pfx-medal) { width: min(40vmin, 200px); }
+
+/* v369: animação cobre/laranja (Bola do tempo de cobre); letra do cartão ≥ 12 px */
+.pfx.cobre { --pc: #d9803a; --pc2: #ffd9b0; } .pfx.cobre .pfx-it span { font-size: max(12px, clamp(10px, 2.8vmin, 13px)); } .pfx.cobre .pfx-it b { color: #ffc98f; }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -10447,7 +10450,7 @@ var PremioFx = (function () {
     var old = document.querySelector('.pfx'); if (old) old.remove();
     var its = o.itens || [], best = 0; its.forEach(function (x) { if ((x.rar | 0) > best) best = x.rar | 0; });
     var kind = o.kind || 'cofre', reduce = still(), low = Math.min(innerWidth, innerHeight) < 500, T = [], done = false;
-    var el = document.createElement('div'); el.className = 'pfx k-' + kind + ' r' + best; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-live', 'polite'); el.tabIndex = -1;
+    var el = document.createElement('div'); el.className = 'pfx k-' + kind + ' r' + best + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-live', 'polite'); el.tabIndex = -1;
     el.setAttribute('aria-label', (o.titulo || 'Prémio') + (its.length ? ': ' + its.map(function (x) { return (x.val ? x.val + ' ' : '') + x.nome; }).join(', ') : ''));
     el.innerHTML = '<div class="pfx-rays"></div><div class="pfx-glow"></div><div class="pfx-ring"></div><div class="pfx-ring b"></div><div class="pfx-flash"></div>' +
       '<button class="pfx-skip" type="button">Saltar</button>' +
@@ -13349,9 +13352,9 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       : '<p class="dim">' + (kind === 'M' ? 'Não tens nenhum Lendário com a qualidade máxima no plantel principal.' : O.pts ? 'Não tens nenhum jogador ' + G.RAR[O.from].n + ' (com a raridade descoberta) no plantel nem na academia.' : 'Não tens nenhum jogador Épico no plantel principal.') + '</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
   }
   // v367: animação de prémios ao comprar na Loja (medalhas e símbolo do clube)
-  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero) {
+  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero, cls, val) {
     if (typeof PremioFx === 'undefined') return onend && onend();
-    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, rar: rar | 0 }], heroImg: hero || '', onend: onend });
+    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, val: val || '', rar: rar | 0 }], heroImg: hero || '', cls: cls || '', onend: onend });
   }
   function medalFx(kind, r, onend) {
     var O = MEDAL_O[kind], p = S().players[r.pid], src = O.ic ? 'medalhas/' + O.ic + '.webp' : kind === 'M' ? 'medalhas/mitica.png' : 'medalhas/lendaria.png';
@@ -13385,7 +13388,7 @@ var APP_V='v369'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     ask('Comprar 1 <b>Bola do tempo de cobre</b> por <b>' + c0 + ' moedas Mister</b>? Dá +2 meses de jogo a uma moldura ou contorno. Fica no Inventário.', 'Comprar', function () {
       var r = G.btCompra(S().turn); if (!r.ok) return toast(r.txt, true);
       closeOv(); rwSave(); autosaveSoon();
-      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Cobre: +2 meses de jogo', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp');
+      shopFx('Bola do tempo comprada!', 'Tens ' + r.q + ' no Inventário', 'Bola de cobre', 'bolas/bola-cobre.webp', '', 0, function () { render(); openWallet(); }, 'bolas/bola-cobre.webp', 'cobre', '+2 meses');
     });
   }
   function medalPay(pid, kind, pay) {
