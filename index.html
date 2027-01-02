@@ -3163,6 +3163,23 @@ table.rk td.rk-n { overflow: hidden; text-overflow: ellipsis; white-space: nowra
 .h-onl .onl-nw { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .h-onl .onl-lc { display: block; }
 .h-onl .nx-li.onl-fim { background: rgba(255, 255, 255, .05); }
+
+/* v351: trilhos de carreira no calendário (aba «Trilhos») */
+.trtabs { display: flex; gap: 6px; margin: 0 0 6px; } .trtabs button { flex: 1; padding: 5px 6px; border-radius: 8px; font-size: 12px; white-space: nowrap; } .trtabs button.on { background: linear-gradient(#1f2738, #1b3a82); color: #fff; } .trtabs b { margin-left: 3px; } .trtabs em { font-style: normal; margin-left: 3px; font-size: 10px; } .trtabs em.up, .trd.up { color: #3fd06a; fill: #3fd06a; } .trtabs em.dn, .trd.dn { color: #ff6b6b; fill: #ff6b6b; }
+.trsv { display: block; width: 100%; height: auto; } .trsv text { font-family: inherit; }
+.trsoil { fill: none; stroke: #3b2a1a; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; } .trgr { fill: none; stroke: #23803a; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; } .trgr2 { fill: none; stroke: #3fb950; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; opacity: .55; } .trmid { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.4; stroke-dasharray: 7 6; stroke-linejoin: round; }
+.trlit { fill: none; stroke: #ffe082; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; filter: drop-shadow(0 0 5px #ffd54f); }
+.trbar0 { fill: #0d1730; stroke: rgba(120,170,255,.55); stroke-width: 1.5; } .trbar1 { fill: #4fc3f7; filter: drop-shadow(0 0 5px #4fc3f7); animation: trsh 2.4s ease-in-out infinite; } @keyframes trsh { 50% { opacity: .72; } }
+.trpil { stroke-width: 2; stroke-dasharray: 3 4; opacity: .3; } .trpil.on { stroke-dasharray: none; opacity: .85; filter: drop-shadow(0 0 4px currentColor); }
+.trpad { fill: none; stroke-width: 1.6; opacity: .35; } .trpad.on { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+.trnode { opacity: .5; filter: grayscale(.9); } .trnode.on { opacity: 1; filter: drop-shadow(0 0 6px var(--c)); animation: trfl 3s ease-in-out infinite; } .trnode.nx { opacity: .95; filter: drop-shadow(0 0 7px var(--c)); animation: trpu 1.3s ease-in-out infinite; } @keyframes trfl { 50% { transform: translateY(-2px); } } @keyframes trpu { 50% { filter: drop-shadow(0 0 14px var(--c)); } }
+.trpr { font-size: 10px; font-weight: 700; letter-spacing: .3px; fill: #9fb0d0; } .trpr.on { fill: #ffe082; } .trlb { font-size: 12px; fill: #8b98b4; font-weight: 700; } .trlb.on { font-weight: 800; }
+.trhi line { stroke: #ff8a65; stroke-width: 2; } .trhi text { fill: #ff8a65; font-size: 10px; } .trd { font-size: 13px; font-weight: 800; stroke: #0b1222; stroke-width: 3px; paint-order: stroke; }
+.trhalo { fill: rgba(255,224,130,.35); animation: trpu2 1.6s ease-in-out infinite; } @keyframes trpu2 { 50% { r: 14; opacity: .5; } } .trbd { fill: #fff; stroke: #4fc3f7; stroke-width: 2; }
+.trsp circle { fill: #fff; opacity: .2; animation: trtw 2.6s ease-in-out infinite; } @keyframes trtw { 50% { opacity: .9; } }
+.trn { margin: 6px 0 2px; font-size: 12px; } .trn2 { margin: 2px 0 0; font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .trbar1, .trnode, .trnode.on, .trnode.nx, .trhalo, .trsp circle { animation: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .trsv { max-height: 205px; } .trtabs button { padding: 3px 4px; } .trn2 { display: none; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9700,7 +9717,7 @@ var G = (function () {
     respondOffer: respondOffer, signFree: signFree, release: release, renew: renew, renewDemand: renewDemand, starsPA: starsPA, stars: stars,
     escOpt: escOpt, setEscOpt: setEscOpt, ylgPending: ylgPending, ylgLive: ylgLive, ylgApply: ylgApply, swapWait: swapWait, capCanChange: capCanChange, capWaitLeft: capWaitLeft, capAbsent: capAbsent, CAP_COOL: CAP_COOL, CAP_CEIL: CAP_CEIL, sentContract: sentContract, youthSend: youthSend, youthSendCheck: youthSendCheck, seedRnd: seedRnd, nowT: nowT, sellLock: sellLock, sellLockTxt: sellLockTxt, sgTake: sgTake, SELL_LOCK: SELL_LOCK, dayDate: dayDate, dayDateY: dayDateY, dobStr: dobStr, nextBday: nextBday, ageAt: ageAt, today: today, setAge: setAge, ageSweep: ageSweep, newsAll: newsAll, msgWhen: msgWhen, msgDate: msgDate, msgSort: msgSort, setDay: setDay, trialDemand: trialDemand, repLabel: repLabel, appealGap: appealGap, NAT_PT: NAT_PT, injType: injType, agentOf: agentOf, ldrOf: ldrOf, captainOf: captainOf, setCaptain: setCaptain, renamePlayer: renamePlayer, changePos: changePos, posOpts: posOpts, wageCut: wageCut, wageCutUsed: wageCutUsed, cutsLeft: cutsLeft, CUT_MAX: CUT_MAX, wageCutNew: wageCutNew, WAGE_MIN: WAGE_MIN, nameCool: nameCool, clubRename: clubRename, clubEmblem: clubEmblem, embBlocked: embBlocked, embSame: embSame, embCheck: embCheck, EMB_N: EMB_N, MM: MM, MM_USOS: MM_USOS, medalList: medalList, medalCheck: medalCheck, medalUse: medalUse, medalEpoca: medalEpoca, RAR_NORM_MAX: RAR_NORM_MAX, RAR_WAIT: RAR_WAIT, mmUsosHtml: mmUsosHtml, mmOf: mmOf, mmClubCost: mmClubCost, reqRespond: reqRespond, IB: IB, oppReport: oppReport, setSP: setSP, setPI: setPI, LED_CATS: LED_CATS, loanRecall: loanRecall, loansOut: loansOut, onTrialX: 0, STAFF_ROLES: STAFF_ROLES, STAFF_ORDER: STAFF_ORDER, stfBuy: function (cd, c) { var w = Math.round(staffWage(cd.ab, c) * (cd.from >= 0 ? 1.15 : 1) / 10) * 10; return { w: w, cost: Math.round(w * 8 * (1 - skOfClub(c, 'com', 'R') / 100)) + (cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0), buy: cd.from >= 0 && S.clubs[cd.from] ? cd.w * 12 : 0 }; }, stfHire: stfHire, stfFire: stfFire, stfName: stfName, stfAb: stfAb, staffWage: staffWage, staffBill: staffBill, boardAsk: boardAsk, boardCalc: boardCalc, fmInfo: fmInfo, fmTxt: fmTxt, ensureBoard: ensureBoard, youthTrain: youthTrain, ytrainCost: ytrainCost, waitMatch: waitMatch, ySide: ySide, escFmt: escFmt, seedEsc: seedEsc, fmtForms: fmtForms, fmtOk: fmtOk, ytN: ytN, waitOpp: waitOpp, waitLive: waitLive, waitApply: waitApply, YT: YT, ytNow: ytNow, ytLineup: ytLineup, ytQuick: ytQuick, ytApply: ytApply, loanOpts: loanOpts, loanLine: loanLine, nextOpen: nextOpen, onTrial: onTrial, prospectDismiss: prospectDismiss, trialSign: trialSign, scoutRegions: scoutRegions, scoutSlots: scoutSlots, scoutPer: scoutPer, scoutRest: scoutRest, scoutCost: scoutCost, scoutSend: scoutSend, scoutRecall: scoutRecall, prospectSign: prospectSign, prospectFee: prospectFee, SC_GROUPS: SC_GROUPS, regionById: regionById, trialKeep: trialKeep, trialInfo: trialInfo, TRIAL_WEEKS: TRIAL_WEEKS, STATS: STATS, STAT_ORDER: STAT_ORDER, statList: statList, TAL: TAL, tl: tl, RAR: RAR, RCAP: RCAP, rarCap: rarCap, rarUp: rarUp, canTrain: canTrain, rarOf: rarOf, rarKnown: rarKnown, rarReveal: rarReveal, rvNext: rvNext, rvLater: rvLater, rarCheck: rarCheck, posFit: posFit, AWK: AWK, awRace: awRace, awCountries: awCountries, bigAwards: bigAwards, awardPreview: awardPreview, mvpPrize: mvpPrize, adCash: adCash, adCashAmt: adCashAmt, adCashClub: adCashClub, adCashDay: adCashDay, adBuff: adBuff, adLeft: adLeft, AD_CFG: AD_CFG, ritmoLigar: ritmoLigar, serialize: serialize, load: load, nextOppText: nextOppText, compName: compName, winnerOf: winnerOf, freeAgents: freeAgents, prunePool: prunePool, dispProt: dispProt, PODA: PODA, buildIndex: buildIndex,
     SK: SK, SK_GAP: SK_GAP, skAmp: skAmp, skOpen: skOpen, skVal: skVal, skSide: skSide, skWait: skWait, skSet: skSet, coachBase: coachBase, ctEnsure: ctEnsure, ctAct: ctAct, lvF: lvF,
-    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trMatch: trMatch, TR_DEF: TR_DEF, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
+    PZ: PZ, evInfo: evInfo, evOpen: evOpen, evOnline: evOnline, evMatch: evMatch, evNow: evNow, evTema: evTema, EV_PREM: EV_PREM, EV_MESES: EV_MESES, evVisual: evVisual, evCosList: evCosList, evEquip: evEquip, evUnequip: evUnequip, CX: CX, CX_RAR: CX_RAR, CX_ID: CX_ID, EV_MAX: EV_MAX, EV_LIM: EV_LIM, EV_FMT: EV_FMT, cgList: cgList, trList: trList, trMatch: trMatch, TR_DEF: TR_DEF, TR_BOX: TR_XP.map(function (q) { return q === 0; }), TR_XP: TR_XP, PZ_KEYS: PZ_KEYS, PZ_CAP: PZ_CAP, pzCur: pzCur, pzOpen: pzOpen, pzDone: pzDone, pzOuro: pzOuro, pzOuroTroca: pzOuroTroca, setOuroHook: function (f) { ouroHook = f; }, setLoja: function (on) { LOJA_ON = !!on; }, pzStreak: pzStreak, pzInfo: pzInfo, pzEnsure: pzEnsure, pzGive: pzGive,
     RW_IT: RW_IT, RW_N: RW_N, RW_PICK: RW_PICK, RW_PTS: RW_PTS, rwCur: rwCur, rwPick: rwPick, rwFlip: rwFlip, rwDone: rwDone, ycCur: ycCur, ycPick: ycPick, ycDone: ycDone, YC_N: YC_N, YC_PICK: YC_PICK, rwAges: rwAges, goldWage: goldWage, goldWhy: goldWhy, goldMax: goldMax, teamQ: teamQ, invOf: invOf, invPts: invPts, invLvl: invLvl, invLvlStad: invLvlStad, lvlStadPlan: lvlStadPlan, invClk: invClk, faixaIniciar: faixaIniciar, faixaCancelar: faixaCancelar, dilemaResp: dilemaResp, feriasLigar: feriasLigar, feriasParar: feriasParar, FER: FER, DIL: DIL, FX: FX, FX_SLOTS: FX_SLOTS, bancoDia: bancoDia, BANCO: BANCO, CLK: CLK, CLK_KEYS: CLK_KEYS, projInfo: projInfo, projOf: projOf, projLeftDays: projLeftDays, WEEK_DAYS: WEEK_DAYS, invDbl: invDbl, mestreOk: mestreOk, shopMestreList: shopMestreList, shopMestreCheck: shopMestreCheck, shopMestre: shopMestre, shopRename: shopRename, shopRenameCheck: shopRenameCheck, shopEvo: shopEvo, shopPack: shopPack,
     tmInfo: tmInfo, TM_PZ: TM_PZ, TM_XP: TM_XP, torneioJovem: torneioJovem, tjInfo: tjInfo, TJ: TJ, dmDia: dmDia, dmList: dmList, DM_COIN: DM_COIN, DM_CAP: DM_CAP, mtList: mtList, MT_XP: MT_XP,
     msList: msList, treinoInfo: treinoInfo, treinoAmigavel: treinoAmigavel, treinoRivais: treinoRivais, treinoJogo: treinoJogo, treinoLive: treinoLive, TR: TR, msTac: msTac, MS_XP: MS_XP, LV_MAX: LV_MAX, lvXp: lvXp, coachLv: coachLv, lvEff: lvEff, FEAT: FEAT, featOf: featOf, featOpen: featOpen, coachXp: coachXp,
@@ -10023,7 +10040,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v350'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v351'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -11654,7 +11671,6 @@ var EMB = (function () {
       (LOJA ? '<p class="dim" style="margin:4px 0 6px">No jogo online com conta, uma carta pode dar <b>5 a 20 Ouro Mister</b> (5 Ouro 40%, 10 Ouro 30%, 15 Ouro 20%, 20 Ouro 10%; sorteado pelo servidor, máx. 2 por dia).</p>' : '') +
       '<div class="pzsec"><b>Metas da semana</b> <span class="dim">· ' + Z.capWk + '/' + Z.capWkMax + ' caixas nesta época</span>' + gl + '</div>' +
       '<div class="pzsec"><b>Dias seguidos a jogar</b> <span class="dim">· ' + Z.streak + '/' + Z.streakMax + '</span><div class="pzdots" aria-label="' + Z.streak + ' de ' + Z.streakMax + ' dias">' + dots + '</div></div>' +
-      '<div class="pzsec"><b>Trilhos de carreira</b> <span class="dim">· sobem com vitórias, golos e assistências e baixam com derrotas, golos e assistências sofridos</span><div class="pzgl">' + G.trList(h).map(function (x) { var nx = x.next != null; return '<div class="pzgo ' + (nx ? '' : 'ok') + '"><i>' + x.ic + '</i><span><b>' + x.t + '</b> ' + x.v + (nx ? ' / ' + x.next + (x.box ? ' 🎁' : ' ✨') : ' · completo') + '<span class="pbar" style="display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:3px"><i style="display:block;height:100%;border-radius:3px;width:' + Math.round(x.pct * 100) + '%;background:#3fb950"></i></span></span><small class="dim">' + x.p + '/' + x.n + (x.d ? ' · último jogo ' + (x.d > 0 ? '+' : '−') + Math.abs(x.d) : '') + '</small></div>'; }).join('') + '</div><p class="dim" style="margin:4px 0 0;font-size:11px">Só jogos oficiais contra o computador. Cada degrau paga uma vez: 🎁 caixa de prémios (só de jogo, máx. 6 no total), ✨ XP. Nunca desce de 0.</p></div>' +
       '<div class="pzsec"><b>Metas de carreira</b><div class="pzgl">' + G.cgList(h).map(function (x) { return '<div class="pzgo ' + (x.done ? 'ok' : '') + '"><i>' + (x.done ? '✅' : x.ic) + '</i><span>' + esc(x.t) + '</span><span class="grow"></span><small class="dim">' + x.cur + '/' + x.n + '</small></div>'; }).join('') + '</div></div>' +
       '<div class="pzsec"><b>Marcos da carreira</b><div class="pzgl"><div class="pzgo ' + (ms.away1 ? 'ok' : '') + '"><i>' + (ms.away1 ? '✅' : '⬜') + '</i><span>Primeira vitória fora de casa</span></div><div class="pzgo ' + (ms.grad1 ? 'ok' : '') + '"><i>' + (ms.grad1 ? '✅' : '⬜') + '</i><span>Primeiro jovem formado na equipa principal</span></div><div class="pzgo ' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? 'ok' : '') + '"><i>' + (Object.keys(ms).some(function (k) { return /^up/.test(k); }) ? '✅' : '⬜') + '</i><span>Subir de divisão (1 caixa por divisão)</span></div></div></div>' +
       '<div class="pzsec"><b>Fim de época</b> <span class="dim">· ' + Z.capSe + '/' + Z.capSeMax + ' nesta época</span></div></div>';
@@ -12852,6 +12868,59 @@ var EMB = (function () {
     return '<p class="dim lgn' + (ok ? '' : ' un') + '">' + nota + '</p><div class="lgg">' + g + '</div>' +
       '<p class="dim lgr">1 Ouro por dia · <b>6</b> nos dias 7, 14, 21 e 28 · <b>21</b> no dia 30. Falhar um dia recomeça no dia 1. Máximo de 40 Ouro por semana.</p>';
   }
+
+  // v351: trilhos de carreira no calendário de eventos (aba «Trilhos»): um relvado em curva com marcos (apito, braçadeira, luvas, tática, bota, coroa, troféu, estrela), pilares de luz até à barra de progresso e uma bola que sobe e desce com o valor. Desenho em SVG (sem imagens). Números e prémios: motor (G.trList).
+  var TR_COR = ['#4fc3f7', '#ffd54f', '#90caf9', '#66bb6a', '#ffb300', '#ff5252', '#ffd740', '#ba68c8'];
+  function trIcon(i, x, y, on) {
+    var c = TR_COR[i], g = '<g class="tri' + (on ? ' on' : '') + '" transform="translate(' + x + ',' + y + ')"><circle r="19" fill="rgba(8,14,28,.82)" stroke="' + c + '" stroke-width="2"/>';
+    if (i === 0) g += '<g fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"><circle cx="-3" cy="3" r="7"/><path d="M4 0 L13 -4"/><path d="M-3 -4 V-9"/></g><circle cx="-3" cy="3" r="2" fill="' + c + '"/>';
+    else if (i === 1) g += '<rect x="-12" y="-8" width="24" height="16" rx="3" fill="#f4c20d" stroke="#fff3b0" stroke-width="1.2"/><text y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a4300">C</text>';
+    else if (i === 2) g += '<g fill="#dbe9ff" stroke="#7fb2ff" stroke-width="1.2" stroke-linejoin="round"><path d="M-14 7 V-2 Q-14 -6 -11 -6 V-9 Q-11 -11 -9 -11 Q-7 -11 -7 -9 V-11 Q-5 -13 -3.500 -11 V7 Q-3.500 10 -9 10 Q-14 10 -14 7Z"/><path d="M14 7 V-2 Q14 -6 11 -6 V-9 Q11 -11 9 -11 Q7 -11 7 -9 V-11 Q5 -13 3.500 -11 V7 Q3.500 10 9 10 Q14 10 14 7Z"/></g>';
+    else if (i === 3) g += '<path d="M-11 -11 H11 V3 Q11 10 0 13 Q-11 10 -11 3Z" fill="#1e7a3a" stroke="#8df0a8" stroke-width="1.5"/><g fill="none" stroke="#d8ffe4" stroke-width="1"><rect x="-8" y="-8" width="16" height="14"/><path d="M-8 -1 H8"/><circle cy="-1" r="2.500"/></g><circle cx="-4" cy="-4" r="1.200" fill="#fff"/><circle cx="4" cy="3" r="1.200" fill="#fff"/>';
+    else if (i === 4) g += '<path d="M-14 6 V-6 L-6 -9 L-3 -3 L7 -1 Q14 0 14 6 V9 H-14Z" fill="#f4b41a" stroke="#fff1a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M-10 9 v3 M-4 9 v3 M3 9 v3 M10 9 v3" stroke="#fff1a8" stroke-width="2" stroke-linecap="round"/><path d="M-3 -3 l3 2 M0 -2 l3 2" stroke="#7a4a00" stroke-width="1"/>';
+    else if (i === 5) g += '<path d="M-13 8 L-14 -8 L-6 -2 L0 -11 L6 -2 L14 -8 L13 8Z" fill="#e53935" stroke="#ffd54f" stroke-width="1.6" stroke-linejoin="round"/><rect x="-13" y="8" width="26" height="3.500" rx="1" fill="#ffd54f"/><circle cy="-2" r="2.200" fill="#ffd54f"/>';
+    else if (i === 6) g += '<g fill="#ffca28" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"><path d="M-8 -12 H8 V-3 Q8 5 0 6 Q-8 5 -8 -3Z"/><path d="M-8 -9 H-13 Q-13 -2 -7 -1 M8 -9 H13 Q13 -2 7 -1" fill="none"/><path d="M-2 6 H2 V9 H-2Z"/><rect x="-7" y="9" width="14" height="3.500" rx="1"/></g>';
+    else g += '<path d="M0 -13 L3.500 -3.500 L13 0 L3.500 3.500 L0 13 L-3.500 3.500 L-13 0 L-3.500 -3.500Z" fill="#b388ff" stroke="#f3e8ff" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -7 L1.800 -1.800 L7 0 L1.800 1.800 L0 7 L-1.800 1.800 L-7 0 L-1.800 -1.800Z" fill="#fff" opacity=".8"/>';
+    return g + '</g>';
+  }
+  function trSvg(x) {
+    var W = 760, X0 = 58, DX = 92, N = 7, ys = function (px) { return 158 - (px - X0) * 0.05 - 20 * Math.sin((px - X0) / 72); }, xs = function (i) { return X0 + i * DX; }, BY = 222;
+    var pts = [], px; for (px = X0 - 30; px <= xs(N) + 30; px += 6) pts.push(px.toFixed(1) + ',' + ys(px).toFixed(1));
+    var line = pts.join(' '), off = pts.map(function (q) { var a = q.split(','); return a[0] + ',' + (+a[1] + 9).toFixed(1); }).join(' ');
+    // posição da bola a partir do valor (interpola entre marcos vizinhos)
+    var st = x.st, pos = 0, v = x.v, i;
+    if (v >= st[5]) pos = N; else for (i = 0; i < 6; i++) { var lo = i ? st[i - 1] : 0; if (v < st[i]) { pos = i + (v - lo) / (st[i] - lo); break; } }
+    var bx = xs(0) + pos * DX, by = ys(bx), hiPos = 0, hv = x.hi || 0;
+    if (hv >= st[5]) hiPos = N; else for (i = 0; i < 6; i++) { var l2 = i ? st[i - 1] : 0; if (hv < st[i]) { hiPos = i + (hv - l2) / (st[i] - l2); break; } }
+    var fill = pts.filter(function (q) { return +q.split(',')[0] <= bx; }).join(' ') + ' ' + bx.toFixed(1) + ',' + by.toFixed(1);
+    var o = '<svg class="trsv" viewBox="0 0 ' + W + ' 252" role="img" aria-label="Trilho de ' + esc(x.t.toLowerCase()) + ': ' + x.v + (x.next != null ? ' de ' + x.next : ', completo') + '" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="trbg' + x.k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#0b1a16"/></linearGradient></defs>' +
+      '<rect width="' + W + '" height="252" rx="10" fill="url(#trbg' + x.k + ')"/><g class="trsp">' + [[40, 24], [150, 40], [310, 20], [470, 36], [610, 22], [720, 44]].map(function (q, n) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.6" style="animation-delay:' + (n * .5) + 's"/>'; }).join('') + '</g>' +
+      '<polyline class="trsoil" points="' + off + '"/><polyline class="trgr" points="' + line + '"/><polyline class="trgr2" points="' + line + '"/><polyline class="trmid" points="' + line + '"/>' +
+      (fill ? '<polyline class="trlit" points="' + fill + '"/>' : '') +
+      '<rect class="trbar0" x="' + (xs(0) - 20) + '" y="' + (BY - 7) + '" width="' + (N * DX + 40) + '" height="14" rx="7"/>';
+    var fw = Math.max(0, pos) * DX; if (fw > 0) o += '<rect class="trbar1" x="' + xs(0) + '" y="' + (BY - 5) + '" width="' + fw.toFixed(1) + '" height="10" rx="5"/>';
+    for (i = 0; i <= N; i++) {
+      var cx = xs(i), cy = ys(cx), on = i === 0 || x.p >= (i === 7 ? 6 : i), val = i === 0 ? 0 : i === 7 ? null : st[i - 1], pr = i >= 1 && i <= 6 ? (G.TR_BOX[i - 1] ? 'CAIXA' : '+' + G.TR_XP[i - 1] + ' XP') : '', c = TR_COR[i];
+      o += '<line class="trpil' + (on ? ' on' : '') + '" x1="' + cx + '" y1="' + (cy - 26) + '" x2="' + cx + '" y2="' + (BY - 7) + '" style="stroke:' + c + '"/>' +
+        '<ellipse class="trpad' + (on ? ' on' : '') + '" cx="' + cx + '" cy="' + cy + '" rx="14" ry="5" style="stroke:' + c + '"/>' +
+        '<g class="trnode' + (on ? ' on' : '') + (i === x.p + 1 && i <= 6 ? ' nx' : '') + '" style="--c:' + c + '">' + trIcon(i, cx, cy - 48, on) + '</g>' +
+        (i >= 1 && i <= 6 ? '<text class="trpr' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (cy - 20) + '" text-anchor="middle">' + (on ? '✔ ' : '') + pr + '</text>' : '') +
+        '<text class="trlb' + (on ? ' on' : '') + '" x="' + cx + '" y="' + (BY + 24) + '" text-anchor="middle" style="fill:' + (on ? c : '') + '">' + (val == null ? '★' : val) + '</text>';
+    }
+    if (hv > v && hiPos > pos) o += '<g class="trhi"><line x1="' + (xs(0) + hiPos * DX) + '" y1="' + (BY - 10) + '" x2="' + (xs(0) + hiPos * DX) + '" y2="' + (BY + 10) + '"/><text x="' + (xs(0) + hiPos * DX) + '" y="' + (BY - 14) + '" text-anchor="middle">melhor ' + hv + '</text></g>';
+    var dl = x.d ? '<text class="trd ' + (x.d > 0 ? 'up' : 'dn') + '" x="' + bx.toFixed(1) + '" y="' + (by + 30).toFixed(1) + '" text-anchor="middle">' + (x.d > 0 ? '▲ +' : '▼ −') + Math.abs(x.d) + '</text>' : '';
+    o += '<g class="trball" transform="translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')"><circle r="11" class="trhalo"/><circle r="8" fill="#fff" stroke="#222" stroke-width="1.2"/><path d="M0 -3.500 L3.300 -1 L2 3 H-2 L-3.300 -1Z" fill="#222"/><path d="M0 -3.500 V-8 M3.300 -1 L7.500 -2.500 M2 3 L4.500 6.500 M-2 3 L-4.500 6.500 M-3.300 -1 L-7.500 -2.500" stroke="#222" stroke-width="1"/></g>' + dl +
+      '<circle class="trbd" cx="' + bx.toFixed(1) + '" cy="' + BY + '" r="6"/></svg>';
+    return o;
+  }
+  function calTrilhos() {
+    var h = H(), L = G.trList(h), k = U.trK === 'g' || U.trK === 'a' ? U.trK : 'w', x = L.filter(function (q) { return q.k === k; })[0];
+    var tabs = L.map(function (q) { return '<button data-act="trk" data-k="' + q.k + '" class="' + (q.k === k ? 'on' : '') + '"><i>' + q.ic + '</i> ' + q.t + ' <b>' + q.v + '</b>' + (q.d ? '<em class="' + (q.d > 0 ? 'up' : 'dn') + '">' + (q.d > 0 ? '▲' : '▼') + '</em>' : '') + '</button>'; }).join('');
+    var nx = x.next != null ? 'Próximo marco: <b>' + x.next + '</b> (faltam ' + (x.next - x.v) + ') · prémio ' + (x.box ? '🎁 caixa de prémios' : '✨ XP de treinador') : '🏆 Trilho completo. Todos os prémios já foram pagos.';
+    return '<div class="trtabs">' + tabs + '</div>' + trSvg(x) +
+      '<p class="dim trn">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
+      '<p class="dim trn2">Sobe com ' + (k === 'w' ? 'vitórias (+3) e desce com derrotas (−1)' : k === 'g' ? 'golos marcados (+3) e desce com golos sofridos (−1)' : 'assistências da tua equipa (+3) e desce com as do adversário (−1)') + '. Só jogos oficiais contra o computador; nunca desce de 0. Cada marco paga uma só vez: 🎁 caixa de prémios (máx. 6 no total), ✨ XP.</p>';
+  }
   function calEventos() {
     var h = H(), Z = G.evInfo(h), T = Z.t, cur = new Date(T.ini).getUTCMonth(), mn = G.EV_MESES;
     var card = '<div class="calev" style="border-color:' + T.cor + '"><div class="row"><b style="color:' + T.cor + '">Evento «' + esc(T.mes) + '» · ' + esc(T.fn) + '</b><span class="grow"></span><small class="dim">termina em ' + evTimeLeft(T.fim - Date.now()) + '</small></div>' +
@@ -12862,9 +12931,9 @@ var EMB = (function () {
       '<div class="calg-h"><b>Os 12 temas do ano</b> <small class="dim">um evento de 3 dias de cada vez</small></div><div class="calg">' + grid + '</div>';
   }
   function calBody() {
-    var t = U.calTab === 'login' ? 'login' : 'ev';
-    return '<div class="waltabs caltabs"><button data-act="caltab" data-k="ev" class="' + (t === 'ev' ? 'on' : '') + '">🎁 Eventos</button><button data-act="caltab" data-k="login" class="' + (t === 'login' ? 'on' : '') + '">🔥 Login diário</button></div>' +
-      '<div class="calbody">' + (t === 'login' ? calLogin() : calEventos()) + '</div>';
+    var t = U.calTab === 'login' ? 'login' : U.calTab === 'tr' ? 'tr' : 'ev';
+    return '<div class="waltabs caltabs"><button data-act="caltab" data-k="ev" class="' + (t === 'ev' ? 'on' : '') + '">🎁 Eventos</button><button data-act="caltab" data-k="login" class="' + (t === 'login' ? 'on' : '') + '">🔥 Login diário</button><button data-act="caltab" data-k="tr" class="' + (t === 'tr' ? 'on' : '') + '">🏟️ Trilhos</button></div>' +
+      '<div class="calbody">' + (t === 'login' ? calLogin() : t === 'tr' ? calTrilhos() : calEventos()) + '</div>';
   }
   function calLoginVer() { // consulta o estado (não credita) quando se abre a aba com conta e loja ligadas
     var A = AUTH(); if (!LOJA || !shopRemote() || !A || !A.bonus || !A.bonus.login || OURO.busy || OURO.st) return;
@@ -12873,7 +12942,7 @@ var EMB = (function () {
   }
   function calRefresh() { var m = document.querySelector('.calm'); if (!m) return; var b = m.querySelector('.calw'); if (b) b.innerHTML = calBody(); }
   function openCal(tab) {
-    closeOv(); U.calTab = tab === 'login' ? 'login' : 'ev';
+    closeOv(); U.calTab = tab === 'login' ? 'login' : tab === 'tr' ? 'tr' : 'ev';
     document.body.insertAdjacentHTML('beforeend', '<div class="ov calov" data-act="closeov"><div class="modal calm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>🎁 Calendário de eventos</h2><div class="calw">' + calBody() + '</div></div></div>');
     if (U.calTab === 'login') calLoginVer();
   }
@@ -17545,7 +17614,8 @@ var EMB = (function () {
       case 'walitem': openShopItem(d.i); break;
       case 'bell': openBell(); break;
       case 'calev': openCal(); break;
-      case 'caltab': U.calTab = d.k === 'login' ? 'login' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
+      case 'trk': U.trK = d.k === 'g' || d.k === 'a' ? d.k : 'w'; calRefresh(); break;
+      case 'caltab': U.calTab = d.k === 'login' ? 'login' : d.k === 'tr' ? 'tr' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
       case 'clren': openClubName(); break;
@@ -20059,6 +20129,7 @@ var EMB = (function () {
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
+  { v: 351, n: [['🏟️', 'Trilhos no calendário', 'Os trilhos de vitórias, golos e assistências mudaram para o calendário de eventos (botão 🎁, aba Trilhos): um relvado em curva com os marcos e uma barra de progresso. Vês quando sobes e quando desces.']] },
   { v: 350, n: [['🏅', 'Trilhos de carreira', 'Há 3 trilhos novos (Treinador → Inventário): vitórias, golos e assistências. Sobem com o que a tua equipa faz e baixam com derrotas, golos e assistências sofridos. Cada degrau dá XP ou (os degraus 2 e 4) uma caixa de prémios, uma só vez.']] },
   { v: 349, n: [['🟢', 'Torneios online com logotipos', 'No Painel, os torneios online mostram os logotipos dos clubes. O fundo fica verde enquanto ainda estás em jogo e vermelho se já foste eliminado.']] },
   { v: 346, n: [['📡', 'Torneios online no Painel', 'Se estás inscrito na Taça diária ou no Campeonato paralelo, o Painel mostra o jogo de hoje, o último resultado e os próximos dias. Toca numa linha para abrir o torneio.']] },
