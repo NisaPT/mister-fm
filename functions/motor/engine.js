@@ -1590,7 +1590,7 @@ var G = (function () {
     if (red) lines.push({ k: 'red', txt: 'Multa por expulsão (' + red + ' × ' + moneyX(-R.red) + ')', amt: red * R.red });
     if (ga - gf >= 3) lines.push({ k: 'heavy', txt: 'Penalização dos patrocinadores pela goleada sofrida', amt: R.heavy });
     if (c.human >= 0 && !bonOff(f)) { // v357: bónus de prémios de jogo (contorno «Louros») e de vitória (selo «Campeão»); só os prémios, nunca multas
-      var pb = evBon(c), pz = 0; lines.forEach(function (l) { if (!l.inc && l.amt > 0 && { goal: 1, assist: 1, mvp: 1, clean: 1, win: 1, draw: 1 }[l.k]) pz += Math.round(l.amt * (pb.prize + (l.k === 'win' ? pb.win : 0))); });
+      var pb = evBon(c), pz = 0; lines.forEach(function (l) { if (!l.inc && l.amt > 0 && { goal: 1, assist: 1, mvp: 1, clean: 1, win: 1, draw: 1 }[l.k]) pz += Math.round(l.amt * Math.min(BON_CAP.rev / 100, pb.prize + (l.k === 'win' ? pb.win : 0))); });
       if (pz) lines.push({ k: 'cbon', txt: '🎖️ Bónus dos teus cosméticos (prémios do jogo)', amt: pz });
     }
     var total = lines.reduce(function (a, l) { return a + (l.inc ? 0 : l.amt); }, 0), inc = lines.reduce(function (a, l) { return a + (l.inc ? l.amt : 0); }, 0);
@@ -3789,7 +3789,7 @@ var G = (function () {
   var BON_FR = [{ k: 'd', v: BON_Q }, { k: 'm', v: BON_Q }, { k: 'a', v: BON_Q }, { k: 'all', v: BON_Q.map(function (x) { return x * 0.7; }) }, { k: 'tr', v: [2, 4, 6, 8, 10] }]; // molduras: Metal (defesas e GR), Neon (médios), Ouro (atacantes), Fogo (todos a 70%), Tecnologia (pontos de treino)
   var BON_SEL = { 'Selo «Inverno»': { k: 'merch', v: 2 }, 'Selo «Natal»': { k: 'merch', v: 3 }, 'Selo «Muralha»': { k: 'def', v: 2 }, 'Selo «Campeão»': { k: 'win', v: 3 }, 'Selo «Verão»': { k: 'gate', v: 2 }, 'Selo «Supertaça»': { k: 'att', v: 2 } };
   var BON_CAP = { z: 5, rev: 8, cost: 5 }; // tetos: +5% por zona da equipa, +8% em cada receita (bilheteira, merchandising), -5% nos custos
-  function bonOff(f) { return !!f && (f.comp === 'YT' || f.comp === 'TR' || !!f.tr); }
+  function bonOff(f) { return !!f && (f.comp === 'YT' || f.comp === 'TR' || f.comp === 'TOJ' || !!f.tr); }
   function bonPct(v) { return String(Math.round(v * 100) / 100).replace('.', ','); }
   function cxBon(x) { var g = Math.floor((parseInt(x.id.slice(1), 10) - 1) / 10), B = (x.t === 'sy' ? BON_SY : BON_FR)[g]; return { k: B.k, v: B.v[x.r] }; }
   function bonZone(slot) { return slot === 'GK' || slot === 'DL' || slot === 'DR' || slot === 'DC' ? 'd' : slot === 'AM' || slot === 'WL' || slot === 'WR' || slot === 'ST' ? 'a' : 'm'; }
