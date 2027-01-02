@@ -180,6 +180,7 @@
     tjvIniciar: function (o) { return fnCall('tjvIniciar', o || {}); }, // v207: Torneio Jovem ao vivo (o servidor joga; o telemóvel só decide)
     tjvJogar: function (o) { return fnCall('tjvJogar', o || {}); },
     tojEstado: function (esc) { return fnCall('tojEstado', { esc: esc }); }, // v242/v245: Torneios online (inscrição, espera, arranque e jogos no servidor)
+    tojRank: function (lista) { return fnCall('tojRank', { lista: lista }); }, // v345: rank de pontos dos torneios online (só leitura)
     tojInscrever: function (tipo, retrato) { return fnCall('tojInscrever', { tipo: tipo, retrato: retrato }); }, // v245: retrato da equipa do solo (só leitura)
     tojEquipa: function (tipo, retrato) { return fnCall('tojEquipa', { tipo: tipo, retrato: retrato }); },
     tojSair: function (tipo) { return fnCall('tojSair', { tipo: tipo }); },

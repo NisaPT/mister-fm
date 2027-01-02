@@ -7,6 +7,23 @@
         { "fieldPath": "de", "order": "ASCENDING" },
         { "fieldPath": "emMs", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "tjorank",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "vis", "order": "ASCENDING" },
+        { "fieldPath": "pts", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tjorank",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "vis", "order": "ASCENDING" },
+        { "fieldPath": "mes", "order": "ASCENDING" },
+        { "fieldPath": "ptsM", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
