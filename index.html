@@ -3128,13 +3128,13 @@ img.gi{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;mar
 .lgn.un { border-color: #6b5520; color: #e6cf8c; }
 .lgg { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .lgd { text-align: center; border-radius: 8px; background: #151c2a; border: 1px solid #263044; padding: 2px 0; min-width: 0; }
-.lgd i { display: block; font-style: normal; font-size: 10.5px; color: #8b97ad; line-height: 13px; }
+.lgd i { display: block; font-style: normal; font-size: 11px; color: #8b97ad; line-height: 13px; }
 .lgd b { display: block; font-size: 12px; line-height: 15px; } .lgd small { font-size: 11px; color: #8b97ad; }
 .lgd.big { border-color: rgba(240, 181, 43, .6); } .lgd.big small { color: #f0d98f; font-weight: 700; }
 .lgd.on { background: linear-gradient(180deg, #d9b865, #b8923a); border-color: #f0d98f; color: #1b1405; } .lgd.on i, .lgd.on small { color: #3a2a06; }
 .lgd.cur { box-shadow: 0 0 0 2px #f0d98f; }
 .lgr { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; }
-@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .lgg { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } .lgd i { font-size: 10px; } .lgr { font-size: 11px; } }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) { .lgg { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } .lgr { font-size: 11px; } }
 </style></head>
 <body><div id="app"></div><div id="rotov" role="alertdialog" aria-live="assertive"><div class="rot-i" aria-hidden="true">📱</div><b>Põe o telemóvel na horizontal</b><span>O Mister joga-se com o ecrã deitado.</span></div>
 <script>// Dados do mundo: clubes reais (época 2026/27), nomes fictícios para jogadores.
@@ -9921,7 +9921,7 @@ var EMB = (function () {
   return { N: SPEC.length, SPEC: SPEC, svg: svg };
 })();
 </script>
-<script>var APP_V='v343'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+<script>var APP_V='v344'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -12735,6 +12735,7 @@ var EMB = (function () {
   function loginPremio(d) { return d === 30 ? 21 : d % 7 === 0 ? 6 : 1; }
   function calLogin() {
     var r = OURO.st, ok = !!(LOJA && shopRemote() && r && r.estado !== 'sem-a'), seq = ok && r.seq ? r.seq : 0, hoje = ok && !!r.hoje;
+    if (!hoje && seq >= 30) seq = 0; // v344: ciclo de 30 dias já acabado: o próximo pagamento é o dia 1
     var nota = !LOJA ? '🔒 Disponível quando a loja abrir. Ainda não paga Ouro: estes serão os prémios.'
       : !shopRemote() ? '🔑 Entra com a conta Google (menu → Conta) para começares a receber o login diário.'
       : !r ? '⏳ A ver o teu login diário…'
