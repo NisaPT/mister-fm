@@ -1,4 +1,4 @@
-var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v364'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2918,7 +2918,7 @@ var APP_V='v362'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var pn = x.p - x.c, cl = pn > 0 ? '<b class="trcl">🎁 Tens ' + pn + (pn > 1 ? ' prémios' : ' prémio') + ' por receber: carrega no marco a brilhar.</b> ' : '';
     var nx = cl + (x.next != null ? 'Próximo marco: <b>' + x.next + '</b> (faltam ' + (x.next - x.v) + ') · prémio ' + (x.box ? '🎁 caixa de prémios' : '✨ XP de treinador') : (pn > 0 ? '🏆 Trilho completo.' : '🏆 Trilho completo. Todos os prémios já foram recebidos.'));
     return '<div class="trtabs">' + tabs + '</div>' + trSvg(x) +
-      '<p class="dim trn">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
+      '<p class="dim trnx">' + nx + (x.hi > x.v ? ' · melhor de sempre ' + x.hi : '') + '</p>' +
       '<p class="dim trn2">Sobe com ' + (k === 'w' ? 'vitórias (+3) e desce com derrotas (−1)' : k === 'g' ? 'golos marcados (+3) e desce com golos sofridos (−1)' : 'assistências da tua equipa (+3) e desce com as do adversário (−1)') + '. Só jogos oficiais contra o computador; nunca desce de 0. Cada marco alcançado fica a brilhar até carregares nele para receber o prémio (uma só vez): 🎁 caixa de prémios (máx. 6 no total), ✨ XP.</p>';
   }
   function calEventos() {
