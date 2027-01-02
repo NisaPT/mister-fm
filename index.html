@@ -15494,7 +15494,7 @@ var EMB = (function () {
     var nv = onlNovos(), nomes = { taca: ['🏆', 'Taça diária'], camp: ['🥇', 'Campeonato paralelo'] }, lis = [], hoje = 0, hojeT = '';
     ['taca', 'camp'].forEach(function (k) {
       var r = T[k]; if (!r || (r.estado !== 'espera' && r.estado !== 'a-decorrer' && !nv[k])) return;
-      var nm = nomes[k], eu = myClub().name, tb = r.tabela && r.tabela.filter(function (x) { return x.eu; })[0]; if (tb) eu = tb.nome;
+      var nm = nomes[k], eu = String(myClub().name).slice(0, 24), tb = r.tabela && r.tabela.filter(function (x) { return x.eu; })[0]; if (tb) eu = tb.nome;
       var ln = [], lug = '', pill = nv[k] ? '🆕 ' + ONL_MOT[nv[k]][1] : '';
       if (r.estado === 'espera') ln.push('✅ Inscrito · arranca às <b>' + onlHora(r.arrancaEm) + '</b> (daqui a ' + onlRest(r.arrancaEm) + ') · ' + r.reais + ' de ' + r.n + ' reais');
       else {
@@ -15507,7 +15507,7 @@ var EMB = (function () {
           for (var i = ja + 1; i < r.sorteio.length && nx.length < 2; i++) r.sorteio[i].forEach(function (j) { if (j.meu) nx.push(onlDiaRot(r.primeiraEm + i * 86400000).replace(/ \d\d:\d\d$/, '').replace('Amanhã', 'Amn.') + ' ' + esc(j.c === eu ? j.f : j.c)); });
           if (nx.length) ln.push('📅 Depois: ' + nx.join(' · '));
         }
-        if (r.tabela && tb) lug = ' <span class="chip">' + (r.tabela.indexOf(tb) + 1) + '.º · ' + tb.pts + ' pts</span>'; else if (!r.fim && !r.eliminado) ln.push('Ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas);
+        if (r.tabela && tb) lug = ' <span class="chip">' + (r.tabela.indexOf(tb) + 1) + '.º · ' + tb.pts + ' pts</span>'; else if (!r.fim && !r.eliminado && r.rondas > 0 && r.ronda >= 0) ln.push('Ronda <b>' + Math.min(r.ronda + 1, r.rondas) + '</b> de ' + r.rondas);
       }
       lis.push(nxLi(nm[0], '<b>' + nm[1] + '</b>' + lug + (pill ? ' <span class="chip win">' + pill + '</span>' : '') + ln.map(function (x) { return '<small>' + x + '</small>'; }).join(''), { act: ' data-act="onlgo" data-k="' + k + '"', r: 'Ver', cls: 'wrap' + (nv[k] ? ' hot' : '') }));
     });
