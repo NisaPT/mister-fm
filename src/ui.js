@@ -1,4 +1,4 @@
-var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
+var APP_V='v368'; // versão: muda aqui, em sw.js (V) e nas NOTAS
 // ===================== INTERFACE =====================
 (function () {
   'use strict';
@@ -2770,10 +2770,13 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<span class="mc-p' + (poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + price + '</b><em>moedas</em></span></button>';
   }
   var MEDAL_O = {
+    R: { n: 'Medalha Rara', cls: 'mR', mm: 'medalr', from: 0, to: 1, none: 'Sem jogadores Comuns', pts: 100, ic: 'rara' },
+    E: { n: 'Medalha Épica', cls: 'mEp', mm: 'medale', from: 1, to: 2, none: 'Sem jogadores Raros', pts: 200, ic: 'epica' },
     L: { n: 'Medalha Lendária', cls: 'mL', mm: 'medal', from: 2, to: 3, none: 'Sem jogadores Épicos' },
     M: { n: 'Medalha Mítica', cls: 'mM', mm: 'medalm', from: 3, to: 4, none: 'Sem Lendários com qualidade máxima' }
   };
-  function medalImg(kind) { return kind === 'M' ? MEDAL_IMG_M : MEDAL_IMG; }
+  function medalImg(kind) { var o = MEDAL_O[kind]; return o && o.ic ? '<img class="medal-img" alt="" src="medalhas/' + o.ic + '.webp">' : kind === 'M' ? MEDAL_IMG_M : MEDAL_IMG; } // v367: Rara e Épica em medalhas/*.webp
+  var MEDAL_RAR = { R: 1, E: 2, L: 3, M: 4 }; // raridade a que chega cada medalha (para a animação de prémios)
   // v299: cartão do símbolo do clube na Loja de moedas (mostra o símbolo atual; abre o editor)
   function embCard(h) {
     var n = G.mmOf(h), price = G.MM.emb, poor = n < price, c = myClub();
@@ -2784,11 +2787,11 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
   // v333: a Loja da Carteira em quadradinhos (como o Inventário): tocar num quadrado abre o detalhe com descrição, preço e comprar
   function shopItems(h) {
     var n = G.mmOf(h), out = [];
-    ['L', 'M'].forEach(function (k) {
-      var o = MEDAL_O[k], used = G.medalEpoca(h, k), L = G.medalList(S().turn, k), price = G.MM[o.mm];
-      out.push({ id: 'med' + k, n: o.n, img: medalImg(k), cls: o.cls, price: price, from: o.from, to: o.to,
-        d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. 1 por época e por clube. Não se vende nem se troca.',
-        off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price, btn: 'Escolher jogador' });
+    ['R', 'E', 'L', 'M'].forEach(function (k) {
+      var o = MEDAL_O[k], used = G.medalEpoca(h, k), L = G.medalList(S().turn, k), price = G.MM[o.mm], ptsOk = !!o.pts && L.some(function (p) { return (p.ypt || 0) >= o.pts; });
+      out.push({ id: 'med' + k, n: o.n, img: medalImg(k), cls: o.cls, price: price, from: o.from, to: o.to, pts: o.pts,
+        d: 'Passa um jogador ' + G.RAR[o.from].n + (k === 'M' ? ' com a qualidade máxima' : '') + ' a ' + G.RAR[o.to].n + '. ' + (o.pts ? 'Paga-se com ' + price + ' moedas ou com ' + o.pts + ' pontos de treino do próprio jogador. Serve também jovens da academia com a raridade descoberta. ' : '') + '1 por época e por clube. Não se vende nem se troca.',
+        off: used ? 'Já usada nesta época' : !L.length ? o.none : '', act: 'medalbuy', k: k, poor: n < price && !ptsOk, btn: 'Escolher jogador' });
     });
     var c = myClub();
     out.push({ id: 'emb', n: 'Símbolo do clube', img: '<span class="mc-ic">' + crest(c, 46) + '</span>', cls: 'mE', price: G.MM.emb,
@@ -2796,7 +2799,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     return out;
   }
   function shopTile(it) {
-    return '<button class="shop-it sqt ' + it.cls + (it.off || it.poor ? ' dis' : '') + '" data-act="walitem" data-i="' + it.id + '"><span class="sq-im">' + it.img + '</span><b class="sq-n">' + it.n + '</b><span class="sq-p' + (it.poor ? ' poor' : '') + '">' + GCOIN + it.price + '</span></button>';
+    return '<button class="shop-it sqt ' + it.cls + (it.off || it.poor ? ' dis' : '') + '" data-act="walitem" data-i="' + it.id + '"><span class="sq-im">' + it.img + '</span><b class="sq-n">' + it.n + '</b><span class="sq-p' + (it.poor ? ' poor' : '') + '">' + GCOIN + it.price + (it.pts ? '<small> ou ' + it.pts + ' pts</small>' : '') + '</span></button>';
   }
   function openShopItem(id) {
     var h = H(), it = shopItems(h).filter(function (x) { return x.id === id; })[0]; if (!it) return;
@@ -2804,7 +2807,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     closeOv();
     document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal shopd" data-stop="1"><button class="x sm" data-act="closeov">✕</button>' +
       '<div class="medc ' + it.cls + '">' + it.img + '<span class="mc-b"><b class="mc-n">' + it.n + '</b>' + (it.from != null ? '<span class="mc-up">' + rarChip(it.from) + '<i>→</i>' + rarChip(it.to) + '</span>' : '') + '<small>' + it.d + '</small>' + st + '</span>' +
-      '<span class="mc-p' + (it.poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + it.price + '</b><em>moedas</em></span></div>' +
+      '<span class="mc-p' + (it.poor ? ' poor' : '') + '"><small>Preço</small><b>' + GCOIN + it.price + '</b><em>moedas' + (it.pts ? ' ou ' + it.pts + ' pts' : '') + '</em></span></div>' +
       '<p class="dim">Tens <b>' + n + '</b> moedas Mister.</p>' +
       '<div class="row"><button data-act="wallet">‹ Loja</button><span class="grow"></span><button class="pri" data-act="' + it.act + '"' + (it.k ? ' data-k="' + it.k + '"' : '') + (it.off || it.poor ? ' disabled' : '') + '>' + it.btn + '</button></div></div></div>');
   }
@@ -2818,6 +2821,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       start: ['Começas com estas moedas', ''], win: ['Cada vitória (campeonato ou taça)', ''], title: ['Cada título no fim da época', 'Liga, taça nacional ou provas europeias.'],
       vault: ['Prémio raro do cofre de evento', 'No máximo 1 prémio destes por mês. Os cofres são grátis.'],
       player: ['Mudar o nome de um jogador', ''], club: ['Mudar o nome do clube', 'A 1.ª vez é grátis.'], pos: ['Mudar a posição de um jogador', 'Para uma posição vizinha.'],
+      medalr: ['Medalha Rara (Comum → Raro)', 'Ou 100 pontos de treino do jogador. 1 por época e por clube. Não se vende nem se troca.'], medale: ['Medalha Épica (Raro → Épico)', 'Ou 200 pontos de treino do jogador. 1 por época e por clube. Não se vende nem se troca.'],
       medal: ['Medalha Lendária (Épico → Lendário)', '1 por época e por clube. Não se vende nem se troca.'], medalm: ['Medalha Mítica (Lendário máximo → Mítico)', '1 por época e por clube. Não se vende nem se troca.'],
       emb: ['Mudar o símbolo do clube', '80 escudos e 3 cores.'], cut: ['Baixar 10% ao salário de um jogador', '1 vez por contrato, no máximo 3 por época.']
     };
@@ -2832,22 +2836,50 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<details class="mo-full"><summary>Ver regras completas</summary><b>Como ganhar</b><ul>' + G.mmUsosHtml('in') + '</ul><b>Como gastar</b><ul>' + G.mmUsosHtml('out') + '</ul></details></div></div>';
   }
   function medalPick(kind) {
-    kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm];
+    kind = kind || 'L'; var h = H(), O = MEDAL_O[kind], L = G.medalList(S().turn, kind), price = G.MM[O.mm], n = G.mmOf(h);
     if (S().mundo || S().online) return toast('As medalhas não estão disponíveis no Modo Online.', true);
     if (G.medalEpoca(h, kind)) return toast('Já usaste a ' + O.n + ' nesta época.', true);
-    if (G.mmOf(h) < price) return toast('Precisas de ' + price + ' moedas Mister (tens ' + G.mmOf(h) + ').', true);
+    if (n < price && !(O.pts && L.some(function (p) { return (p.ypt || 0) >= O.pts; }))) return toast(O.pts ? 'Precisas de ' + price + ' moedas Mister (tens ' + n + ') ou de um jogador com ' + O.pts + ' pontos de treino.' : 'Precisas de ' + price + ' moedas Mister (tens ' + n + ').', true);
     closeOv();
-    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + medalImg(kind) + ' ' + O.n + '</h2><p>Escolhe um jogador <b>' + G.RAR[O.from].n + '</b>' + (kind === 'M' ? ' com a qualidade máxima' : '') + ' para passar a <b>' + G.RAR[O.to].n + '</b>. Custa <b>' + price + ' moedas Mister</b> e não se desfaz.</p>' + (L.length
-      ? '<div class="invb">' + L.map(function (p) { return '<button class="todo2" data-act="medalgo" data-k="' + kind + '" data-p="' + p.id + '"><span class="grow"><b>' + esc(G.pname(p)) + '</b> <span class="dim">' + G.POS_PT[p.pos] + ' · ' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + '</span></span><span class="dim">›</span></button>'; }).join('') + '</div>'
-      : '<p class="dim">' + (kind === 'M' ? 'Não tens nenhum Lendário com a qualidade máxima no plantel principal.' : 'Não tens nenhum jogador Épico no plantel principal.') + '</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal invm" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + medalImg(kind) + ' ' + O.n + '</h2><p>Escolhe um jogador <b>' + G.RAR[O.from].n + '</b>' + (kind === 'M' ? ' com a qualidade máxima' : '') + ' para passar a <b>' + G.RAR[O.to].n + '</b>. ' + (O.pts ? 'Custa <b>' + price + ' moedas Mister</b> ou <b>' + O.pts + ' pontos de treino</b> do jogador' : 'Custa <b>' + price + ' moedas Mister</b>') + ' e não se desfaz.</p>' + (L.length
+      ? '<div class="invb">' + L.map(function (p) { return '<button class="todo2" data-act="medalgo" data-k="' + kind + '" data-p="' + p.id + '"><span class="grow"><b>' + esc(G.pname(p)) + '</b> <span class="dim">' + G.POS_PT[p.pos] + ' · ' + p.age + ' anos · qualidade ' + Math.round(p.ca / 2) + (p.yth ? ' · academia' : '') + (O.pts ? ' · ' + Math.floor(p.ypt || 0) + ' pts' : '') + '</span></span><span class="dim">›</span></button>'; }).join('') + '</div>'
+      : '<p class="dim">' + (kind === 'M' ? 'Não tens nenhum Lendário com a qualidade máxima no plantel principal.' : O.pts ? 'Não tens nenhum jogador ' + G.RAR[O.from].n + ' (com a raridade descoberta) no plantel nem na academia.' : 'Não tens nenhum jogador Épico no plantel principal.') + '</p>') + '<div class="row"><span class="grow"></span><button data-act="closeov">' + (L.length ? 'Agora não' : 'Fechar') + '</button></div></div></div>');
+  }
+  // v367: animação de prémios ao comprar na Loja (medalhas e símbolo do clube)
+  function shopFx(titulo, sub, nome, imgSrc, ic, rar, onend, hero) {
+    if (typeof PremioFx === 'undefined') return onend && onend();
+    PremioFx.show({ kind: 'premio', titulo: titulo, sub: sub, itens: [{ img: imgSrc || '', ic: ic, nome: nome, rar: rar | 0 }], heroImg: hero || '', onend: onend });
+  }
+  function medalFx(kind, r, onend) {
+    var O = MEDAL_O[kind], p = S().players[r.pid], src = O.ic ? 'medalhas/' + O.ic + '.webp' : kind === 'M' ? 'medalhas/mitica.png' : 'medalhas/lendaria.png';
+    shopFx(O.n + ' usada!', G.fullName(p), G.RAR[O.from].n + ' → ' + G.RAR[O.to].n, src, '', MEDAL_RAR[kind], onend, src);
+  }
+  function medalDone(kind, r, pid) { // depois de usar: guarda, animação e volta à ficha do jogador
+    rwSave(); autosaveSoon();
+    medalFx(kind, r, function () { render(); openPlayer(pid); });
   }
   function medalGo(pid, kind) {
-    kind = kind || 'L'; var hi = S().turn, c = G.medalCheck(hi, pid, kind); if (!c.ok) return toast(c.txt, true);
-    var p = S().players[pid], O = MEDAL_O[kind];
+    kind = kind || 'L'; var hi = S().turn, h = H(), O = MEDAL_O[kind], p = S().players[pid];
+    if (O.pts) { // Rara e Épica: escolher como pagar (moedas ou pontos do jogador)
+      var cm = G.medalCheck(hi, pid, kind, 'mm'), cp = G.medalCheck(hi, pid, kind, 'pts');
+      if (!cm.ok && !cp.ok) return toast(!(/^Precisas de/.test(cm.txt) && /pontos de treino/.test(cp.txt)) ? cm.txt : 'Não chega: precisas de ' + G.MM[O.mm] + ' moedas (tens ' + G.mmOf(h) + ') ou de ' + O.pts + ' pontos de treino (ele tem ' + Math.floor(p.ypt || 0) + ').', true);
+      closeOv();
+      document.body.insertAdjacentHTML('beforeend', '<div class="ov" data-act="closeov"><div class="modal medpay" data-stop="1"><button class="x sm" data-act="closeov">✕</button><h2>' + medalImg(kind) + ' ' + O.n + '</h2>' +
+        '<p>Passar <b>' + esc(G.fullName(p)) + '</b> de ' + G.RAR[O.from].n + ' a <b>' + G.RAR[O.to].n + '</b>? Não se desfaz. Só podes usar 1 ' + O.n + ' por época (no clube todo). Como queres pagar?</p>' +
+        '<div class="medpays"><button class="pri" data-act="medalpay" data-k="' + kind + '" data-p="' + pid + '" data-pay="mm"' + (cm.ok ? '' : ' disabled') + '>' + GCOIN + G.MM[O.mm] + ' moedas<small>tens ' + G.mmOf(h) + '</small></button>' +
+        '<button class="pri" data-act="medalpay" data-k="' + kind + '" data-p="' + pid + '" data-pay="pts"' + (cp.ok ? '' : ' disabled') + '>🏋️ ' + O.pts + ' pontos do jogador<small>' + esc(G.pname(p)) + ' tem ' + Math.floor(p.ypt || 0) + ' pts</small></button></div>' +
+        '<div class="row"><span class="grow"></span><button data-act="closeov">Cancelar</button></div></div></div>');
+      return;
+    }
+    var c = G.medalCheck(hi, pid, kind); if (!c.ok) return toast(c.txt, true);
     ask('Usar a ' + O.n + ' em <b>' + esc(G.fullName(p)) + '</b>? Passa a ' + G.RAR[O.to].n + ' e custa <b>' + G.MM[O.mm] + ' moedas Mister</b>. Só podes usar 1 por época.', 'Usar medalha', function () {
-      var r = G.medalUse(hi, pid, kind); toast(r.txt, !r.ok);
-      if (r.ok) { closeOv(); rwSave(); render(); openPlayer(pid); }
+      var r = G.medalUse(hi, pid, kind); if (!r.ok) return toast(r.txt, true);
+      closeOv(); medalDone(kind, r, pid);
     });
+  }
+  function medalPay(pid, kind, pay) {
+    var r = G.medalUse(S().turn, pid, kind, pay); if (!r.ok) return toast(r.txt, true);
+    closeOv(); medalDone(kind, r, pid);
   }
   // v325: sino de tarefas no topo: o mesmo conteúdo do cartão «Para fazer» do Painel; tocar numa linha vai direto ao assunto
   function bellBtn() {
@@ -4174,6 +4206,13 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
     var cv = document.querySelector('.pc3 canvas.trcv'); if (!cv || +cv.dataset.p !== p.id) return;
     figLoad().then(function () { var cv2 = document.querySelector('.pc3 canvas.trcv'); if (!cv2 || +cv2.dataset.p !== p.id) return; cv2.width = FIG.W; cv2.height = FIG.H; var x = cv2.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(figBuild(figOpts(p)), 0, 0); cv2.classList.add('on'); }, function () { cv.remove(); });
   }
+  // v367: botão da Medalha Rara/Épica na aba Treino quando o jogador está no teto da raridade
+  function medTrain(p, can, atP) {
+    var r = G.rarOf(p), k = r === 0 ? 'R' : r === 1 ? 'E' : ''; if (!can || !atP || !k || rarI(p) < 0) return '';
+    var h = H(), O = MEDAL_O[k], used = G.medalEpoca(h, k), pts = Math.floor(p.ypt || 0);
+    return '<div class="trmed"><span class="trmi">' + medalImg(k) + '</span><div class="trmt"><b>' + O.n + '</b><small>Chegou ao máximo de ' + G.RAR[r].n + '. Sobe a ' + G.RAR[O.to].n + ' por ' + G.MM[O.mm] + ' moedas ou ' + O.pts + ' pts (tem ' + pts + ' pts).' + (used ? ' Já usada nesta época.' : '') + '</small></div>' +
+      '<button class="trb" data-act="medalgo" data-k="' + k + '" data-p="' + p.id + '"' + (used ? ' disabled' : '') + '><b>🏅 Usar</b><small>' + O.n + '</small></button></div>';
+  }
   function trainSection(p, mine) {
     var c = myClub(), shy = !!(p.pros && p.club < 0), can = mine && !shy && G.canTrain(p, c.id), at = G.attrs(p), labels = p.pos === 'GK' ? G.ATTR_GK : G.ATTR_OUT, pts = Math.floor(p.ypt || 0), o = figOpts(p);
     var cap = G.rarCap(p), r = G.rarOf(p), known = rarI(p) >= 0, atQ = p.ca >= Math.min(p.pa, cap, G.escCap(p)), atP = p.pa >= cap, qv = Math.round(p.ca / 2), pv = Math.round(p.pa / 2), cv = Math.round(cap / 2), pc = function (v) { return Math.max(0, Math.min(100, v)) + '%'; };
@@ -4190,6 +4229,7 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       '<div class="trhd"><h3>🏋️ Treino</h3><div class="trpts" title="Pontos de evolução deste jogador">Pontos <b>' + pts + '</b></div></div>' +
       card('💪', 'Qualidade', qv, ' / ' + (atQ ? qv : Math.min(pv, known ? cv : pv)), qBar, 'O treino intensivo sobe a qualidade, até ao potencial (' + pv + ').', 'q', '+1,5', cq, !can || atQ || pts < cq, tq, can && !atQ && pts >= cq) +
       card('🚀', 'Potencial', pv, known ? ' / ' + cv : '', pBar, yng ? 'Abre espaço para a qualidade crescer mais' + (known ? ' (teto ' + G.RAR[r].n + ' ' + cv + ').' : '.') : 'Só até aos 23 anos.', 'p', '+2,5', cp, !can || atP || !yng || pts < cp, tp, can && !atP && yng && pts >= cp) +
+      medTrain(p, can, atP) +
       '<div class="trat"><h4>Atributos</h4>' + bonLegend(p) + '<div class="trag">' + (shy ? '<p class="dim">Escondidos até contratares o jovem.</p>' : labels.map(function (l, i) { return attrBar(l, at[i], bonF(p)); }).join('')) + '</div></div>' +
       '</div><div class="trr"><div class="trglow"></div><div class="trfw"><canvas class="trcv" data-p="' + p.id + '" width="613" height="805" role="img" aria-label="Figura de ' + esc(G.fullName(p)) + '"></canvas></div>' +
       '<div class="trtag"><span>Treinos feitos <b>' + (p.ytr || 0) + '</b></span><span>Cada treino custa mais 20%</span></div></div></section>';
@@ -7801,11 +7841,12 @@ var APP_V='v367'; // versão: muda aqui, em sw.js (V) e nas NOTAS
       case 'caltab': U.calTab = d.k === 'login' ? 'login' : d.k === 'tr' ? 'tr' : 'ev'; calRefresh(); if (U.calTab === 'login') calLoginVer(); break; // v343
       case 'medalbuy': medalPick(d.k); break;
       case 'medalgo': medalGo(+d.p, d.k); break;
+      case 'medalpay': medalPay(+d.p, d.k, d.pay); break;
       case 'clren': openClubName(); break;
       case 'emblem': openEmblem(); break;
       case 'embpick': U.emd.s = +d.i; document.querySelectorAll('#emg .emb-i').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === U.emd.s); }); embRefresh(); break;
       case 'embcol': U.emd[d.k] = d.v; embRefresh(); break;
-      case 'embsave': (function () { var r = G.clubEmblem(S().turn, U.emd); if (!r.ok) { $('#emerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast(r.txt); })(); break;
+      case 'embsave': (function () { var r = G.clubEmblem(S().turn, U.emd); if (!r.ok) { $('#emerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast(r.txt); shopFx('Símbolo novo!', 'O clube tem um novo símbolo', 'Símbolo do clube', '', '🛡️', 2); })(); break;
       case 'clrensave': (function () { var r = G.clubRename(S().turn, $('#clnm').value); if (!r.ok) { $('#clerr').textContent = r.txt; return; } closeOv(); autosaveSoon(); render(); toast('O clube passou a chamar-se ' + myClub().name + '.'); })(); break;
       case 'agelater': U.agSkip = U.agSkip || {}; U.agSkip[+d.p] = 1; closeOv(); gotoTab('squad'); toast('Faz espaço no plantel principal (máx. 30) ou dispensa o júnior. Ao voltares à Academia, a decisão reaparece.', true); break;
       case 'agedis': (function () { var pp = S().players[+d.p]; if (!pp) return; ask('Dispensar ' + esc(G.fullName(pp)) + ' (' + pp.age + ' anos)? Indemnização de ' + money(G.releaseComp(pp)) + '. Fica livre no mercado.', 'Dispensar', function () { toast(G.releaseYouth(+d.p)); closeOv(); render(); }); })(); break;

@@ -14,6 +14,9 @@ fs.readdirSync(path.join(root, 'golo')).filter((f) => /\.webp$/.test(f)).forEach
 // v317: cosméticos dos cofres (contornos de símbolo e molduras de jogador) em cosmeticos/*.webp
 fs.mkdirSync(path.join(www, 'cosmeticos'), { recursive: true });
 fs.readdirSync(path.join(root, 'cosmeticos')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'cosmeticos', f), path.join(www, 'cosmeticos', f)));
+// v367: medalhas em medalhas/*.webp e .png (Rara, Épica, Lendária, Mítica)
+fs.mkdirSync(path.join(www, 'medalhas'), { recursive: true });
+fs.readdirSync(path.join(root, 'medalhas')).filter((f) => /\.(webp|png)$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'medalhas', f), path.join(www, 'medalhas', f)));
 // v360: Bolas do tempo em bolas/*.webp
 fs.mkdirSync(path.join(www, 'bolas'), { recursive: true });
 fs.readdirSync(path.join(root, 'bolas')).filter((f) => /\.webp$/.test(f)).forEach((f) => fs.copyFileSync(path.join(root, 'bolas', f), path.join(www, 'bolas', f)));

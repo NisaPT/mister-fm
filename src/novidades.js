@@ -5,7 +5,8 @@
    Correções que ninguém nota ou mudanças só técnicas: não precisam de entrada (a versão fica sem popup).
    Mais de uma versão por atualizar junta-se num só popup. Quem começa um jogo novo não vê o histórico. */
 window.MISTER_NEWS = [
-  { v: 367, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
+  { v: 368, n: [['🎁', 'Nova aba Bónus na ficha', 'Na ficha do jogador há agora a aba «Bónus»: vês o contorno, o selo, a moldura e os talentos, o que cada um dá e quanto tempo falta para acabar.']] },
+  { v: 367, n: [['🏅', 'Medalhas Rara e Épica', 'Na Loja há duas medalhas novas: a Rara (Comum → Raro) e a Épica (Raro → Épico). Pagas com moedas (75 ou 100) ou com os pontos de treino parados do próprio jogador (100 ou 200). Também servem jovens da academia. 1 de cada por época.'], ['✨', 'Animação nas compras', 'Ao usar uma medalha ou mudar o símbolo do clube passa a haver a animação de prémios.']] },
   { v: 366, n: [['🖼️', 'Bónus visível na ficha', 'Na ficha do jogador vês agora se ele tem moldura ou outros bónus ativos. Nos atributos, a parte que vem da moldura aparece a azul-claro no fim da barra, e há um resumo do bónus na aba Perfil.']] },
   { v: 365, n: [['⏳', 'Molduras com duração', 'Os contornos e molduras duram 12 meses de jogo. Quando acabam ficam adormecidos na coleção e uma Bola do tempo acorda-os.'], ['🏆', 'Cofre dos torneios online', 'O 1.º e o 2.º lugar ganham dinheiro, moedas Mister e uma Bola do tempo (cobre, bronze, prata, ouro ou diamante).']] },
   { v: 362, n: [['✔', 'Trilhos: recebido ou por receber', 'Nos Trilhos, o marco por receber diz «🎁 RECEBER» e brilha; o que já recebeste diz «✔ RECEBIDO» com um visto verde. Se carregares num marco já recebido ou ainda por alcançar, aparece uma mensagem a explicar.']] },
