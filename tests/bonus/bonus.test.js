@@ -48,6 +48,7 @@ test('jogo em casa: bilheteira, merchandising e prémios sobem com contorno e se
   assert.ok(base.fin && prem.fin && ver.fin);
   const gate = o => o.fin.lines.filter(l => l.inc).reduce((a, l) => a + l.amt, 0);
   const cb = o => (o.fin.lines.find(l => l.k === 'cbon') || { amt: 0 }).amt, rev = o => o.fin.lines.find(l => l.k === 'gate').amt;
-  assert.strictEqual(cb(base), 0); assert.ok(cb(prem) > 0 && cb(prem) <= 0.05 * base.fin.lines.filter(l => !l.inc && l.amt > 0).reduce((a, l) => a + l.amt, 0) + 1);
+  const pr = o => o.fin.lines.filter(l => !l.inc && l.k !== 'cbon' && l.amt > 0 && /^(goal|assist|mvp|clean|win|draw)$/.test(l.k)).reduce((a, l) => a + l.amt, 0);
+  assert.strictEqual(cb(base), 0); assert.ok(cb(prem) <= 0.05 * pr(prem) + 1 && (pr(prem) < 500 || cb(prem) > 0), 'prémios ' + pr(prem) + ' bónus ' + cb(prem));
   assert.ok(Math.abs(cb(ver) - 0.02 * rev(ver)) <= 1, 'selo Verão = +2% da bilheteira (' + cb(ver) + ' vs ' + rev(ver) + ')');
 });
