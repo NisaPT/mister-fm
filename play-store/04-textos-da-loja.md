@@ -28,7 +28,7 @@ O QUE PODES FAZER
 JOGA COMO QUISERES
 • Sozinho, ou com 1 a 4 treinadores, no mesmo ecrã ou online com amigos através de um código de sala.
 • Entra com a tua conta Google (opcional) para gravar os jogos na nuvem e continuares no telemóvel, no tablet ou no computador.
-• Funciona no telemóvel na vertical e na horizontal. Os jogos individuais funcionam sem ligação à internet; o jogo online e a gravação na nuvem precisam de ligação.
+• Feito para o ecrã na horizontal, no telemóvel, tablet e computador. Os jogos individuais funcionam sem ligação à internet; o jogo online e a gravação na nuvem precisam de ligação.
 • Gratuito, sem anúncios e sem compras na app.
 
 O Mister é um jogo independente, sem ligação oficial a clubes, ligas ou federações.
@@ -59,7 +59,7 @@ WHAT YOU CAN DO
 PLAY YOUR WAY
 • Solo, or with 1 to 4 managers on the same screen or online with friends using a room code.
 • Sign in with your Google account (optional) to save your games in the cloud and continue on phone, tablet or computer.
-• Works in portrait and landscape. Single-player games work offline; online play and cloud saves need a connection.
+• Built for landscape screens on phone, tablet and computer. Single-player games work offline; online play and cloud saves need a connection.
 • Free, with no ads and no in-app purchases.
 
 Mister is an independent game with no official connection to any club, league or federation.
