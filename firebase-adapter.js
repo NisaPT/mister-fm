@@ -69,6 +69,16 @@
         return db.collection('erros').doc(u.uid + '_' + dia + '_' + n).set(x).then(function () { return true; }, function () { return false; });
       } catch (e) { return Promise.resolve(false); }
     },
+    // v376: relato do jogador (bug ou sugestão), coleção «feedback»; 1 documento por relato, no máximo 3 por conta e dia (o id leva o número). Devolve uma promessa com true/false.
+    logFeedback: function (o, n) {
+      try {
+        var u = auth.currentUser; if (!u || u.isAnonymous || !db) return Promise.resolve(false);
+        var d = new Date(), dia = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+        var x = { dia: dia, n: n, k: o.k, m: o.m, t: firebase.firestore.FieldValue.serverTimestamp() };
+        ['v', 'e', 'w'].forEach(function (k) { if (o[k]) x[k] = o[k]; });
+        return db.collection('feedback').doc(u.uid + '_' + dia + '_' + n).set(x).then(function () { return true; }, function () { return false; });
+      } catch (e) { return Promise.resolve(false); }
+    },
     // Google: se havia sessão anónima (jogadores antigos), liga-a à conta Google para não perder os jogos na nuvem
     login: function () {
       var u = auth.currentUser;

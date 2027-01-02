@@ -1,4 +1,4 @@
-// v375: nomes de treinador sem < ou > (servidor). Correr: node --test tests/torneio/nome-limpo.test.js
+// v377: nomes de treinador sem < ou > (servidor). Correr: node --test tests/torneio/nome-limpo.test.js
 const test = require('node:test'), assert = require('node:assert');
 const { temMarcas } = require('../../functions/nome-limpo.js');
 test('rejeita < e >', () => ['<svg onload=x>', 'a<b', 'a>b', '<b>x</b>'].forEach((n) => assert.equal(temMarcas(n), true, n)));

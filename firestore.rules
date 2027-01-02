@@ -79,6 +79,25 @@ service cloud.firestore {
       allow create: if signedIn() && erroOk(id);
     }
 
+    // v376: relatos dos jogadores (Opções → «Reportar um bug» / «Sugerir uma melhoria»). Só se cria (o Nelson lê na consola Firebase).
+    // Limite por conta e por dia (UTC): o id é «{uid}_{AAAAMMDD}_{n}» com n de 0 a 2, por isso no máximo 3 por conta e dia (um id existente não se reescreve).
+    // Campos: k tipo (bug | sugestao), m texto (5 a 500), v versão, e ecrã, w janela (só se o jogador deixar «anexar»), t hora do servidor. Sem nome nem email: o uid está no id.
+    function fbOk(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['dia', 'n', 'k', 'm', 'v', 'e', 'w', 't'])
+        && d.keys().hasAll(['dia', 'n', 'k', 'm', 't'])
+        && d.dia is int && d.dia == erroDia() && d.n is int && d.n >= 0 && d.n <= 2
+        && id == request.auth.uid + '_' + string(d.dia) + '_' + string(d.n)
+        && d.t == request.time
+        && d.k in ['bug', 'sugestao']
+        && d.m is string && d.m.size() >= 5 && d.m.size() <= 500
+        && erroTxt(d, 'v', 12) && erroTxt(d, 'e', 20) && erroTxt(d, 'w', 12);
+    }
+    match /feedback/{id} {
+      allow read, update, delete: if false;
+      allow create: if signedIn() && fbOk(id);
+    }
+
     // Salas online. Cada sala guarda em "uids" quem pode escrever nela. Ler continua a precisar do código (6 letras nas salas novas; 5 nas antigas); listar é proibido.
     // Salas criadas antes desta versão não têm "uids": ficam como estavam até acabarem.
     function room(code) { return get(/databases/$(database)/documents/rooms/$(code)).data; }

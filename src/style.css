@@ -3340,3 +3340,6 @@ select { appearance: none; -webkit-appearance: none; background-color: #0b0f17; 
 .calg .cd { min-width: 0; overflow: hidden; } .cdm { max-width: 100%; box-sizing: border-box; overflow: hidden; } .cdm em { flex: none; }
 @container calmo (min-width: 840px) { .cdm .cdo { display: block; } }
 .trcm small.why { display: block; }
+/* v376: formulário de bugs e sugestões */
+.fbm textarea { font-family: inherit; font-size: 14px; }
+.fbm .row button { min-height: 36px; }
