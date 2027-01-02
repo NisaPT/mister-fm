@@ -88,6 +88,8 @@ async function apagarTudo(db, uid, salasConhecidas) {
   await db.recursiveDelete(db.doc('wallets/' + uid));
   // 3a. registo de erros do jogo (v370): os ids são «{uid}_{dia}_{n}»
   try { const er = await db.collection('erros').where(require('firebase-admin/firestore').FieldPath.documentId(), '>=', uid + '_').where(require('firebase-admin/firestore').FieldPath.documentId(), '<', uid + '`').get(); await Promise.all(er.docs.map((d) => d.ref.delete())); } catch (e) { console.warn('erros da conta', String(e && e.message || e)); }
+  // 3a2. relatos de bugs e sugestões (v372): mesmos ids «{uid}_{dia}_{n}»
+  try { const fb = await db.collection('feedback').where(require('firebase-admin/firestore').FieldPath.documentId(), '>=', uid + '_').where(require('firebase-admin/firestore').FieldPath.documentId(), '<', uid + '`').get(); await Promise.all(fb.docs.map((d) => d.ref.delete())); } catch (e) { console.warn('feedback da conta', String(e && e.message || e)); }
   // 3b. estado do bónus de boas-vindas (o aparelho só guarda o hash da conta, para o limite de 2 contas por instalação continuar a valer)
   await db.doc('bonus/' + uid).delete().catch(() => {}); await db.doc('bonus_revisao/' + uid).delete().catch(() => {});
   // 4. a conta de acesso
