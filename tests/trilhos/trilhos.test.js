@@ -52,3 +52,9 @@ test('contra outro treinador não conta', () => {
   const f = { h: S.clubs[a.club].id, a: b.id, comp: 'L', hg: 3, ag: 0, done: true };
   X.G.trMatch(a, f, { ev: [] }, 0); const t = Object.fromEntries(X.G.trList(a).map(x => [x.k, x])); assert.strictEqual(t.g.v, 0);
 });
+test('só os degraus 2 e 4 dão caixa; dados estragados são corrigidos; barra a 0 abaixo do degrau pago', () => {
+  const X = mk(); X.h.tr = { w: { v: -5.7, p: 99 }, g: { v: 'x', p: -2 } }; const t = L(X);
+  assert.strictEqual(t.w.v, 0); assert.strictEqual(t.w.p, 6); assert.strictEqual(t.g.v, 0); assert.strictEqual(t.g.p, 0);
+  X.h.tr.w = { v: 10, p: 2 }; assert.strictEqual(L(X).w.pct, 0);
+  const Y = mk(); for (let i = 0; i < 200; i++) jogo(Y, { gf: 2 }); assert.strictEqual(Y.h.pz.q.length, 6);
+});

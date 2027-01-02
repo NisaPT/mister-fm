@@ -3458,9 +3458,9 @@ var G = (function () {
   // v349: trilhos de carreira (pedido do Nelson; Rui, números do Pedro): 3 trilhos (vitórias, golos, assistências). Cada jogo oficial sobe o trilho com o que a equipa faz e baixa-o com o que sofre:
   //  · Vitórias: +3 por vitória, −1 por derrota (empate 0; nas taças conta o desempate por penáltis);
   //  · Golos: +3 por golo marcado, −1 por golo sofrido;
-  //  · Assistências: +3 por assistência da equipa, −1 por assistência do adversário. Números (Pedro; simulação de 3 épocas no piloto automático com um clube do meio da tabela, rep 44): ~17 (vitórias), ~65 (golos) e ~45 (assistências) pontos por época, por isso o 2.º degrau (1.ª caixa) chega em 2 a 3 épocas; um treinador que jogue bem sobe mais depressa e um clube fraco fica perto de 0 mas sobe se marcar mais de 1/3 do que sofre.
+  //  · Assistências: +3 por assistência da equipa, −1 por assistência do adversário. Estimativa por época (vitórias/golos/assistências): clube médio ~25/75/55, fraco ~8/50/50, forte ~40/125/90 (revisão do Pedro).
   // O valor nunca desce de 0. Cada degrau paga UMA só vez (h.tr.X.p = degraus já pagos, por isso descer e voltar a subir não paga outra vez; só se avança para o degrau seguinte depois de o alcançar).
-  // Degraus 2, 4 e 6 dão 1 caixa de prémios (máx. 9 na vida do save, sem Ouro novo); os outros dão XP de treinador. Só jogos oficiais: sem treino (TR), sem escalões jovens (YT) e sem jogos contra outro treinador (combinável entre amigos, regra do cofre da v321; Sofia).
+  // Degraus 2 e 4 dão 1 caixa de prémios (máx. 6 na vida do save; sem Ouro direto, só a carta de Ouro que as caixas já têm no online com conta); os degraus 1, 3, 5 e 6 dão XP de treinador (decisão do Pedro). Só jogos oficiais: sem treino (TR), sem escalões jovens (YT) e sem jogos contra outro treinador (combinável entre amigos, regra do cofre da v321; Sofia).
   // Saves antigos começam a zero (h.tr nasce no 1.º jogo).
   var TR_DEF = {
     w: { ic: '🏅', t: 'Vitórias', un: 'vitórias', st: [15, 40, 80, 150, 250, 400] },
@@ -3468,7 +3468,7 @@ var G = (function () {
     a: { ic: '👟', t: 'Assistências', un: 'assistências', st: [45, 135, 300, 600, 1050, 1650] }
   };
   var TR_UP = 3, TR_DN = 1, TR_XP = [5, 0, 10, 0, 20, 30]; // pontos por cada ponto positivo/negativo; XP por degrau (0 = o degrau dá caixa)
-  function trEnsure(h) { var T = h.tr = h.tr || {}; Object.keys(TR_DEF).forEach(function (k) { if (!T[k]) T[k] = { v: 0, p: 0 }; }); return T; }
+  function trEnsure(h) { var T = h.tr = h.tr || {}; Object.keys(TR_DEF).forEach(function (k) { var x = T[k] = T[k] || { v: 0, p: 0 }; x.v = Math.max(0, Math.floor(+x.v) || 0); x.p = clamp(Math.floor(+x.p) || 0, 0, TR_DEF[k].st.length); }); return T; } // v e p sempre inteiros >= 0 e p <= nº de degraus (Sofia)
   function trList(h) {
     var T = trEnsure(h);
     return Object.keys(TR_DEF).map(function (k) {
