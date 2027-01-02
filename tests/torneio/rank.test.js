@@ -47,7 +47,7 @@ test('mínimos: taça 5 contas, campeonato 8, só visíveis e com metade das ron
   assert.deepEqual(R.premiosFim(E('taca', 6), 'u:a', {}, {}, jg, vis(4), 5), {}, 'só 4 visíveis');
   assert.deepEqual(R.premiosFim(E('camp', 8), 'u:a', {}, {}, jg, vis(7), 5), {}, 'camp precisa de 8');
   assert.deepEqual(R.premiosFim(E('camp', 8), 'u:a', {}, {}, jg, vis(8), 14), {}, 'campeonato: metade de 14 rondas = 7, só jogaram 5');
-  assert.ok(R.premiosFim(E('taca', 6), 'u:a', {}, { 'u:b': 4 }, jg, vis(6), 5).a === undefined && R.premiosFim(E('taca', 6), 'u:a', {}, { 'u:b': 4 }, jg, vis(6), 5).b.pts === 20, 'taça: 1 ronda basta');
+  const t1 = R.premiosFim(E('taca', 6), 'u:a', {}, { 'u:b': 4 }, jg, vis(6), 5); assert.equal(t1.a.pts, 50); assert.equal(t1.b.pts, 20); // taça: 1 ronda basta
 });
 test('melhor marcador / assistente / homem do jogo: 10; mínimo 2 na taça e 4 no campeonato; empates levam todos; IA não', () => {
   const ev = [{ t: 'g', s: 0, n: 'A', a: 'B' }, { t: 'g', s: 0, n: 'A', a: 'B' }, { t: 'g', s: 1, n: 'Z', a: 'Y' }, { t: 'g', s: 1, n: 'Z' }];
