@@ -13,6 +13,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
 if (!getApps().length) initializeApp();
 const C = require('./torneio-online-core');
 const RK = require('./torneio-rank-core');
@@ -271,6 +272,12 @@ async function jogarEdicao(G, jogo, id, agora) {
         escritas.push((tx) => tx.set(col('tjoinsc').doc(m.uid), { [E.tipo]: FieldValue.delete() }, { merge: true }));
       }
     }
+    // v346: no fim, quais das contas reais têm mais de 24 h (criação da conta no Auth); só essas contam para o mínimo de contas dos prémios
+    let antigas = {};
+    if (fimDados) {
+      try { const rs = await getAuth().getUsers(E.reais.map((m) => ({ uid: m.uid }))); rs.users.forEach((u) => { if (emRonda - Date.parse(u.metadata.creationTime) >= RK.MIN_IDADE_MS) antigas[u.uid] = 1; }); }
+      catch (e) { console.error('TJO_ALERTA rank: idade das contas', e && e.message); antigas = {}; } // sem saber a idade, ninguém conta: não há prémios de fim, mas nada se perde nem duplica (o marcador rk grava-se na mesma)
+    }
     // v280 (M3): só grava se a edição continua na mesma ronda (duas execuções sobrepostas já não jogam nem gravam a mesma ronda duas vezes)
     const gravou = await getFirestore().runTransaction(async (tx) => {
       const atual = await tx.get(eRef);
@@ -280,7 +287,7 @@ async function jogarEdicao(G, jogo, id, agora) {
       for (const u of rkUids) { const s = await tx.get(col('tjorank').doc(u)); rkDocs[u] = s.exists ? s.data() : {}; }
       let premios = {};
       if (fimDados && (atual.data().rk | 0) < r + 1) { // prémios de fim: só contam como «humanos» as contas já visíveis no rank (5 jogos e 24 h), que jogaram metade das rondas
-        const visiveis = {}; E.reais.forEach((m) => { if (rkDocs[m.uid] && !rkDocs[m.uid].apagada && RK.visivel(rkDocs[m.uid], emRonda)) visiveis[m.uid] = 1; });
+        const visiveis = antigas; // v346: conta com mais de 24 h (1 ronda na taça, metade no campeonato); a visibilidade no rank já não é exigida
         premios = RK.premiosFim(E, fimDados.campeao, fimDados.lugar, fimDados.elim, fimDados.jogadas, visiveis, fimDados.nRondas);
       }
       const nomeDe = (u) => (E.nomes && E.nomes[chaveU(u)]) || null;

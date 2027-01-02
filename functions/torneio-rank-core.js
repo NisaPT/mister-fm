@@ -3,7 +3,7 @@
 // Anti-abuso (Sofia + Pedro): prémios de fim só com MIN_HUMANOS contas reais distintas; teto diário (jogos contra IA e total); teto por adversário e mês;
 // melhor X só com mínimo MIN_MELHOR; só aparece no rank com MIN_JOGOS jogos e 24 h de conta no rank.
 const PTS = { v: 3, e: 1, d: 0, ht: 2, ha: 2, tacaCamp: 50, tacaFin: 20, camp: [100, 50, 25], melhor: 10 };
-const MIN_HUMANOS = { taca: 5, camp: 8 }; // prémios de fim: mínimo de contas reais que contam (já visíveis no rank e com metade das rondas jogadas)
+const MIN_HUMANOS = { taca: 5, camp: 8 }; // prémios de fim: mínimo de contas reais que contam (conta com mais de 24 h e rondas jogadas)
 const PREMIOS_MES = 300;        // teto de pontos de prémios de fim por conta e por mês (Sofia)
 const MIN_RONDAS = { taca: 1, camp: 0.5 }; // uma conta só conta para o mínimo se jogou pelo menos 1 ronda (taça) ou metade das rondas (campeonato) (Pedro)
 const TETO_DIA_IA = 30;         // pontos por dia (UTC) vindos de jogos contra IA (resultado + hat-tricks)
@@ -62,10 +62,10 @@ function premio(D, agora, pts, campo) {
 
 // Premiação do fim de uma edição. E = { tipo, reais: [{uid}] , equipas, nomes? }, lugar = { chave: posição } (campeonato), campeao (chave), elim = { chave: ronda eliminada } (taça),
 // jogadas = [{ j: [{c, f, ev, mv}] }]. Devolve { uid: { pts, campos: [campo...] } }; vazio se não há MIN_HUMANOS contas reais.
-function premiosFim(E, campeao, lugar, elim, jogadas, visiveis, nRondas) {
+function premiosFim(E, campeao, lugar, elim, jogadas, antigas, nRondas) {
   const out = {}; if (!E || !E.reais) return out;
   const jog = {}; (jogadas || []).forEach((R) => R.j.forEach((x) => [x.c, x.f].forEach((k) => { if (real(k)) jog[k.slice(2)] = (jog[k.slice(2)] || 0) + 1; })));
-  const contam = E.reais.filter((m) => visiveis && visiveis[m.uid] && (jog[m.uid] || 0) >= (E.tipo === 'taca' ? MIN_RONDAS.taca : Math.ceil((nRondas || 1) * MIN_RONDAS.camp))).length;
+  const contam = E.reais.filter((m) => antigas && antigas[m.uid] && (jog[m.uid] || 0) >= (E.tipo === 'taca' ? MIN_RONDAS.taca : Math.ceil((nRondas || 1) * MIN_RONDAS.camp))).length;
   if (contam < (MIN_HUMANOS[E.tipo] || 99)) return out;
   const da = (uid, pts, campo) => { const o = out[uid] || (out[uid] = { pts: 0, campos: [] }); o.pts += pts; if (campo) o.campos.push(campo); };
   if (E.tipo === 'taca') {
